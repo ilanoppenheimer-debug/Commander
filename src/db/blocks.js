@@ -1,6 +1,7 @@
 import { db } from './database';
 import { createAutoBackup } from '../services/backupService';
 import { BLOCK_TEMPLATES } from '../constants/blockTemplates';
+import { templatesToArchiveOnClose } from '../utils/blockClose';
 
 export const getAllBlocks   = () => db.blocks.toArray();
 export const getBlock      = (id) => db.blocks.get(id);
@@ -36,12 +37,49 @@ export const resumeBlock = async (id) => {
   return block;
 };
 
-export const completeBlock = async (id) => {
+// Solo lectura: qué plantillas archivaría cerrar este bloque (la lista que se muestra para confirmar).
+export const previewBlockClose = async (id, opts = {}) => {
+  const block = await getBlock(id);
+  if (!block) return { block: null, templates: [] };
+  const [routines, blocks] = await Promise.all([db.routines.toArray(), getAllBlocks()]);
+  return { block, templates: templatesToArchiveOnClose(block, routines, blocks, opts) };
+};
+
+// Igual, pero para el bloque que un import cierra con `cierra:` (se busca por coachId). `ignoreCoachId` es el
+// bloque que ese mismo import crea o actualiza: no cuenta como activo.
+export const previewBlockCloseByCoachId = async (closesCoachId, ignoreCoachId = null) => {
+  const blocks = await getAllBlocks();
+  const block = blocks.find((b) => b.coachId === closesCoachId) || null;
+  if (!block || block.status === 'completed') return { block, templates: [] };
+  const ignoreBlockIds = ignoreCoachId ? blocks.filter((b) => b.coachId === ignoreCoachId).map((b) => b.id) : [];
+  const routines = await db.routines.toArray();
+  return { block, templates: templatesToArchiveOnClose(block, routines, blocks, { ignoreBlockIds }) };
+};
+
+// Cierra el bloque (los dos caminos: cierre manual e import con `cierra:`) y archiva sus plantillas.
+//  1. Backup automático 'pre-block-close'; si falla, se aborta y NO se toca nada.
+//  2. status → completed.
+//  3. Archiva por FILA (_id, no por routineId) las plantillas de templatesToArchiveOnClose, con
+//     archivedByBlockId / archivedAt.
+// Devuelve el bloque cerrado + `archivedTemplates` ([{ _id, id, name }]). No des-archiva nada al reabrir.
+export const completeBlock = async (id, { ignoreBlockIds = [] } = {}) => {
   const block = await getBlock(id);
   if (!block) return null;
-  const updated = { ...block, status: 'completed', completedAt: new Date().toISOString() };
-  await upsertBlock(updated);
-  return updated;
+  const [routines, blocks] = await Promise.all([db.routines.toArray(), getAllBlocks()]);
+  const templates = templatesToArchiveOnClose(block, routines, blocks, { ignoreBlockIds });
+
+  const backup = await createAutoBackup('pre-block-close');
+  if (!backup.success) throw new Error(`Backup pre-cierre falló: ${backup.error}`);
+
+  const now = new Date().toISOString();
+  const updated = { ...block, status: 'completed', completedAt: now };
+  await db.transaction('rw', db.blocks, db.routines, async () => {
+    await upsertBlock(updated);
+    for (const t of templates) {
+      await db.routines.put({ ...t, archived: true, archivedByBlockId: block.id, archivedAt: now });
+    }
+  });
+  return { ...updated, archivedTemplates: templates.map((t) => ({ _id: t._id, id: t.id ?? t.routineId, name: t.name })) };
 };
 
 export const archiveBlock = async (id) => {
@@ -105,6 +143,7 @@ export const upsertBlockFromCoach = async (blockMeta) => {
       action: 'skipped-closed',
       block: existing,
       closed: null,
+      archived: [],
       warnings: [`El bloque "${existing.name}" está cerrado. Esta rutina no se va a atribuir a ningún bloque.`],
     };
   }
@@ -162,11 +201,18 @@ export const upsertBlockFromCoach = async (blockMeta) => {
 
   // Close a previous block if Coach requested it
   let closed = null;
+  let archived = [];
   if (blockMeta.closesCoachId) {
     const toClose = allBlocks.find(b => b.coachId === blockMeta.closesCoachId);
     if (toClose) {
       if (toClose.status !== 'completed') {
-        closed = await completeBlock(toClose.id);
+        try {
+          // El bloque que este import crea/actualiza no cuenta como "activo" para la regla de plantillas sin blockId.
+          closed = await completeBlock(toClose.id, { ignoreBlockIds: [block.id] });
+          archived = closed?.archivedTemplates || [];
+        } catch (e) {
+          warnings.push(`No se cerró el bloque "${toClose.name}": ${e.message}`);
+        }
       } else {
         closed = toClose;
         warnings.push(`Bloque "${toClose.name}" ya estaba completado`);
@@ -176,7 +222,7 @@ export const upsertBlockFromCoach = async (blockMeta) => {
     }
   }
 
-  return { action, block, closed, warnings };
+  return { action, block, closed, archived, warnings };
 };
 
 export const cloneBlock = async (sourceId) => {

@@ -7,7 +7,7 @@ import { matchRoutineExercises } from '../../utils/routineImport/exerciseMatchin
 import { convertImportedToRoutine, findExistingTemplate, createExerciseFromImport, syncExerciseMetadataFromImport, detectMeasurementSignals } from '../../utils/routineImport/converter';
 import { setMeasurement } from '../../constants/exerciseMetadata';
 import { TagPicker } from '../blocks/TagPicker';
-import { getAllBlocks, getSessionCountsByBlock, upsertBlockFromCoach } from '../../db/blocks';
+import { getAllBlocks, getSessionCountsByBlock, upsertBlockFromCoach, previewBlockCloseByCoachId } from '../../db/blocks';
 import { db } from '../../db/database';
 import { localDateStr } from '../../utils/localDate';
 
@@ -35,6 +35,7 @@ export default function RoutineImportWizard({ onClose, onSaved, onStartSession, 
   const [existingBlock,    setExistingBlock]    = useState(null);
   const [existingBlockSessionCount, setExistingBlockSessionCount] = useState(0);
   const [blockImportResult,setBlockImportResult]= useState(null);
+  const [closePreview,   setClosePreview]   = useState(null); // { block, templates } que cerraría el `cierra:` de este import
   const [measurementNotices,   setMeasurementNotices]   = useState([]); // [{exerciseName, type: 'auto'|'conflict', measurementDetected, currentMeasurement?, rawSample}]
   const [measurementOverrides, setMeasurementOverrides] = useState({}); // exerciseName → 'reps' | 'time', athlete's picker choice
   const [measurementPickerFor, setMeasurementPickerFor] = useState(null); // exerciseName whose TagPicker is open, or null
@@ -66,6 +67,10 @@ export default function RoutineImportWizard({ onClose, onSaved, onStartSession, 
         matchedBlock = allBlocks.find(b => b.coachId === result.routine.blockMeta.coachId) || null;
       }
       setExistingBlock(matchedBlock);
+
+      // `cierra:` — qué plantillas se archivarían (solo lectura; se muestra antes de guardar).
+      const closesId = result.routine.blockMeta?.closesCoachId;
+      setClosePreview(closesId ? await previewBlockCloseByCoachId(closesId, result.routine.blockMeta.coachId) : null);
 
       if (matchedBlock) {
         const counts = await getSessionCountsByBlock();
@@ -144,9 +149,9 @@ export default function RoutineImportWizard({ onClose, onSaved, onStartSession, 
         ? { ...parsed, _replaceTargetId: existing.id }
         : parsed;
 
-      const routine = await convertImportedToRoutine(routineToSave, mappings, overrides, saveMode);
-
-      // Block import — after routine is saved, best-effort (never reverts routine)
+      // Block import — el bloque se guarda ANTES que la plantilla para poder anotarle su blockId. Sigue siendo
+      // best-effort: si el bloque falla, la plantilla se guarda igual (sin blockId). Un bloque cerrado
+      // ('skipped-closed') tampoco le da blockId a la plantilla.
       let blockResult = null;
       if (parsed.blockMeta) {
         try {
@@ -155,6 +160,9 @@ export default function RoutineImportWizard({ onClose, onSaved, onStartSession, 
           setWarnings(prev => [...prev, `Bloque no procesado: ${e.message}`]);
         }
       }
+      const blockId = blockResult && blockResult.action !== 'skipped-closed' ? (blockResult.block?.id ?? null) : null;
+
+      const routine = await convertImportedToRoutine(routineToSave, mappings, overrides, saveMode, { blockId });
 
       setSaved(routine);
       setBlockImportResult(blockResult);
@@ -196,6 +204,7 @@ export default function RoutineImportWizard({ onClose, onSaved, onStartSession, 
         upsertBlockFromCoach(parsed.blockMeta)
           .then((result) => {
             if (result?.action === 'skipped-closed') onNotify?.(result.warnings?.[0], 'info');
+            else if (result?.archived?.length) onNotify?.(`${result.archived.length} plantilla${result.archived.length !== 1 ? 's' : ''} archivada${result.archived.length !== 1 ? 's' : ''}: ${result.archived.map(t => t.name).join(', ')}`, 'info');
           })
           .catch(() => {});
       }
@@ -245,6 +254,8 @@ export default function RoutineImportWizard({ onClose, onSaved, onStartSession, 
               saveMode={saveMode}
               setSaveMode={setSaveMode}
               existingBlock={existingBlock}
+              closePreview={closePreview}
+              closePreview={closePreview}
               existingBlockSessionCount={existingBlockSessionCount}
               expandedEx={expandedEx}
               setExpandedEx={setExpandedEx}
@@ -318,7 +329,7 @@ function StepPaste({ text, setText, onParse, processing, warnings }) {
 
 function StepPreview({
   parsed, warnings, mappings, overrides, setOverrides, existing, saveMode, setSaveMode,
-  existingBlock, existingBlockSessionCount, expandedEx, setExpandedEx,
+  existingBlock, closePreview, existingBlockSessionCount, expandedEx, setExpandedEx,
   measurementNotices, measurementOverrides, setMeasurementOverrides, measurementPickerFor, setMeasurementPickerFor,
   onUseEquipment, onBack, onImport, onStartNow, processing,
 }) {
@@ -377,6 +388,15 @@ function StepPreview({
           {parsed.blockMeta.closesCoachId && (
             <div className="text-[11px] text-slate-400">
               Cierra el bloque: <span className="text-orange-300 font-bold">{parsed.blockMeta.closesCoachId}</span>
+            </div>
+          )}
+          {closePreview?.templates?.length > 0 && (
+            <div className="text-[11px] text-orange-200 bg-orange-950/30 border border-orange-500/40 rounded-lg px-2.5 py-2 space-y-1" data-testid="close-archive-list">
+              <div className="font-bold">Se archivarán {closePreview.templates.length} plantilla{closePreview.templates.length !== 1 ? 's' : ''} de "{closePreview.block?.name}":</div>
+              <ul className="list-disc list-inside text-orange-100/90">
+                {closePreview.templates.map((t) => <li key={t._id ?? t.id}>{t.name}</li>)}
+              </ul>
+              <div className="text-[10px] text-slate-400">Podés desarchivarlas desde Plantillas.</div>
             </div>
           )}
           {existingBlock && (
@@ -706,6 +726,11 @@ function StepSuccess({ routine, saveMode, blockImportResult, onStartSession, onC
           )}
           {blockImportResult.closed && (
             <div className="text-slate-400">Cerrado: {blockImportResult.closed.name}</div>
+          )}
+          {blockImportResult.archived?.length > 0 && (
+            <div className="text-slate-300" data-testid="close-archived-summary">
+              {blockImportResult.archived.length} plantilla{blockImportResult.archived.length !== 1 ? 's' : ''} archivada{blockImportResult.archived.length !== 1 ? 's' : ''}: {blockImportResult.archived.map((t) => t.name).join(', ')}
+            </div>
           )}
           {blockImportResult.warnings?.map((w, i) => (
             <div key={i} className="text-amber-400 flex items-start gap-1"><AlertTriangle size={10} className="mt-0.5 shrink-0" />{w}</div>
