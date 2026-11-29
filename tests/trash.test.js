@@ -34,7 +34,8 @@ describe('planRoutineRestore', () => {
   it('sin conflictos vuelve ACTIVA', () => {
     const r = planRoutineRestore(row(), { routines: [], blocks: [] });
     expect(r.archivedReason).toBeNull();
-    expect(r.row.archived).toBe(false);
+    expect(r.row.archived).toBeFalsy();
+    expect(r.row).toEqual(row()); // idéntica a la original
   });
   it('su bloque ya está cerrado (completed o archived) → vuelve archivada: "su bloque ya está cerrado"', () => {
     for (const status of ['completed', 'archived']) {

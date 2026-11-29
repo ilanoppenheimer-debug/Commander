@@ -71,7 +71,7 @@ describe('restaurar', () => {
     await trashRoutine(id);
     let r = await restoreTrashItem((await getTrash())[0].id);
     expect(r).toMatchObject({ ok: true, archivedReason: null });
-    expect((await db.routines.get(id)).archived).toBe(false);
+    expect((await db.routines.get(id)).archived).toBeFalsy();
 
     await trashRoutine(id);
     await db.routines.add({ routineId: 'otra', id: 'otra', name: 'legs', exercises: ex });
@@ -126,9 +126,10 @@ describe('purga a los 30 días', () => {
     expect(await purgeExpiredTrash()).toEqual({ purged: 0, skipped: 'backup-failed' });
     expect(await db.trash.count()).toBe(1);
   });
-  it('una fecha de borrado en el futuro no se purga', async () => {
-    await put(-3, 'futura');
+  it('una fecha de borrado en el futuro (cerca o muy lejos) no se purga', async () => {
+    await put(-3, 'futura'); await put(-40, 'muy futura');
     expect((await purgeExpiredTrash()).purged).toBe(0);
+    expect(await db.trash.count()).toBe(2);
   });
 });
 
