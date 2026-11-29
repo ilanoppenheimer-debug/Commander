@@ -105,6 +105,14 @@ export const renameExercise = async (oldName, newName) => {
     }
   }
 
+  // Lo que está en la papelera se renombra también: si no, al restaurarlo volvería con el nombre viejo.
+  const trashRows = await db.trash.toArray();
+  for (const t of trashRows) {
+    const exs = t?.data?.exercises;
+    if (!Array.isArray(exs) || !exs.some(ex => ex?.name === from)) continue;
+    await db.trash.put({ ...t, data: { ...t.data, exercises: exs.map(ex => (ex?.name === from ? { ...ex, name: to } : ex)) } });
+  }
+
   let routinesChanged = 0;
   const routineRows = await db.routines.toArray();
   for (const row of routineRows) {

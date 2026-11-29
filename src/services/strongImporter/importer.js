@@ -54,12 +54,14 @@ export async function importToDexie(normalizedSessions, selectedRoutines, option
   let sessionsSkipped = 0;
 
   if (skipDuplicates) {
-    const existingIds = new Set(
-      (await db.history
-        .filter(s => typeof s.historyId === 'string' && s.historyId.startsWith(STRONG_ID_PREFIX))
-        .toArray()
-      ).map(s => s.historyId)
-    );
+    // También cuentan las sesiones de Strong que están en la papelera: si no, se reimportarían y al restaurar
+    // quedarían duplicadas.
+    const live = await db.history
+      .filter(s => typeof s.historyId === 'string' && s.historyId.startsWith(STRONG_ID_PREFIX))
+      .toArray();
+    const trashed = (await db.trash.where('kind').equals('session').toArray()).map(t => t.data).filter(Boolean)
+      .filter(s => typeof s.historyId === 'string' && s.historyId.startsWith(STRONG_ID_PREFIX));
+    const existingIds = new Set([...live, ...trashed].map(s => s.historyId));
 
     sessionsToImport = normalizedSessions.filter(s => !existingIds.has(s.historyId));
     sessionsSkipped = normalizedSessions.length - sessionsToImport.length;

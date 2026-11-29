@@ -4,9 +4,6 @@ import { db } from './database';
 export const saveSession = (session) =>
   db.history.put({ ...session, updatedAt: new Date().toISOString() });
 
-export const deleteSession = (historyId) =>
-  db.history.where('historyId').equals(historyId).delete();
-
 export const getSessionById = (historyId) =>
   db.history.where('historyId').equals(historyId).first();
 
@@ -58,9 +55,6 @@ export const markRoutinePerformed = (routineId, whenISO = new Date().toISOString
     return true;
   });
 
-export const deleteRoutine = (routineId) =>
-  db.routines.where('routineId').equals(routineId).delete();
-
 export const getAllRoutines = () => db.routines.toArray();
 
 // ── Custom Exercises ───────────────────────────────────────────────────────
@@ -89,17 +83,19 @@ export const deleteSetting = (key) =>
 export const getDatabaseCounts = async () => ({
   history:         await db.history.count(),
   routines:        await db.routines.count(),
+  trash:           await db.trash.count(),
   customExercises: await db.customExercises.count(),
   logs:            await db.logs.count(),
 });
 
 export const clearAllData = () =>
-  db.transaction('rw', db.history, db.routines, db.customExercises, db.settings, db.logs,
+  db.transaction('rw', db.history, db.routines, db.customExercises, db.settings, db.logs, db.trash,
     () => Promise.all([
       db.history.clear(),
       db.routines.clear(),
       db.customExercises.clear(),
       db.settings.clear(),
       db.logs.clear(),
+      db.trash.clear(),
     ])
   );
