@@ -1,24 +1,20 @@
 import {
-  PLATE_CONFIG,
   DEFAULT_INVENTORY_STATE,
   DEFAULT_EXERCISE_DB,
   EQUIPMENT_TYPES,
   DEFAULT_MODES,
   SET_TYPES,
-
-  ACCENT_PRESETS
 } from "./constants/gymConstants";
 import { calculatePlates } from "./utils/plateMath";
 import { roundToIncrement, toKg, toLb, formatNum } from "./utils/weightUtils";
 import { getExerciseDetails } from "./features/exerciseMeta.jsx";
-import { DEFAULT_INCREMENTS_BY_EQUIPMENT } from "./components/keypad/keypadConfig";
 import { playTacticalAlarm } from "./services/audioService";
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import InputGroup from "./components/ui/InputGroup";
 import ToggleSwitch from "./components/ui/ToggleSwitch";
 import TrendModal from "./components/modals/TrendModal";
-import { REST_BG_MODES, setBackgroundMode, normalizeBackgroundMode } from "./features/restBackground";
+import { setBackgroundMode, normalizeBackgroundMode } from "./features/restBackground";
 import { variantLabel } from "./utils/exerciseVariant";
 import ExerciseSelectorModal from "./components/modals/ExerciseSelectorModal";
 import AdvancedTimer from "./features/AdvancedTimer";
@@ -39,7 +35,7 @@ import PostSessionBanner from "./components/PostSessionBanner";
 import DurationAlarmModal from "./components/modals/DurationAlarmModal";
 import { ConfirmProvider } from "./components/ui/ConfirmDialog";
 import { trashRoutine, purgeExpiredTrash } from "./db/trash";
-import DataBackupTab from "./components/DataBackupTab";
+import SettingsModal from "./components/settings/SettingsModal";
 import Modal from "./components/ui/Modal";
 import SessionCard from "./components/history/SessionCard";
 import SessionDetailModal from "./components/history/SessionDetailModal";
@@ -73,289 +69,11 @@ import { isSignedIn, performDriveBackup } from "./services/googleDriveService";
 import { logger } from "./services/logger";
 import {
   Trash2, Plus, Download, Settings, Activity, TrendingUp, Shield, Zap, FileText,
-  ChevronLeft, ChevronRight, Info, Play, Copy, Edit3, AlertTriangle, Loader2, Link as LinkIcon,
-  Timer, Pause, RotateCcw, ChevronUp, ChevronDown, RefreshCw, ClipboardList,
-  Flame, Utensils, Calculator, Minus, BarChart2, Sparkles, Search, LayoutGrid, Layers, Clock, Check, MoreVertical,
+  ChevronLeft, ChevronRight, Play, Copy, Edit3, AlertTriangle, Loader2, Link as LinkIcon,
+  Pause, RotateCcw, ChevronUp, ChevronDown, RefreshCw, ClipboardList,
+  Flame, Utensils, Calculator, Minus, BarChart2, Search, LayoutGrid, Layers, Clock, Check, MoreVertical,
   Archive
 } from 'lucide-react';
-
-const FullSettingsModal = ({
-  inventory,
-  setInventory,
-  barWeight,
-  setBarWeight,
-  barUnit,
-  setBarUnit,
-  accent,
-  setAccent,
-  showNotify,
-  onClose,
-  onGoToHistory,
-  showPreSessionPreview,
-  setShowPreSessionPreview,
-  restBgMode,
-  setRestBgMode,
-  globalIncrementOverrides,
-  setGlobalIncrementOverrides,
-}) => {
-  const [settingsTab, setSettingsTab] = useState('apariencia');
-  const [plateInventoryExpanded, setPlateInventoryExpanded] = useState(false);
-
-  const totalPlateCount = Object.values(inventory?.kg || {}).reduce((s, v) => s + (v || 0), 0)
-    + Object.values(inventory?.lb || {}).reduce((s, v) => s + (v || 0), 0);
-
-  const updateCount = (unit, weight, delta) => {
-    setInventory((prev) => {
-      const currentUnitInventory = prev?.[unit] || {};
-      const currentCount = currentUnitInventory[weight] || 0;
-      return {
-        ...prev,
-        [unit]: { ...currentUnitInventory, [weight]: Math.max(0, currentCount + delta) },
-      };
-    });
-  };
-
-  const sortedKg = Object.keys(PLATE_CONFIG.kg).map(Number).sort((a, b) => b - a);
-  const sortedLb = Object.keys(PLATE_CONFIG.lb).map(Number).sort((a, b) => b - a);
-
-  const SETTINGS_TABS = [
-    { id: 'apariencia',  label: 'Apariencia' },
-    { id: 'equipo',      label: 'Equipo'     },
-    { id: 'incrementos', label: 'Teclado'    },
-    { id: 'datos',       label: 'Datos'      },
-  ];
-
-  return (
-    <Modal isOpen onClose={onClose} size="full">
-      <div
-        className="bg-slate-900 w-full md:max-w-4xl lg:max-w-5xl h-[90vh] md:h-[85vh] rounded-t-2xl sm:rounded-2xl border border-slate-800 shadow-2xl flex flex-col"
-      >
-        <div className="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-900 rounded-t-2xl z-20 shrink-0">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <Settings className="w-5 h-5" /> Configuración
-          </h2>
-          <button onClick={onClose} className="text-white font-bold px-4 py-2 bg-blue-600 rounded-lg hover:bg-blue-500">
-            Guardar
-          </button>
-        </div>
-
-        <div className="flex border-b border-slate-800 px-4 shrink-0 overflow-x-auto">
-          {SETTINGS_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setSettingsTab(tab.id)}
-              className={`px-4 py-3 text-xs font-bold uppercase tracking-wider border-b-2 transition-colors whitespace-nowrap ${
-                settingsTab === tab.id
-                  ? 'border-accent-500 text-accent-400'
-                  : 'border-transparent text-slate-500 hover:text-slate-300'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex-1 overflow-y-auto p-4 md:p-6">
-          {settingsTab === 'apariencia' && (
-            <section>
-              <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-                <Sparkles size={14} /> Apariencia
-              </h3>
-              <div className="bg-slate-800 p-4 rounded-xl border border-slate-700">
-                <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-3">Color de acento</div>
-                <div className="flex flex-wrap gap-3">
-                  {ACCENT_PRESETS.map((p) => (
-                    <button
-                      key={p.id}
-                      onClick={() => setAccent(p.id)}
-                      title={p.label}
-                      className={`w-10 h-10 rounded-full border-2 transition-all active:scale-95 ${accent === p.id ? "border-white ring-2 ring-white/40 scale-110" : "border-slate-700 hover:border-slate-500"}`}
-                      style={{ backgroundColor: p.swatch }}
-                    >
-                      <span className="sr-only">{p.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 mt-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-sm font-bold text-white">Editor antes de iniciar</div>
-                    <div className="text-[10px] text-slate-500 mt-0.5">Al tocar ▶ en una plantilla, primero abre editor para revisar/ajustar antes de empezar la sesión</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowPreSessionPreview(v => !v)}
-                    className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors ${showPreSessionPreview ? 'bg-accent-600' : 'bg-slate-700'}`}
-                  >
-                    <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg transition-transform ${showPreSessionPreview ? 'translate-x-5' : 'translate-x-0'}`} />
-                  </button>
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-white">Descanso fuera de la app</div>
-                  <div className="text-[10px] text-slate-500 mt-0.5 mb-2">Se aplica desde el próximo descanso.</div>
-                  <div className="flex bg-slate-900 rounded-lg p-1 border border-slate-600" role="radiogroup" aria-label="Descanso fuera de la app">
-                    {REST_BG_MODES.map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        role="radio"
-                        aria-checked={restBgMode === m.id}
-                        onClick={() => setRestBgMode(m.id)}
-                        className={`flex-1 min-h-[44px] px-2 rounded text-xs font-bold ${restBgMode === m.id ? 'bg-accent-600 text-black' : 'text-slate-400'}`}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="mt-2 space-y-1">
-                    {REST_BG_MODES.map((m) => (
-                      <div key={m.id} className={`text-[10px] ${restBgMode === m.id ? 'text-slate-300' : 'text-slate-500'}`}>{m.hint}</div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </section>
-          )}
-
-          {settingsTab === 'equipo' && (
-            <div className="space-y-6">
-              <section>
-                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2"><Info size={14} /> La Barra</h3>
-                <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 flex gap-4">
-                  <div className="flex-1">
-                    <label className="text-[10px] uppercase text-slate-400 font-bold">Peso</label>
-                    <input type="number" value={barWeight} onChange={(e) => setBarWeight(e.target.value)} className="w-full bg-slate-900 border border-slate-600 rounded-lg p-2 text-white font-bold mt-1" />
-                  </div>
-                  <div className="flex flex-col">
-                    <label className="text-[10px] uppercase text-slate-400 font-bold mb-1">Unidad</label>
-                    <div className="flex bg-slate-900 rounded-lg p-1 border border-slate-600">
-                      {["kg", "lb"].map((u) => (
-                        <button key={u} onClick={() => setBarUnit(u)} className={`px-3 py-2 rounded text-xs font-bold ${barUnit === u ? "bg-slate-700 text-white" : "text-slate-500"}`}>{u.toUpperCase()}</button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </section>
-              <section>
-                <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
-                  <button
-                    onClick={() => setPlateInventoryExpanded(v => !v)}
-                    className="w-full flex items-center justify-between p-4"
-                  >
-                    <div className="text-left">
-                      <div className="text-sm font-bold text-white">Inventario de Discos</div>
-                      <div className="text-[10px] text-slate-500 mt-0.5">{totalPlateCount} discos configurados</div>
-                    </div>
-                    <ChevronDown
-                      size={18}
-                      className={`text-slate-400 transition-transform duration-200 ${plateInventoryExpanded ? 'rotate-180' : ''}`}
-                    />
-                  </button>
-
-                  {plateInventoryExpanded && (
-                    <div className="px-4 pb-4 space-y-4 border-t border-slate-700">
-                      {[{ u: "kg", weights: sortedKg, label: "Kilos" }, { u: "lb", weights: sortedLb, label: "Libras" }].map(({ u, weights, label }) => (
-                        <div key={u} className="pt-4">
-                          <h4 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">{label}</h4>
-                          <div className="space-y-2">
-                            {weights.map((w) => {
-                              const count = inventory?.[u] ? inventory[u][w] || 0 : 0;
-                              const cfg = PLATE_CONFIG[u]?.[w];
-                              return (
-                                <div key={w} className="flex items-center justify-between bg-slate-900/50 p-2 rounded-lg border border-slate-800">
-                                  <div className="flex items-center gap-3">
-                                    <div style={{ backgroundColor: cfg?.fill || "#334155", borderColor: cfg?.stroke || "#475569", color: cfg?.text || "#ffffff" }} className="w-8 h-8 rounded-full border-2 flex items-center justify-center text-[10px] font-bold shadow-sm">{w}</div>
-                                    <span className="text-slate-400 text-sm font-medium">{w} {u}</span>
-                                  </div>
-                                  <div className="flex items-center bg-slate-800 rounded-lg border border-slate-700">
-                                    <button onClick={() => updateCount(u, w, -2)} className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-700 rounded-l-lg">-2</button>
-                                    <div className="w-8 text-center font-bold text-white text-sm">{count}</div>
-                                    <button onClick={() => updateCount(u, w, 2)} className="w-8 h-8 flex items-center justify-center text-slate-400 hover:text-white hover:bg-slate-700 rounded-r-lg">+2</button>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </section>
-            </div>
-          )}
-
-          {settingsTab === 'incrementos' && (
-            <section className="space-y-4">
-              <div>
-                <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-2">
-                  <Timer size={14} /> Teclado Custom — Incrementos
-                </h3>
-                <p className="text-[10px] text-slate-500 mb-3">
-                  Botones de ajuste rápido al editar peso. Tap largo sobre un botón ± en el teclado para cambiarlo en el momento.
-                </p>
-              </div>
-              <div className="space-y-2">
-                {Object.entries(DEFAULT_INCREMENTS_BY_EQUIPMENT).map(([equip, defaults]) => {
-                  const cur = globalIncrementOverrides?.weight?.[equip] || defaults.weight;
-                  const updateInc = (size, val) => {
-                    setGlobalIncrementOverrides(prev => ({
-                      ...prev,
-                      weight: { ...(prev?.weight || {}), [equip]: { ...cur, [size]: val } }
-                    }));
-                  };
-                  const equipLabel = { barbell: 'Barra', dumbbell: 'Mancuernas', cable: 'Polea', machine: 'Máquina', kettlebell: 'Kettlebell', bodyweight: 'Peso corporal', smith: 'Multipower', landmine: 'Landmine', band: 'Banda elástica', other: 'Otro' }[equip] || equip;
-                  return (
-                    <div key={equip} className="bg-slate-800 rounded-xl border border-slate-700 p-3">
-                      <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-bold text-slate-200">{equipLabel}</span>
-                        <button
-                          onClick={() => {
-                            setGlobalIncrementOverrides(prev => {
-                              const w = { ...(prev?.weight || {}) };
-                              delete w[equip];
-                              return { ...prev, weight: w };
-                            });
-                          }}
-                          className="text-[10px] text-slate-500 hover:text-slate-300"
-                        >
-                          Resetear
-                        </button>
-                      </div>
-                      <div className="flex items-center gap-3 text-xs">
-                        <span className="text-slate-500 w-12">Chico:</span>
-                        <select
-                          value={cur.small}
-                          onChange={(e) => updateInc('small', parseFloat(e.target.value))}
-                          className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-200 text-xs"
-                        >
-                          {defaults.weight.options.map(o => <option key={o} value={o}>{o}</option>)}
-                        </select>
-                        <span className="text-slate-500 w-12">Grande:</span>
-                        <select
-                          value={cur.large}
-                          onChange={(e) => updateInc('large', parseFloat(e.target.value))}
-                          className="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-slate-200 text-xs"
-                        >
-                          {defaults.weight.options.map(o => <option key={o} value={o}>{o}</option>)}
-                        </select>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-
-          {settingsTab === 'datos' && (
-            <DataBackupTab showNotify={showNotify} onGoToHistory={onGoToHistory} />
-          )}
-        </div>
-      </div>
-    </Modal>
-  );
-};
 
 function AppMain() {
   // ── Dexie live-query data ──────────────────────────────────────────────────
@@ -1287,7 +1005,7 @@ function AppMain() {
       <BottomNav tabs={tabs} activeTab={activeTab} isTraining={isTraining} onSelect={setActiveTab} />
 
       {showSettings && (
-        <FullSettingsModal
+        <SettingsModal
           inventory={inventory} setInventory={setInventory}
           barWeight={barWeight} setBarWeight={setBarWeight}
           barUnit={barUnit} setBarUnit={setBarUnit}
