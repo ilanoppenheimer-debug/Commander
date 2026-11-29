@@ -32,6 +32,11 @@ import { trendEntries, REFERENCE_LABEL } from "./utils/trendData";
 import { BlockReportModal } from "./components/blocks/BlockReportModal";
 import ActiveSession from "./components/ActiveSession";
 import ErrorFallback from "./components/ErrorFallback";
+import Toast from "./components/ui/Toast";
+import AppHeader from "./components/layout/AppHeader";
+import BottomNav from "./components/layout/BottomNav";
+import PostSessionBanner from "./components/PostSessionBanner";
+import DurationAlarmModal from "./components/modals/DurationAlarmModal";
 import { ConfirmProvider } from "./components/ui/ConfirmDialog";
 import { trashRoutine, purgeExpiredTrash } from "./db/trash";
 import DataBackupTab from "./components/DataBackupTab";
@@ -67,8 +72,8 @@ import { createBackup, downloadBackupAsFile, createAutoBackup } from "./services
 import { isSignedIn, performDriveBackup } from "./services/googleDriveService";
 import { logger } from "./services/logger";
 import {
-  Dumbbell, Trash2, Plus, Download, Settings, Activity, TrendingUp, Shield, Zap, FileText,
-  X, ChevronLeft, ChevronRight, Info, Play, Copy, Edit3, AlertTriangle, Loader2, Link as LinkIcon,
+  Trash2, Plus, Download, Settings, Activity, TrendingUp, Shield, Zap, FileText,
+  ChevronLeft, ChevronRight, Info, Play, Copy, Edit3, AlertTriangle, Loader2, Link as LinkIcon,
   Timer, Pause, RotateCcw, ChevronUp, ChevronDown, RefreshCw, ClipboardList,
   Flame, Utensils, Calculator, Minus, BarChart2, Sparkles, Search, LayoutGrid, Layers, Clock, Check, MoreVertical,
   Archive
@@ -345,66 +350,6 @@ const FullSettingsModal = ({
 
           {settingsTab === 'datos' && (
             <DataBackupTab showNotify={showNotify} onGoToHistory={onGoToHistory} />
-          )}
-        </div>
-      </div>
-    </Modal>
-  );
-};
-
-const DurationAlarmModal = ({ durationSec, onKeepAsIs, onDiscardDuration, onCorrect, onCancel }) => {
-  const [correcting, setCorrecting] = useState(false);
-  const [minutes, setMinutes] = useState('');
-
-  const hours = Math.floor(durationSec / 3600);
-  const mins = Math.floor((durationSec % 3600) / 60);
-  const label = hours > 0 ? `${hours}h ${mins}min` : `${mins}min`;
-  const parsedMinutes = parseInt(minutes, 10);
-
-  return (
-    <Modal isOpen onClose={onCancel} size="sm">
-      <div className="bg-slate-900 w-full rounded-xl border border-amber-500/50 shadow-2xl p-6">
-        <div className="flex flex-col items-center text-center gap-4">
-          <div className="p-3 bg-amber-900/20 rounded-full text-amber-500"><AlertTriangle size={32} /></div>
-          <h3 className="text-lg font-bold text-white">Duración inusual</h3>
-          <p className="text-sm text-slate-400">
-            Esta sesión estuvo activa {label}. ¿La duración es correcta?
-          </p>
-
-          {!correcting ? (
-            <div className="flex flex-col gap-2 w-full mt-2">
-              <button onClick={onKeepAsIs} className="w-full py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-black font-bold text-sm transition">
-                Sí, guardar así
-              </button>
-              <button onClick={onDiscardDuration} className="w-full py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
-                No registrar duración
-              </button>
-              <button onClick={() => setCorrecting(true)} className="w-full py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
-                Corregir
-              </button>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-2 w-full mt-2">
-              <input
-                autoFocus
-                type="number"
-                inputMode="numeric"
-                value={minutes}
-                onChange={(e) => setMinutes(e.target.value)}
-                placeholder="Minutos reales"
-                className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white text-sm text-center focus:outline-none focus:border-amber-500"
-              />
-              <button
-                onClick={() => { if (parsedMinutes > 0) onCorrect(parsedMinutes); }}
-                disabled={!(parsedMinutes > 0)}
-                className="w-full py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-black font-bold text-sm transition"
-              >
-                Guardar con esta duración
-              </button>
-              <button onClick={() => setCorrecting(false)} className="w-full py-2 text-slate-500 text-xs font-bold">
-                Volver
-              </button>
-            </div>
           )}
         </div>
       </div>
@@ -803,60 +748,20 @@ function AppMain() {
     <div className="min-h-screen bg-slate-950 text-slate-200 font-sans selection:bg-accent-500 selection:text-slate-900 overflow-hidden flex flex-col relative">
 
       {notification && (
-        <div onClick={() => { clearTimeout(notifyTimeoutRef.current); setNotification(null); }} className={`fixed top-4 left-1/2 -translate-x-1/2 z-[200] w-max max-w-[90vw] cursor-pointer px-4 py-2 rounded-full font-bold text-xs shadow-xl animate-fade-in-down flex items-center gap-2 ${notification.type === 'error' ? 'bg-red-600 text-white' : notification.type === 'success' ? 'bg-emerald-600 text-white' : 'bg-slate-800 border border-sky-500 text-sky-400'}`}>
-          <Info size={14} />
-          {notification.msg}
-          {notification.action && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                clearTimeout(notifyTimeoutRef.current);
-                setNotification(null);
-                notification.action.onClick();
-              }}
-              className="-my-2 -mr-2 ml-1 min-h-[44px] min-w-[88px] px-3 rounded-full text-[11px] font-black tracking-wider uppercase text-white bg-sky-600 hover:bg-sky-500 active:bg-sky-700"
-            >
-              {notification.action.label}
-            </button>
-          )}
-        </div>
+        <Toast
+          notification={notification}
+          onDismiss={() => { clearTimeout(notifyTimeoutRef.current); setNotification(null); }}
+        />
       )}
 
       <AdvancedTimer />
 
-      <header className="bg-slate-900 border-b border-slate-800 sticky top-0 z-30">
-        <div className="max-w-md md:max-w-5xl lg:max-w-6xl xl:max-w-[88rem] mx-auto px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-2 cursor-pointer" onClick={() => { if (!isTraining) setActiveTab('routines'); }}>
-            <div className="p-1.5 bg-gradient-to-br from-accent-600 to-red-600 rounded shadow-lg shadow-accent-900/20">
-              <Dumbbell className="text-white w-5 h-5" />
-            </div>
-            <h1 className="text-base font-semibold tracking-wider text-white uppercase leading-none">Iron Cmdr</h1>
-          </div>
-
-          {/* Contextual center widget */}
-          <div className="flex-1 flex justify-center px-4">
-            {isTraining ? (
-              <span className="flex items-center gap-1.5 text-xs text-emerald-400 font-bold">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                Sesión activa
-              </span>
-            ) : (
-              <span className="text-[10px] text-slate-600 font-mono hidden sm:block">
-                {safeHistory.length > 0
-                  ? `${safeHistory.length} sesiones · Última: ${safeHistory[0]?.completedAt ? new Date(safeHistory[0].completedAt).toLocaleDateString('es-AR') : '—'}`
-                  : 'Sin sesiones aún'
-                }
-              </span>
-            )}
-          </div>
-
-          <div className="flex gap-2 shrink-0">
-            <button onClick={() => setShowSettings(true)} className="p-2 text-slate-400 hover:text-white transition-colors" title="Configuración"><Settings className="w-5 h-5" /></button>
-          </div>
-        </div>
-
-      </header>
+      <AppHeader
+        isTraining={isTraining}
+        history={safeHistory}
+        onHome={() => { if (!isTraining) setActiveTab('routines'); }}
+        onOpenSettings={() => setShowSettings(true)}
+      />
 
       <main className="flex-1 overflow-y-auto max-w-md md:max-w-5xl lg:max-w-6xl xl:max-w-[88rem] mx-auto w-full p-4 md:px-6 lg:px-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] relative">
 
@@ -1379,24 +1284,7 @@ function AppMain() {
         )}
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 bg-slate-900/90 backdrop-blur-xl border-t border-slate-800 pb-safe z-40">
-        <div className="max-w-md md:max-w-xl mx-auto flex justify-around p-1">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button key={tab.id} onClick={() => setActiveTab(tab.id)} className={`flex-1 flex flex-col items-center gap-1 p-3 rounded-xl transition-all duration-300 relative ${isActive ? 'text-accent-500' : 'text-slate-500 hover:text-slate-300'}`}>
-                {isActive && <span className="absolute -top-1 w-12 h-1 bg-accent-500 rounded-b-full shadow-[0_0_10px_rgb(var(--accent-500)/0.5)]"></span>}
-                <Icon className={`w-6 h-6 ${isActive ? 'scale-110 drop-shadow-lg' : 'scale-100'} transition-transform`} />
-                <span className="text-[9px] font-bold uppercase tracking-wide">{tab.label}</span>
-                {tab.id === 'routines' && isTraining && !isActive && (
-                  <span className="absolute top-[8px] right-[25%] w-2 h-2 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_6px_#10b981]"></span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+      <BottomNav tabs={tabs} activeTab={activeTab} isTraining={isTraining} onSelect={setActiveTab} />
 
       {showSettings && (
         <FullSettingsModal
@@ -1464,26 +1352,10 @@ function AppMain() {
       )}
 
       {showPostSessionBanner && !isTraining && (
-        <div className="fixed bottom-20 left-0 right-0 z-40 flex justify-center px-4 pointer-events-none">
-          <div className="bg-slate-900 border border-accent-500/40 rounded-2xl p-3 shadow-2xl max-w-sm w-full flex items-center gap-3 pointer-events-auto animate-fade-in">
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-bold text-white">¿Pedís rutina al coach?</p>
-              <p className="text-[10px] text-slate-400">Generá el contexto para pegarlo en Claude.</p>
-            </div>
-            <button
-              onClick={() => { setShowCoachContext(true); setShowPostSessionBanner(false); }}
-              className="shrink-0 px-3 py-1.5 bg-accent-600 text-black text-xs font-bold rounded-lg hover:bg-accent-500 transition"
-            >
-              Generar
-            </button>
-            <button
-              onClick={() => setShowPostSessionBanner(false)}
-              className="shrink-0 p-1 text-slate-500 hover:text-white transition"
-            >
-              <X size={14} />
-            </button>
-          </div>
-        </div>
+        <PostSessionBanner
+          onGenerate={() => { setShowCoachContext(true); setShowPostSessionBanner(false); }}
+          onClose={() => setShowPostSessionBanner(false)}
+        />
       )}
 
       <style>{`
