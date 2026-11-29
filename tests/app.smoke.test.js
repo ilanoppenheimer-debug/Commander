@@ -213,6 +213,42 @@ describe('App monta y navega', () => {
     expect((await db.backups.toArray()).some((b) => b.trigger === 'pre-trash-purge')).toBe(true);
   });
 
+  it('E2: el logo del encabezado vuelve a Rutinas SOLO si no hay sesión en curso', async () => {
+    await mount();
+    fireEvent.click(tab('Historial'));
+    await waitFor(() => expect(screen.getByText(/Sin sesiones registradas/)).toBeTruthy());
+    fireEvent.click(screen.getByText('Iron Cmdr'));
+    await waitFor(() => expect(screen.getByText('Ciclo con el Coach')).toBeTruthy()); // sin sesión: vuelve a Rutinas
+    cleanup();
+    const { setSetting } = await import('../src/db/repository.js');
+    await setSetting('activeSession', oldActiveSession());
+    await mount();
+    await screen.findByText('Sesión activa');
+    fireEvent.click(tab('Historial'));
+    await waitFor(() => expect(screen.getByText(/Sin sesiones registradas/)).toBeTruthy());
+    fireEvent.click(screen.getByText('Iron Cmdr'));
+    await new Promise((r) => setTimeout(r, 100));
+    expect(screen.getByText(/Sin sesiones registradas/)).toBeTruthy(); // entrenando: el logo no cambia de pestaña
+  });
+
+  it('E2: tras guardar una sesión aparece el banner; "Generar" abre el contexto del coach y cierra el banner; la X solo lo cierra', async () => {
+    await openFinish({ ...oldActiveSession(), exercises: [{ id: 'a', name: 'Sentadilla', equipment: 'barbell', tag: 'main_lift', restSeconds: 90, sets: [{ id: 's', type: 'normal', weight: '100', reps: '5', rpe: '', completed: true }] }] });
+    fireEvent.click(await screen.findByRole('button', { name: /Guardar en Historial/i }));
+    await screen.findByText('¿Pedís rutina al coach?');
+    fireEvent.click(screen.getByText('Generar'));
+    await waitFor(() => expect(screen.getByText('Contexto para Coach')).toBeTruthy());
+    expect(screen.queryByText('¿Pedís rutina al coach?')).toBeNull();
+  });
+
+  it('E2: la X del banner lo cierra sin abrir el contexto', async () => {
+    await openFinish({ ...oldActiveSession(), exercises: [{ id: 'a', name: 'Sentadilla', equipment: 'barbell', restSeconds: 90, sets: [{ id: 's', type: 'normal', weight: '100', reps: '5', rpe: '', completed: true }] }] });
+    fireEvent.click(await screen.findByRole('button', { name: /Guardar en Historial/i }));
+    const banner = (await screen.findByText('¿Pedís rutina al coach?')).closest('div.fixed');
+    fireEvent.click(banner.querySelectorAll('button')[1]);
+    await waitFor(() => expect(screen.queryByText('¿Pedís rutina al coach?')).toBeNull());
+    expect(screen.queryByText('Contexto para Coach')).toBeNull();
+  });
+
   it('iniciar desde una plantilla con finishedAt viejo: el ejercicio arranca abierto (sin minutos negativos) y "Finalizar ejercicio" cierra al primer toque', async () => {
     const { saveRoutine } = await import('../src/db/repository.js');
     await saveRoutine({
