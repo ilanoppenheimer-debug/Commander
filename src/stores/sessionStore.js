@@ -24,6 +24,10 @@ const persistToDb = (session) => {
   }, 500);
 };
 
+// Solo para tests: descarta la escritura diferida (500 ms) pendiente. Sin esto, la que dejó el test anterior (p. ej. el
+// borrado de finishSession) cae sobre la sesión activa que el test siguiente acaba de guardar. En la app no se usa.
+export const cancelPendingSessionPersist = () => { clearTimeout(_debounceTimer); _debounceTimer = null; };
+
 export const useSessionStore = create((set, get) => ({
   session: null,
   // True once the saved session (if any) has been loaded — consumers that must not act on
