@@ -34,5 +34,5 @@ export const planRoutineRestore = (row, { routines = [], blocks = [] } = {}) => 
   if (findActiveByName(row.name, routines)) {
     return { row: { ...row, archived: true }, archivedReason: 'name-conflict' };
   }
-  return { row: { ...row, archived: false }, archivedReason: null };
+  return { row, archivedReason: null }; // vuelve tal cual estaba (sin agregarle campos)
 };
