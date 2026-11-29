@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach } from 'vitest';
 import { db } from '../src/db/database.js';
-import { saveRoutine, deleteRoutine } from '../src/db/repository.js';
+import { saveRoutine } from '../src/db/repository.js';
 import { buildRoutineClone } from '../src/utils/routineNaming.js';
 import { convertImportedToRoutine } from '../src/utils/routineImport/converter.js';
 
@@ -93,13 +93,6 @@ describe('saveRoutine: upsert por routineId', () => {
     expect(despues[1]).toEqual(antes[1]);
     expect(despues[2]).toMatchObject({ name: 'LEGS v2' });
     expect(despues[2].exercises).toHaveLength(5);
-  });
-
-  it('deleteRoutine sigue borrando por routineId', async () => {
-    await saveRoutine({ id: 'a', name: 'A', exercises: [] });
-    await saveRoutine({ id: 'b', name: 'B', exercises: [] });
-    await deleteRoutine('a');
-    expect((await rows()).map((r) => r.id)).toEqual(['b']);
   });
 });
 

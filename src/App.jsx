@@ -33,6 +33,7 @@ import { BlockReportModal } from "./components/blocks/BlockReportModal";
 import ActiveSession from "./components/ActiveSession";
 import ErrorFallback from "./components/ErrorFallback";
 import { ConfirmProvider } from "./components/ui/ConfirmDialog";
+import { trashRoutine, purgeExpiredTrash } from "./db/trash";
 import DataBackupTab from "./components/DataBackupTab";
 import Modal from "./components/ui/Modal";
 import SessionCard from "./components/history/SessionCard";
@@ -60,7 +61,7 @@ import { stripRuntimeFields } from "./utils/runtimeFields";
 import { attributeBlocks, buildCompletedSession, pruneUnperformedExercises } from "./utils/sessionCompletion";
 import { DURATION_ALARM_THRESHOLD_SEC } from "./constants/sessionConstants";
 import { BlockColorDot } from "./components/blocks/BlockColorDot";
-import { saveSession, deleteSession, saveRoutine, markRoutinePerformed, deleteRoutine, addCustomExercise, removeCustomExercise, getSetting, setSetting } from "./db/repository";
+import { saveSession, saveRoutine, markRoutinePerformed, addCustomExercise, removeCustomExercise, getSetting, setSetting } from "./db/repository";
 import { useSessionStore } from "./stores/sessionStore";
 import { createBackup, downloadBackupAsFile, createAutoBackup } from "./services/backupService";
 import { isSignedIn, performDriveBackup } from "./services/googleDriveService";
@@ -491,6 +492,8 @@ function AppMain() {
       await migrateMuscleGroups();
       await migrateBackfillBlock2A();
       await migrateCleanupResidualBlocks();
+      // Papelera: elimina de verdad lo que lleva 30 días o más (con backup previo). No bloquea la carga.
+      purgeExpiredTrash().catch(() => {});
 
       // Load settings from Dexie
       const keys = ['barWeight','barUnit','accent','activeModeId','activeTab','historyMode','modes','inventory','showPreSessionPreview','restBackgroundMode','globalIncrementOverrides'];
@@ -730,9 +733,9 @@ function AppMain() {
 
   const confirmDeleteRoutine = async () => {
     if (routineToDelete) {
-      await deleteRoutine(routineToDelete);
+      await trashRoutine(routineToDelete); // routineToDelete es el _id de la FILA
       setRoutineToDelete(null);
-      showNotify("Plantilla eliminada.");
+      showNotify("Plantilla enviada a la Papelera (30 días).");
     }
   };
 
@@ -1109,7 +1112,7 @@ function AppMain() {
                                       <Archive size={12} /> {routine.archived ? 'Desarchivar' : 'Archivar'}
                                     </button>
                                     <button
-                                      onClick={(e) => { e.stopPropagation(); setRoutineToDelete(routine.id); setEditingTemplateId(null); }}
+                                      onClick={(e) => { e.stopPropagation(); setRoutineToDelete(routine._id); setEditingTemplateId(null); }}
                                       className="w-full flex items-center gap-2 px-3 py-2 text-xs text-red-400 hover:bg-slate-800"
                                     >
                                       <Trash2 size={12} /> Borrar
@@ -1419,6 +1422,7 @@ function AppMain() {
             <div className="flex flex-col items-center text-center gap-4">
               <div className="p-3 bg-red-900/20 rounded-full text-red-500"><AlertTriangle size={32} /></div>
               <h3 className="text-lg font-bold text-white">¿Eliminar Plantilla?</h3>
+              <p className="text-sm text-slate-400">Va a la Papelera 30 días: podés restaurarla desde Ajustes › Datos.</p>
               <div className="flex gap-2 w-full mt-2">
                 <button onClick={() => setRoutineToDelete(null)} className="flex-1 py-2 rounded bg-slate-800 text-slate-300 font-bold text-sm">Cancelar</button>
                 <button onClick={confirmDeleteRoutine} className="flex-1 py-2 rounded bg-red-600 text-white font-bold text-sm shadow-lg shadow-red-900/20">Confirmar</button>

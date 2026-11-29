@@ -49,3 +49,9 @@ db.version(3).stores({
   backups:         '++id, createdAt, trigger',
   blocks:          'id, status, *appliesTo, startedAt, completedAt',
 });
+
+// v4: papelera de sesiones y plantillas (ver db/trash.js). Solo agrega una tabla: los datos existentes no se tocan y
+// el código anterior (que declara hasta la v3) sigue pudiendo abrir esta base (probado con Dexie 4, ver tests).
+db.version(4).stores({
+  trash:           '++id, kind, deletedAt',
+});

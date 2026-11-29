@@ -7,6 +7,7 @@ import { buildFilename } from '../utils/downloadNaming';
 import StrongImportWizard from './import/StrongImportWizard';
 import TaxonomyMigrationPanel from './TaxonomyMigrationPanel';
 import RoutineDedupePanel from './RoutineDedupePanel';
+import TrashPanel from './TrashPanel';
 import Modal from './ui/Modal';
 import { useConfirm } from './ui/ConfirmDialog';
 import {
@@ -318,6 +319,8 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
       <TaxonomyMigrationPanel showNotify={showNotify} />
 
       {/* One-off routine dedupe — never runs by itself, hides once applied */}
+      <TrashPanel showNotify={showNotify} />
+
       <RoutineDedupePanel showNotify={showNotify} />
 
       {/* Counters */}

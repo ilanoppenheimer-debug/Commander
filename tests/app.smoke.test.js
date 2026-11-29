@@ -163,6 +163,56 @@ describe('App monta y navega', () => {
     expect(v.blockId).toBe('b3');              // sigue siendo del bloque
     expect('archivedByBlockId' in v).toBe(false); // sin el rastro del cierre
   });
+  it('Papelera: "Eliminar" una plantilla la manda a la papelera POR FILA (la gemela con el mismo routineId queda) y no se ve más en la lista', async () => {
+    const { db } = await import('../src/db/database.js');
+    const ex1 = [{ id: 'e1', name: 'Remo', sets: [] }];
+    const a = await db.routines.add({ id: 'r-dup', routineId: 'r-dup', name: 'PULL', exercises: ex1 });
+    const b = await db.routines.add({ id: 'r-dup', routineId: 'r-dup', name: 'PULL (gemela)', exercises: ex1 });
+    await mount();
+    fireEvent.click(screen.getByText(/Mis plantillas/));
+    await waitFor(() => expect(screen.getByText('PULL')).toBeTruthy());
+    fireEvent.click(document.querySelectorAll('main .relative.shrink-0 > button')[0]); // menú de la primera fila
+    fireEvent.click(await screen.findByText('Borrar'));
+    expect(await screen.findByText(/Va a la Papelera 30 días/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }));
+    await waitFor(async () => expect(await db.trash.count()).toBe(1));
+    const quedan = (await db.routines.toArray()).map((r) => r._id);
+    const t = (await db.trash.toArray())[0];
+    expect(t.kind).toBe('routine');
+    expect(quedan).toHaveLength(1);
+    expect(quedan).not.toContain(t.data._id);
+    expect([a, b]).toContain(t.data._id);
+    await waitFor(() => expect(screen.queryByText(t.name)).toBeNull());
+  });
+
+  it('Papelera: la plantilla de la sesión ACTIVA está en la papelera → el cierre NO ofrece "Actualizar plantilla" y no toca la papelera', async () => {
+    const { db } = await import('../src/db/database.js');
+    const { trashRoutine } = await import('../src/db/trash.js');
+    const id = await db.routines.add(tplRow('r-torso', 'TORSO'));
+    await trashRoutine(id);
+    const antesTrash = JSON.stringify(await db.trash.toArray());
+    await openFinish({ ...oldActiveSession(), name: 'TORSO', routineId: 'r-torso' });
+    await waitFor(() => expect(screen.getByTestId('finish-origin-gone')).toBeTruthy());
+    expect(screen.queryByTestId('finish-origin')).toBeNull();
+    expect(screen.queryByText(/Actualizar plantilla/)).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: /Guardar en Historial/i }));
+    await waitFor(async () => expect(await db.history.count()).toBe(1));
+    expect(await db.routines.count()).toBe(0);                          // no reapareció ninguna plantilla
+    expect(JSON.stringify(await db.trash.toArray())).toBe(antesTrash); // y la papelera quedó igual
+  });
+
+  it('Papelera: al abrir la app se elimina de verdad lo que lleva 30 días o más (con backup previo) y lo reciente se queda', async () => {
+    const { db } = await import('../src/db/database.js');
+    const ago = (d) => new Date(Date.now() - d * 86400000).toISOString();
+    await db.trash.bulkAdd([
+      { kind: 'session', deletedAt: ago(45), name: 'VIEJA', data: { _id: 1, historyId: 'v', exercises: [] } },
+      { kind: 'routine', deletedAt: ago(5), name: 'RECIENTE', data: { _id: 2, routineId: 'r', id: 'r', exercises: [] } },
+    ]);
+    await mount();
+    await waitFor(async () => expect((await db.trash.toArray()).map((t) => t.name)).toEqual(['RECIENTE']), { timeout: 8000 });
+    expect((await db.backups.toArray()).some((b) => b.trigger === 'pre-trash-purge')).toBe(true);
+  });
+
   it('iniciar desde una plantilla con finishedAt viejo: el ejercicio arranca abierto (sin minutos negativos) y "Finalizar ejercicio" cierra al primer toque', async () => {
     const { saveRoutine } = await import('../src/db/repository.js');
     await saveRoutine({

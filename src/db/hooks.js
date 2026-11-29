@@ -7,6 +7,12 @@ export const useHistory = () =>
     []
   );
 
+export const useTrash = () =>
+  useLiveQuery(
+    () => db.trash.orderBy('deletedAt').reverse().toArray(),
+    []
+  );
+
 export const useRoutines = () =>
   useLiveQuery(
     () => db.routines.toArray(),

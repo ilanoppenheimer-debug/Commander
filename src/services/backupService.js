@@ -35,17 +35,18 @@ const sha256 = async (str) => {
 };
 
 export const createBackup = async () => {
-  const [history, routines, customExercises, settings, logs, blocks] = await Promise.all([
+  const [history, routines, customExercises, settings, logs, blocks, trash] = await Promise.all([
     db.history.toArray(),
     db.routines.toArray(),
     db.customExercises.toArray(),
     db.settings.toArray(),
     db.logs.orderBy('_id').reverse().limit(200).toArray(),
     db.blocks.toArray(),
+    db.trash.toArray(),
   ]);
 
   const data = {
-    history, routines, customExercises, settings, logs, blocks,
+    history, routines, customExercises, settings, logs, blocks, trash,
     exerciseMetadata: loadExerciseMeta(),
     preferences: readPreferences(),
   };
@@ -62,6 +63,7 @@ export const createBackup = async () => {
       routines: routines.length,
       customExercises: customExercises.length,
       blocks: blocks.length,
+      trash: trash.length,
     },
     checksum,
     data,
@@ -84,14 +86,16 @@ export const restoreFromBackup = async (backupObj) => {
   const validation = await validateBackup(backupObj);
   if (!validation.valid) throw new Error(validation.error);
 
-  const { history, routines, customExercises, settings, blocks, exerciseMetadata, preferences } = backupObj.data;
+  const { history, routines, customExercises, settings, blocks, trash, exerciseMetadata, preferences } = backupObj.data;
   const hasBlocks = Array.isArray(blocks);
+  // Igual que blocks: un backup viejo (sin papelera) deja la papelera actual intacta; uno con papelera la REEMPLAZA.
+  const hasTrash = Array.isArray(trash);
   // Old backups (pre- this change) omit these — leave localStorage untouched in that
   // case, same non-destructive-fallback precedent as hasBlocks above for pre-14.2.
   const hasExerciseMetadata = exerciseMetadata != null && typeof exerciseMetadata === 'object';
   const hasPreferences = preferences != null && typeof preferences === 'object';
 
-  await db.transaction('rw', db.history, db.routines, db.customExercises, db.settings, db.blocks, async () => {
+  await db.transaction('rw', db.history, db.routines, db.customExercises, db.settings, db.blocks, db.trash, async () => {
     await Promise.all([
       db.history.clear(),
       db.routines.clear(),
@@ -99,12 +103,14 @@ export const restoreFromBackup = async (backupObj) => {
       db.settings.clear(),
       // Old backups (pre-14.2) omit blocks — leave db.blocks intact in that case.
       ...(hasBlocks ? [db.blocks.clear()] : []),
+      ...(hasTrash ? [db.trash.clear()] : []),
     ]);
     if (Array.isArray(history)) await db.history.bulkPut(history);
     if (Array.isArray(routines)) await db.routines.bulkPut(routines);
     if (Array.isArray(customExercises)) await db.customExercises.bulkPut(customExercises);
     if (Array.isArray(settings)) await db.settings.bulkPut(settings);
     if (hasBlocks) await db.blocks.bulkPut(blocks);
+    if (hasTrash) await db.trash.bulkPut(trash);
   });
 
   // localStorage isn't part of the Dexie transaction above (different storage engine) —
@@ -124,6 +130,7 @@ export const restoreFromBackup = async (backupObj) => {
   logger.info('Backup restored', {
     historySessions: history?.length || 0,
     blocksRestored: hasBlocks ? blocks.length : 'not in backup — left intact',
+    trashRestored: hasTrash ? trash.length : 'not in backup — left intact',
     exerciseMetadataRestored: hasExerciseMetadata,
     preferencesRestored: hasPreferences,
     timestamp: backupObj.timestamp,

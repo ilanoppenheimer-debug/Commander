@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { X, Edit3, Trash2, Save, FileText, TrendingUp, AlertTriangle, Check, Share2, RefreshCw } from 'lucide-react';
 import Modal from '../ui/Modal';
-import { deleteSession, saveRoutine, getAllRoutines } from '../../db/repository';
-import { createBackup, downloadBackupAsFile } from '../../services/backupService';
-import { isSignedIn, performDriveBackup } from '../../services/googleDriveService';
+import { saveRoutine, getAllRoutines } from '../../db/repository';
+import { trashSession } from '../../db/trash';
 import { SessionExportModal } from './SessionExportModal';
 import { UpdateRoutineModal } from '../routineUpdate/UpdateRoutineModal';
 import { db } from '../../db/database';
@@ -51,17 +50,14 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
     sum + (Array.isArray(ex?.sets) ? ex.sets.reduce((s2, s) => s2 + (s.weight || 0) * (s.reps || 0), 0) : 0), 0
   );
 
+  // Borrar manda la sesión a la Papelera (Ajustes › Datos): se puede restaurar durante 30 días, así que ya no hace
+  // falta el backup previo. Actúa por fila (_id), no por historyId.
   const handleDelete = async () => {
     setDeleting(true);
     try {
-      const driveOk = await isSignedIn().catch(() => false);
-      if (driveOk) {
-        const backup = await createBackup();
-        await performDriveBackup(backup);
-      } else {
-        await downloadBackupAsFile();
-      }
-      await deleteSession(session.historyId);
+      let key = session._id;
+      if (key == null) key = (await db.history.where('historyId').equals(session.historyId).first())?._id;
+      await trashSession(key);
       onDeleted?.();
       onClose();
     } catch (e) {
@@ -252,7 +248,7 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
           {confirmDelete ? (
             <div className="space-y-2">
               <p className="text-sm text-red-300 text-center font-bold">
-                ¿Borrar esta sesión? No se puede deshacer.
+                ¿Borrar esta sesión? Va a la Papelera 30 días: podés restaurarla desde Ajustes › Datos.
               </p>
               <div className="flex gap-2">
                 <button onClick={() => setConfirmDelete(false)} className="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm rounded-xl transition">Cancelar</button>
