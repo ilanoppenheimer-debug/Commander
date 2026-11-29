@@ -32,6 +32,7 @@ import { trendEntries, REFERENCE_LABEL } from "./utils/trendData";
 import { BlockReportModal } from "./components/blocks/BlockReportModal";
 import ActiveSession from "./components/ActiveSession";
 import ErrorFallback from "./components/ErrorFallback";
+import { ConfirmProvider } from "./components/ui/ConfirmDialog";
 import DataBackupTab from "./components/DataBackupTab";
 import Modal from "./components/ui/Modal";
 import SessionCard from "./components/history/SessionCard";
@@ -1499,7 +1500,9 @@ function AppMain() {
 export default function App() {
   return (
     <ErrorBoundary FallbackComponent={ErrorFallback}>
-      <AppMain />
+      <ConfirmProvider>
+        <AppMain />
+      </ConfirmProvider>
     </ErrorBoundary>
   );
 }

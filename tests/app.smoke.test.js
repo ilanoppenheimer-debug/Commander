@@ -2,7 +2,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import React from 'react';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import { oldActiveSession } from './fixtures/oldActiveSession.js';
 
 // Red de seguridad del refactor de App.jsx: monta <App/> entero (Dexie en memoria con fake-indexeddb, jsdom),
@@ -213,7 +213,7 @@ describe('App monta y navega', () => {
       { routineId: 'L', id: 'L', name: 'LEGS', isImported: true, importedAt: '2026-11-11T00:00:00Z', createdAt: '2026-11-11T00:00:00Z', exercises: [{ id: 'e1', name: 'Sentadilla', sets: [] }] },
     ]);
     URL.createObjectURL = () => 'blob:test'; URL.revokeObjectURL = () => {};
-    const confirm = window.confirm; window.confirm = () => true;
+    const nativeConfirm = vi.spyOn(window, 'confirm').mockImplementation(() => { throw new Error('window.confirm nativo: usar el diálogo propio'); });
     try {
       await mount();
       fireEvent.click(screen.getByTitle(/Configuraci/i));
@@ -225,10 +225,11 @@ describe('App monta y navega', () => {
       fireEvent.click(screen.getByRole('button', { name: /1 · Descargar backup/ }));
       await waitFor(() => expect(screen.getByRole('button', { name: /Ordenar plantillas/ }).disabled).toBe(false));
       fireEvent.click(screen.getByRole('button', { name: /Ordenar plantillas/ }));
+      fireEvent.click(within(await screen.findByTestId('confirm-dialog')).getByRole('button', { name: 'Aplicar' }));
       await waitFor(() => expect(screen.getByTestId('dedupe-undo')).toBeTruthy());
       expect(await db.routines.count()).toBe(1);
       expect(screen.queryByTestId('dedupe-panel')).toBeNull();
-    } finally { window.confirm = confirm; }
+    } finally { nativeConfirm.mockRestore(); }
   });
 
   it('Datos: sin duplicados el panel de plantillas no aparece', async () => {
@@ -249,7 +250,7 @@ describe('App monta y navega', () => {
     ]);
     const original = await db.routines.orderBy('_id').toArray();
     URL.createObjectURL = () => 'blob:test'; URL.revokeObjectURL = () => {};
-    const confirm = window.confirm; window.confirm = () => true;
+    const nativeConfirm = vi.spyOn(window, 'confirm').mockImplementation(() => { throw new Error('window.confirm nativo: usar el diálogo propio'); });
     const openDatos = async () => {
       await mount();
       fireEvent.click(screen.getByTitle(/Configuraci/i));
@@ -261,6 +262,7 @@ describe('App monta y navega', () => {
       fireEvent.click(screen.getByRole('button', { name: /1 · Descargar backup/ }));
       await waitFor(() => expect(screen.getByRole('button', { name: /Ordenar plantillas/ }).disabled).toBe(false));
       fireEvent.click(screen.getByRole('button', { name: /Ordenar plantillas/ }));
+      fireEvent.click(within(await screen.findByTestId('confirm-dialog')).getByRole('button', { name: 'Aplicar' }));
       await waitFor(() => expect(screen.getByTestId('dedupe-undo')).toBeTruthy());
       expect(await db.routines.count()).toBe(1);
 
@@ -272,6 +274,7 @@ describe('App monta y navega', () => {
       await waitFor(() => expect(screen.getByTestId('dedupe-undo')).toBeTruthy());
       expect(screen.queryByTestId('dedupe-panel')).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: /Deshacer orden de plantillas/ }));
+      fireEvent.click(within(await screen.findByTestId('confirm-dialog')).getByRole('button', { name: 'Deshacer' }));
       await waitFor(() => expect(screen.getByTestId('dedupe-panel')).toBeTruthy()); // vuelve el dry-run: ya no hay registro
       expect(screen.queryByTestId('dedupe-undo')).toBeNull();
 
@@ -279,7 +282,7 @@ describe('App monta y navega', () => {
       expect(despues.filter((r) => r.routineId !== 'r-nueva')).toEqual(original); // estado original, fila por fila
       expect(despues.find((r) => r.routineId === 'r-nueva').name).toBe('PLANTILLA NUEVA');
       expect(await db.settings.get('routinesDedupeV1')).toBeUndefined();
-    } finally { window.confirm = confirm; }
+    } finally { nativeConfirm.mockRestore(); }
   });
   // ── F2: modal de cierre según origen + nombres únicos ──────────────────────────────────────────────────────
   const tplRow = (id, name, extra = {}) => ({

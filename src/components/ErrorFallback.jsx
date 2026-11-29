@@ -1,14 +1,19 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Shield, Download, RefreshCw, Copy } from 'lucide-react';
 import { downloadBackupAsFile } from '../services/backupService';
 import { getDatabaseCounts } from '../db/repository';
 
+// Sin window.alert ni diálogo propio: este componente es el fallback de un ErrorBoundary y no puede depender de un
+// provider que quizá es lo que falló. El resultado se muestra en un mensaje de estado dentro de la misma pantalla.
 export default function ErrorFallback({ error, resetErrorBoundary }) {
+  const [status, setStatus] = useState(null); // { kind: 'ok' | 'error', text }
+
   const handleExport = async () => {
     try {
       await downloadBackupAsFile();
+      setStatus({ kind: 'ok', text: 'Datos exportados.' });
     } catch (e) {
-      alert('No se pudo exportar: ' + String(e));
+      setStatus({ kind: 'error', text: 'No se pudo exportar: ' + String(e) });
     }
   };
 
@@ -24,9 +29,9 @@ export default function ErrorFallback({ error, resetErrorBoundary }) {
         `Datos: ${JSON.stringify(counts)}`,
       ].join('\n');
       await navigator.clipboard.writeText(report);
-      alert('Reporte copiado al portapapeles.');
+      setStatus({ kind: 'ok', text: 'Reporte copiado al portapapeles.' });
     } catch (e) {
-      alert('No se pudo copiar: ' + String(e));
+      setStatus({ kind: 'error', text: 'No se pudo copiar: ' + String(e) });
     }
   };
 
@@ -46,6 +51,16 @@ export default function ErrorFallback({ error, resetErrorBoundary }) {
         <div className="bg-slate-950 border border-slate-800 rounded-lg p-3 text-[11px] font-mono text-slate-400 max-h-32 overflow-y-auto">
           {error?.message || 'Error desconocido'}
         </div>
+
+        {status && (
+          <div
+            role="status"
+            data-testid="fallback-status"
+            className={`rounded-lg border px-3 py-2 text-sm ${status.kind === 'ok' ? 'bg-emerald-950/30 border-emerald-700/40 text-emerald-300' : 'bg-red-950/30 border-red-700/40 text-red-300'}`}
+          >
+            {status.text}
+          </div>
+        )}
 
         <div className="space-y-2">
           <button
