@@ -8,6 +8,7 @@ import { isMaxPlan, plannedRangeLabel } from '../../utils/timedPlan';
 import { acquireWakeLock, releaseWakeLock } from '../../utils/wakeLock';
 import { playHoldTargetBeep } from '../../services/audioService';
 import { TimedHoldOverlay } from './TimedHoldOverlay';
+import { useConfirm } from '../ui/ConfirmDialog';
 
 // Duplicated from SetRow.jsx rather than imported — SetRow.jsx is not touched in this
 // phase (explicit constraint), so its unexported local constants aren't reachable here.
@@ -76,6 +77,7 @@ export const TimedSetRow = ({
   timedMode = 'stopwatch', getHistorySeconds, onTimedModeChange,
   onToggleCompleted, onUpdateField, onCycleType, onDelete, onSaveNote,
 }) => {
+  const confirm = useConfirm();
   const [showNoteModal, setShowNoteModal] = useState(false);
   const [showSecondsPad, setShowSecondsPad] = useState(false);
 
@@ -246,11 +248,15 @@ export const TimedSetRow = ({
     }
   });
 
-  const handleControlTap = () => {
+  const handleControlTap = async () => {
     if (phase === 'idle') {
-      // Reusa window.confirm — mismo patrón ya usado en BlockEditModal.jsx / DataBackupTab.jsx
-      // para gates sí/no puntuales, en vez de armar un modal propio para este caso.
-      if (hasRealValue(set?.seconds) && !window.confirm('Ya hay un tiempo confirmado para este set. ¿Reiniciar el timer y reemplazarlo?')) {
+      // Gate sí/no con el diálogo propio (se usa en plena sesión: botones grandes). Solo la rama que ya tenía un
+      // tiempo confirmado espera la respuesta; sin tiempo previo arranca en el mismo toque, como siempre.
+      if (hasRealValue(set?.seconds) && !(await confirm({
+        title: '¿Reiniciar el timer?',
+        message: 'Ya hay un tiempo confirmado para este set. Si reiniciás, se reemplaza.',
+        confirmLabel: 'Reiniciar timer',
+      }))) {
         return; // cancelar no toca nada — seconds, phase y storage quedan exactamente como estaban
       }
       startTimer();

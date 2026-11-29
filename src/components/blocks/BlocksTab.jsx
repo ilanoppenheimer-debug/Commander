@@ -4,8 +4,10 @@ import { getAllBlocks, getSessionCountsByBlock, cloneBlock } from '../../db/bloc
 import { BlockCard } from './BlockCard';
 import { BlockCreateModal } from './BlockCreateModal';
 import { BlockEditModal } from './BlockEditModal';
+import { useConfirm } from '../ui/ConfirmDialog';
 
 export const BlocksTab = () => {
+  const confirm = useConfirm();
   const [blocks,            setBlocks]            = useState([]);
   const [sessionCounts,     setSessionCounts]     = useState(new Map());
   const [refresh,           setRefresh]           = useState(0);
@@ -42,7 +44,11 @@ export const BlocksTab = () => {
   const bump = () => setRefresh(r => r + 1);
 
   const handleClone = async (block) => {
-    if (!window.confirm(`¿Crear un bloque NUEVO a partir de "${block.name}"? Se crea como borrador, con sus mismos parámetros y sin sesiones; el original no se modifica.`)) return;
+    if (!(await confirm({
+      title: '¿Crear un bloque nuevo?',
+      message: `Se crea a partir de "${block.name}", como borrador, con sus mismos parámetros y sin sesiones. El original no se modifica.`,
+      confirmLabel: 'Crear bloque',
+    }))) return;
     const cloned = await cloneBlock(block.id);
     if (cloned) {
       bump();

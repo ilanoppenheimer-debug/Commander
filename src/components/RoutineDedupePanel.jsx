@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Copy, Download, Loader2, AlertTriangle, CheckCircle2, Undo2 } from 'lucide-react';
 import { previewRoutineDedupe, applyRoutineDedupe, rollbackRoutineDedupe } from '../db/migrations/migrateDedupeRoutines';
 import { downloadBackupAsFile } from '../services/backupService';
+import { useConfirm } from './ui/ConfirmDialog';
 
 const FAIL_MESSAGES = {
   'backup-failed': 'El backup automático falló: no se tocó nada.',
@@ -24,6 +25,7 @@ const Row = ({ r, note }) => (
  * backup y confirmar, y se oculta cuando ya se aplicó o no hay nada para hacer. Nunca corre sola.
  */
 export default function RoutineDedupePanel({ showNotify, onChanged }) {
+  const confirm = useConfirm();
   const [state, setState] = useState({ loading: true, plan: null, applied: null });
   const [downloaded, setDownloaded] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -51,7 +53,11 @@ export default function RoutineDedupePanel({ showNotify, onChanged }) {
 
   const apply = async () => {
     const s = state.plan.summary;
-    if (!window.confirm(`Se van a eliminar ${s.removed} fila(s) repetida(s) y archivar ${s.archivedByName + s.archivedByBlock} plantilla(s). Quedan ${s.after.active} activas. El backup descargado es tu rollback. ¿Aplicar?`)) return;
+    if (!(await confirm({
+      title: '¿Ordenar plantillas?',
+      message: `Se van a eliminar ${s.removed} fila(s) repetida(s) y archivar ${s.archivedByName + s.archivedByBlock} plantilla(s). Quedan ${s.after.active} activas. El backup descargado es tu rollback.`,
+      confirmLabel: 'Aplicar',
+    }))) return;
     setBusy(true);
     const r = await applyRoutineDedupe();
     setBusy(false);
@@ -61,7 +67,11 @@ export default function RoutineDedupePanel({ showNotify, onChanged }) {
   };
 
   const undo = async () => {
-    if (!window.confirm('¿Deshacer el orden de plantillas? Se reinsertan las filas eliminadas y se desarchivan las plantillas archivadas. Lo que creaste o editaste desde entonces no se toca.')) return;
+    if (!(await confirm({
+      title: '¿Deshacer el orden de plantillas?',
+      message: 'Se reinsertan las filas eliminadas y se desarchivan las plantillas archivadas. Lo que creaste o editaste desde entonces no se toca.',
+      confirmLabel: 'Deshacer',
+    }))) return;
     setBusy(true);
     const r = await rollbackRoutineDedupe();
     setBusy(false);

@@ -5,8 +5,10 @@ import { TAG_OPTIONS, TAG_LABELS, BLOCK_COLOR_PALETTE } from '../../constants/bl
 import { upsertBlock, activateBlock, pauseBlock, resumeBlock, completeBlock, previewBlockClose, smartDeleteBlock } from '../../db/blocks';
 import { BlockColorDot } from './BlockColorDot';
 import { BlockReportModal } from './BlockReportModal';
+import { useConfirm } from '../ui/ConfirmDialog';
 
 export const BlockEditModal = ({ block, sessionsLogged = 0, onClose, onUpdated }) => {
+  const confirm = useConfirm();
   const [name,        setName]        = useState(block?.name || '');
   const [appliesTo,   setAppliesTo]   = useState(block?.appliesTo || []);
   const [color,       setColor]       = useState(block?.color || '#f59e0b');
@@ -50,20 +52,26 @@ export const BlockEditModal = ({ block, sessionsLogged = 0, onClose, onUpdated }
 
   const handleStatusAction = async (action) => {
     if (saving) return;
+    // Cerrar archiva las plantillas del bloque: se muestra la lista y se confirma ANTES de tocar nada (y antes de
+    // marcar "guardando", para que el modal de atrás no diga "Guardando…" mientras el diálogo espera).
+    if (action === 'complete') {
+      const { templates } = await previewBlockClose(block.id);
+      if (templates.length > 0) {
+        const ok = await confirm({
+          title: '¿Completar el bloque?',
+          message: `Se archivarán ${templates.length} plantilla${templates.length !== 1 ? 's' : ''}. Podés desarchivarlas desde Plantillas.`,
+          items: templates.map((t) => t.name),
+          confirmLabel: 'Completar y archivar',
+        });
+        if (!ok) return;
+      }
+    }
     setSaving(true);
     try {
       if (action === 'activate')  await activateBlock(block.id);
       if (action === 'pause')     await pauseBlock(block.id);
       if (action === 'resume')    await resumeBlock(block.id);
-      if (action === 'complete') {
-        // Cerrar archiva las plantillas del bloque: se muestra la lista y se confirma antes de tocar nada.
-        const { templates } = await previewBlockClose(block.id);
-        if (templates.length > 0) {
-          const msg = `Se archivarán ${templates.length} plantilla${templates.length !== 1 ? 's' : ''}:\n\n${templates.map((t) => `• ${t.name}`).join('\n')}\n\nPodés desarchivarlas desde Plantillas. ¿Completar el bloque?`;
-          if (!window.confirm(msg)) return;
-        }
-        await completeBlock(block.id);
-      }
+      if (action === 'complete')  await completeBlock(block.id);
       if (action === 'delete') {
         await smartDeleteBlock(block.id);
       }
@@ -185,7 +193,15 @@ export const BlockEditModal = ({ block, sessionsLogged = 0, onClose, onUpdated }
               <button onClick={() => handleStatusAction('complete')} className="w-full py-2 bg-blue-600/80 hover:bg-blue-600 text-white font-bold text-sm rounded-xl transition">Completar bloque</button>
             )}
             <button
-              onClick={() => { if (window.confirm('¿Eliminar bloque?')) handleStatusAction('delete'); }}
+              onClick={async () => {
+                const archive = sessionsLogged > 0;
+                if (await confirm({
+                  title: archive ? '¿Archivar el bloque?' : '¿Eliminar el bloque?',
+                  message: archive ? 'Tiene sesiones registradas: se archiva y no se borra nada.' : 'No tiene sesiones registradas: se elimina para siempre.',
+                  confirmLabel: archive ? 'Archivar' : 'Eliminar',
+                  danger: !archive,
+                })) handleStatusAction('delete');
+              }}
               className="w-full py-2 bg-red-900/30 hover:bg-red-900/50 text-red-300 font-bold text-sm rounded-xl border border-red-700/40 transition"
             >
               {sessionsLogged > 0 ? 'Archivar' : 'Eliminar'}

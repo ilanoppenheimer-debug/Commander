@@ -2,10 +2,11 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { createElement as h } from 'react';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import { db } from '../src/db/database.js';
 import { BlockEditModal } from '../src/components/blocks/BlockEditModal.jsx';
 import RoutineImportWizard from '../src/components/import/RoutineImportWizard.jsx';
+import { ConfirmProvider } from '../src/components/ui/ConfirmDialog.jsx';
 import { routineMd, simpleEx } from './fixtures/builders.js';
 
 // UI del cierre de bloque. Datos sintéticos.
@@ -24,21 +25,23 @@ afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 describe('cierre manual (BlockEditModal)', () => {
   const abrir = async () => {
     const onUpdated = vi.fn();
-    render(h(BlockEditModal, { block: B3, sessionsLogged: 0, onClose: () => {}, onUpdated }));
+    render(h(ConfirmProvider, null, h(BlockEditModal, { block: B3, sessionsLogged: 0, onClose: () => {}, onUpdated })));
     return onUpdated;
   };
 
   it('lista las plantillas que se archivarán y, al confirmar, cierra y las archiva', async () => {
     await seed();
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    const native = vi.spyOn(window, 'confirm').mockImplementation(() => { throw new Error('nativo'); });
     const onUpdated = await abrir();
     fireEvent.click(await screen.findByRole('button', { name: /Completar bloque/i }));
+    const dialog = await screen.findByTestId('confirm-dialog');
+    expect(screen.queryByText('Guardando...')).toBeNull(); // el modal de atrás no queda en "Guardando…" mientras se decide
+    expect(within(dialog).getByTestId('confirm-message').textContent).toMatch(/Se archivarán 2 plantillas/);
+    const items = within(dialog).getByTestId('confirm-items').textContent;
+    expect(items).toMatch(/PULL/); expect(items).toMatch(/LEGS/); expect(items).not.toMatch(/MÍA/);
+    expect(native).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Completar y archivar' }));
     await waitFor(() => expect(onUpdated).toHaveBeenCalled());
-    const msg = confirm.mock.calls[0][0];
-    expect(msg).toMatch(/Se archivarán 2 plantillas/);
-    expect(msg).toMatch(/• PULL/);
-    expect(msg).toMatch(/• LEGS/);
-    expect(msg).not.toMatch(/MÍA/);
     const d = await byId();
     expect(d.p1.archived).toBe(true); expect(d.l1.archived).toBe(true); expect(d.mine.archived).toBeUndefined();
     expect((await db.blocks.get('b3')).status).toBe('completed');
@@ -46,9 +49,10 @@ describe('cierre manual (BlockEditModal)', () => {
 
   it('si cancelás la confirmación no se toca nada', async () => {
     await seed();
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
     const onUpdated = await abrir();
     fireEvent.click(await screen.findByRole('button', { name: /Completar bloque/i }));
+    fireEvent.click(within(await screen.findByTestId('confirm-dialog')).getByRole('button', { name: 'Cancelar' }));
+    await waitFor(() => expect(screen.queryByTestId('confirm-dialog')).toBeNull());
     await new Promise((r) => setTimeout(r, 50));
     expect(onUpdated).not.toHaveBeenCalled();
     expect((await db.blocks.get('b3')).status).toBe('active');
@@ -57,11 +61,10 @@ describe('cierre manual (BlockEditModal)', () => {
 
   it('sin plantillas que archivar no pide confirmación (el flujo no cambia)', async () => {
     await db.blocks.put(B3);
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
     const onUpdated = await abrir();
     fireEvent.click(await screen.findByRole('button', { name: /Completar bloque/i }));
     await waitFor(() => expect(onUpdated).toHaveBeenCalled());
-    expect(confirm).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('confirm-dialog')).toBeNull();
     expect((await db.blocks.get('b3')).status).toBe('completed');
   });
 });

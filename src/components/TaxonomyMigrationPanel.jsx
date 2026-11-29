@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Wand2, Download, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { previewTaxonomyMigration, applyTaxonomyMigration, summarizePlan } from '../db/migrations/migrateTaxonomyV1';
 import { downloadBackupAsFile } from '../services/backupService';
+import { useConfirm } from './ui/ConfirmDialog';
 
 const eqS = (e) => (e === null || e === undefined ? 'sin definir' : e);
 
@@ -66,6 +67,7 @@ function UnmatchedNames({ plan }) {
  * pure planTaxonomyMigration, verified before and after writing.
  */
 export default function TaxonomyMigrationPanel({ showNotify }) {
+  const confirm = useConfirm();
   const [state, setState] = useState({ loading: false, plan: null, appliedBefore: null });
   const [downloaded, setDownloaded] = useState(null); // filename of the backup downloaded in this view
   const [busy, setBusy] = useState(false);
@@ -95,7 +97,11 @@ export default function TaxonomyMigrationPanel({ showNotify }) {
 
   const apply = async () => {
     const dup = state.plan?.history.removed.length || 0;
-    if (!window.confirm(`Se van a renombrar ejercicios, corregir implementos${dup ? ` y borrar ${dup} sesión(es) duplicada(s) verificada(s)` : ''}. El backup descargado es tu rollback. ¿Aplicar?`)) return;
+    if (!(await confirm({
+      title: '¿Aplicar la limpieza?',
+      message: `Se van a renombrar ejercicios, corregir implementos${dup ? ` y borrar ${dup} sesión(es) duplicada(s) verificada(s)` : ''}. El backup descargado es tu rollback.`,
+      confirmLabel: 'Aplicar',
+    }))) return;
     setBusy(true);
     const r = await applyTaxonomyMigration({ backupDownloaded: !!downloaded });
     setBusy(false);

@@ -8,6 +8,7 @@ import StrongImportWizard from './import/StrongImportWizard';
 import TaxonomyMigrationPanel from './TaxonomyMigrationPanel';
 import RoutineDedupePanel from './RoutineDedupePanel';
 import Modal from './ui/Modal';
+import { useConfirm } from './ui/ConfirmDialog';
 import {
   signInToGoogle, signOutFromGoogle, isSignedIn, getSignedInEmail,
   listBackups, downloadBackupFromDrive, performDriveBackup
@@ -23,6 +24,7 @@ import { getRecentLogs, exportLogsAsText } from '../services/logger';
 import { buildExerciseExport } from '../utils/exerciseExport';
 
 export default function DataBackupTab({ showNotify, onGoToHistory }) {
+  const confirm = useConfirm();
   const [driveEmail, setDriveEmail]       = useState(null);
   const [driveLoading, setDriveLoading]   = useState(false);
   const [showStrongWizard, setShowStrongWizard] = useState(false);
@@ -155,10 +157,12 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
   };
 
   const handleRestoreAutoBackup = async (backup) => {
-    const confirmed = window.confirm(
-      `Esto reemplazará tus datos actuales con el respaldo del ${new Date(backup.createdAt).toLocaleString('es-CL')}.\n` +
-      `Se creará un respaldo de seguridad antes de continuar. ¿Continuar?`
-    );
+    const confirmed = await confirm({
+      title: '¿Restaurar este respaldo?',
+      message: `Esto reemplazará tus datos actuales con el respaldo del ${new Date(backup.createdAt).toLocaleString('es-CL')}.\nSe creará un respaldo de seguridad antes de continuar.`,
+      confirmLabel: 'Restaurar',
+      danger: true,
+    });
     if (!confirmed) return;
     setRestoringAuto(backup.id);
     try {
@@ -172,11 +176,13 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
     }
   };
 
-  const handleCleanLocalStorage = () => {
-    const confirmed = window.confirm(
-      'Esto eliminará el localStorage IronSuiteDataV14 que se mantiene como respaldo desde la migración.\n' +
-      'Solo hacerlo si confirmaste que todo funciona bien con la nueva DB. ¿Continuar?'
-    );
+  const handleCleanLocalStorage = async () => {
+    const confirmed = await confirm({
+      title: '¿Borrar el localStorage antiguo?',
+      message: 'Esto eliminará el localStorage IronSuiteDataV14 que se mantiene como respaldo desde la migración.\nSolo hacelo si confirmaste que todo funciona bien con la nueva base de datos.',
+      confirmLabel: 'Eliminar',
+      danger: true,
+    });
     if (!confirmed) return;
     localStorage.removeItem('IronSuiteDataV14');
     localStorage.removeItem('ironCmdrExMeta');
