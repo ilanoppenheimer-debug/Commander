@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { X, FileText } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { TAG_OPTIONS, TAG_LABELS, BLOCK_COLOR_PALETTE } from '../../constants/blockTemplates';
-import { upsertBlock, activateBlock, pauseBlock, resumeBlock, completeBlock, smartDeleteBlock } from '../../db/blocks';
+import { upsertBlock, activateBlock, pauseBlock, resumeBlock, completeBlock, previewBlockClose, smartDeleteBlock } from '../../db/blocks';
 import { BlockColorDot } from './BlockColorDot';
 import { BlockReportModal } from './BlockReportModal';
 
@@ -55,7 +55,15 @@ export const BlockEditModal = ({ block, sessionsLogged = 0, onClose, onUpdated }
       if (action === 'activate')  await activateBlock(block.id);
       if (action === 'pause')     await pauseBlock(block.id);
       if (action === 'resume')    await resumeBlock(block.id);
-      if (action === 'complete')  await completeBlock(block.id);
+      if (action === 'complete') {
+        // Cerrar archiva las plantillas del bloque: se muestra la lista y se confirma antes de tocar nada.
+        const { templates } = await previewBlockClose(block.id);
+        if (templates.length > 0) {
+          const msg = `Se archivarán ${templates.length} plantilla${templates.length !== 1 ? 's' : ''}:\n\n${templates.map((t) => `• ${t.name}`).join('\n')}\n\nPodés desarchivarlas desde Plantillas. ¿Completar el bloque?`;
+          if (!window.confirm(msg)) return;
+        }
+        await completeBlock(block.id);
+      }
       if (action === 'delete') {
         await smartDeleteBlock(block.id);
       }

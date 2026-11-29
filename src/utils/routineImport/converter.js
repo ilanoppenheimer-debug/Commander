@@ -18,7 +18,7 @@ const withStrippedNote = (notes, strippedNote, keptAsNew) => {
   return existing ? `${strippedNote}\n${existing}` : strippedNote;
 };
 
-export const convertImportedToRoutine = async (parsedRoutine, mappings = {}, nameOverrides = {}, replaceMode = 'new') => {
+export const convertImportedToRoutine = async (parsedRoutine, mappings = {}, nameOverrides = {}, replaceMode = 'new', { blockId = null } = {}) => {
   if (!parsedRoutine) return null;
 
   const exercises = (Array.isArray(parsedRoutine.exercises) ? parsedRoutine.exercises : []).map((impEx, idx) => {
@@ -94,6 +94,8 @@ export const convertImportedToRoutine = async (parsedRoutine, mappings = {}, nam
     createdAt: new Date().toISOString(),
     duration: parsedRoutine.duration || null,
     isImported: true,
+    // Bloque al que pertenece (lo resuelve el import: el bloque se guarda ANTES que la plantilla). Sin bloque, sin campo.
+    ...(blockId ? { blockId } : {}),
   };
 
   if (replaceMode === 'temporary') return routine;

@@ -42,10 +42,11 @@ export const nextCopyName = (routineName, routines) => {
 };
 
 // Fila nueva para "Clonar plantilla". Las filas de la lista traen _id (clave de Dexie): si viajara en la copia,
-// el guardado sobrescribiría la original en vez de crear otra. Tampoco se heredan routineId / updatedAt.
+// el guardado sobrescribiría la original en vez de crear otra. Tampoco se heredan routineId / updatedAt ni el rastro de
+// archivado por cierre de bloque. El blockId SÍ se hereda: el clon es una variante de la misma plantilla, del mismo bloque.
 export const buildRoutineClone = (routine, routines, { id, now }) => {
   // eslint-disable-next-line no-unused-vars
-  const { _id, routineId, updatedAt, ...rest } = routine;
+  const { _id, routineId, updatedAt, archivedByBlockId, archivedAt, ...rest } = routine;
   return {
     ...rest,
     id,

@@ -138,6 +138,31 @@ describe('App monta y navega', () => {
     const names = (await db.routines.orderBy('_id').toArray()).map((r) => r.name);
     expect(names).toEqual(['DL (Plantilla)', 'DL (Plantilla) (copia)', 'DL (Plantilla) (copia 2)']);
   });
+  it('E: clonar hereda el blockId; archivar por cierre de bloque deja rastro y Desarchivar lo borra', async () => {
+    const { db } = await import('../src/db/database.js');
+    await db.routines.bulkAdd([
+      { id: 'r-p', routineId: 'r-p', name: 'PULL', blockId: 'b3', exercises: [{ id: 'e1', name: 'Remo', sets: [] }] },
+      { id: 'r-a', routineId: 'r-a', name: 'VIEJA', blockId: 'b3', archived: true, archivedByBlockId: 'b3', archivedAt: '2026-11-01T00:00:00Z', exercises: [{ id: 'e1', name: 'Remo', sets: [] }] },
+    ]);
+    await mount();
+    fireEvent.click(screen.getByText(/Mis plantillas/));
+    await waitFor(() => expect(screen.getByText('PULL')).toBeTruthy());
+    fireEvent.click(document.querySelector('main .relative.shrink-0 > button'));
+    fireEvent.click(await screen.findByText('Clonar'));
+    await waitFor(async () => expect(await db.routines.count()).toBe(3));
+    const clon = (await db.routines.toArray()).find((r) => r.name === 'PULL (copia)');
+    expect(clon.blockId).toBe('b3');
+    expect('archivedByBlockId' in clon).toBe(false);
+
+    fireEvent.click(screen.getByText(/Archivadas/));
+    await waitFor(() => expect(screen.getByText('VIEJA')).toBeTruthy());
+    fireEvent.click(document.querySelector('main .relative.shrink-0 > button'));
+    fireEvent.click(await screen.findByText('Desarchivar'));
+    await waitFor(async () => expect((await db.routines.toArray()).find((r) => r.name === 'VIEJA').archived).toBe(false));
+    const v = (await db.routines.toArray()).find((r) => r.name === 'VIEJA');
+    expect(v.blockId).toBe('b3');              // sigue siendo del bloque
+    expect('archivedByBlockId' in v).toBe(false); // sin el rastro del cierre
+  });
   it('iniciar desde una plantilla con finishedAt viejo: el ejercicio arranca abierto (sin minutos negativos) y "Finalizar ejercicio" cierra al primer toque', async () => {
     const { saveRoutine } = await import('../src/db/repository.js');
     await saveRoutine({

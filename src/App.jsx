@@ -742,7 +742,9 @@ function AppMain() {
       const dup = findActiveByName(routine.name, safeRoutines, routine);
       if (dup) { showNotify(`Ya hay una plantilla activa llamada "${dup.name}". Renombrá una antes de restaurarla.`, "error"); return; }
     }
-    await saveRoutine({ ...routine, archived: !routine.archived });
+    // eslint-disable-next-line no-unused-vars
+    const { archivedByBlockId, archivedAt, ...rest } = routine; // restaurar borra el rastro del cierre de bloque
+    await saveRoutine({ ...rest, archived: !routine.archived });
     showNotify(routine.archived ? "Plantilla restaurada." : "Plantilla archivada.");
   };
 
