@@ -83,6 +83,18 @@ describe('HistoryTab · Sesiones', () => {
 });
 
 describe('HistoryTab · modo y Tendencias', () => {
+  it('Tendencias ignora los filtros de Sesiones (usa todo el historial)', () => {
+    mount(base({ historyMode: 'stats', historySearch: 'torso' }));
+    expect(screen.getByText(/Sentadilla/)).toBeTruthy();
+    expect(screen.getByText(/Press Banca/)).toBeTruthy();
+  });
+
+  it('la tarjeta muestra la fase del bloque cuando la sesión nombra exactamente uno', () => {
+    const withBlock = hist.map((s, i) => (i === 0 ? { ...s, blockIds: ['b1'] } : s));
+    mount(base({ history: withBlock, blocksById: new Map([['b1', { id: 'b1', fase: 'intensificacion_pura' }]]) }));
+    expect(screen.getByText(/· intensificacion pura/)).toBeTruthy();
+  });
+
   it('el interruptor de modo llama a setHistoryMode y resalta el activo', () => {
     const p = base(); mount(p);
     fireEvent.click(screen.getByRole('button', { name: 'Tendencias' })); expect(p.setHistoryMode).toHaveBeenCalledWith('stats');
