@@ -18,9 +18,7 @@ import { setBackgroundMode, normalizeBackgroundMode } from "./features/restBackg
 import { variantLabel } from "./utils/exerciseVariant";
 import ExerciseSelectorModal from "./components/modals/ExerciseSelectorModal";
 import AdvancedTimer from "./features/AdvancedTimer";
-import TargetCalculator, { PlateVisualizer } from "./components/TargetCalculator";
-import ReverseCalculator from "./components/ReverseCalculator";
-import StrengthCalculator from "./components/StrengthCalculator";
+import WorkTab from "./components/work/WorkTab";
 import { BlocksTab } from "./components/blocks/BlocksTab";
 import { getActiveBlocks } from "./db/blocks";
 import { buildDisplayNameIndex } from "./utils/exerciseName";
@@ -969,36 +967,11 @@ function AppMain() {
           </ErrorBoundary>
         )}
         {activeTab === 'work' && (
-          <div className="animate-fade-in">
-            {/* Fuerza / Placas sub-tabs */}
-            <div className="flex bg-slate-900 rounded-xl p-1 border border-slate-700 mb-4">
-              {[{ id: 'strength', label: 'Fuerza' }, { id: 'plates', label: 'Placas' }].map(t => (
-                <button key={t.id} onClick={() => setWorkSubTab(t.id)}
-                  className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${workSubTab === t.id ? 'bg-accent-600 text-black shadow' : 'text-slate-400 hover:text-white'}`}
-                >{t.label}</button>
-              ))}
-            </div>
-            {workSubTab === 'strength' && (
-              <ErrorBoundary FallbackComponent={ErrorFallback}>
-                <StrengthCalculator history={safeHistory} barUnit={barUnit} />
-              </ErrorBoundary>
-            )}
-            {workSubTab === 'plates' && (
-              <ErrorBoundary FallbackComponent={ErrorFallback}>
-                <div>
-                  <div className="flex bg-slate-900 rounded-xl p-1 border border-slate-700 mb-4">
-                    {[{ id: 'target', label: 'Cargar' }, { id: 'reverse', label: 'Sumar' }].map(t => (
-                      <button key={t.id} onClick={() => setPlatesSubTab(t.id)}
-                        className={`flex-1 py-1.5 text-xs font-bold rounded-lg transition-colors ${platesSubTab === t.id ? 'bg-slate-700 text-white shadow' : 'text-slate-400 hover:text-white'}`}
-                      >{t.label}</button>
-                    ))}
-                  </div>
-                  {platesSubTab === 'target'  && <TargetCalculator barWeight={barWeight} barUnit={barUnit} inventory={inventory} />}
-                  {platesSubTab === 'reverse' && <ReverseCalculator barWeight={barWeight} barUnit={barUnit} />}
-                </div>
-              </ErrorBoundary>
-            )}
-          </div>
+          <WorkTab
+            workSubTab={workSubTab} setWorkSubTab={setWorkSubTab}
+            platesSubTab={platesSubTab} setPlatesSubTab={setPlatesSubTab}
+            history={safeHistory} barUnit={barUnit} barWeight={barWeight} inventory={inventory}
+          />
         )}
       </main>
 
