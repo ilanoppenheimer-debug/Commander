@@ -15,6 +15,12 @@ export default function ReverseCalculator({ barWeight, barUnit }) {
     const barW = parseFloat(barWeight) || 0;
     const totalKg = (sideKg * 2) + toKg(barW, barUnit);
     const totalLb = (sideLb * 2) + toLb(barW, barUnit);
+    // El total grande va en la unidad elegida en Ajustes › Equipo (barUnit); la otra, chica abajo.
+    const lbFirst = barUnit === 'lb';
+    const primaryUnit = lbFirst ? 'lb' : 'kg';
+    const secondaryUnit = lbFirst ? 'kg' : 'lb';
+    const primaryTotal = lbFirst ? totalLb : totalKg;
+    const secondaryTotal = lbFirst ? totalKg : totalLb;
     
     const standardKg = Object.keys(PLATE_CONFIG.kg).map(Number).filter(w => PLATE_CONFIG.kg[w].type === 'standard').sort((a,b) => b-a);
     const standardLb = Object.keys(PLATE_CONFIG.lb).map(Number).filter(w => PLATE_CONFIG.lb[w].type === 'standard').sort((a,b) => b-a);
@@ -28,8 +34,8 @@ export default function ReverseCalculator({ barWeight, barUnit }) {
           <div className="flex justify-between items-end">
              <div>
                <div className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Peso Total</div>
-               <div className="text-4xl font-black text-white leading-none">{formatNum(totalLb)} <span className="text-xl text-blue-500">lb</span></div>
-               <div className="text-sm font-bold text-emerald-400 mt-1">{formatNum(totalKg)} kg</div>
+               <div className="text-4xl font-black text-white leading-none">{formatNum(primaryTotal)} <span className="text-xl text-blue-500">{primaryUnit}</span></div>
+               <div className="text-sm font-bold text-emerald-400 mt-1">{formatNum(secondaryTotal)} {secondaryUnit}</div>
              </div>
              <button onClick={reset} className="text-red-400 p-2 hover:bg-red-500/10 rounded-lg"><RotateCcw size={20} /></button>
           </div>
