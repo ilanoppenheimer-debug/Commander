@@ -22,3 +22,12 @@ it('Historial solo existe en su pestaña y vuelve con los filtros que dejó', as
   fireEvent.click(screen.getByRole('button', { name: /^Historial$/i }));
   expect(screen.getByPlaceholderText('Buscar sesión...').value).toBe('torso'); // el filtro vive en App
 });
+
+it('la tarjeta de Historial lleva la fase del bloque que App le pasa (blocksById)', async () => {
+  const { db } = await import('../src/db/database.js');
+  await db.blocks.add({ id: 'blk1', name: 'Bloque X', status: 'active', fase: 'intensificacion_pura', startedAt: '2026-11-01T00:00:00Z' });
+  await db.history.add({ historyId: 'a', name: 'LEGS', completedAt: '2026-11-20T10:00:00Z', blockIds: ['blk1'], exercises: [] });
+  await mount();
+  fireEvent.click(screen.getByRole('button', { name: /^Historial$/i }));
+  expect(await screen.findByText(/· intensificacion pura/)).toBeTruthy();
+});
