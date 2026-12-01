@@ -1,7 +1,8 @@
 // Golden de las trazas de arranque, capturado de App.jsx ANTES de mover los efectos a hooks en E7 (main en d036127).
-// Sin StrictMode: la lista exacta de llamadas (">" al entrar, "<" al resolver), con el entrelazado de las que corren en paralelo.
-// Con StrictMode (strict_*): solo el conteo de cada llamada, sin las setSetting (su presencia depende del agendado); el orden se verifica por cadena en el test (el entrelazado entre las
-// dos cadenas solapadas no es determinista bajo carga).
+// Sin StrictMode: la lista exacta de llamadas (">" al entrar, "<" al resolver), con el entrelazado de las que corren en paralelo,
+// y al final el acento aplicado en <html>. Con StrictMode (strict_*): solo el conteo de cada llamada, sin las setSetting (su presencia
+// depende del agendado); el orden se verifica por cadena en el test (el entrelazado entre las dos cadenas solapadas no es determinista
+// bajo carga).
 export default {
  "cambios": [
   "> migrateFromLocalStorageIfNeeded",
@@ -73,7 +74,8 @@ export default {
   "< setSetting(restBackgroundMode=\"locked\")",
   "< setSetting(globalIncrementOverrides={\"weight\":{\"barbell\":{\"small\":20,\"large\":5,\"options\":[1.25,2.5,5,10,20]}}})",
   "< setSetting(activeTab=\"history\")",
-  "< setSetting(historyMode=\"stats\")"
+  "< setSetting(historyMode=\"stats\")",
+  "<html data-accent=blue>"
  ],
  "guardados": [
   "> migrateFromLocalStorageIfNeeded",
@@ -122,20 +124,31 @@ export default {
   "< getSetting(globalIncrementOverrides)",
   "> getSetting(activeSession)",
   "< getSetting(activeSession)",
+  "> setSetting(barWeight=25)",
   "> setSetting(barUnit=\"lb\")",
   "> setSetting(accent=\"blue\")",
   "> setSetting(activeTab=\"history\")",
+  "> setSetting(historyMode=\"stats\")",
+  "> setSetting(inventory={\"kg\":{\"1\":2,\"2\":2,\"5\":4,\"10\":4,\"15\":4,\"20\":6,\"25\":6,\"2.5\":4,\"1.5\":2,\"1.25\":4,\"0.5\":2,\"0.25\":2},\"lb\":{\"5\":4,\"10\":6,\"25\":4,\"35\":4,\"45\":2,\"2.5\":4,\"1.25\":2}})",
+  "> setSetting(showPreSessionPreview=true)",
+  "> setSetting(globalIncrementOverrides={\"weight\":{\"barbell\":{\"small\":1,\"large\":5}}})",
   "> setBackgroundMode",
   "< setBackgroundMode (sync)",
   "> setSetting(restBackgroundMode=\"locked\")",
   "> getSetting(lastBackupDate)",
+  "< setSetting(barWeight=25)",
   "< setSetting(barUnit=\"lb\")",
   "< setSetting(accent=\"blue\")",
   "< setSetting(activeTab=\"history\")",
+  "< setSetting(historyMode=\"stats\")",
+  "< setSetting(inventory={\"kg\":{\"1\":2,\"2\":2,\"5\":4,\"10\":4,\"15\":4,\"20\":6,\"25\":6,\"2.5\":4,\"1.5\":2,\"1.25\":4,\"0.5\":2,\"0.25\":2},\"lb\":{\"5\":4,\"10\":6,\"25\":4,\"35\":4,\"45\":2,\"2.5\":4,\"1.25\":2}})",
+  "< setSetting(showPreSessionPreview=true)",
+  "< setSetting(globalIncrementOverrides={\"weight\":{\"barbell\":{\"small\":1,\"large\":5}}})",
   "< setSetting(restBackgroundMode=\"locked\")",
   "< getSetting(lastBackupDate)",
   "> isSignedIn",
-  "< isSignedIn"
+  "< isSignedIn",
+  "<html data-accent=blue>"
  ],
  "legacy_y_backup_vencido": [
   "> migrateFromLocalStorageIfNeeded",
@@ -191,7 +204,8 @@ export default {
   "> createBackup",
   "< createBackup",
   "> performDriveBackup",
-  "< performDriveBackup"
+  "< performDriveBackup",
+  "<html data-accent=amber>"
  ],
  "strict_guardados": {
   "counts": {
@@ -244,7 +258,8 @@ export default {
    "> getSetting(lastBackupDate)": 1,
    "< getSetting(lastBackupDate)": 1,
    "> isSignedIn": 1,
-   "< isSignedIn": 1
+   "< isSignedIn": 1,
+   "<html data-accent=blue>": 1
   }
  },
  "strict_vacio": {
@@ -298,7 +313,8 @@ export default {
    "> getSetting(lastBackupDate)": 1,
    "< getSetting(lastBackupDate)": 1,
    "> isSignedIn": 1,
-   "< isSignedIn": 1
+   "< isSignedIn": 1,
+   "<html data-accent=amber>": 1
   }
  },
  "vacio": [
@@ -351,6 +367,7 @@ export default {
   "> getSetting(lastBackupDate)",
   "< getSetting(lastBackupDate)",
   "> isSignedIn",
-  "< isSignedIn"
+  "< isSignedIn",
+  "<html data-accent=amber>"
  ]
 };

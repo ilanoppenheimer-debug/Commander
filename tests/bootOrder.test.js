@@ -64,10 +64,16 @@ const boot = async (name, { strict = false, seedPairs = [], signedIn = false, af
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
   await new Promise((r) => setTimeout(r, 300));
   if (after) { await after(); await new Promise((r) => setTimeout(r, 200)); }
+  // el acento queda aplicado en <html> (lo lee el CSS): se agrega al final de la traza
+  L.log.push(`<html data-accent=${document.documentElement.dataset.accent}>`);
   traces[name] = [...L.log];
   vi.useRealTimers();
 };
-const saved = [['accent', 'blue'], ['restBackgroundMode', 'full'], ['activeTab', 'history'], ['barUnit', 'lb'],
+// Varios ajustes distintos del valor por defecto A LA VEZ: al terminar la carga se escriben todos en el mismo commit, así que el
+// orden de las escrituras de vuelta es el orden de declaración de los efectos de persistencia.
+const saved = [['accent', 'blue'], ['restBackgroundMode', 'full'], ['activeTab', 'history'], ['barUnit', 'lb'], ['barWeight', 25],
+  ['historyMode', 'stats'], ['showPreSessionPreview', true], ['globalIncrementOverrides', { weight: { barbell: { small: 1, large: 5 } } }],
+  ['inventory', { kg: { 20: 6 }, lb: { 45: 2 } }],
   ['activeSession', { id: 's', name: 'X', exercises: [], startTime: '2026-11-29T11:00:00.000Z' }]];
 const staleBackup = [['lastBackupDate', '2026-11-01T00:00:00.000Z']];
 
