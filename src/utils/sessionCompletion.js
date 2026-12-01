@@ -9,7 +9,7 @@ import { closeLastExercise } from './closeLastExercise';
 // Pure: the caller fetches activeBlocks.
 export const attributeBlocks = (activeBlocks, exercises) => {
   if (!activeBlocks || activeBlocks.length === 0) {
-    return { blockIds: [], matchedBlocks: [], untaggedCount: 0 };
+    return { blockIds: [], untaggedCount: 0 };
   }
   const exerciseTags = exercises.map(ex => resolveExerciseTag(ex));
   const untaggedCount = exerciseTags.filter(t => !t).length;
@@ -17,14 +17,22 @@ export const attributeBlocks = (activeBlocks, exercises) => {
   const matchedBlocks = activeBlocks.filter(b =>
     (b.appliesTo || []).some(t => sessionTags.has(t))
   );
-  return { blockIds: matchedBlocks.map(b => b.id), matchedBlocks, untaggedCount };
+  return { blockIds: matchedBlocks.map(b => b.id), untaggedCount };
+};
+
+// Ids que el cierre usa para el historial y para la plantilla nueva, derivados del id de la sesión (session-<ms de inicio>, que se genera
+// una sola vez al iniciar y se guarda con la sesión activa): un reintento del cierre —también tras recargar— usa los mismos ids.
+// Sin ese formato (sesión vieja o rara) se cae al comportamiento anterior: hist-<ahora> y plantilla con id de la hora.
+export const closeIdsFor = (session, now = Date.now()) => {
+  const m = /^session-(\d+)$/.exec(String(session?.id ?? ''));
+  return m ? { historyId: `hist-${m[1]}`, newRoutineId: `routine-${m[1]}-s` } : { historyId: `hist-${now}`, newRoutineId: null };
 };
 
 // The history entry written when a mission finishes. `now` is read once (ms epoch).
-export const buildCompletedSession = ({ sessionName, exercises, session, blockIds, now = Date.now() }) => {
+export const buildCompletedSession = ({ sessionName, exercises, session, blockIds, now = Date.now(), historyId }) => {
   const completedAt = new Date(now).toISOString();
   return {
-    historyId: `hist-${now}`,
+    historyId: historyId ?? `hist-${now}`,
     name: sessionName || 'Entrenamiento Libre',
     completedAt,
     ...(session?.startTime ? {

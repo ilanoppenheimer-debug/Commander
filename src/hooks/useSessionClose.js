@@ -1,28 +1,40 @@
-import { saveSession, saveRoutine, markRoutinePerformed } from '../db/repository';
+import { useRef } from 'react';
+import { saveClosedSession, saveRoutine, markRoutinePerformed } from '../db/repository';
 import { createAutoBackup, createBackup } from '../services/backupService';
 import { isSignedIn, performDriveBackup } from '../services/googleDriveService';
 import { logger } from '../services/logger';
 import { getActiveBlocks } from '../db/blocks';
 import { updateRoutineFromSession } from '../utils/routineUpdate';
 import { stripRuntimeFields } from '../utils/runtimeFields';
-import { attributeBlocks, buildCompletedSession, pruneUnperformedExercises } from '../utils/sessionCompletion';
+import { attributeBlocks, buildCompletedSession, closeIdsFor, pruneUnperformedExercises } from '../utils/sessionCompletion';
 import { uniqueRoutineName } from '../utils/routineNaming';
 import { DURATION_ALARM_THRESHOLD_SEC } from '../constants/sessionConstants';
 
 // Cierre de la sesión activa: poda de series, backup previo, blockIds, aviso de duración inusual y todas las escrituras (historial,
-// lastPerformed, plantilla actualizada o nueva, backup local y Drive). El código y el ORDEN son los de AppMain, movidos tal cual
-// (tests/sessionClose.test.js fija lo que se escribe). Las funciones se redefinen en cada render a propósito (sin useCallback): leen
-// `session` y `safeRoutines` del render en que se crearon, igual que antes. Se preserva sin "arreglar":
-//   · no hay transacción ni try/catch alrededor de las escrituras (una falla a mitad deja la sesión abierta; reintentar duplica),
-//   · matchedBlocks se calcula y se pasa, pero finalizeAndSave no lo usa,
-//   · el backup local y el de Drive posteriores corren sin esperarse y sin manejo de errores visible.
+// lastPerformed, plantilla actualizada o nueva, backup local y Drive). Las funciones se redefinen en cada render a propósito (sin
+// useCallback): leen `session` y `safeRoutines` del render en que se crearon.
+// Cierre idempotente (tests/sessionClose.test.js fija lo que se escribe):
+//   · el historyId y el id de la plantilla nueva salen del id de la sesión, y el historial se guarda por historyId (upsert): reintentar
+//     tras una falla a mitad —o tras recargar— no duplica nada y completa lo que faltaba,
+//   · una sola ejecución a la vez (closing): un doble toque no crea dos backups ni empuja uno viejo fuera de la rotación,
+//   · si falla la lectura de bloques se pregunta antes de guardar sin bloque (no se guarda en silencio con blockIds: []).
+// Sigue sin haber transacción: una falla a mitad deja la sesión abierta (con lo ya escrito), y el reintento lo converge.
+// El backup local y el de Drive posteriores corren sin esperarse y sin manejo de errores visible.
 export function useSessionClose({
-  session, safeRoutines, showNotify, storeFinish, setShowPostSessionBanner, pendingDurationSave, setPendingDurationSave,
+  session, safeRoutines, showNotify, storeFinish, setShowPostSessionBanner, pendingDurationSave, setPendingDurationSave, confirm,
 }) {
+  // Reentrada: mientras un cierre está en curso, otra entrada (doble toque, otro botón) se ignora. Se libera al terminar o al fallar.
+  const closing = useRef(false);
+  const guarded = (fn) => async (...args) => {
+    if (closing.current) return undefined;
+    closing.current = true;
+    try { return await fn(...args); } finally { closing.current = false; }
+  };
+
   // Everything that happens AFTER saveSession — unchanged order/logic from before
   // the duration-alarm sprint. Shared by the normal path and all 3 dialog branches.
-  const finalizeAndSave = async (completedSession, { safeFinalExercises, templateExercises = safeFinalExercises, sessionName, saveAsTemplate, matchedBlocks, untaggedCount = 0 }) => {
-    await saveSession(completedSession);
+  const finalizeAndSave = async (completedSession, { safeFinalExercises, templateExercises = safeFinalExercises, sessionName, saveAsTemplate, newRoutineId = null, untaggedCount = 0 }) => {
+    await saveClosedSession(completedSession);
 
     // "Última vez" de la plantilla de origen (y de la que se actualiza, si es otra).
     const performedIds = new Set([completedSession.routineId, saveAsTemplate && saveAsTemplate.updateRoutineId].filter(Boolean));
@@ -32,10 +44,12 @@ export function useSessionClose({
       // Sesión de una plantilla (o conflicto de nombre resuelto con "Actualizar la existente"): solo peso y reps.
       await updateRoutineFromSession(saveAsTemplate.updateRoutineId, { exercises: safeFinalExercises });
     } else if (saveAsTemplate) {
+      const newId = newRoutineId ?? `routine-${Date.now()}`;
       const newRoutine = {
-        id: `routine-${Date.now()}`,
-        // El modal ya resuelve los conflictos; esto es solo la red de seguridad de la regla de nombres únicos.
-        name: uniqueRoutineName(sessionName || 'Nueva Plantilla', safeRoutines),
+        id: newId,
+        // El modal ya resuelve los conflictos; esto es solo la red de seguridad de la regla de nombres únicos (sin contar esta misma
+        // fila, por si un intento anterior ya la había creado).
+        name: uniqueRoutineName(sessionName || 'Nueva Plantilla', safeRoutines.filter((r) => (r.id ?? r.routineId) !== newId)),
         lastPerformed: new Date().toISOString(),
         // La plantilla nueva conserva todo lo planificado, también lo que no llegaste a hacer.
         exercises: stripRuntimeFields(templateExercises).map(ex => ({
@@ -72,7 +86,7 @@ export function useSessionClose({
     })();
   };
 
-  const handleFinishMission = async (sessionName, finalExercises, saveAsTemplate) => {
+  const handleFinishMission = guarded(async (sessionName, finalExercises, saveAsTemplate) => {
     const allExercises = Array.isArray(finalExercises) ? finalExercises : [];
     // Solo se guardan los ejercicios con al menos una serie completada; sin ninguno, no se guarda nada
     // (el modal ya no ofrece guardar; esta es la red de seguridad).
@@ -87,15 +101,26 @@ export function useSessionClose({
 
     // Compute blockIds at the moment of save — single query, reused for both stamp and increment
     let blockIds = [];
-    let matchedBlocks = [];
     let untaggedCount = 0;
+    let blocksReadFailed = false;
     try {
-      ({ blockIds, matchedBlocks, untaggedCount } = attributeBlocks(await getActiveBlocks(), safeFinalExercises));
-    } catch { /* non-blocking — blockIds stays [] */ }
+      ({ blockIds, untaggedCount } = attributeBlocks(await getActiveBlocks(), safeFinalExercises));
+    } catch { blocksReadFailed = true; }
+    if (blocksReadFailed) {
+      // No se guarda en silencio sin bloque: esa sesión no se podría reasignar después. Volver deja la sesión abierta, sin escribir datos.
+      const seguir = await confirm({
+        title: 'No pude leer los bloques activos',
+        message: 'Si guardás ahora, esta sesión no se asigna a ningún bloque.',
+        confirmLabel: 'Guardar sin bloque',
+        cancelLabel: 'Volver',
+      });
+      if (!seguir) return;
+    }
 
-    const completedSession = buildCompletedSession({ sessionName, exercises: safeFinalExercises, session, blockIds });
+    const { historyId, newRoutineId } = closeIdsFor(session);
+    const completedSession = buildCompletedSession({ sessionName, exercises: safeFinalExercises, session, blockIds, historyId });
 
-    const extras = { safeFinalExercises, templateExercises: allExercises, sessionName, saveAsTemplate, matchedBlocks, untaggedCount };
+    const extras = { safeFinalExercises, templateExercises: allExercises, sessionName, saveAsTemplate, newRoutineId, untaggedCount };
 
     // Edge case: session left open way too long — pause and ask before trusting
     // durationSec. The session itself is saved in full either way; only this one
@@ -106,31 +131,31 @@ export function useSessionClose({
     }
 
     await finalizeAndSave(completedSession, extras);
-  };
+  });
 
-  const resolveDurationKeep = async () => {
+  const resolveDurationKeep = guarded(async () => {
     if (!pendingDurationSave) return;
     const { completedSession, extras } = pendingDurationSave;
     setPendingDurationSave(null);
     await finalizeAndSave(completedSession, extras);
-  };
+  });
 
-  const resolveDurationDiscard = async () => {
+  const resolveDurationDiscard = guarded(async () => {
     if (!pendingDurationSave) return;
     const { completedSession, extras } = pendingDurationSave;
     const next = { ...completedSession };
     delete next.durationSec;
     setPendingDurationSave(null);
     await finalizeAndSave(next, extras);
-  };
+  });
 
-  const resolveDurationCorrect = async (minutes) => {
+  const resolveDurationCorrect = guarded(async (minutes) => {
     if (!pendingDurationSave) return;
     const { completedSession, extras } = pendingDurationSave;
     const next = { ...completedSession, durationSec: Math.round(minutes * 60) };
     setPendingDurationSave(null);
     await finalizeAndSave(next, extras);
-  };
+  });
 
   return { handleFinishMission, resolveDurationKeep, resolveDurationDiscard, resolveDurationCorrect };
 }

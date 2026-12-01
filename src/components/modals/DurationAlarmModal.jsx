@@ -7,6 +7,8 @@ import Modal from '../ui/Modal';
 export const DurationAlarmModal = ({ durationSec, onKeepAsIs, onDiscardDuration, onCorrect, onCancel }) => {
   const [correcting, setCorrecting] = useState(false);
   const [minutes, setMinutes] = useState('');
+  const [busy, setBusy] = useState(false); // los botones quedan deshabilitados mientras se guarda
+  const run = (fn) => async (...args) => { setBusy(true); try { await fn(...args); } finally { setBusy(false); } };
 
   const hours = Math.floor(durationSec / 3600);
   const mins = Math.floor((durationSec % 3600) / 60);
@@ -25,10 +27,10 @@ export const DurationAlarmModal = ({ durationSec, onKeepAsIs, onDiscardDuration,
 
           {!correcting ? (
             <div className="flex flex-col gap-2 w-full mt-2">
-              <button onClick={onKeepAsIs} className="w-full py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-black font-bold text-sm transition">
+              <button onClick={run(onKeepAsIs)} disabled={busy} className="w-full py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-black font-bold text-sm transition">
                 Sí, guardar así
               </button>
-              <button onClick={onDiscardDuration} className="w-full py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
+              <button onClick={run(onDiscardDuration)} disabled={busy} className="w-full py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
                 No registrar duración
               </button>
               <button onClick={() => setCorrecting(true)} className="w-full py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
@@ -47,8 +49,8 @@ export const DurationAlarmModal = ({ durationSec, onKeepAsIs, onDiscardDuration,
                 className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-white text-sm text-center focus:outline-none focus:border-amber-500"
               />
               <button
-                onClick={() => { if (parsedMinutes > 0) onCorrect(parsedMinutes); }}
-                disabled={!(parsedMinutes > 0)}
+                onClick={() => { if (parsedMinutes > 0) run(onCorrect)(parsedMinutes); }}
+                disabled={!(parsedMinutes > 0) || busy}
                 className="w-full py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-black font-bold text-sm transition"
               >
                 Guardar con esta duración

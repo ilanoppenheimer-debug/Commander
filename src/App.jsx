@@ -26,7 +26,7 @@ import AppHeader from "./components/layout/AppHeader";
 import BottomNav from "./components/layout/BottomNav";
 import PostSessionBanner from "./components/PostSessionBanner";
 import DurationAlarmModal from "./components/modals/DurationAlarmModal";
-import { ConfirmProvider } from "./components/ui/ConfirmDialog";
+import { ConfirmProvider, useConfirm } from "./components/ui/ConfirmDialog";
 import { trashRoutine } from "./db/trash";
 import SettingsModal from "./components/settings/SettingsModal";
 import Modal from "./components/ui/Modal";
@@ -190,8 +190,9 @@ function AppMain() {
   };
 
   // Cierre de la sesión activa (guardar, plantilla, duración inusual): ver src/hooks/useSessionClose.js
+  const confirm = useConfirm();
   const { handleFinishMission, resolveDurationKeep, resolveDurationDiscard, resolveDurationCorrect } = useSessionClose({
-    session, safeRoutines, showNotify, storeFinish, setShowPostSessionBanner, pendingDurationSave, setPendingDurationSave,
+    session, safeRoutines, showNotify, storeFinish, setShowPostSessionBanner, pendingDurationSave, setPendingDurationSave, confirm,
   });
 
   const confirmDeleteRoutine = async () => {

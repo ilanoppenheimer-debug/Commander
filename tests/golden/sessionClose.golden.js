@@ -1,8 +1,8 @@
-// Golden de lo que escribe el cierre de sesión, capturado de main (098e6fd) ANTES del PR "cierre idempotente": re-baseline del de E8 con
-// ids de sesión session-<ms> (para que el historyId derivado coincida), el logger sin efectos (sus escrituras asíncronas se filtraban al
-// snapshot del escenario siguiente) y los escenarios de doble toque y reintentos tal como se comportan HOY (duplican).
-// Estado final (history, routines, settings, trash, blocks), backups (trigger, filas por tabla y sha256 del snapshot), secuencia de
-// escrituras, llamadas a Drive, sesión abierta o no, rechazos no manejados y el HTML del banner/encabezado (huella sha256). Datos sintéticos.
+// Golden de lo que escribe el cierre de sesión tras el PR "cierre idempotente" (ids estables por sesión, historial por historyId, una sola
+// ejecución a la vez y pregunta si falla la lectura de bloques). Respecto del baseline capturado de main (098e6fd) cambian SOLO: la plantilla
+// nueva (id derivado de la sesión) y el sha de su snapshot, y los escenarios de doble toque y reintento (ahora 1 fila y sin backups de más),
+// más los escenarios nuevos de la lectura de bloques. Estado final (history, routines, settings, trash, blocks), backups (trigger, filas y
+// sha256 del snapshot), secuencia de escrituras, Drive, sesión abierta, rechazos y HTML del banner/encabezado (huella). Datos sintéticos.
 export default {
  "libre_guardar": {
   "history": [
@@ -162,10 +162,10 @@ export default {
       "tag": "main_lift"
      }
     ],
-    "id": "routine-1795953600000",
+    "id": "routine-1795953600000-s",
     "lastPerformed": "2026-11-29T12:00:00.000Z",
     "name": "LEGS",
-    "routineId": "routine-1795953600000",
+    "routineId": "routine-1795953600000-s",
     "updatedAt": "2026-11-29T12:00:00.000Z"
    }
   ],
@@ -193,7 +193,7 @@ export default {
      0,
      0
     ],
-    "sha": "6b49b2a4d1cd0982a5329219c05498dbf49bf8a30accba8838d29a86dd4ec626"
+    "sha": "bb1efac23ef91ed9ea8b466cacd66a41061604a3eb18271f4d4ac127a02f05a0"
    }
   ],
   "writes": [
@@ -1447,7 +1447,8 @@ export default {
   "header": "sha256:4a2c74850d451f4e5ac8cf4f6b1718630524472296d6d8eb9664a1b5ddd11ab1:2074",
   "rechazos": []
  },
- "bloques_falla_lectura": {
+ "dialogo_bloques": "No pude leer los bloques activosSi guardás ahora, esta sesión no se asigna a ningún bloque.Guardar sin bloqueVolver",
+ "bloques_falla_guardar_sin_bloque": {
   "history": [
    {
     "blockIds": [],
@@ -1541,6 +1542,87 @@ export default {
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:7807037a8992080f6fd23d80a34c7870e36992ffd19373e6e838d59f0c9e2bbc:953",
   "header": "sha256:4a2c74850d451f4e5ac8cf4f6b1718630524472296d6d8eb9664a1b5ddd11ab1:2074",
+  "rechazos": []
+ },
+ "bloques_falla_volver": {
+  "history": [],
+  "routines": [],
+  "settings": [
+   {
+    "key": "activeSession",
+    "value": {
+     "closingNotes": "",
+     "contextNotes": "",
+     "exercises": [
+      {
+       "equipment": "barbell",
+       "id": "e1",
+       "name": "Sentadilla",
+       "restSeconds": 120,
+       "sets": [
+        {
+         "completed": true,
+         "id": "a",
+         "reps": "5",
+         "rpe": "",
+         "type": "top",
+         "weight": "100"
+        },
+        {
+         "completed": true,
+         "id": "b",
+         "reps": "5",
+         "rpe": "",
+         "type": "normal",
+         "weight": "90"
+        }
+       ],
+       "tag": "main_lift"
+      }
+     ],
+     "id": "session-1795953600000",
+     "name": "LEGS",
+     "phaseEnabledExIds": [],
+     "routineId": null,
+     "sessionNum": null,
+     "startTime": "2026-11-29T11:15:00.000Z"
+    }
+   }
+  ],
+  "trash": [],
+  "blocks": [
+   {
+    "appliesTo": [
+     "main_lift"
+    ],
+    "id": "b1",
+    "name": "Bloque b1",
+    "startedAt": "2026-11-01T00:00:00Z",
+    "status": "active"
+   }
+  ],
+  "backups": [
+   {
+    "trigger": "pre-data-sprint",
+    "filas": [
+     0,
+     0,
+     0,
+     1,
+     0
+    ],
+    "sha": "e4bd6787953b46fda0d0e97fd76f53887fdd94993f972fbcd9c2ade0699d62d9"
+   }
+  ],
+  "writes": [
+   "backups:create(pre-data-sprint)"
+  ],
+  "drive": [],
+  "sesionAbierta": true,
+  "modalAbierto": true,
+  "aviso": null,
+  "banner": "(no está)",
+  "header": "sha256:1be91014b95748701c2764eaad867e49e1b11bbe4cafe733d9bbd82da5844213:2135",
   "rechazos": []
  },
  "origen_archivada": {
@@ -2384,47 +2466,8 @@ export default {
    "fallo inyectado en routines.create #1"
   ]
  },
- "reintento_duplica": {
+ "reintento_converge": {
   "history": [
-   {
-    "blockIds": [],
-    "completedAt": "2026-11-29T12:00:00.000Z",
-    "durationSec": 2700,
-    "exercises": [
-     {
-      "equipment": "barbell",
-      "finishedAt": "2026-11-29T12:00:00.000Z",
-      "id": "e1",
-      "name": "Sentadilla",
-      "restSeconds": 120,
-      "sets": [
-       {
-        "completed": true,
-        "id": "a",
-        "reps": "5",
-        "rpe": "",
-        "type": "top",
-        "weight": "100"
-       },
-       {
-        "completed": true,
-        "id": "b",
-        "reps": "5",
-        "rpe": "",
-        "type": "normal",
-        "weight": "90"
-       }
-      ],
-      "tag": "main_lift"
-     }
-    ],
-    "historyId": "hist-1795953600000",
-    "name": "TORSO",
-    "routineId": "r-torso",
-    "sessionNum": null,
-    "startTime": "2026-11-29T11:15:00.000Z",
-    "updatedAt": "2026-11-29T12:00:00.000Z"
-   },
    {
     "blockIds": [],
     "completedAt": "2026-11-29T12:00:05.000Z",
@@ -2457,7 +2500,7 @@ export default {
       "tag": "main_lift"
      }
     ],
-    "historyId": "hist-1795953605000",
+    "historyId": "hist-1795953600000",
     "name": "TORSO",
     "routineId": "r-torso",
     "sessionNum": null,
@@ -2531,13 +2574,13 @@ export default {
    {
     "trigger": "session-completed",
     "filas": [
-     2,
+     1,
      1,
      0,
      0,
      0
     ],
-    "sha": "837ac9d11b27fb6faac988142c300b149d404d863a9f95f340f3fb4ac8291d24"
+    "sha": "fa13ee27a61c484a9fda21914fd7ed70b67bc1d22be08e7d944310883c75d080"
    }
   ],
   "writes": [
@@ -2545,7 +2588,7 @@ export default {
    "history:create",
    "routines:update",
    "backups:create(pre-data-sprint)",
-   "history:create",
+   "history:update",
    "routines:update",
    "backups:create(session-completed)",
    "backups:delete",
@@ -2558,52 +2601,14 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:7807037a8992080f6fd23d80a34c7870e36992ffd19373e6e838d59f0c9e2bbc:953",
-  "header": "sha256:64c645d3b50446b29fb7eb1e86094832c014b28d98523bf1c22a93208113fac1:2074",
+  "header": "sha256:4a2c74850d451f4e5ac8cf4f6b1718630524472296d6d8eb9664a1b5ddd11ab1:2074",
   "rechazos": [
    "fallo inyectado en routines.update #1"
   ]
  },
+ "doble_boton_deshabilitado": "true",
  "doble_confirmacion": {
   "history": [
-   {
-    "blockIds": [],
-    "completedAt": "2026-11-29T12:00:00.000Z",
-    "durationSec": 2700,
-    "exercises": [
-     {
-      "equipment": "barbell",
-      "finishedAt": "2026-11-29T12:00:00.000Z",
-      "id": "e1",
-      "name": "Sentadilla",
-      "restSeconds": 120,
-      "sets": [
-       {
-        "completed": true,
-        "id": "a",
-        "reps": "5",
-        "rpe": "",
-        "type": "top",
-        "weight": "100"
-       },
-       {
-        "completed": true,
-        "id": "b",
-        "reps": "5",
-        "rpe": "",
-        "type": "normal",
-        "weight": "90"
-       }
-      ],
-      "tag": "main_lift"
-     }
-    ],
-    "historyId": "hist-1795953600000",
-    "name": "LEGS",
-    "routineId": null,
-    "sessionNum": null,
-    "startTime": "2026-11-29T11:15:00.000Z",
-    "updatedAt": "2026-11-29T12:00:00.000Z"
-   },
    {
     "blockIds": [],
     "completedAt": "2026-11-29T12:00:00.000Z",
@@ -2661,104 +2666,35 @@ export default {
     "sha": "0f5b3f7205618c2140492376745ed02f90266b7b8cf4dacf1e2c28be84f9d975"
    },
    {
-    "trigger": "pre-data-sprint",
-    "filas": [
-     0,
-     0,
-     0,
-     0,
-     0
-    ],
-    "sha": "0f5b3f7205618c2140492376745ed02f90266b7b8cf4dacf1e2c28be84f9d975"
-   },
-   {
     "trigger": "session-completed",
     "filas": [
-     2,
+     1,
      0,
      0,
      0,
      0
     ],
-    "sha": "f2b03b43c32be01d8310fa2ba0d26d955a008b97e05af1baeaf33d7a2a61ce5e"
-   },
-   {
-    "trigger": "session-completed",
-    "filas": [
-     2,
-     0,
-     0,
-     0,
-     0
-    ],
-    "sha": "f2b03b43c32be01d8310fa2ba0d26d955a008b97e05af1baeaf33d7a2a61ce5e"
+    "sha": "612fed3f2fdf02ab5b1cd3f72055d6412dbd054fb0a510dbc83332cf398e0b5e"
    }
   ],
   "writes": [
    "backups:create(pre-data-sprint)",
-   "backups:create(pre-data-sprint)",
-   "history:create",
    "history:create",
    "backups:create(session-completed)",
-   "backups:create(session-completed)",
-   "backups:delete",
-   "backups:delete",
-   "backups:delete",
-   "backups:delete",
    "settings:delete"
   ],
   "drive": [
-   "isSignedIn",
    "isSignedIn"
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:7807037a8992080f6fd23d80a34c7870e36992ffd19373e6e838d59f0c9e2bbc:953",
-  "header": "sha256:64c645d3b50446b29fb7eb1e86094832c014b28d98523bf1c22a93208113fac1:2074",
+  "header": "sha256:4a2c74850d451f4e5ac8cf4f6b1718630524472296d6d8eb9664a1b5ddd11ab1:2074",
   "rechazos": []
  },
  "reintento_plantilla_nueva": {
   "history": [
-   {
-    "blockIds": [],
-    "completedAt": "2026-11-29T12:00:00.000Z",
-    "durationSec": 2700,
-    "exercises": [
-     {
-      "equipment": "barbell",
-      "finishedAt": "2026-11-29T12:00:00.000Z",
-      "id": "e1",
-      "name": "Sentadilla",
-      "restSeconds": 120,
-      "sets": [
-       {
-        "completed": true,
-        "id": "a",
-        "reps": "5",
-        "rpe": "",
-        "type": "top",
-        "weight": "100"
-       },
-       {
-        "completed": true,
-        "id": "b",
-        "reps": "5",
-        "rpe": "",
-        "type": "normal",
-        "weight": "90"
-       }
-      ],
-      "tag": "main_lift"
-     }
-    ],
-    "historyId": "hist-1795953600000",
-    "name": "LEGS",
-    "routineId": null,
-    "sessionNum": null,
-    "startTime": "2026-11-29T11:15:00.000Z",
-    "updatedAt": "2026-11-29T12:00:00.000Z"
-   },
    {
     "blockIds": [],
     "completedAt": "2026-11-29T12:00:00.000Z",
@@ -2829,10 +2765,10 @@ export default {
       "tag": "main_lift"
      }
     ],
-    "id": "routine-1795953600000",
+    "id": "routine-1795953600000-s",
     "lastPerformed": "2026-11-29T12:00:00.000Z",
     "name": "LEGS",
-    "routineId": "routine-1795953600000",
+    "routineId": "routine-1795953600000-s",
     "updatedAt": "2026-11-29T12:00:00.000Z"
    }
   ],
@@ -2860,18 +2796,18 @@ export default {
      0,
      0
     ],
-    "sha": "422ba209379724dd2729075b8051c63a7cb9fc746ac00598f28864d990ed28b6"
+    "sha": "4d52388275d3a838ffe7b6aa17a7929940ba4e762778d450523d4e24809f89da"
    },
    {
     "trigger": "session-completed",
     "filas": [
-     2,
+     1,
      1,
      0,
      0,
      0
     ],
-    "sha": "89a5d88ee4677b6b509d572b8bce4698c90a82c9843d24edd14613e24af9a55d"
+    "sha": "da828eb8feb2d71cd491a55af6fc1e3f66aff02b7fe868265c2e066e9faf0a9c"
    }
   ],
   "writes": [
@@ -2879,7 +2815,7 @@ export default {
    "history:create",
    "routines:create",
    "backups:create(pre-data-sprint)",
-   "history:create",
+   "history:update",
    "routines:create",
    "backups:create(session-completed)",
    "backups:delete",
@@ -2892,52 +2828,13 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:7807037a8992080f6fd23d80a34c7870e36992ffd19373e6e838d59f0c9e2bbc:953",
-  "header": "sha256:64c645d3b50446b29fb7eb1e86094832c014b28d98523bf1c22a93208113fac1:2074",
+  "header": "sha256:4a2c74850d451f4e5ac8cf4f6b1718630524472296d6d8eb9664a1b5ddd11ab1:2074",
   "rechazos": [
    "fallo inyectado en routines.create #1"
   ]
  },
  "reintento_actualizar_plantilla": {
   "history": [
-   {
-    "blockIds": [],
-    "completedAt": "2026-11-29T12:00:00.000Z",
-    "durationSec": 2700,
-    "exercises": [
-     {
-      "equipment": "barbell",
-      "finishedAt": "2026-11-29T12:00:00.000Z",
-      "id": "e1",
-      "name": "Sentadilla",
-      "restSeconds": 120,
-      "sets": [
-       {
-        "completed": true,
-        "id": "a",
-        "reps": "5",
-        "rpe": "",
-        "type": "top",
-        "weight": "100"
-       },
-       {
-        "completed": true,
-        "id": "b",
-        "reps": "5",
-        "rpe": "",
-        "type": "normal",
-        "weight": "90"
-       }
-      ],
-      "tag": "main_lift"
-     }
-    ],
-    "historyId": "hist-1795953600000",
-    "name": "TORSO",
-    "routineId": "r-torso",
-    "sessionNum": null,
-    "startTime": "2026-11-29T11:15:00.000Z",
-    "updatedAt": "2026-11-29T12:00:00.000Z"
-   },
    {
     "blockIds": [],
     "completedAt": "2026-11-29T12:00:00.000Z",
@@ -3040,7 +2937,7 @@ export default {
      0,
      0
     ],
-    "sha": "8e4b77c5789fd6cbcfb3e92e24279448aa8112f9a361903bde177ccfb26390aa"
+    "sha": "c533a0d1714cd60487de50a331e1c1b378e269890a218b9de34d0fe605979e22"
    },
    {
     "trigger": "pre-data-sprint",
@@ -3051,29 +2948,29 @@ export default {
      0,
      0
     ],
-    "sha": "8e4b77c5789fd6cbcfb3e92e24279448aa8112f9a361903bde177ccfb26390aa"
+    "sha": "c533a0d1714cd60487de50a331e1c1b378e269890a218b9de34d0fe605979e22"
    },
    {
     "trigger": "pre-routine-update-from-session",
     "filas": [
-     2,
+     1,
      1,
      0,
      0,
      0
     ],
-    "sha": "37f0b607bb51c2f7f4c3f89691099d1252ff09d8445e96ff7c6c3d056f0face6"
+    "sha": "2c38646bcfef8f6cc6715e0dbde39d6793c44f063d49e6124745cdc200a0cbfa"
    },
    {
     "trigger": "session-completed",
     "filas": [
-     2,
+     1,
      1,
      0,
      0,
      0
     ],
-    "sha": "a80925fff681e3a2ce68e2829f1c3b8d5af6f56b165afe02e4ee669a07f899f6"
+    "sha": "5299c9d6d6db3319ac510909279e94be90892df0e758fdd25426ca3811bbcab8"
    }
   ],
   "writes": [
@@ -3084,7 +2981,7 @@ export default {
    "routines:update",
    "backups:create(pre-data-sprint)",
    "backups:delete",
-   "history:create",
+   "history:update",
    "routines:update",
    "backups:create(pre-routine-update-from-session)",
    "backups:delete",
@@ -3100,52 +2997,13 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:7807037a8992080f6fd23d80a34c7870e36992ffd19373e6e838d59f0c9e2bbc:953",
-  "header": "sha256:64c645d3b50446b29fb7eb1e86094832c014b28d98523bf1c22a93208113fac1:2074",
+  "header": "sha256:4a2c74850d451f4e5ac8cf4f6b1718630524472296d6d8eb9664a1b5ddd11ab1:2074",
   "rechazos": [
    "fallo inyectado en routines.update #2"
   ]
  },
  "reintento_tras_recarga": {
   "history": [
-   {
-    "blockIds": [],
-    "completedAt": "2026-11-29T12:00:00.000Z",
-    "durationSec": 2700,
-    "exercises": [
-     {
-      "equipment": "barbell",
-      "finishedAt": "2026-11-29T12:00:00.000Z",
-      "id": "e1",
-      "name": "Sentadilla",
-      "restSeconds": 120,
-      "sets": [
-       {
-        "completed": true,
-        "id": "a",
-        "reps": "5",
-        "rpe": "",
-        "type": "top",
-        "weight": "100"
-       },
-       {
-        "completed": true,
-        "id": "b",
-        "reps": "5",
-        "rpe": "",
-        "type": "normal",
-        "weight": "90"
-       }
-      ],
-      "tag": "main_lift"
-     }
-    ],
-    "historyId": "hist-1795953600000",
-    "name": "TORSO",
-    "routineId": "r-torso",
-    "sessionNum": null,
-    "startTime": "2026-11-29T11:15:00.000Z",
-    "updatedAt": "2026-11-29T12:00:00.000Z"
-   },
    {
     "blockIds": [],
     "completedAt": "2026-11-29T12:00:00.000Z",
@@ -3247,18 +3105,18 @@ export default {
      0,
      0
     ],
-    "sha": "ecd8acd0a4a051b2a7838ceedc3c48d935388cb5de84c4d15329496e26df864e"
+    "sha": "522f00dcd47bdfcbccdc253561fdbd9e6c50ae32d8081cb40250b530f05752a6"
    },
    {
     "trigger": "session-completed",
     "filas": [
-     2,
+     1,
      1,
      0,
      0,
      0
     ],
-    "sha": "7015b0018728042dc1a0b28dc3caf02f5242323fcff0a2949ca3ce4e4445b535"
+    "sha": "b3e4a6efc3648819d5c9a68e097ac1ef96bc77d17df7cc8ccf62072f15bbfd32"
    }
   ],
   "writes": [
@@ -3266,7 +3124,7 @@ export default {
    "history:create",
    "routines:update",
    "backups:create(pre-data-sprint)",
-   "history:create",
+   "history:update",
    "routines:update",
    "backups:create(session-completed)",
    "backups:delete",
@@ -3280,7 +3138,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:7807037a8992080f6fd23d80a34c7870e36992ffd19373e6e838d59f0c9e2bbc:953",
-  "header": "sha256:64c645d3b50446b29fb7eb1e86094832c014b28d98523bf1c22a93208113fac1:2074",
+  "header": "sha256:4a2c74850d451f4e5ac8cf4f6b1718630524472296d6d8eb9664a1b5ddd11ab1:2074",
   "rechazos": [
    "fallo inyectado en routines.update #1"
   ]

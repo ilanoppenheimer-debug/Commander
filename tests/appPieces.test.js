@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { createElement as h } from 'react';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import Toast from '../src/components/ui/Toast.jsx';
 import AppHeader from '../src/components/layout/AppHeader.jsx';
 import BottomNav from '../src/components/layout/BottomNav.jsx';
@@ -95,15 +95,27 @@ describe('PostSessionBanner', () => {
 
 describe('DurationAlarmModal', () => {
   const props = () => ({ durationSec: 14 * 3600 + 5 * 60, onKeepAsIs: vi.fn(), onDiscardDuration: vi.fn(), onCorrect: vi.fn(), onCancel: vi.fn() });
-  it('muestra la duración (con horas y sin horas) y las tres salidas', () => {
+  it('muestra la duración (con horas y sin horas) y las tres salidas', async () => {
     const p = props();
     render(h(DurationAlarmModal, p));
     expect(screen.getByText(/14h 5min/)).toBeTruthy();
-    fireEvent.click(screen.getByText('Sí, guardar así')); fireEvent.click(screen.getByText('No registrar duración'));
+    // los botones quedan deshabilitados mientras se guarda (cierre idempotente): se espera a que termine cada uno
+    await act(async () => { fireEvent.click(screen.getByText('Sí, guardar así')); });
+    await act(async () => { fireEvent.click(screen.getByText('No registrar duración')); });
     expect(p.onKeepAsIs).toHaveBeenCalledTimes(1); expect(p.onDiscardDuration).toHaveBeenCalledTimes(1);
     cleanup();
     render(h(DurationAlarmModal, { ...props(), durationSec: 50 * 60 }));
     expect(screen.getByText(/50min\./)).toBeTruthy();
+  });
+  it('mientras se guarda, los botones quedan deshabilitados y un segundo toque no llama dos veces', async () => {
+    let release; const p = { ...props(), onKeepAsIs: vi.fn(() => new Promise((r) => { release = r; })) };
+    render(h(DurationAlarmModal, p));
+    fireEvent.click(screen.getByText('Sí, guardar así'));
+    expect(screen.getByText('Sí, guardar así').disabled).toBe(true); expect(screen.getByText('No registrar duración').disabled).toBe(true);
+    fireEvent.click(screen.getByText('Sí, guardar así'));
+    expect(p.onKeepAsIs).toHaveBeenCalledTimes(1);
+    await act(async () => { release(); });
+    expect(screen.getByText('Sí, guardar así').disabled).toBe(false);
   });
   it('Corregir: pide minutos; solo acepta > 0; Volver regresa a las tres salidas', () => {
     const p = props();
