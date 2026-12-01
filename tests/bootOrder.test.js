@@ -58,13 +58,12 @@ const seed = async (pairs) => { for (const [k, v] of pairs) await rawSet(k, v); 
 const boot = async (name, { strict = false, seedPairs = [], signedIn = false, after } = {}) => {
   vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-29T12:00:00Z'));
   await clearAll(); await seed(seedPairs); L.signedIn = signedIn;
-  L.log.length = 0; L.log.push('--- render');
+  L.log.length = 0;
   const Wrapper = strict ? React.StrictMode : React.Fragment;
   render(React.createElement(Wrapper, null, React.createElement(App)));
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
-  L.log.push('--- UI lista');
-  await new Promise((r) => setTimeout(r, 300)); L.log.push('--- +300ms');
-  if (after) { await after(); await new Promise((r) => setTimeout(r, 200)); L.log.push('--- fin'); }
+  await new Promise((r) => setTimeout(r, 300));
+  if (after) { await after(); await new Promise((r) => setTimeout(r, 200)); }
   traces[name] = [...L.log];
   vi.useRealTimers();
 };
@@ -100,9 +99,42 @@ it('arranque en StrictMode (como main.jsx) con ajustes guardados', async () => {
 it('arranque en StrictMode con la base vacía', async () => { await boot('strict_vacio', { strict: true }); });
 it('cambiar cada ajuste desde la UI escribe lo mismo y en el mismo orden', async () => { await boot('cambios', { after: changeEverything }); });
 
-// WIP (E7 en pausa): el golden todavía no está capturado y el escenario StrictMode tiene que pasar a comparar orden por cadena.
-it.skip('las trazas de arranque son idénticas a las capturadas antes de mover los efectos', () => {
+// StrictMode (solo dev) monta los efectos dos veces: dos cadenas de migración solapadas cuyo entrelazado depende de cómo
+// agenda sus tareas fake-indexeddb (cambia bajo carga). Ahí no se fija el entrelazado: se comprueba que se llame lo mismo el
+// mismo número de veces y que CADA cadena conserve su orden (la j-ésima aparición de un paso va antes de la j-ésima del siguiente).
+const counts = (t) => t.reduce((m, l) => { m[l] = (m[l] || 0) + 1; return m; }, {});
+const CADENA_ARRANQUE = [
+  '> migrateFromLocalStorageIfNeeded', '< migrateFromLocalStorageIfNeeded', '> fixHardcodedRoutineIds', '< fixHardcodedRoutineIds',
+  '> sanitizeInvalidSetValues', '< sanitizeInvalidSetValues', '> migrateLegacyModes', '< migrateLegacyModes',
+  '> migrateMainLiftTags', '< migrateMainLiftTags (sync)', '> migrateAddNotesFields', '< migrateAddNotesFields',
+  '> migrateMuscleGroups', '< migrateMuscleGroups', '> migrateBackfillBlock2A', '< migrateBackfillBlock2A',
+  '> migrateCleanupResidualBlocks', '< migrateCleanupResidualBlocks', '> purgeExpiredTrash', '> getSetting(barWeight)',
+];
+const CADENA_AJUSTES = ['> purgeExpiredTrash', '< purgeExpiredTrash'];
+const CADENA_LECTURAS = ['> getSetting(globalIncrementOverrides)', '< getSetting(globalIncrementOverrides)', '> getSetting(activeSession)', '< getSetting(activeSession)'];
+const ordenPorCadena = (t, cadena) => {
+  const pos = (l) => t.map((x, i) => (x === l ? i : -1)).filter((i) => i >= 0);
+  const malos = [];
+  for (let i = 0; i + 1 < cadena.length; i++) {
+    const a = pos(cadena[i]); const b = pos(cadena[i + 1]);
+    if (a.length !== b.length) { malos.push(`${cadena[i]} (${a.length}) / ${cadena[i + 1]} (${b.length})`); continue; }
+    a.forEach((x, j) => { if (!(x < b[j])) malos.push(`${cadena[i]} #${j + 1} no va antes de ${cadena[i + 1]} #${j + 1}`); });
+  }
+  return malos;
+};
+
+it('las trazas de arranque son idénticas a las capturadas antes de mover los efectos', () => {
   if (process.env.BOOT_OUT) fs.writeFileSync(process.env.BOOT_OUT, JSON.stringify(traces, null, 1));
   expect(Object.keys(traces).sort()).toEqual(Object.keys(golden).sort());
-  for (const k of Object.keys(golden)) expect(traces[k], k).toEqual(golden[k]);
+  for (const k of Object.keys(golden)) {
+    if (k.startsWith('strict_')) continue; // se verifican abajo
+    expect(traces[k], k).toEqual(golden[k]); // sin StrictMode: orden exacto, incluidas las llamadas que corren en paralelo
+  }
+});
+
+it('StrictMode: mismas llamadas, mismo número de veces, y cada cadena de arranque conserva su orden', () => {
+  for (const k of Object.keys(golden).filter((x) => x.startsWith('strict_'))) {
+    expect(counts(traces[k]), k).toEqual(golden[k].counts);
+    for (const cadena of [CADENA_ARRANQUE, CADENA_AJUSTES, CADENA_LECTURAS]) expect(ordenPorCadena(traces[k], cadena), k).toEqual([]);
+  }
 });
