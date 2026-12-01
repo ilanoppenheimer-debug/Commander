@@ -11,6 +11,7 @@ import 'fake-indexeddb/auto';
 import { it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import React from 'react';
 import fs from 'fs';
+import { createHash } from 'crypto';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import golden from './golden/sessionClose.golden.js';
 
@@ -63,7 +64,8 @@ const reset = async () => {
   await Promise.all(db.tables.map((t) => t.clear()));
 };
 const clean = (rows) => stable(rows.map(({ _id, ...r }) => ({ ...r, ...(r._id !== undefined ? { _id } : {}) })));
-const snapshotCounts = (b) => ({ ...b.counts, checksum: b.checksum }); // counts + sha256 del contenido: fija el estado que vio cada snapshot
+// filas por tabla (history, routines, customExercises, blocks, trash) + sha256 del contenido: fija el estado que vio cada snapshot
+const snapshotCounts = (b) => ({ filas: [b.counts.history, b.counts.routines, b.counts.customExercises, b.counts.blocks, b.counts.trash], sha: b.checksum });
 const dump = async ({ baseBackups = new Set(), ...extra } = {}) => ({
   history: clean(await db.history.toArray()), routines: clean(await db.routines.toArray()),
   settings: stable((await db.settings.toArray()).filter((s) => s.key === 'activeSession' || s.key === 'routinesDedupeV1')),
@@ -247,6 +249,7 @@ it('17 el aviso de volumen sale al iniciar una sesión y no al recargar', async 
   cleanup(); // "recargar": el store de la sesión se vuelve a hidratar desde la base
   const sm = await import('../src/stores/sessionStore.js'); sm.cancelPendingSessionPersist();
   await new Promise((r) => setTimeout(r, 600));
+  sm.useSessionStore.setState({ session: null, hydrated: false, volumeHintNonce: 0, lastDeleted: null }); // recargar de verdad: el store arranca de cero
   render(React.createElement(App));
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
   await new Promise((r) => setTimeout(r, 300));
@@ -254,8 +257,10 @@ it('17 el aviso de volumen sale al iniciar una sesión y no al recargar', async 
   vi.useRealTimers();
 });
 
-// WIP (E8): el golden todavía no está capturado; se activa en el commit del golden.
+// WIP (E8): el golden se recaptura desde main; se activa en el commit del golden.
 it.skip('lo que escribe el cierre es idéntico al capturado antes de moverlo', () => {
   expect(Object.keys(out).sort()).toEqual(Object.keys(golden).sort());
-  for (const k of Object.keys(golden)) expect(out[k], k).toEqual(golden[k]);
+  const fp = (v) => (v == null || v.length <= 40 ? v : `sha256:${createHash('sha256').update(v).digest('hex')}:${v.length}`); // el HTML del banner/encabezado va como huella
+  const compact = (k, v) => (k === 'aviso_volumen' ? { alIniciar: v.alIniciar.map(fp), alRecargar: v.alRecargar } : { ...v, header: fp(v.header), banner: fp(v.banner) });
+  for (const k of Object.keys(golden)) expect(compact(k, out[k]), k).toEqual(golden[k]);
 });
