@@ -60,6 +60,16 @@ describe('TemplatesAccordion', () => {
     fireEvent.click(rowOf('PLANTILLA 1').querySelector('button.w-9')); expect(q.setEditingTemplateId).toHaveBeenLastCalledWith(null); // abierto → cierra
   });
 
+  it('el menú abre hacia arriba solo si debajo del botón hay menos de ~170 px hasta la barra de navegación', () => {
+    const orig = Element.prototype.getBoundingClientRect;
+    const click = (bottom) => { const p = accBase(); render(h(TemplatesAccordion, p)); Element.prototype.getBoundingClientRect = () => ({ bottom }); try { fireEvent.click(rowOf('PLANTILLA 1').querySelector('button.w-9')); } finally { Element.prototype.getBoundingClientRect = orig; } const r = p.setTemplateMenuUp.mock.calls[0][0]; cleanup(); return r; };
+    // jsdom: innerHeight 768 y la barra de navegación sin altura → se usa 80: libre = 768 - 80 - bottom
+    expect(click(400)).toBe(false); // 288 px libres
+    expect(click(517)).toBe(false); // 171 px: justo alcanza
+    expect(click(519)).toBe(true);  // 169 px: no alcanza → hacia arriba
+    expect(click(700)).toBe(true);
+  });
+
   it('las acciones del menú llaman a su callback con la plantilla y cierran el menú', () => {
     const p = accBase({ editingTemplateId: 'menu-1' }); render(h(TemplatesAccordion, p));
     const r = p.activeRoutines[0];
@@ -103,7 +113,8 @@ describe('RoutinesTab', () => {
   });
 
   it('con bloque: línea de sesiones/fase/params, tocarla abre el reporte; "Sesiones por tipo" y "Última sesión" derivan del historial', () => {
-    const p = tabBase({ activeBlocks: [block], history: [sess(4), sess(3)] }); render(h(RoutinesTab, p));
+    const otro = sess(2, { name: 'DL', blockIds: ['otro'] }); const sinBloque = sess(1, { name: 'ACC', blockIds: undefined });
+    const p = tabBase({ activeBlocks: [block], history: [sess(4), sess(3), otro, sinBloque] }); render(h(RoutinesTab, p));
     expect(screen.getByText('Sesión 2/8 · intensificacion pura · 3-6 reps @ RPE 7-8')).toBeTruthy();
     fireEvent.click(screen.getByText('Bloque X')); expect(p.onOpenBlockReport).toHaveBeenCalledWith(block);
     expect(screen.getByText('Última sesión')).toBeTruthy(); expect(screen.getByText('TORSO')).toBeTruthy();
