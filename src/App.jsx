@@ -13,7 +13,6 @@ import { ErrorBoundary } from 'react-error-boundary';
 import InputGroup from "./components/ui/InputGroup";
 import ToggleSwitch from "./components/ui/ToggleSwitch";
 import TrendModal from "./components/modals/TrendModal";
-import { setBackgroundMode, normalizeBackgroundMode } from "./features/restBackground";
 import { variantLabel } from "./utils/exerciseVariant";
 import ExerciseSelectorModal from "./components/modals/ExerciseSelectorModal";
 import AdvancedTimer from "./features/AdvancedTimer";
@@ -29,22 +28,19 @@ import BottomNav from "./components/layout/BottomNav";
 import PostSessionBanner from "./components/PostSessionBanner";
 import DurationAlarmModal from "./components/modals/DurationAlarmModal";
 import { ConfirmProvider } from "./components/ui/ConfirmDialog";
-import { trashRoutine, purgeExpiredTrash } from "./db/trash";
+import { trashRoutine } from "./db/trash";
 import SettingsModal from "./components/settings/SettingsModal";
 import Modal from "./components/ui/Modal";
 import HistoryTab from "./components/history/HistoryTab";
+import { useAccentCssVar } from "./hooks/useAccentCssVar";
+import { useStartupLoad } from "./hooks/useStartupLoad";
+import { useSettingsPersistence } from "./hooks/useSettingsPersistence";
+import { useAutoBackup } from "./hooks/useAutoBackup";
 import RoutinesTab from "./components/routines/RoutinesTab";
 import SessionDetailModal from "./components/history/SessionDetailModal";
 import SessionEditor from "./components/history/SessionEditor";
 import PreSessionModal from "./components/modals/PreSessionModal";
 import { useHistory, useRoutines, useCustomExercises, useActiveBlocksLive, useAllBlocksLive } from "./db/hooks";
-import { migrateFromLocalStorageIfNeeded, fixHardcodedRoutineIds, sanitizeInvalidSetValues } from "./db/migrations";
-import { migrateLegacyModes } from "./db/migrations/migrateLegacyModes";
-import { migrateMainLiftTags } from "./db/migrations/migrateMainLiftTags";
-import { migrateAddNotesFields } from "./db/migrations/migrateAddNotesFields";
-import { migrateMuscleGroups } from "./db/migrations/migrateMuscleGroups";
-import { migrateBackfillBlock2A } from "./db/migrations/migrateBackfillBlock2A";
-import { migrateCleanupResidualBlocks } from "./db/migrations/migrateCleanupResidualBlocks";
 import RoutineImportWizard from "./components/import/RoutineImportWizard";
 import CoachContextModal from "./components/import/CoachContextModal";
 import { buildRoutineClone, findActiveByName, uniqueRoutineName } from "./utils/routineNaming";
@@ -52,7 +48,7 @@ import { updateRoutineFromSession } from "./utils/routineUpdate";
 import { stripRuntimeFields } from "./utils/runtimeFields";
 import { attributeBlocks, buildCompletedSession, pruneUnperformedExercises } from "./utils/sessionCompletion";
 import { DURATION_ALARM_THRESHOLD_SEC } from "./constants/sessionConstants";
-import { saveSession, saveRoutine, markRoutinePerformed, addCustomExercise, removeCustomExercise, getSetting, setSetting } from "./db/repository";
+import { saveSession, saveRoutine, markRoutinePerformed, addCustomExercise, removeCustomExercise } from "./db/repository";
 import { useSessionStore } from "./stores/sessionStore";
 import { createBackup, downloadBackupAsFile, createAutoBackup } from "./services/backupService";
 import { isSignedIn, performDriveBackup } from "./services/googleDriveService";
@@ -124,90 +120,24 @@ function AppMain() {
   const isSettingsLoaded = useRef(false);
 
   // ── Accent CSS var ─────────────────────────────────────────────────────────
-  useEffect(() => {
-    if (typeof document !== 'undefined') {
-      document.documentElement.dataset.accent = accent;
-    }
-  }, [accent]);
+  useAccentCssVar(accent);
 
   // ── Migration + initial Dexie load ────────────────────────────────────────
-  useEffect(() => {
-    (async () => {
-      setIsMigrating(true);
-      await migrateFromLocalStorageIfNeeded();
-      await fixHardcodedRoutineIds();
-      await sanitizeInvalidSetValues();
-      await migrateLegacyModes();
-      migrateMainLiftTags();
-      await migrateAddNotesFields();
-      await migrateMuscleGroups();
-      await migrateBackfillBlock2A();
-      await migrateCleanupResidualBlocks();
-      // Papelera: elimina de verdad lo que lleva 30 días o más (con backup previo). No bloquea la carga.
-      purgeExpiredTrash().catch(() => {});
-
-      // Load settings from Dexie
-      const keys = ['barWeight','barUnit','accent','activeModeId','activeTab','historyMode','modes','inventory','showPreSessionPreview','restBackgroundMode','globalIncrementOverrides'];
-      const values = await Promise.all(keys.map(k => getSetting(k)));
-      const s = Object.fromEntries(keys.map((k, i) => [k, values[i]]));
-
-      if (s.barWeight !== undefined) setBarWeight(s.barWeight);
-      if (s.barUnit   !== undefined) setBarUnit(s.barUnit);
-      if (s.accent    !== undefined) setAccent(s.accent);
-      if (s.activeModeId !== undefined) setActiveModeId(s.activeModeId);
-      if (s.activeTab !== undefined) setActiveTab(s.activeTab);
-      if (s.historyMode !== undefined) setHistoryMode(s.historyMode);
-      if (s.modes !== undefined && Array.isArray(s.modes) && s.modes.length > 0) setModes(s.modes);
-      if (s.inventory !== undefined) {
-        // Bug 1 fix: spread defaults first, then user data (user data wins)
-        setInventory({
-          kg: { ...DEFAULT_INVENTORY_STATE.kg, ...(s.inventory?.kg || {}) },
-          lb: { ...DEFAULT_INVENTORY_STATE.lb, ...(s.inventory?.lb || {}) },
-        });
-      }
-
-      if (s.showPreSessionPreview !== undefined) setShowPreSessionPreview(s.showPreSessionPreview);
-      // old values: 'full' = Completo; 'pip', 'off' or nothing = PiP
-      setRestBgMode(normalizeBackgroundMode(s.restBackgroundMode));
-      if (s.globalIncrementOverrides !== undefined && s.globalIncrementOverrides !== null) setGlobalIncrementOverrides(s.globalIncrementOverrides);
-
-      // Hydrate active session from Dexie
-      await useSessionStore.getState().hydrateFromDb();
-
-      isSettingsLoaded.current = true;
-      setIsMigrating(false);
-    })();
-  }, []);
+  useStartupLoad({
+    isSettingsLoaded, setIsMigrating,
+    setBarWeight, setBarUnit, setAccent, setActiveModeId, setActiveTab, setHistoryMode,
+    setModes, setInventory, setShowPreSessionPreview, setRestBgMode, setGlobalIncrementOverrides,
+  });
 
   // ── Persist settings to Dexie on change (after initial load) ─────────────
-  useEffect(() => { if (isSettingsLoaded.current) setSetting('barWeight', barWeight); }, [barWeight]);
-  useEffect(() => { if (isSettingsLoaded.current) setSetting('barUnit', barUnit); }, [barUnit]);
-  useEffect(() => { if (isSettingsLoaded.current) setSetting('accent', accent); }, [accent]);
-  useEffect(() => { if (isSettingsLoaded.current) setSetting('activeModeId', activeModeId); }, [activeModeId]);
-  useEffect(() => { if (isSettingsLoaded.current) setSetting('activeTab', activeTab); }, [activeTab]);
-  useEffect(() => { if (isSettingsLoaded.current) setSetting('historyMode', historyMode); }, [historyMode]);
-  useEffect(() => { if (isSettingsLoaded.current) setSetting('modes', modes); }, [modes]);
-  useEffect(() => { if (isSettingsLoaded.current) setSetting('inventory', inventory); }, [inventory]);
-  useEffect(() => { if (isSettingsLoaded.current) setSetting('showPreSessionPreview', showPreSessionPreview); }, [showPreSessionPreview]);
-  useEffect(() => { if (isSettingsLoaded.current) setSetting('globalIncrementOverrides', globalIncrementOverrides); }, [globalIncrementOverrides]);
-  useEffect(() => { setBackgroundMode(restBgMode); if (isSettingsLoaded.current) setSetting('restBackgroundMode', restBgMode); }, [restBgMode]);
+  useSettingsPersistence({
+    isSettingsLoaded,
+    barWeight, barUnit, accent, activeModeId, activeTab, historyMode, modes, inventory,
+    showPreSessionPreview, globalIncrementOverrides, restBgMode,
+  });
 
   // ── Auto backup check on load ─────────────────────────────────────────────
-  useEffect(() => {
-    if (isMigrating) return;
-    (async () => {
-      try {
-        const lastBackup = await getSetting('lastBackupDate');
-        const oneDayMs = 24 * 60 * 60 * 1000;
-        const needsBackup = !lastBackup || (Date.now() - new Date(lastBackup).getTime() > oneDayMs);
-        if (needsBackup && await isSignedIn()) {
-          const backup = await createBackup();
-          await performDriveBackup(backup);
-          logger.info('Auto-backup completed on app open');
-        }
-      } catch { /* non-blocking */ }
-    })();
-  }, [isMigrating]);
+  useAutoBackup(isMigrating);
 
   // One toast slot: a new message cancels the previous message's timeout (it used to close
   // the new toast early). The 3rd arg is the duration in ms, or `{ duration, action }` where
