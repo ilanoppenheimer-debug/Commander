@@ -33,6 +33,7 @@ import { trashRoutine, purgeExpiredTrash } from "./db/trash";
 import SettingsModal from "./components/settings/SettingsModal";
 import Modal from "./components/ui/Modal";
 import HistoryTab from "./components/history/HistoryTab";
+import RoutinesTab from "./components/routines/RoutinesTab";
 import SessionDetailModal from "./components/history/SessionDetailModal";
 import SessionEditor from "./components/history/SessionEditor";
 import PreSessionModal from "./components/modals/PreSessionModal";
@@ -44,28 +45,22 @@ import { migrateAddNotesFields } from "./db/migrations/migrateAddNotesFields";
 import { migrateMuscleGroups } from "./db/migrations/migrateMuscleGroups";
 import { migrateBackfillBlock2A } from "./db/migrations/migrateBackfillBlock2A";
 import { migrateCleanupResidualBlocks } from "./db/migrations/migrateCleanupResidualBlocks";
-import { formatRelativeTime } from "./utils/dateFormat";
 import RoutineImportWizard from "./components/import/RoutineImportWizard";
 import CoachContextModal from "./components/import/CoachContextModal";
-import { getSessionTypeBreakdown } from "./utils/routineImport/contextGenerator";
-import { countSessionSets } from "./utils/sessionStats";
 import { buildRoutineClone, findActiveByName, uniqueRoutineName } from "./utils/routineNaming";
 import { updateRoutineFromSession } from "./utils/routineUpdate";
 import { stripRuntimeFields } from "./utils/runtimeFields";
 import { attributeBlocks, buildCompletedSession, pruneUnperformedExercises } from "./utils/sessionCompletion";
 import { DURATION_ALARM_THRESHOLD_SEC } from "./constants/sessionConstants";
-import { BlockColorDot } from "./components/blocks/BlockColorDot";
 import { saveSession, saveRoutine, markRoutinePerformed, addCustomExercise, removeCustomExercise, getSetting, setSetting } from "./db/repository";
 import { useSessionStore } from "./stores/sessionStore";
 import { createBackup, downloadBackupAsFile, createAutoBackup } from "./services/backupService";
 import { isSignedIn, performDriveBackup } from "./services/googleDriveService";
 import { logger } from "./services/logger";
 import {
-  Trash2, Plus, Download, Settings, Activity, TrendingUp, Shield, Zap, FileText,
-  ChevronRight, Play, Copy, Edit3, AlertTriangle, Loader2, Link as LinkIcon,
-  Pause, RotateCcw, ChevronUp, ChevronDown, RefreshCw, ClipboardList,
-  Flame, Utensils, Calculator, Minus, BarChart2, LayoutGrid, Layers, Clock, Check, MoreVertical,
-  Archive
+  Settings, TrendingUp, Shield, Zap, AlertTriangle, Loader2, Link as LinkIcon,
+  Pause, RotateCcw, RefreshCw, ClipboardList,
+  Flame, Utensils, Calculator, Minus, BarChart2, LayoutGrid, Layers, Clock
 } from 'lucide-react';
 
 function AppMain() {
@@ -494,274 +489,24 @@ function AppMain() {
         )}
 
         {!isTraining && activeTab === 'routines' && (
-          <div className="space-y-5 animate-fade-in">
-
-            {/* Bloque activo — compacto, solo si existe. Sin tarjeta si no hay bloque.
-                Dos líneas a propósito: el conteo de sesiones (el dato más mirado) va en
-                su propia línea, sin truncate, para que un nombre de bloque largo no se
-                lo coma. Tocable → abre el mismo reporte de bloque de la pestaña Bloques. */}
-            {safeActiveBlocks.length > 0 && (
-              <div className="space-y-1.5">
-                {safeActiveBlocks.map(block => {
-                  const loggedCount = safeHistory.filter(
-                    s => Array.isArray(s.blockIds) && s.blockIds.includes(block.id)
-                  ).length;
-                  const p = block.params || {};
-                  const faseStr = block.fase ? String(block.fase).replace(/_/g, ' ') : null;
-                  const paramsStr = (p.repsRange && p.rpeRange)
-                    ? `${p.repsRange[0]}-${p.repsRange[1]} reps @ RPE ${p.rpeRange[0]}-${p.rpeRange[1]}`
-                    : null;
-                  const sessionStr = `Sesión ${loggedCount}${block.sessionsTarget ? `/${block.sessionsTarget}` : ''}`;
-                  const parts = [sessionStr, faseStr, paramsStr].filter(Boolean);
-                  return (
-                    <button
-                      key={block.id}
-                      onClick={() => setReportBlock(block)}
-                      className="w-full flex items-center gap-2 bg-slate-900/40 border border-slate-800 rounded-lg px-3 py-2.5 hover:bg-slate-900/70 active:scale-[0.99] transition text-left"
-                    >
-                      <BlockColorDot color={block.color} size={9} className="shrink-0" />
-                      <div className="flex-1 min-w-0">
-                        <div className="text-xs font-bold text-white truncate">{block.name}</div>
-                        <div className="text-[11px] text-slate-400">{parts.join(' · ')}</div>
-                      </div>
-                      <ChevronRight size={16} className="text-slate-600 shrink-0" />
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {/* Ciclo con el Coach — pedido → import, como una secuencia */}
-            <div className="bg-slate-900/60 border border-slate-700 rounded-2xl overflow-hidden shadow-md">
-              <div className="px-4 pt-3 pb-2 text-[10px] font-bold uppercase tracking-widest text-slate-500">
-                Ciclo con el Coach
-              </div>
-              <button
-                onClick={() => setShowCoachContext(true)}
-                className="w-full flex items-center gap-3 px-4 py-5 hover:bg-slate-800/60 active:scale-[0.99] transition text-left"
-              >
-                <div className="w-8 h-8 rounded-full bg-sky-500/15 border border-sky-500/40 flex items-center justify-center text-sky-400 font-bold text-sm shrink-0">1</div>
-                <ClipboardList size={24} className="text-sky-400 shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-bold text-white">Contexto para el Coach</div>
-                  <div className="text-[11px] text-slate-500">Generá el pedido de la próxima rutina</div>
-                </div>
-                <ChevronRight size={18} className="text-slate-600 shrink-0" />
-              </button>
-
-              <div className="flex justify-center border-t border-slate-800/60 py-1 bg-slate-950/30">
-                <ChevronDown size={14} className="text-slate-700" />
-              </div>
-
-              <button
-                onClick={() => setShowImportModal(true)}
-                className="w-full flex items-center gap-3 px-4 py-5 hover:bg-slate-800/60 active:scale-[0.99] transition border-t border-slate-800/60 text-left"
-              >
-                <div className="w-8 h-8 rounded-full bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-sm shrink-0">2</div>
-                <FileText size={24} className="text-emerald-400 shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <div className="text-sm font-bold text-white">Importar rutina del Coach</div>
-                  <div className="text-[11px] text-slate-500">Pegá lo que te mandó y arrancá</div>
-                </div>
-                <ChevronRight size={18} className="text-slate-600 shrink-0" />
-              </button>
-            </div>
-
-            {/* Entrenamiento Libre — sigue siendo un tap directo, sin pantalla intermedia */}
-            <button
-              onClick={startFreestyleSession}
-              className="flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-800 border border-slate-700 hover:border-accent-500 transition w-full"
-            >
-              <Activity size={20} className="text-accent-500 shrink-0" />
-              <span className="text-sm font-bold text-white">Entrenamiento Libre</span>
-              <ChevronRight size={16} className="text-slate-500 ml-auto shrink-0" />
-            </button>
-
-            {/* Última sesión — descriptivo: qué pasó, no qué toca */}
-            {safeHistory.length > 0 && (() => {
-              const last = safeHistory[0];
-              const setsCount = countSessionSets(last);
-              const metaParts = [
-                formatRelativeTime(last.completedAt),
-                last.durationSec > 0 ? `${Math.round(last.durationSec / 60)} min` : null,
-                setsCount > 0 ? `${setsCount} series` : null,
-              ].filter(Boolean);
-              return (
-                <div className="bg-slate-900/40 border border-slate-800 rounded-lg px-4 py-3">
-                  <div className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1">Última sesión</div>
-                  <div className="text-sm font-bold text-white truncate">{last.name || 'Sin nombre'}</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">{metaParts.join(' · ')}</div>
-                </div>
-              );
-            })()}
-
-            {/* Sesiones por tipo — derivado, tipos dinámicos, solo si hay bloque activo con sesiones */}
-            {safeActiveBlocks.map(block => {
-              const breakdown = getSessionTypeBreakdown(block.id, safeHistory);
-              if (breakdown.length === 0) return null;
-              return (
-                <div key={block.id} className="bg-slate-900/40 border border-slate-800 rounded-lg px-4 py-3">
-                  <div className="text-[10px] font-bold uppercase tracking-widest text-slate-500 mb-1">
-                    Sesiones por tipo{safeActiveBlocks.length > 1 ? ` — ${block.name}` : ''}
-                  </div>
-                  <div className="text-xs text-slate-300">
-                    {breakdown.map(t => `${t.label} ${t.count}`).join(' · ')}
-                  </div>
-                </div>
-              );
-            })}
-
-            {/* Plantillas — acordeón cerrado por defecto */}
-            <div className="border border-slate-800 rounded-xl">
-              <button
-                onClick={() => setTemplatesExpanded(v => !v)}
-                className={`w-full flex items-center justify-between px-4 py-3 bg-slate-900/40 hover:bg-slate-900/70 transition ${templatesExpanded ? 'rounded-t-xl' : 'rounded-xl'}`}
-              >
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">
-                  Mis plantillas ({activeRoutines.length})
-                </span>
-                {templatesExpanded ? <ChevronUp size={16} className="text-slate-500" /> : <ChevronDown size={16} className="text-slate-500" />}
-              </button>
-
-              {templatesExpanded && (
-                <div className="p-3 space-y-3 border-t border-slate-800">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex bg-slate-950 rounded-lg p-0.5 border border-slate-800">
-                      <button
-                        onClick={() => setShowArchivedTemplates(false)}
-                        className={`px-3 py-1.5 rounded text-[10px] font-bold uppercase transition ${!showArchivedTemplates ? 'bg-accent-600 text-black' : 'text-slate-500'}`}
-                      >
-                        Activas
-                      </button>
-                      <button
-                        onClick={() => setShowArchivedTemplates(true)}
-                        className={`px-3 py-1.5 rounded text-[10px] font-bold uppercase transition ${showArchivedTemplates ? 'bg-accent-600 text-black' : 'text-slate-500'}`}
-                      >
-                        Archivadas ({archivedRoutines.length})
-                      </button>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <button onClick={createRoutine} className="text-[10px] font-bold uppercase bg-slate-800 text-accent-500 px-3 py-1.5 rounded-lg border border-slate-700 hover:border-accent-500 transition flex items-center gap-1 shadow-md">
-                        <Plus size={12} /> Nueva
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    {(showArchivedTemplates ? archivedRoutines : activeRoutines).map(routine => {
-                      const exCount = Array.isArray(routine.exercises) ? routine.exercises.length : 0;
-                      const isMenuOpen = editingTemplateId === `menu-${rowKey(routine)}`;
-                      return (
-                        <div key={rowKey(routine)} className="bg-slate-900/60 border border-slate-800 rounded-xl px-3 py-2.5 relative">
-                          <div className="flex items-center gap-3">
-                            {/* Play button */}
-                            <button
-                              onClick={() => startRoutineFromTemplate(routine)}
-                              className="w-10 h-10 shrink-0 rounded-full bg-accent-600 flex items-center justify-center text-black hover:bg-accent-500 active:scale-95 transition shadow-md"
-                              title="Iniciar rutina"
-                            >
-                              <Play fill="currentColor" size={15} className="ml-0.5" />
-                            </button>
-
-                            {/* Name + meta */}
-                            <div className="flex-1 min-w-0">
-                              {editingTemplateId === rowKey(routine) ? (
-                                <div className="flex items-center gap-2">
-                                  <input
-                                    autoFocus
-                                    value={editingTemplateName}
-                                    onChange={(e) => setEditingTemplateName(e.target.value)}
-                                    className="bg-slate-950 border border-accent-500 text-white text-sm font-bold rounded px-2 py-0.5 w-full"
-                                  />
-                                  <button onClick={(e) => saveTemplateName(e, routine)} className="p-1.5 bg-accent-600 text-black rounded shrink-0"><Check size={13}/></button>
-                                </div>
-                              ) : (
-                                <div
-                                  className="text-sm font-bold text-slate-100 truncate cursor-pointer hover:text-accent-400 transition-colors"
-                                  onClick={(e) => startEditingTemplateName(e, routine)}
-                                >
-                                  {routine.name || 'Plantilla Sin Nombre'}
-                                </div>
-                              )}
-                              <div className="text-[10px] text-slate-500 mt-0.5">
-                                {exCount} ejercicio{exCount !== 1 ? 's' : ''}
-                                {routine.lastPerformed && <span className="ml-1">· {formatRelativeTime(routine.lastPerformed)}</span>}
-                              </div>
-                            </div>
-
-                            {/* ⋮ menu */}
-                            <div className="relative shrink-0">
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  if (!isMenuOpen) {
-                                    // Lugar libre bajo el botón = hasta la barra de navegación; el menú mide ~150 px.
-                                    const navH = document.querySelector('nav')?.offsetHeight || 80;
-                                    setTemplateMenuUp(window.innerHeight - navH - e.currentTarget.getBoundingClientRect().bottom < 170);
-                                  }
-                                  setEditingTemplateId(isMenuOpen ? null : `menu-${rowKey(routine)}`);
-                                }}
-                                className="w-9 h-9 flex items-center justify-center text-slate-500 hover:text-slate-200 active:scale-90 transition rounded-lg"
-                              >
-                                <MoreVertical size={16} />
-                              </button>
-                              {isMenuOpen && (
-                                <>
-                                  <div className="fixed inset-0 z-40" onClick={() => setEditingTemplateId(null)} />
-                                  <div className={`absolute right-0 ${templateMenuUp ? 'bottom-10' : 'top-10'} z-50 bg-slate-900 border border-slate-700 rounded-xl shadow-2xl py-1 min-w-[140px]`}>
-                                    <button
-                                      onClick={(e) => startEditingTemplateName(e, routine)} // pone editingTemplateId = rowKey(routine): entra en edición y cierra el menú
-                                      className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-200 hover:bg-slate-800"
-                                    >
-                                      <Edit3 size={12} /> Editar nombre
-                                    </button>
-                                    <button
-                                      onClick={(e) => { duplicateRoutine(e, routine); setEditingTemplateId(null); }}
-                                      className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-200 hover:bg-slate-800"
-                                    >
-                                      <Copy size={12} /> Clonar
-                                    </button>
-                                    <button
-                                      onClick={(e) => { toggleArchiveRoutine(e, routine); setEditingTemplateId(null); }}
-                                      className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-200 hover:bg-slate-800"
-                                    >
-                                      <Archive size={12} /> {routine.archived ? 'Desarchivar' : 'Archivar'}
-                                    </button>
-                                    <button
-                                      onClick={(e) => { e.stopPropagation(); setRoutineToDelete(routine._id); setEditingTemplateId(null); }}
-                                      className="w-full flex items-center gap-2 px-3 py-2 text-xs text-red-400 hover:bg-slate-800"
-                                    >
-                                      <Trash2 size={12} /> Borrar
-                                    </button>
-                                  </div>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                    {!showArchivedTemplates && activeRoutines.length === 0 && (
-                      <div className="text-center py-12 space-y-4">
-                        <p className="text-slate-500 text-sm font-medium">Sin plantillas guardadas.</p>
-                        <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-sm mx-auto">
-                          <button onClick={() => setShowImportModal(true)} className="flex-1 px-4 py-3 bg-slate-800 border border-slate-600 text-slate-300 text-xs font-bold rounded-xl hover:bg-slate-700 transition flex items-center justify-center gap-2"><FileText size={14}/> Importar rutina v4</button>
-                          <button onClick={createRoutine} className="flex-1 px-4 py-3 bg-accent-600 text-black text-xs font-bold rounded-xl hover:bg-accent-500 transition flex items-center justify-center gap-2"><Plus size={14}/> Crear manual</button>
-                        </div>
-                      </div>
-                    )}
-                    {showArchivedTemplates && archivedRoutines.length === 0 && (
-                      <div className="text-center py-8 text-slate-500 text-sm">Sin plantillas archivadas.</div>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="flex justify-center pt-4">
-              <button onClick={handleDownload} className="text-xs text-slate-500 flex items-center gap-2 hover:text-white transition"><Download size={14} /> Backup Database (JSON)</button>
-            </div>
-          </div>
+          <RoutinesTab
+            activeBlocks={safeActiveBlocks} history={safeHistory}
+            activeRoutines={activeRoutines} archivedRoutines={archivedRoutines}
+            templatesExpanded={templatesExpanded} setTemplatesExpanded={setTemplatesExpanded}
+            showArchivedTemplates={showArchivedTemplates} setShowArchivedTemplates={setShowArchivedTemplates}
+            editingTemplateId={editingTemplateId} setEditingTemplateId={setEditingTemplateId}
+            editingTemplateName={editingTemplateName} setEditingTemplateName={setEditingTemplateName}
+            templateMenuUp={templateMenuUp} setTemplateMenuUp={setTemplateMenuUp}
+            rowKey={rowKey}
+            onOpenBlockReport={(block) => setReportBlock(block)}
+            onOpenCoachContext={() => setShowCoachContext(true)}
+            onOpenImport={() => setShowImportModal(true)}
+            onStartFreestyle={startFreestyleSession} onDownload={handleDownload}
+            onCreateRoutine={createRoutine} onStartRoutine={startRoutineFromTemplate}
+            onStartEditName={startEditingTemplateName} onSaveName={saveTemplateName}
+            onCloneRoutine={duplicateRoutine} onToggleArchive={toggleArchiveRoutine}
+            onRequestDelete={(id) => setRoutineToDelete(id)}
+          />
         )}
 
         {activeTab === 'history' && (
