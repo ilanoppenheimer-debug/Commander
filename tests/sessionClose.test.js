@@ -291,8 +291,7 @@ it('17 el aviso de volumen sale al iniciar una sesión y no al recargar', async 
   vi.useRealTimers();
 });
 
-// WIP: el golden se recaptura desde main con el logger mockeado en el commit siguiente.
-it.skip('lo que escribe el cierre es idéntico al capturado antes de moverlo', () => {
+it('lo que escribe el cierre es idéntico al capturado antes de moverlo', () => {
   expect(Object.keys(out).sort()).toEqual(Object.keys(golden).sort());
   const fp = (v) => (v == null || v.length <= 40 ? v : `sha256:${createHash('sha256').update(v).digest('hex')}:${v.length}`); // el HTML del banner/encabezado va como huella
   const compact = (k, v) => (k === 'aviso_volumen' ? { alIniciar: v.alIniciar.map(fp), alRecargar: v.alRecargar } : { ...v, header: fp(v.header), banner: fp(v.banner) });

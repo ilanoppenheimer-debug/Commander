@@ -1,8 +1,8 @@
 // Golden de lo que escribe el cierre de sesión, capturado de main (098e6fd) ANTES del PR "cierre idempotente": re-baseline del de E8 con
-// ids de sesión session-<ms> (para que el historyId derivado coincida) y los escenarios de doble toque y reintentos tal como se comportan HOY
-// (duplican). Estado final (history, routines, settings, trash, blocks), backups (trigger, filas por tabla y sha256 del snapshot),
-// secuencia de escrituras, llamadas a Drive, sesión abierta o no, rechazos no manejados y el HTML del banner/encabezado (huella sha256).
-// Datos sintéticos; fecha fija.
+// ids de sesión session-<ms> (para que el historyId derivado coincida), el logger sin efectos (sus escrituras asíncronas se filtraban al
+// snapshot del escenario siguiente) y los escenarios de doble toque y reintentos tal como se comportan HOY (duplican).
+// Estado final (history, routines, settings, trash, blocks), backups (trigger, filas por tabla y sha256 del snapshot), secuencia de
+// escrituras, llamadas a Drive, sesión abierta o no, rechazos no manejados y el HTML del banner/encabezado (huella sha256). Datos sintéticos.
 export default {
  "libre_guardar": {
   "history": [
@@ -60,7 +60,7 @@ export default {
      0,
      0
     ],
-    "sha": "4ae1cf63c277f5c382a15babdb5be012f865b3e6c6c7425df5c85e5b042fbf71"
+    "sha": "0f5b3f7205618c2140492376745ed02f90266b7b8cf4dacf1e2c28be84f9d975"
    },
    {
     "trigger": "session-completed",
@@ -71,7 +71,7 @@ export default {
      0,
      0
     ],
-    "sha": "342c12c4539350add63ae0b6cf82766fbffdf9fc3a3208290344e6a9b71178dc"
+    "sha": "e534e00cdfb9d9c5fd257a341d67f5ccff3ce604e02f2174cd217783f71761c2"
    }
   ],
   "writes": [
@@ -182,7 +182,7 @@ export default {
      0,
      0
     ],
-    "sha": "cdfa3562e77fe818f8ecd6adc2429de0682449969720e8adae549f79aeb39ea5"
+    "sha": "0f5b3f7205618c2140492376745ed02f90266b7b8cf4dacf1e2c28be84f9d975"
    },
    {
     "trigger": "session-completed",
@@ -193,7 +193,7 @@ export default {
      0,
      0
     ],
-    "sha": "6c85dcf569d8d37b453cc155e6433d7e3b17dfd2c80847d97467d8e8331e4948"
+    "sha": "6b49b2a4d1cd0982a5329219c05498dbf49bf8a30accba8838d29a86dd4ec626"
    }
   ],
   "writes": [
@@ -306,7 +306,7 @@ export default {
      0,
      0
     ],
-    "sha": "220a45acdb346a35bd430e96cae8fef685a13e887a374e816ec8fa79d67a66d9"
+    "sha": "87d5dba7355fd8c7e5a7961c5add4316f42f1a54395f5c7faa2e88b8fe780547"
    },
    {
     "trigger": "pre-routine-update-from-session",
@@ -317,7 +317,7 @@ export default {
      0,
      0
     ],
-    "sha": "af2ad4c4b7a9ccc4ffa6697f0252db4f510c12aedc029342c76fcee6eae091f3"
+    "sha": "d755382d942b3b59f6adc34dbd6a5189fe80591bab259f6186c8c09e7cae507e"
    },
    {
     "trigger": "session-completed",
@@ -328,7 +328,7 @@ export default {
      0,
      0
     ],
-    "sha": "41e797584bed12e505301fdc5ce6c5b5a86bfa09529b0e015dbae42705b6eabf"
+    "sha": "b014103b9c8a9f36f51351c73a91b6a7bd90e5e6002105c120d67ee4d93d8348"
    }
   ],
   "writes": [
@@ -443,7 +443,7 @@ export default {
      0,
      0
     ],
-    "sha": "38ed1ef92d0aa9f8a4d1c9f677e70b8a5063b550aabbc9773dd53315129f294b"
+    "sha": "365beecc4033f294135cce66022d4f4dded00c5b399063c4c25493a8ee1a77c6"
    },
    {
     "trigger": "session-completed",
@@ -454,7 +454,7 @@ export default {
      0,
      0
     ],
-    "sha": "801e79d06275ff6d57a83e87fe72688e1d856b547f50141b1b3c318dfd9c9fdb"
+    "sha": "e5edf8e155457df05c059961bf007037d9c13071e72f8863f856a2d2ff7f2922"
    }
   ],
   "writes": [
@@ -567,7 +567,7 @@ export default {
      0,
      0
     ],
-    "sha": "d33390ab9aa03a2f340096efd6edfcd18cf25205be7fd73d31bd6a3fb6fb43a5"
+    "sha": "ea7831240ec38df2b2512976efa373f541666cfcdd3d4176e625452a0edaa22b"
    },
    {
     "trigger": "pre-routine-update-from-session",
@@ -578,7 +578,7 @@ export default {
      0,
      0
     ],
-    "sha": "539e547fbd6fbaf440d71b1cc681508e7509d2a25f76555b7f8dc97c20fe3a9e"
+    "sha": "38ef71d06edb7cfea1953bed52d9efd53287699d6061e2e768e39d117404e5fb"
    },
    {
     "trigger": "session-completed",
@@ -589,7 +589,7 @@ export default {
      0,
      0
     ],
-    "sha": "0d6f9358b1babcbbad9e0d6fe309c5f565f5f0337fc6231461fa0efcc0099124"
+    "sha": "a56f32b11a8244a9fe0f1bdd0a16138ce170a730bfa5cd598c4bac560655aff5"
    }
   ],
   "writes": [
@@ -660,7 +660,7 @@ export default {
      0,
      0
     ],
-    "sha": "3011ba6e771f2ff0685ed52206cf8a25d9f301f8372c3f7aa813aa50e45d5a93"
+    "sha": "9af1ceae38cc3de169b7ae55b9d8f371fc75fc32196cf0e2ff177a11b2901cf0"
    },
    {
     "trigger": "session-completed",
@@ -671,7 +671,7 @@ export default {
      0,
      0
     ],
-    "sha": "04687ddf397eff7c33c1919792d754ae73264a0105d84a4d9edd3d577a135fc6"
+    "sha": "9166aad1fa7d9c87d6e14e42e350e9d61e5a347c6cc1dc3dba500441c05e9ed8"
    }
   ],
   "writes": [
@@ -776,7 +776,7 @@ export default {
      0,
      0
     ],
-    "sha": "07c3a784560119574e0ddbf8ce278046e01ccd48617d535adf7082e711d122c2"
+    "sha": "8fc6f0fc026b8d88cf3d4ab81abe796df280bd124e21901c6642f833e16b98f9"
    },
    {
     "trigger": "session-completed",
@@ -787,7 +787,7 @@ export default {
      0,
      0
     ],
-    "sha": "a2f7c63612282d886639cfb0ee037f76631ccd11f02e1764e51bf50f04d8919e"
+    "sha": "9ccb3bc6c1d4390962dac619236a6b2c4b3d6ae0356b68311d0f8bcc3bbdae51"
    }
   ],
   "writes": [
@@ -898,7 +898,7 @@ export default {
      0,
      0
     ],
-    "sha": "668b3a639073d01e31be37a59339691f39ee423a0b8f84bf98c5ba4b05fb3dc4"
+    "sha": "f6d0bd6056395ba549803cad74f988daae73b4da10bdb418241e0019869335cf"
    },
    {
     "trigger": "session-completed",
@@ -909,7 +909,7 @@ export default {
      0,
      0
     ],
-    "sha": "b41f165ec7e10d46050d4910530c997667a6405cde2fc8a95b3d04e482afe531"
+    "sha": "719b2a6b4b4912a4aa76901382df789b1252a3d6909a27d12faf9ac7ff060472"
    }
   ],
   "writes": [
@@ -983,7 +983,7 @@ export default {
      0,
      0
     ],
-    "sha": "923e177a4d59754c8375c16925b69b06ea3979fd7bed2131834739a6869ee657"
+    "sha": "f6d0bd6056395ba549803cad74f988daae73b4da10bdb418241e0019869335cf"
    },
    {
     "trigger": "session-completed",
@@ -994,7 +994,7 @@ export default {
      0,
      0
     ],
-    "sha": "8c6ea8bc9206003647052a8a4eb9fa7ad73f55dc7df1fc8d796bff56262f411d"
+    "sha": "55b1d380050548fada1690c17da9c1b90f19cb9fca40fe22c796bff9a5668bf0"
    }
   ],
   "writes": [
@@ -1069,7 +1069,7 @@ export default {
      0,
      0
     ],
-    "sha": "0589417d38771861962dac5cf63ef6671b069055639efaf2c0d9fcd29089ae38"
+    "sha": "f6d0bd6056395ba549803cad74f988daae73b4da10bdb418241e0019869335cf"
    },
    {
     "trigger": "session-completed",
@@ -1080,7 +1080,7 @@ export default {
      0,
      0
     ],
-    "sha": "88bd2f3df2b8000fad55dd3d2ea803a64d26aeb84b12754b02f72c832ca4e066"
+    "sha": "8646b1ae33ad6c151737d18ace862174ae2b9b44298a1d08d59d562561753602"
    }
   ],
   "writes": [
@@ -1193,7 +1193,7 @@ export default {
      3,
      0
     ],
-    "sha": "db934f518f1a9901722e5676efe9f7e3c1d2c4d07255a6b6cd4f7da116a4267d"
+    "sha": "441ca3c8366a53951e63f2d869fa14dc920a4312a69a65dedd90e83ca75d8a7f"
    },
    {
     "trigger": "session-completed",
@@ -1204,7 +1204,7 @@ export default {
      3,
      0
     ],
-    "sha": "ca9bf2570bfb3037105dde3beba97c08c733066bbb9b03df97f2608c6b68b0f0"
+    "sha": "67bee0d0461e8776a92589eab0f819f24d9f61cf4c7413b4415144548f5a2602"
    }
   ],
   "writes": [
@@ -1319,7 +1319,7 @@ export default {
      3,
      0
     ],
-    "sha": "e0deef35b246a4272f1d3df3f29845a224990b6d83cce8864f57812a02006955"
+    "sha": "871d99b680b022178318942004cf773fc6fddd7a355188a54233dd6bd15433e2"
    },
    {
     "trigger": "session-completed",
@@ -1330,7 +1330,7 @@ export default {
      3,
      0
     ],
-    "sha": "b469895be6fd8b9beddaa7299cc70084f393d5eaa36732b23449eaa37bee3f07"
+    "sha": "41f8d881c0fffa7205a834e4dc21ddacd25d8470d5c8150a3832da8f8c2c5cc5"
    }
   ],
   "writes": [
@@ -1417,7 +1417,7 @@ export default {
      1,
      0
     ],
-    "sha": "56f5440d98fbbac1814d35a73536a0e69b5421ceb6adf0444f16dd3bdde9dc38"
+    "sha": "e4bd6787953b46fda0d0e97fd76f53887fdd94993f972fbcd9c2ade0699d62d9"
    },
    {
     "trigger": "session-completed",
@@ -1428,7 +1428,7 @@ export default {
      1,
      0
     ],
-    "sha": "8784f1032b7bf894282f9ad05421d758c6fd68aa5e85b800bc64a49b188795c0"
+    "sha": "18f38dd89d21e8ff071829db435498ec9b6d593129fd0d974f29cf662c3ebdfd"
    }
   ],
   "writes": [
@@ -1513,7 +1513,7 @@ export default {
      1,
      0
     ],
-    "sha": "f418bb41dbec89a41eb7ff79e0e35179fd809bcedc523b8dd8487ca82f398c4d"
+    "sha": "e4bd6787953b46fda0d0e97fd76f53887fdd94993f972fbcd9c2ade0699d62d9"
    },
    {
     "trigger": "session-completed",
@@ -1524,7 +1524,7 @@ export default {
      1,
      0
     ],
-    "sha": "4013442b31e8fb219861e757b00de2cefd2665dd66c257ac71658fd478a587bd"
+    "sha": "427deae6f7d7b184965c12bf4bb4afd23489a522422535c32db67e2bdc9d99a3"
    }
   ],
   "writes": [
@@ -1635,7 +1635,7 @@ export default {
      0,
      0
     ],
-    "sha": "eb59fdc2a2f21c41fcc2f29bf9df6c540a7c297e98d6938bff8791062fbb3e34"
+    "sha": "7320b865ee01143e5156f0498d3b0162a00085940aa29ae9780f73374625aefe"
    },
    {
     "trigger": "session-completed",
@@ -1646,7 +1646,7 @@ export default {
      0,
      0
     ],
-    "sha": "79eef12da050d9d9c677637279818d210982107bddeef7d6d891cc5735185c92"
+    "sha": "5af4da8cee3eea25f683760661650491bf82d02072efe0a01c334bab580e18bf"
    }
   ],
   "writes": [
@@ -1763,7 +1763,7 @@ export default {
      0,
      1
     ],
-    "sha": "c93049422fd8e93c6cdfe558b96e4774c42c277e9433b8d49a1f427406ccf381"
+    "sha": "e87273dde0bb8a567a0a526dc8f56758851162bb54cefa6e5a55a904bb8af6bb"
    },
    {
     "trigger": "session-completed",
@@ -1774,7 +1774,7 @@ export default {
      0,
      1
     ],
-    "sha": "edca91cb7808e23c34b73d8709b24bca64e8d3ded20f621838d63044ecf1e6dc"
+    "sha": "aa26f57a348a3e21fab91de8de8a9c82ea9cd8c157c011bb0b9eae360e0830e0"
    }
   ],
   "writes": [
@@ -1849,7 +1849,7 @@ export default {
      0,
      0
     ],
-    "sha": "2b90dc7fa281c4d6b3ac90c85c92decba6e0a6057e9e554f0c7d0962a1752a82"
+    "sha": "0f5b3f7205618c2140492376745ed02f90266b7b8cf4dacf1e2c28be84f9d975"
    },
    {
     "trigger": "session-completed",
@@ -1860,7 +1860,7 @@ export default {
      0,
      0
     ],
-    "sha": "87566aeb3f77074211dfe6304ed9fe9be0ee703364709050eb5afc2d278a8a49"
+    "sha": "9d73b1569b573776ad6ffe21b6ce759d07aae0a1b0af1b9a6477d228d6bfe716"
    }
   ],
   "writes": [
@@ -1937,7 +1937,7 @@ export default {
      0,
      0
     ],
-    "sha": "78b2b1e7f8d1cedc49c26c4c3e0ac060ab4da91b7bd4e7018f02ecdbf117f58b"
+    "sha": "0f5b3f7205618c2140492376745ed02f90266b7b8cf4dacf1e2c28be84f9d975"
    }
   ],
   "writes": [
@@ -2087,7 +2087,7 @@ export default {
      0,
      0
     ],
-    "sha": "4da52e5f2d5583f63a9641e7d2b44f2eab9da5c06d09cf7a70c302ab32900093"
+    "sha": "c5d58e877041f04f30c7fd8067143e7bb36e9f9e3cf27ae204bcf0385d413358"
    }
   ],
   "writes": [
@@ -2238,7 +2238,7 @@ export default {
      0,
      0
     ],
-    "sha": "c0456d73c2fa323d920c8ff17b137b37d9a27b6db609da1a976d12bb682ecd92"
+    "sha": "660bc19d1507f3f131e15536fbe58be080792664e5f34404cdaf2f5798811358"
    },
    {
     "trigger": "pre-routine-update-from-session",
@@ -2249,7 +2249,7 @@ export default {
      0,
      0
     ],
-    "sha": "548058b5e3334f45b281e0836a6796e11aefa96e6c047c35a89bcd261ae41558"
+    "sha": "8cc779430412c443f66fe8c9a56868baea139b06e8fb288d8ba77e6d8d973872"
    }
   ],
   "writes": [
@@ -2366,7 +2366,7 @@ export default {
      0,
      0
     ],
-    "sha": "51c5e7df6ce9f6e1aed4c8d3fbffe9015e76b2252cad608b910493de8b32ce3e"
+    "sha": "0f5b3f7205618c2140492376745ed02f90266b7b8cf4dacf1e2c28be84f9d975"
    }
   ],
   "writes": [
@@ -2515,7 +2515,7 @@ export default {
      0,
      0
     ],
-    "sha": "2103545046bc28c75cd5f038f99ab3e5d0b05e2ac711a9c144840fabddaa48d2"
+    "sha": "fb01252de283a4cffb6708bb7e8e33bc116bacbc6a5e26b596a6285c56d77b5e"
    },
    {
     "trigger": "pre-data-sprint",
@@ -2526,7 +2526,7 @@ export default {
      0,
      0
     ],
-    "sha": "bc896ba5242172fceb9930a2cf2990c0618de73617b519e2f705912cc1353999"
+    "sha": "26b6171e63f64205e4e83c0503cb8a10fa08f513a73c7fad0d741a0d7555f03d"
    },
    {
     "trigger": "session-completed",
@@ -2537,7 +2537,7 @@ export default {
      0,
      0
     ],
-    "sha": "6f0a9d3b3b1176eebcb40bc1dd25c8f7988c008d42e514ac22ab47e2466128b9"
+    "sha": "837ac9d11b27fb6faac988142c300b149d404d863a9f95f340f3fb4ac8291d24"
    }
   ],
   "writes": [
@@ -2658,7 +2658,7 @@ export default {
      0,
      0
     ],
-    "sha": "b0c5efff7664ce3557f0be4c472941580f713740a9359ceebf3b73a4c982a12a"
+    "sha": "0f5b3f7205618c2140492376745ed02f90266b7b8cf4dacf1e2c28be84f9d975"
    },
    {
     "trigger": "pre-data-sprint",
@@ -2669,7 +2669,7 @@ export default {
      0,
      0
     ],
-    "sha": "b0c5efff7664ce3557f0be4c472941580f713740a9359ceebf3b73a4c982a12a"
+    "sha": "0f5b3f7205618c2140492376745ed02f90266b7b8cf4dacf1e2c28be84f9d975"
    },
    {
     "trigger": "session-completed",
@@ -2680,7 +2680,7 @@ export default {
      0,
      0
     ],
-    "sha": "48ccc5d641db93025f7763a600bc299a8acd42ee0979bc6fb6eec2d51f570fa7"
+    "sha": "f2b03b43c32be01d8310fa2ba0d26d955a008b97e05af1baeaf33d7a2a61ce5e"
    },
    {
     "trigger": "session-completed",
@@ -2691,7 +2691,7 @@ export default {
      0,
      0
     ],
-    "sha": "48ccc5d641db93025f7763a600bc299a8acd42ee0979bc6fb6eec2d51f570fa7"
+    "sha": "f2b03b43c32be01d8310fa2ba0d26d955a008b97e05af1baeaf33d7a2a61ce5e"
    }
   ],
   "writes": [
@@ -2849,7 +2849,7 @@ export default {
      0,
      0
     ],
-    "sha": "cd500d04afc84157366c0def52637b1178cbe04af791edb6268b744c0ca1650d"
+    "sha": "0f5b3f7205618c2140492376745ed02f90266b7b8cf4dacf1e2c28be84f9d975"
    },
    {
     "trigger": "pre-data-sprint",
@@ -2860,7 +2860,7 @@ export default {
      0,
      0
     ],
-    "sha": "23c197b2a57f900d927430a4088efcc3c24a2e516f235b4b1638be3da1a90fe3"
+    "sha": "422ba209379724dd2729075b8051c63a7cb9fc746ac00598f28864d990ed28b6"
    },
    {
     "trigger": "session-completed",
@@ -2871,7 +2871,7 @@ export default {
      0,
      0
     ],
-    "sha": "46aec8708b8d62b89ad801230fa3106c63e4c810d82bd1a1c008ed0fd3964e6a"
+    "sha": "89a5d88ee4677b6b509d572b8bce4698c90a82c9843d24edd14613e24af9a55d"
    }
   ],
   "writes": [
@@ -3029,7 +3029,7 @@ export default {
      0,
      0
     ],
-    "sha": "5df2bad54a4f125ca8edac9c9cfd3bbba9ef1d190a29656ce0799e0ff61eae0e"
+    "sha": "2f89eff17c4a2a31593b6d27efcec87eb0a7d4a8207c0f7ee85ce338ade3d7ab"
    },
    {
     "trigger": "pre-routine-update-from-session",
@@ -3040,7 +3040,7 @@ export default {
      0,
      0
     ],
-    "sha": "30ddd296fd34a0bd3132fa5b82e979f150137b2ff3ef6fc80e0a9d7738376265"
+    "sha": "8e4b77c5789fd6cbcfb3e92e24279448aa8112f9a361903bde177ccfb26390aa"
    },
    {
     "trigger": "pre-data-sprint",
@@ -3051,7 +3051,7 @@ export default {
      0,
      0
     ],
-    "sha": "3c1c2874878a08fa65c23448e8e6e7e5b84a092eb1f63bd9f6c05da6361e11a4"
+    "sha": "8e4b77c5789fd6cbcfb3e92e24279448aa8112f9a361903bde177ccfb26390aa"
    },
    {
     "trigger": "pre-routine-update-from-session",
@@ -3062,7 +3062,7 @@ export default {
      0,
      0
     ],
-    "sha": "0abe9c24391b8ca296868aaf0473ca1e3a865fc36bdb1474e89272af48ec640b"
+    "sha": "37f0b607bb51c2f7f4c3f89691099d1252ff09d8445e96ff7c6c3d056f0face6"
    },
    {
     "trigger": "session-completed",
@@ -3073,7 +3073,7 @@ export default {
      0,
      0
     ],
-    "sha": "7460409df66ce6f11ec41459256fbcb9b00cff1c3194418d5b5ef03e37c736f0"
+    "sha": "a80925fff681e3a2ce68e2829f1c3b8d5af6f56b165afe02e4ee669a07f899f6"
    }
   ],
   "writes": [
@@ -3236,7 +3236,7 @@ export default {
      0,
      0
     ],
-    "sha": "76e14e376f38146d9b092736d278de6fe0de048c8a2e456544f73a5959cb1e37"
+    "sha": "1513d1a4d42dafae543160d840a4c415d4cf6ad35ed23abcdce91096f78ba037"
    },
    {
     "trigger": "pre-data-sprint",
@@ -3247,7 +3247,7 @@ export default {
      0,
      0
     ],
-    "sha": "9a805c55451e004f88c21c471b68519ae3ead2a43d0b2f178402ba48e936cd9c"
+    "sha": "ecd8acd0a4a051b2a7838ceedc3c48d935388cb5de84c4d15329496e26df864e"
    },
    {
     "trigger": "session-completed",
@@ -3258,7 +3258,7 @@ export default {
      0,
      0
     ],
-    "sha": "708bc3e33e1dba4a15a72fd9772ab81f8f24d5565a7f519b56725e978315d65b"
+    "sha": "7015b0018728042dc1a0b28dc3caf02f5242323fcff0a2949ca3ce4e4445b535"
    }
   ],
   "writes": [
