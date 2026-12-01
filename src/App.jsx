@@ -8,7 +8,7 @@ import {
 import { calculatePlates } from "./utils/plateMath";
 import { roundToIncrement, toKg, toLb, formatNum } from "./utils/weightUtils";
 import { playTacticalAlarm } from "./services/audioService";
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import InputGroup from "./components/ui/InputGroup";
 import ToggleSwitch from "./components/ui/ToggleSwitch";
@@ -18,7 +18,6 @@ import ExerciseSelectorModal from "./components/modals/ExerciseSelectorModal";
 import AdvancedTimer from "./features/AdvancedTimer";
 import WorkTab from "./components/work/WorkTab";
 import { BlocksTab } from "./components/blocks/BlocksTab";
-import { getActiveBlocks } from "./db/blocks";
 import { BlockReportModal } from "./components/blocks/BlockReportModal";
 import ActiveSession from "./components/ActiveSession";
 import ErrorFallback from "./components/ErrorFallback";
@@ -36,6 +35,8 @@ import { useAccentCssVar } from "./hooks/useAccentCssVar";
 import { useStartupLoad } from "./hooks/useStartupLoad";
 import { useSettingsPersistence } from "./hooks/useSettingsPersistence";
 import { useAutoBackup } from "./hooks/useAutoBackup";
+import { useSessionClose } from "./hooks/useSessionClose";
+import { useVolumeHint } from "./hooks/useVolumeHint";
 import RoutinesTab from "./components/routines/RoutinesTab";
 import SessionDetailModal from "./components/history/SessionDetailModal";
 import SessionEditor from "./components/history/SessionEditor";
@@ -44,15 +45,9 @@ import { useHistory, useRoutines, useCustomExercises, useActiveBlocksLive, useAl
 import RoutineImportWizard from "./components/import/RoutineImportWizard";
 import CoachContextModal from "./components/import/CoachContextModal";
 import { buildRoutineClone, findActiveByName, uniqueRoutineName } from "./utils/routineNaming";
-import { updateRoutineFromSession } from "./utils/routineUpdate";
-import { stripRuntimeFields } from "./utils/runtimeFields";
-import { attributeBlocks, buildCompletedSession, pruneUnperformedExercises } from "./utils/sessionCompletion";
-import { DURATION_ALARM_THRESHOLD_SEC } from "./constants/sessionConstants";
-import { saveSession, saveRoutine, markRoutinePerformed, addCustomExercise, removeCustomExercise } from "./db/repository";
+import { saveRoutine, addCustomExercise, removeCustomExercise } from "./db/repository";
 import { useSessionStore } from "./stores/sessionStore";
-import { createBackup, downloadBackupAsFile, createAutoBackup } from "./services/backupService";
-import { isSignedIn, performDriveBackup } from "./services/googleDriveService";
-import { logger } from "./services/logger";
+import { downloadBackupAsFile } from "./services/backupService";
 import {
   Settings, TrendingUp, Shield, Zap, AlertTriangle, Loader2, Link as LinkIcon,
   Pause, RotateCcw, RefreshCw, ClipboardList,
@@ -150,13 +145,8 @@ function AppMain() {
     notifyTimeoutRef.current = setTimeout(() => setNotification(null), duration);
   };
 
-  // Reminder at the start of every session (not on reload): the alarm plays on the media
-  // channel and the web can't read or set the system volume, so it is always shown.
-  const volumeHintNonce = useSessionStore(s => s.volumeHintNonce);
-  useEffect(() => {
-    if (volumeHintNonce > 0) showNotify('🔊 Subí el volumen multimedia: la alarma usa ese canal', 'info', 5000);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [volumeHintNonce]);
+  // Aviso de volumen al iniciar cada sesión (no al recargar)
+  useVolumeHint(showNotify);
 
   // ── Derived safe refs ──────────────────────────────────────────────────────
   const safeRoutines   = useMemo(() => Array.isArray(dbRoutines)        ? dbRoutines.filter(Boolean)        : [], [dbRoutines]);
@@ -199,118 +189,10 @@ function AppMain() {
     storeStart(null);
   };
 
-  // Everything that happens AFTER saveSession — unchanged order/logic from before
-  // the duration-alarm sprint. Shared by the normal path and all 3 dialog branches.
-  const finalizeAndSave = async (completedSession, { safeFinalExercises, templateExercises = safeFinalExercises, sessionName, saveAsTemplate, matchedBlocks, untaggedCount = 0 }) => {
-    await saveSession(completedSession);
-
-    // "Última vez" de la plantilla de origen (y de la que se actualiza, si es otra).
-    const performedIds = new Set([completedSession.routineId, saveAsTemplate && saveAsTemplate.updateRoutineId].filter(Boolean));
-    for (const rid of performedIds) await markRoutinePerformed(rid, completedSession.completedAt);
-
-    if (saveAsTemplate && saveAsTemplate.updateRoutineId) {
-      // Sesión de una plantilla (o conflicto de nombre resuelto con "Actualizar la existente"): solo peso y reps.
-      await updateRoutineFromSession(saveAsTemplate.updateRoutineId, { exercises: safeFinalExercises });
-    } else if (saveAsTemplate) {
-      const newRoutine = {
-        id: `routine-${Date.now()}`,
-        // El modal ya resuelve los conflictos; esto es solo la red de seguridad de la regla de nombres únicos.
-        name: uniqueRoutineName(sessionName || 'Nueva Plantilla', safeRoutines),
-        lastPerformed: new Date().toISOString(),
-        // La plantilla nueva conserva todo lo planificado, también lo que no llegaste a hacer.
-        exercises: stripRuntimeFields(templateExercises).map(ex => ({
-          ...ex,
-          sets: Array.isArray(ex?.sets) ? ex.sets.map(s => ({ ...s, weight: 0, reps: 0 })) : [],
-        })),
-      };
-      await saveRoutine(newRoutine);
-    }
-
-    storeFinish();
-    if (untaggedCount > 0) {
-      showNotify(
-        `Misión finalizada — ${untaggedCount} ejercicio${untaggedCount !== 1 ? 's' : ''} sin tag, no cuentan para la atribución al bloque`,
-        "info"
-      );
-    } else {
-      showNotify("Misión Finalizada Exitosamente", "success");
-    }
-    setShowPostSessionBanner(true);
-    logger.info('Session finished', { name: sessionName, exercises: safeFinalExercises.length });
-
-    // Non-blocking local auto-backup
-    createAutoBackup('session-completed').catch(() => {});
-
-    // Non-blocking Drive backup after session
-    (async () => {
-      try {
-        if (await isSignedIn()) {
-          const backup = await createBackup();
-          await performDriveBackup(backup);
-        }
-      } catch { /* non-blocking */ }
-    })();
-  };
-
-  const handleFinishMission = async (sessionName, finalExercises, saveAsTemplate) => {
-    const allExercises = Array.isArray(finalExercises) ? finalExercises : [];
-    // Solo se guardan los ejercicios con al menos una serie completada; sin ninguno, no se guarda nada
-    // (el modal ya no ofrece guardar; esta es la red de seguridad).
-    const safeFinalExercises = pruneUnperformedExercises(allExercises);
-    if (safeFinalExercises.length === 0) {
-      showNotify("Esta sesión no tiene series registradas: no se guardó", "info");
-      return;
-    }
-
-    // Backup before any writes
-    await createAutoBackup('pre-data-sprint').catch(() => {});
-
-    // Compute blockIds at the moment of save — single query, reused for both stamp and increment
-    let blockIds = [];
-    let matchedBlocks = [];
-    let untaggedCount = 0;
-    try {
-      ({ blockIds, matchedBlocks, untaggedCount } = attributeBlocks(await getActiveBlocks(), safeFinalExercises));
-    } catch { /* non-blocking — blockIds stays [] */ }
-
-    const completedSession = buildCompletedSession({ sessionName, exercises: safeFinalExercises, session, blockIds });
-
-    const extras = { safeFinalExercises, templateExercises: allExercises, sessionName, saveAsTemplate, matchedBlocks, untaggedCount };
-
-    // Edge case: session left open way too long — pause and ask before trusting
-    // durationSec. The session itself is saved in full either way; only this one
-    // field is in question.
-    if (completedSession.durationSec > DURATION_ALARM_THRESHOLD_SEC) {
-      setPendingDurationSave({ completedSession, extras });
-      return;
-    }
-
-    await finalizeAndSave(completedSession, extras);
-  };
-
-  const resolveDurationKeep = async () => {
-    if (!pendingDurationSave) return;
-    const { completedSession, extras } = pendingDurationSave;
-    setPendingDurationSave(null);
-    await finalizeAndSave(completedSession, extras);
-  };
-
-  const resolveDurationDiscard = async () => {
-    if (!pendingDurationSave) return;
-    const { completedSession, extras } = pendingDurationSave;
-    const next = { ...completedSession };
-    delete next.durationSec;
-    setPendingDurationSave(null);
-    await finalizeAndSave(next, extras);
-  };
-
-  const resolveDurationCorrect = async (minutes) => {
-    if (!pendingDurationSave) return;
-    const { completedSession, extras } = pendingDurationSave;
-    const next = { ...completedSession, durationSec: Math.round(minutes * 60) };
-    setPendingDurationSave(null);
-    await finalizeAndSave(next, extras);
-  };
+  // Cierre de la sesión activa (guardar, plantilla, duración inusual): ver src/hooks/useSessionClose.js
+  const { handleFinishMission, resolveDurationKeep, resolveDurationDiscard, resolveDurationCorrect } = useSessionClose({
+    session, safeRoutines, showNotify, storeFinish, setShowPostSessionBanner, pendingDurationSave, setPendingDurationSave,
+  });
 
   const confirmDeleteRoutine = async () => {
     if (routineToDelete) {
