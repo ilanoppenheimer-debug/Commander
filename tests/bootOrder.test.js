@@ -102,7 +102,10 @@ it('cambiar cada ajuste desde la UI escribe lo mismo y en el mismo orden', async
 // StrictMode (solo dev) monta los efectos dos veces: dos cadenas de migración solapadas cuyo entrelazado depende de cómo
 // agenda sus tareas fake-indexeddb (cambia bajo carga). Ahí no se fija el entrelazado: se comprueba que se llame lo mismo el
 // mismo número de veces y que CADA cadena conserve su orden (la j-ésima aparición de un paso va antes de la j-ésima del siguiente).
-const counts = (t) => t.reduce((m, l) => { m[l] = (m[l] || 0) + 1; return m; }, {});
+// Las escrituras de vuelta (setSetting) quedan fuera del conteo: que ocurran depende de si el render batcheado cae antes o después
+// de que alguna de las dos cadenas ponga isSettingsLoaded en true (varía bajo carga). Sin StrictMode son deterministas y los goldens
+// exactos las cubren.
+const counts = (t) => t.filter((l) => !/setSetting\(/.test(l)).reduce((m, l) => { m[l] = (m[l] || 0) + 1; return m; }, {});
 const CADENA_ARRANQUE = [
   '> migrateFromLocalStorageIfNeeded', '< migrateFromLocalStorageIfNeeded', '> fixHardcodedRoutineIds', '< fixHardcodedRoutineIds',
   '> sanitizeInvalidSetValues', '< sanitizeInvalidSetValues', '> migrateLegacyModes', '< migrateLegacyModes',

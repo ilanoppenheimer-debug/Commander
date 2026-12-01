@@ -1,6 +1,6 @@
 // Golden de las trazas de arranque, capturado de App.jsx ANTES de mover los efectos a hooks en E7 (main en d036127).
 // Sin StrictMode: la lista exacta de llamadas (">" al entrar, "<" al resolver), con el entrelazado de las que corren en paralelo.
-// Con StrictMode (strict_*): solo el conteo de cada llamada; el orden se verifica por cadena en el test (el entrelazado entre las
+// Con StrictMode (strict_*): solo el conteo de cada llamada, sin las setSetting (su presencia depende del agendado); el orden se verifica por cadena en el test (el entrelazado entre las
 // dos cadenas solapadas no es determinista bajo carga).
 export default {
  "cambios": [
