@@ -29,6 +29,10 @@ const seed = async (db) => {
     { historyId: 'h2', name: 'TORSO', completedAt: '2026-11-24T10:00:00Z', blockIds: ['blk1'], exercises: [ex('x3', 'Press Banca', 'barbell', [st(100, 5, 'top')])] }]);
 };
 const rows = () => [...main().querySelectorAll('div.bg-slate-900\\/60.relative')];
+// La lista se actualiza por una consulta en vivo de Dexie, DESPUÉS del aviso: antes de mirarla o de actuar sobre una fila se espera a que
+// el cambio ya esté en pantalla (sin esto, bajo carga se veía la lista anterior).
+const has = (name) => rows().some((x) => (x.querySelector('.truncate')?.textContent ?? '') === name);
+const until = (cond) => waitFor(() => expect(cond()).toBe(true), { timeout: 10000 });
 const row = (name) => { const r = rows().find((x) => (x.querySelector('.truncate')?.textContent ?? '') === name || x.querySelector('input')?.value === name); if (!r) throw new Error('fila no encontrada: ' + name + ' | filas: ' + rows().map((x) => x.querySelector('.truncate')?.textContent).join(',')); return r; };
 const menuOf = (name) => row(name).querySelector('button.w-9');
 const openMenu = (name) => fireEvent.click(menuOf(name));
@@ -76,24 +80,24 @@ it('el HTML de la pestaña Rutinas (plantillas, menú, editar, clonar, archivar,
   fireEvent.change(inp, { target: { value: 'TORSO' } }); // duplicado de una activa
   fireEvent.click(main().querySelector('input').closest('div.relative').querySelector('button.p-1\\.5')); await screen.findByText(/Ya hay una plantilla activa llamada "TORSO"/); grab('editar_nombre_duplicado_toast', toast()); grab('editar_nombre_sigue_abierto', main().querySelector('input').closest('div.bg-slate-900\\/60'));
   fireEvent.change(inp, { target: { value: 'LEGS NUEVA' } }); fireEvent.click(main().querySelector('input').closest('div.relative').querySelector('button.p-1\\.5'));
-  await screen.findByText('Nombre actualizado.'); grab('editar_nombre_guardado', main());
+  await screen.findByText('Nombre actualizado.'); await until(() => has('LEGS NUEVA')); grab('editar_nombre_guardado', main());
   // clonar
-  openMenu('LEGS NUEVA'); fireEvent.click(within(row('LEGS NUEVA')).getByText('Clonar')); await screen.findByText('Plantilla Clonada'); grab('clonar_toast', toast()); grab('clonar_lista', main());
+  openMenu('LEGS NUEVA'); fireEvent.click(within(row('LEGS NUEVA')).getByText('Clonar')); await screen.findByText('Plantilla Clonada'); await until(() => has('LEGS NUEVA (copia)')); grab('clonar_toast', toast()); grab('clonar_lista', main());
   out.clon_en_db = String(await db.routines.count());
   // archivar
-  openMenu('LEGS NUEVA'); fireEvent.click(within(row('LEGS NUEVA')).getByText('Archivar')); await screen.findByText('Plantilla archivada.'); grab('archivar_lista', main());
+  openMenu('LEGS NUEVA'); fireEvent.click(within(row('LEGS NUEVA')).getByText('Archivar')); await screen.findByText('Plantilla archivada.'); await until(() => !has('LEGS NUEVA')); grab('archivar_lista', main());
   fireEvent.click(within(main()).getByText(/Archivadas \(3\)/)); grab('archivadas_con_la_nueva', main());
   // desarchivar con nombre repetido de una activa (TORSO está activa y archivada)
   openMenu('TORSO'); out.filas_archivadas = rows().map((x) => x.querySelector('.truncate')?.textContent).join('|');
   fireEvent.click(within(row('TORSO')).getByText('Desarchivar')); await screen.findByText(/Ya hay una plantilla activa llamada "TORSO"/); grab('desarchivar_repetido_toast', toast());
   // desarchivar OK
-  openMenu('DL VIEJA'); fireEvent.click(within(row('DL VIEJA')).getByText('Desarchivar')); await screen.findByText('Plantilla restaurada.'); grab('desarchivar_ok_lista', main());
+  openMenu('DL VIEJA'); fireEvent.click(within(row('DL VIEJA')).getByText('Desarchivar')); await screen.findByText('Plantilla restaurada.'); await until(() => !has('DL VIEJA')); grab('desarchivar_ok_lista', main());
   // borrar → Papelera
-  fireEvent.click(within(main()).getByText('Activas')); 
+  fireEvent.click(within(main()).getByText('Activas')); await until(() => has('DL VIEJA'));
   openMenu('DL VIEJA'); fireEvent.click(within(row('DL VIEJA')).getByText('Borrar')); await waitFor(() => expect(portal()).toBeTruthy()); grab('borrar_dialogo', portal());
   fireEvent.click(within(portal()).getByText('Cancelar')); await waitFor(() => expect(portal()).toBeNull()); grab('borrar_cancelado_lista', main());
   openMenu('DL VIEJA'); fireEvent.click(within(row('DL VIEJA')).getByText('Borrar')); await waitFor(() => expect(portal()).toBeTruthy());
-  fireEvent.click(within(portal()).getByText('Confirmar')); await screen.findByText('Plantilla enviada a la Papelera (30 días).'); grab('borrar_toast', toast()); grab('borrar_lista', main());
+  fireEvent.click(within(portal()).getByText('Confirmar')); await screen.findByText('Plantilla enviada a la Papelera (30 días).'); await until(() => !has('DL VIEJA')); grab('borrar_toast', toast()); grab('borrar_lista', main());
   out.trash_count = String(await db.trash.count()); out.routines_count = String(await db.routines.count());
   // iniciar desde plantilla: con editor previo activado
   const { setSetting } = await import('../src/db/repository.js');
