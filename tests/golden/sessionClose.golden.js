@@ -1,6 +1,7 @@
-// Golden de lo que escribe el cierre de sesión, capturado de App.jsx ANTES de moverlo a un hook en E8 (main en 55f4b84).
-// Estado final (history, routines, settings, trash, blocks), backups (trigger, filas por tabla y sha256 del snapshot), secuencia de
-// escrituras, llamadas a Drive, sesión abierta o no, rechazos no manejados y el HTML del banner/encabezado (como huella sha256).
+// Golden de lo que escribe el cierre de sesión, capturado de main (098e6fd) ANTES del PR "cierre idempotente": re-baseline del de E8 con
+// ids de sesión session-<ms> (para que el historyId derivado coincida) y los escenarios de doble toque y reintentos tal como se comportan HOY
+// (duplican). Estado final (history, routines, settings, trash, blocks), backups (trigger, filas por tabla y sha256 del snapshot),
+// secuencia de escrituras, llamadas a Drive, sesión abierta o no, rechazos no manejados y el HTML del banner/encabezado (huella sha256).
 // Datos sintéticos; fecha fija.
 export default {
  "libre_guardar": {
@@ -59,7 +60,7 @@ export default {
      0,
      0
     ],
-    "sha": "6efc7a64fa988ce07d8f4068b9c9207c329158e669465c365a0a8c7aa436f513"
+    "sha": "4ae1cf63c277f5c382a15babdb5be012f865b3e6c6c7425df5c85e5b042fbf71"
    },
    {
     "trigger": "session-completed",
@@ -70,7 +71,7 @@ export default {
      0,
      0
     ],
-    "sha": "99abbe8e511b70dd618990a7e4c9b45f5a32fbcc98e2744a90a15c77bcd911ef"
+    "sha": "342c12c4539350add63ae0b6cf82766fbffdf9fc3a3208290344e6a9b71178dc"
    }
   ],
   "writes": [
@@ -181,7 +182,7 @@ export default {
      0,
      0
     ],
-    "sha": "fd013b673f27594f6a7306427cc3336354009298a3fe170f65529a2ae7a61836"
+    "sha": "cdfa3562e77fe818f8ecd6adc2429de0682449969720e8adae549f79aeb39ea5"
    },
    {
     "trigger": "session-completed",
@@ -192,7 +193,7 @@ export default {
      0,
      0
     ],
-    "sha": "050db2a543654dd06f719a71454339a251c4f53bfc7dfef2fd065b03c8b4cfc7"
+    "sha": "6c85dcf569d8d37b453cc155e6433d7e3b17dfd2c80847d97467d8e8331e4948"
    }
   ],
   "writes": [
@@ -305,7 +306,7 @@ export default {
      0,
      0
     ],
-    "sha": "f0d0863f43b3224fd2910f071b2db00f15eaae3fd4c6d69b305fce5224080b60"
+    "sha": "220a45acdb346a35bd430e96cae8fef685a13e887a374e816ec8fa79d67a66d9"
    },
    {
     "trigger": "pre-routine-update-from-session",
@@ -316,7 +317,7 @@ export default {
      0,
      0
     ],
-    "sha": "7d3fdcf3d73f5b5c5e94842a2a19cfbe0e64a5fa003f0605fe7aa3be4a767302"
+    "sha": "af2ad4c4b7a9ccc4ffa6697f0252db4f510c12aedc029342c76fcee6eae091f3"
    },
    {
     "trigger": "session-completed",
@@ -327,7 +328,7 @@ export default {
      0,
      0
     ],
-    "sha": "cefdd93a580cb51798c4caedb3c72288abf32e08ecfe081702c1c96031a2a98d"
+    "sha": "41e797584bed12e505301fdc5ce6c5b5a86bfa09529b0e015dbae42705b6eabf"
    }
   ],
   "writes": [
@@ -442,7 +443,7 @@ export default {
      0,
      0
     ],
-    "sha": "0940b484311f554873a34793badea90c2eeca551744ea4b7a09e0b0f8c13714e"
+    "sha": "38ed1ef92d0aa9f8a4d1c9f677e70b8a5063b550aabbc9773dd53315129f294b"
    },
    {
     "trigger": "session-completed",
@@ -453,7 +454,7 @@ export default {
      0,
      0
     ],
-    "sha": "e770a028f08cf555cd6cda9af1cc9aa59d40bb5d855a629567a34dbef5ce6db5"
+    "sha": "801e79d06275ff6d57a83e87fe72688e1d856b547f50141b1b3c318dfd9c9fdb"
    }
   ],
   "writes": [
@@ -566,7 +567,7 @@ export default {
      0,
      0
     ],
-    "sha": "af04d271ea85d600683595e4e8141a484663826383b56c436a9aeb4f61e3be97"
+    "sha": "d33390ab9aa03a2f340096efd6edfcd18cf25205be7fd73d31bd6a3fb6fb43a5"
    },
    {
     "trigger": "pre-routine-update-from-session",
@@ -577,7 +578,7 @@ export default {
      0,
      0
     ],
-    "sha": "34264c3692b73d72d51047842ced84b7f5bee6188002e0c29d163dfc388c78c0"
+    "sha": "539e547fbd6fbaf440d71b1cc681508e7509d2a25f76555b7f8dc97c20fe3a9e"
    },
    {
     "trigger": "session-completed",
@@ -588,7 +589,7 @@ export default {
      0,
      0
     ],
-    "sha": "fc68f29b34c7fc495d3c8b5e7c5a57b1a98ae8996e6652c7f4b4b69b4d8a09ef"
+    "sha": "0d6f9358b1babcbbad9e0d6fe309c5f565f5f0337fc6231461fa0efcc0099124"
    }
   ],
   "writes": [
@@ -659,7 +660,7 @@ export default {
      0,
      0
     ],
-    "sha": "c824d9e47b84de99a4ebfd15a30c55a66e98c63a2be0c3aefcf77aec86700512"
+    "sha": "3011ba6e771f2ff0685ed52206cf8a25d9f301f8372c3f7aa813aa50e45d5a93"
    },
    {
     "trigger": "session-completed",
@@ -670,7 +671,7 @@ export default {
      0,
      0
     ],
-    "sha": "624da32c889427516d579308c503d708e89d09076710a07d8de64e3266d2755a"
+    "sha": "04687ddf397eff7c33c1919792d754ae73264a0105d84a4d9edd3d577a135fc6"
    }
   ],
   "writes": [
@@ -775,7 +776,7 @@ export default {
      0,
      0
     ],
-    "sha": "30d0ff82125411f58c390919201c25c3cf4afe88063fa53c7f267e2a13a9265d"
+    "sha": "07c3a784560119574e0ddbf8ce278046e01ccd48617d535adf7082e711d122c2"
    },
    {
     "trigger": "session-completed",
@@ -786,7 +787,7 @@ export default {
      0,
      0
     ],
-    "sha": "592c0e59129335ff2a030726df8f2bb9b78ea53e72684280af9678423956f0ab"
+    "sha": "a2f7c63612282d886639cfb0ee037f76631ccd11f02e1764e51bf50f04d8919e"
    }
   ],
   "writes": [
@@ -897,7 +898,7 @@ export default {
      0,
      0
     ],
-    "sha": "5d2249147ca8c818b38ad8a15aa11be7b4c5eebdcb06dac4835d0efd3d32b5b5"
+    "sha": "668b3a639073d01e31be37a59339691f39ee423a0b8f84bf98c5ba4b05fb3dc4"
    },
    {
     "trigger": "session-completed",
@@ -908,7 +909,7 @@ export default {
      0,
      0
     ],
-    "sha": "d44c9a8b029c3c525c24bba56b93852d62ccbe6612af6212252d76b831d6ac56"
+    "sha": "b41f165ec7e10d46050d4910530c997667a6405cde2fc8a95b3d04e482afe531"
    }
   ],
   "writes": [
@@ -982,7 +983,7 @@ export default {
      0,
      0
     ],
-    "sha": "c9042682287ed9665037ae1bf2a2eb2b1a485db6a4ccff21e87c150c44dcba4c"
+    "sha": "923e177a4d59754c8375c16925b69b06ea3979fd7bed2131834739a6869ee657"
    },
    {
     "trigger": "session-completed",
@@ -993,7 +994,7 @@ export default {
      0,
      0
     ],
-    "sha": "49a55976327d3711e52ff50bd14422fc87727dd04770112ce2fb2a65a7f69ed9"
+    "sha": "8c6ea8bc9206003647052a8a4eb9fa7ad73f55dc7df1fc8d796bff56262f411d"
    }
   ],
   "writes": [
@@ -1068,7 +1069,7 @@ export default {
      0,
      0
     ],
-    "sha": "82a74652c866335b7fa3fc55d8c76055376b93f98372a6f35aa93e17467a7671"
+    "sha": "0589417d38771861962dac5cf63ef6671b069055639efaf2c0d9fcd29089ae38"
    },
    {
     "trigger": "session-completed",
@@ -1079,7 +1080,7 @@ export default {
      0,
      0
     ],
-    "sha": "cf36d5737dcfa4ce03f07c95d92d6176f0fadf9cf1755b3a6721ad2b4819332e"
+    "sha": "88bd2f3df2b8000fad55dd3d2ea803a64d26aeb84b12754b02f72c832ca4e066"
    }
   ],
   "writes": [
@@ -1192,7 +1193,7 @@ export default {
      3,
      0
     ],
-    "sha": "33a6d6e33aac3b03a92d8e99524e99199ec17c4f60468cba7b74258d13093fdc"
+    "sha": "db934f518f1a9901722e5676efe9f7e3c1d2c4d07255a6b6cd4f7da116a4267d"
    },
    {
     "trigger": "session-completed",
@@ -1203,7 +1204,7 @@ export default {
      3,
      0
     ],
-    "sha": "f34ae1388099e68dbb601d7276545b4c3e404494b6c7a9316b7662499d474278"
+    "sha": "ca9bf2570bfb3037105dde3beba97c08c733066bbb9b03df97f2608c6b68b0f0"
    }
   ],
   "writes": [
@@ -1318,7 +1319,7 @@ export default {
      3,
      0
     ],
-    "sha": "cb050c7bae3a8554413860e70b05ecd984abcee3860c668eb52698645262a344"
+    "sha": "e0deef35b246a4272f1d3df3f29845a224990b6d83cce8864f57812a02006955"
    },
    {
     "trigger": "session-completed",
@@ -1329,7 +1330,7 @@ export default {
      3,
      0
     ],
-    "sha": "3762eca657cdc19245df0655cf5a73791b0b9833fbbb449f0f81f2b86224e23f"
+    "sha": "b469895be6fd8b9beddaa7299cc70084f393d5eaa36732b23449eaa37bee3f07"
    }
   ],
   "writes": [
@@ -1416,7 +1417,7 @@ export default {
      1,
      0
     ],
-    "sha": "8c11dee7d02d0d48cd524cd16a6bbee88298c6f867b566a1abb5df14e8b1f114"
+    "sha": "56f5440d98fbbac1814d35a73536a0e69b5421ceb6adf0444f16dd3bdde9dc38"
    },
    {
     "trigger": "session-completed",
@@ -1427,7 +1428,7 @@ export default {
      1,
      0
     ],
-    "sha": "6cf934b684eff560a6a478f1eeec700181dd13ed5da18c635fae47d32381905b"
+    "sha": "8784f1032b7bf894282f9ad05421d758c6fd68aa5e85b800bc64a49b188795c0"
    }
   ],
   "writes": [
@@ -1512,7 +1513,7 @@ export default {
      1,
      0
     ],
-    "sha": "b9a9861d587615bd915314b5ce3aae2fe24d398d790f5e6616cda2dc9cdc15db"
+    "sha": "f418bb41dbec89a41eb7ff79e0e35179fd809bcedc523b8dd8487ca82f398c4d"
    },
    {
     "trigger": "session-completed",
@@ -1523,7 +1524,7 @@ export default {
      1,
      0
     ],
-    "sha": "d107c88a2a2e73477b55aca89ad761b7b47376bc3c6f025b553f998b97f4fcf0"
+    "sha": "4013442b31e8fb219861e757b00de2cefd2665dd66c257ac71658fd478a587bd"
    }
   ],
   "writes": [
@@ -1634,7 +1635,7 @@ export default {
      0,
      0
     ],
-    "sha": "bf6e1cca3af729bbd36aaafd6ce4c7b1b757641ba5a4ba721310373e743e6e48"
+    "sha": "eb59fdc2a2f21c41fcc2f29bf9df6c540a7c297e98d6938bff8791062fbb3e34"
    },
    {
     "trigger": "session-completed",
@@ -1645,7 +1646,7 @@ export default {
      0,
      0
     ],
-    "sha": "3d1072d028b7b6235a281ea180f3d38a6ec6880a39d3b64d9b7bced64eabf292"
+    "sha": "79eef12da050d9d9c677637279818d210982107bddeef7d6d891cc5735185c92"
    }
   ],
   "writes": [
@@ -1762,7 +1763,7 @@ export default {
      0,
      1
     ],
-    "sha": "1ac9af68669d99e747319b12b3977a2c04c7be1b2d4a7052d41224c645657541"
+    "sha": "c93049422fd8e93c6cdfe558b96e4774c42c277e9433b8d49a1f427406ccf381"
    },
    {
     "trigger": "session-completed",
@@ -1773,7 +1774,7 @@ export default {
      0,
      1
     ],
-    "sha": "fb3086f1bbd1f1b8ea611a2e2a2adac3b7fb431043ecda0ad74884f30d7a183e"
+    "sha": "edca91cb7808e23c34b73d8709b24bca64e8d3ded20f621838d63044ecf1e6dc"
    }
   ],
   "writes": [
@@ -1848,7 +1849,7 @@ export default {
      0,
      0
     ],
-    "sha": "105d5ba74fa8c6f6246c956de7c66f119915e50ee96047cd7a52d31c1f9c5da2"
+    "sha": "2b90dc7fa281c4d6b3ac90c85c92decba6e0a6057e9e554f0c7d0962a1752a82"
    },
    {
     "trigger": "session-completed",
@@ -1859,7 +1860,7 @@ export default {
      0,
      0
     ],
-    "sha": "ad418cc13795d86fab1b6e1d185da88f5750797756b8ba1134d20d0becd2bdbd"
+    "sha": "87566aeb3f77074211dfe6304ed9fe9be0ee703364709050eb5afc2d278a8a49"
    }
   ],
   "writes": [
@@ -1915,7 +1916,7 @@ export default {
        "tag": "main_lift"
       }
      ],
-     "id": "session-1",
+     "id": "session-1795953600000",
      "name": "LEGS",
      "phaseEnabledExIds": [],
      "routineId": null,
@@ -1936,7 +1937,7 @@ export default {
      0,
      0
     ],
-    "sha": "ceca0f54fbba6b23211f58b7e4059d1fab7bd4208f72901c4b7a3863344cbb45"
+    "sha": "78b2b1e7f8d1cedc49c26c4c3e0ac060ab4da91b7bd4e7018f02ecdbf117f58b"
    }
   ],
   "writes": [
@@ -2065,7 +2066,7 @@ export default {
        "tag": "main_lift"
       }
      ],
-     "id": "session-1",
+     "id": "session-1795953600000",
      "name": "TORSO",
      "phaseEnabledExIds": [],
      "routineId": "r-torso",
@@ -2086,7 +2087,7 @@ export default {
      0,
      0
     ],
-    "sha": "803b1ca8a165c2aae5b97f3009cf9bebaa708050aa98a48287eac91379851bbe"
+    "sha": "4da52e5f2d5583f63a9641e7d2b44f2eab9da5c06d09cf7a70c302ab32900093"
    }
   ],
   "writes": [
@@ -2216,7 +2217,7 @@ export default {
        "tag": "main_lift"
       }
      ],
-     "id": "session-1",
+     "id": "session-1795953600000",
      "name": "TORSO",
      "phaseEnabledExIds": [],
      "routineId": "r-torso",
@@ -2237,7 +2238,7 @@ export default {
      0,
      0
     ],
-    "sha": "322298d14d56df58b434c1717291100ba101978c9300bdec1a0e0094b9f5f903"
+    "sha": "c0456d73c2fa323d920c8ff17b137b37d9a27b6db609da1a976d12bb682ecd92"
    },
    {
     "trigger": "pre-routine-update-from-session",
@@ -2248,7 +2249,7 @@ export default {
      0,
      0
     ],
-    "sha": "a909ed53ab91f4914a3524ea9c99d5ffe5840a50f5ebc5edee37b9e04e954a81"
+    "sha": "548058b5e3334f45b281e0836a6796e11aefa96e6c047c35a89bcd261ae41558"
    }
   ],
   "writes": [
@@ -2344,7 +2345,7 @@ export default {
        "tag": "main_lift"
       }
      ],
-     "id": "session-1",
+     "id": "session-1795953600000",
      "name": "LEGS",
      "phaseEnabledExIds": [],
      "routineId": null,
@@ -2365,7 +2366,7 @@ export default {
      0,
      0
     ],
-    "sha": "1928192bb6d38b3cc2cf954527de731d44e7e06fe98468bf62522a50b3b14989"
+    "sha": "51c5e7df6ce9f6e1aed4c8d3fbffe9015e76b2252cad608b910493de8b32ce3e"
    }
   ],
   "writes": [
@@ -2514,7 +2515,7 @@ export default {
      0,
      0
     ],
-    "sha": "ac782bfb26e872e0d30551ebbff17982549c8192f090486b7647db1b12aa85dd"
+    "sha": "2103545046bc28c75cd5f038f99ab3e5d0b05e2ac711a9c144840fabddaa48d2"
    },
    {
     "trigger": "pre-data-sprint",
@@ -2525,7 +2526,7 @@ export default {
      0,
      0
     ],
-    "sha": "3b180562062fc43affeb3aa084abc81040f7a4db4d5a9f332123385d942da28c"
+    "sha": "bc896ba5242172fceb9930a2cf2990c0618de73617b519e2f705912cc1353999"
    },
    {
     "trigger": "session-completed",
@@ -2536,7 +2537,7 @@ export default {
      0,
      0
     ],
-    "sha": "cc151f7b7afc8a33e96dc1525691d40dfbd24c727b2e2aad3d10f08bca63c7f1"
+    "sha": "6f0a9d3b3b1176eebcb40bc1dd25c8f7988c008d42e514ac22ab47e2466128b9"
    }
   ],
   "writes": [
@@ -2551,6 +2552,728 @@ export default {
    "settings:delete"
   ],
   "drive": [
+   "isSignedIn"
+  ],
+  "sesionAbierta": false,
+  "modalAbierto": false,
+  "aviso": "Misión Finalizada Exitosamente",
+  "banner": "sha256:7807037a8992080f6fd23d80a34c7870e36992ffd19373e6e838d59f0c9e2bbc:953",
+  "header": "sha256:64c645d3b50446b29fb7eb1e86094832c014b28d98523bf1c22a93208113fac1:2074",
+  "rechazos": [
+   "fallo inyectado en routines.update #1"
+  ]
+ },
+ "doble_confirmacion": {
+  "history": [
+   {
+    "blockIds": [],
+    "completedAt": "2026-11-29T12:00:00.000Z",
+    "durationSec": 2700,
+    "exercises": [
+     {
+      "equipment": "barbell",
+      "finishedAt": "2026-11-29T12:00:00.000Z",
+      "id": "e1",
+      "name": "Sentadilla",
+      "restSeconds": 120,
+      "sets": [
+       {
+        "completed": true,
+        "id": "a",
+        "reps": "5",
+        "rpe": "",
+        "type": "top",
+        "weight": "100"
+       },
+       {
+        "completed": true,
+        "id": "b",
+        "reps": "5",
+        "rpe": "",
+        "type": "normal",
+        "weight": "90"
+       }
+      ],
+      "tag": "main_lift"
+     }
+    ],
+    "historyId": "hist-1795953600000",
+    "name": "LEGS",
+    "routineId": null,
+    "sessionNum": null,
+    "startTime": "2026-11-29T11:15:00.000Z",
+    "updatedAt": "2026-11-29T12:00:00.000Z"
+   },
+   {
+    "blockIds": [],
+    "completedAt": "2026-11-29T12:00:00.000Z",
+    "durationSec": 2700,
+    "exercises": [
+     {
+      "equipment": "barbell",
+      "finishedAt": "2026-11-29T12:00:00.000Z",
+      "id": "e1",
+      "name": "Sentadilla",
+      "restSeconds": 120,
+      "sets": [
+       {
+        "completed": true,
+        "id": "a",
+        "reps": "5",
+        "rpe": "",
+        "type": "top",
+        "weight": "100"
+       },
+       {
+        "completed": true,
+        "id": "b",
+        "reps": "5",
+        "rpe": "",
+        "type": "normal",
+        "weight": "90"
+       }
+      ],
+      "tag": "main_lift"
+     }
+    ],
+    "historyId": "hist-1795953600000",
+    "name": "LEGS",
+    "routineId": null,
+    "sessionNum": null,
+    "startTime": "2026-11-29T11:15:00.000Z",
+    "updatedAt": "2026-11-29T12:00:00.000Z"
+   }
+  ],
+  "routines": [],
+  "settings": [],
+  "trash": [],
+  "blocks": [],
+  "backups": [
+   {
+    "trigger": "pre-data-sprint",
+    "filas": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "sha": "b0c5efff7664ce3557f0be4c472941580f713740a9359ceebf3b73a4c982a12a"
+   },
+   {
+    "trigger": "pre-data-sprint",
+    "filas": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "sha": "b0c5efff7664ce3557f0be4c472941580f713740a9359ceebf3b73a4c982a12a"
+   },
+   {
+    "trigger": "session-completed",
+    "filas": [
+     2,
+     0,
+     0,
+     0,
+     0
+    ],
+    "sha": "48ccc5d641db93025f7763a600bc299a8acd42ee0979bc6fb6eec2d51f570fa7"
+   },
+   {
+    "trigger": "session-completed",
+    "filas": [
+     2,
+     0,
+     0,
+     0,
+     0
+    ],
+    "sha": "48ccc5d641db93025f7763a600bc299a8acd42ee0979bc6fb6eec2d51f570fa7"
+   }
+  ],
+  "writes": [
+   "backups:create(pre-data-sprint)",
+   "backups:create(pre-data-sprint)",
+   "history:create",
+   "history:create",
+   "backups:create(session-completed)",
+   "backups:create(session-completed)",
+   "backups:delete",
+   "backups:delete",
+   "backups:delete",
+   "backups:delete",
+   "settings:delete"
+  ],
+  "drive": [
+   "isSignedIn",
+   "isSignedIn"
+  ],
+  "sesionAbierta": false,
+  "modalAbierto": false,
+  "aviso": "Misión Finalizada Exitosamente",
+  "banner": "sha256:7807037a8992080f6fd23d80a34c7870e36992ffd19373e6e838d59f0c9e2bbc:953",
+  "header": "sha256:64c645d3b50446b29fb7eb1e86094832c014b28d98523bf1c22a93208113fac1:2074",
+  "rechazos": []
+ },
+ "reintento_plantilla_nueva": {
+  "history": [
+   {
+    "blockIds": [],
+    "completedAt": "2026-11-29T12:00:00.000Z",
+    "durationSec": 2700,
+    "exercises": [
+     {
+      "equipment": "barbell",
+      "finishedAt": "2026-11-29T12:00:00.000Z",
+      "id": "e1",
+      "name": "Sentadilla",
+      "restSeconds": 120,
+      "sets": [
+       {
+        "completed": true,
+        "id": "a",
+        "reps": "5",
+        "rpe": "",
+        "type": "top",
+        "weight": "100"
+       },
+       {
+        "completed": true,
+        "id": "b",
+        "reps": "5",
+        "rpe": "",
+        "type": "normal",
+        "weight": "90"
+       }
+      ],
+      "tag": "main_lift"
+     }
+    ],
+    "historyId": "hist-1795953600000",
+    "name": "LEGS",
+    "routineId": null,
+    "sessionNum": null,
+    "startTime": "2026-11-29T11:15:00.000Z",
+    "updatedAt": "2026-11-29T12:00:00.000Z"
+   },
+   {
+    "blockIds": [],
+    "completedAt": "2026-11-29T12:00:00.000Z",
+    "durationSec": 2700,
+    "exercises": [
+     {
+      "equipment": "barbell",
+      "finishedAt": "2026-11-29T12:00:00.000Z",
+      "id": "e1",
+      "name": "Sentadilla",
+      "restSeconds": 120,
+      "sets": [
+       {
+        "completed": true,
+        "id": "a",
+        "reps": "5",
+        "rpe": "",
+        "type": "top",
+        "weight": "100"
+       },
+       {
+        "completed": true,
+        "id": "b",
+        "reps": "5",
+        "rpe": "",
+        "type": "normal",
+        "weight": "90"
+       }
+      ],
+      "tag": "main_lift"
+     }
+    ],
+    "historyId": "hist-1795953600000",
+    "name": "LEGS",
+    "routineId": null,
+    "sessionNum": null,
+    "startTime": "2026-11-29T11:15:00.000Z",
+    "updatedAt": "2026-11-29T12:00:00.000Z"
+   }
+  ],
+  "routines": [
+   {
+    "createdAt": "2026-11-29T12:00:00.000Z",
+    "exercises": [
+     {
+      "equipment": "barbell",
+      "id": "e1",
+      "name": "Sentadilla",
+      "restSeconds": 120,
+      "sets": [
+       {
+        "completed": false,
+        "id": "a",
+        "reps": 0,
+        "rpe": "",
+        "type": "top",
+        "weight": 0
+       },
+       {
+        "completed": false,
+        "id": "b",
+        "reps": 0,
+        "rpe": "",
+        "type": "normal",
+        "weight": 0
+       }
+      ],
+      "tag": "main_lift"
+     }
+    ],
+    "id": "routine-1795953600000",
+    "lastPerformed": "2026-11-29T12:00:00.000Z",
+    "name": "LEGS",
+    "routineId": "routine-1795953600000",
+    "updatedAt": "2026-11-29T12:00:00.000Z"
+   }
+  ],
+  "settings": [],
+  "trash": [],
+  "blocks": [],
+  "backups": [
+   {
+    "trigger": "pre-data-sprint",
+    "filas": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "sha": "cd500d04afc84157366c0def52637b1178cbe04af791edb6268b744c0ca1650d"
+   },
+   {
+    "trigger": "pre-data-sprint",
+    "filas": [
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "sha": "23c197b2a57f900d927430a4088efcc3c24a2e516f235b4b1638be3da1a90fe3"
+   },
+   {
+    "trigger": "session-completed",
+    "filas": [
+     2,
+     1,
+     0,
+     0,
+     0
+    ],
+    "sha": "46aec8708b8d62b89ad801230fa3106c63e4c810d82bd1a1c008ed0fd3964e6a"
+   }
+  ],
+  "writes": [
+   "backups:create(pre-data-sprint)",
+   "history:create",
+   "routines:create",
+   "backups:create(pre-data-sprint)",
+   "history:create",
+   "routines:create",
+   "backups:create(session-completed)",
+   "backups:delete",
+   "settings:delete"
+  ],
+  "drive": [
+   "isSignedIn"
+  ],
+  "sesionAbierta": false,
+  "modalAbierto": false,
+  "aviso": "Misión Finalizada Exitosamente",
+  "banner": "sha256:7807037a8992080f6fd23d80a34c7870e36992ffd19373e6e838d59f0c9e2bbc:953",
+  "header": "sha256:64c645d3b50446b29fb7eb1e86094832c014b28d98523bf1c22a93208113fac1:2074",
+  "rechazos": [
+   "fallo inyectado en routines.create #1"
+  ]
+ },
+ "reintento_actualizar_plantilla": {
+  "history": [
+   {
+    "blockIds": [],
+    "completedAt": "2026-11-29T12:00:00.000Z",
+    "durationSec": 2700,
+    "exercises": [
+     {
+      "equipment": "barbell",
+      "finishedAt": "2026-11-29T12:00:00.000Z",
+      "id": "e1",
+      "name": "Sentadilla",
+      "restSeconds": 120,
+      "sets": [
+       {
+        "completed": true,
+        "id": "a",
+        "reps": "5",
+        "rpe": "",
+        "type": "top",
+        "weight": "100"
+       },
+       {
+        "completed": true,
+        "id": "b",
+        "reps": "5",
+        "rpe": "",
+        "type": "normal",
+        "weight": "90"
+       }
+      ],
+      "tag": "main_lift"
+     }
+    ],
+    "historyId": "hist-1795953600000",
+    "name": "TORSO",
+    "routineId": "r-torso",
+    "sessionNum": null,
+    "startTime": "2026-11-29T11:15:00.000Z",
+    "updatedAt": "2026-11-29T12:00:00.000Z"
+   },
+   {
+    "blockIds": [],
+    "completedAt": "2026-11-29T12:00:00.000Z",
+    "durationSec": 2700,
+    "exercises": [
+     {
+      "equipment": "barbell",
+      "finishedAt": "2026-11-29T12:00:00.000Z",
+      "id": "e1",
+      "name": "Sentadilla",
+      "restSeconds": 120,
+      "sets": [
+       {
+        "completed": true,
+        "id": "a",
+        "reps": "5",
+        "rpe": "",
+        "type": "top",
+        "weight": "100"
+       },
+       {
+        "completed": true,
+        "id": "b",
+        "reps": "5",
+        "rpe": "",
+        "type": "normal",
+        "weight": "90"
+       }
+      ],
+      "tag": "main_lift"
+     }
+    ],
+    "historyId": "hist-1795953600000",
+    "name": "TORSO",
+    "routineId": "r-torso",
+    "sessionNum": null,
+    "startTime": "2026-11-29T11:15:00.000Z",
+    "updatedAt": "2026-11-29T12:00:00.000Z"
+   }
+  ],
+  "routines": [
+   {
+    "archived": false,
+    "exercises": [
+     {
+      "equipment": "barbell",
+      "id": "x1",
+      "name": "Sentadilla",
+      "notes": "Nota del Coach",
+      "restSeconds": 120,
+      "sets": [
+       {
+        "completed": false,
+        "id": "s1",
+        "reps": 5,
+        "rpe": "",
+        "type": "top",
+        "weight": 100
+       },
+       {
+        "completed": false,
+        "id": "s2",
+        "reps": 5,
+        "rpe": "",
+        "type": "normal",
+        "weight": 90
+       }
+      ],
+      "tag": "main_lift"
+     }
+    ],
+    "id": "r-torso",
+    "lastPerformed": "2026-11-29T12:00:00.000Z",
+    "lastUpdatedAt": "2026-11-29T12:00:00.000Z",
+    "name": "TORSO",
+    "routineId": "r-torso"
+   }
+  ],
+  "settings": [],
+  "trash": [],
+  "blocks": [],
+  "backups": [
+   {
+    "trigger": "pre-data-sprint",
+    "filas": [
+     0,
+     1,
+     0,
+     0,
+     0
+    ],
+    "sha": "5df2bad54a4f125ca8edac9c9cfd3bbba9ef1d190a29656ce0799e0ff61eae0e"
+   },
+   {
+    "trigger": "pre-routine-update-from-session",
+    "filas": [
+     1,
+     1,
+     0,
+     0,
+     0
+    ],
+    "sha": "30ddd296fd34a0bd3132fa5b82e979f150137b2ff3ef6fc80e0a9d7738376265"
+   },
+   {
+    "trigger": "pre-data-sprint",
+    "filas": [
+     1,
+     1,
+     0,
+     0,
+     0
+    ],
+    "sha": "3c1c2874878a08fa65c23448e8e6e7e5b84a092eb1f63bd9f6c05da6361e11a4"
+   },
+   {
+    "trigger": "pre-routine-update-from-session",
+    "filas": [
+     2,
+     1,
+     0,
+     0,
+     0
+    ],
+    "sha": "0abe9c24391b8ca296868aaf0473ca1e3a865fc36bdb1474e89272af48ec640b"
+   },
+   {
+    "trigger": "session-completed",
+    "filas": [
+     2,
+     1,
+     0,
+     0,
+     0
+    ],
+    "sha": "7460409df66ce6f11ec41459256fbcb9b00cff1c3194418d5b5ef03e37c736f0"
+   }
+  ],
+  "writes": [
+   "backups:create(pre-data-sprint)",
+   "history:create",
+   "routines:update",
+   "backups:create(pre-routine-update-from-session)",
+   "routines:update",
+   "backups:create(pre-data-sprint)",
+   "backups:delete",
+   "history:create",
+   "routines:update",
+   "backups:create(pre-routine-update-from-session)",
+   "backups:delete",
+   "routines:update",
+   "backups:create(session-completed)",
+   "backups:delete",
+   "settings:delete"
+  ],
+  "drive": [
+   "isSignedIn"
+  ],
+  "sesionAbierta": false,
+  "modalAbierto": false,
+  "aviso": "Misión Finalizada Exitosamente",
+  "banner": "sha256:7807037a8992080f6fd23d80a34c7870e36992ffd19373e6e838d59f0c9e2bbc:953",
+  "header": "sha256:64c645d3b50446b29fb7eb1e86094832c014b28d98523bf1c22a93208113fac1:2074",
+  "rechazos": [
+   "fallo inyectado en routines.update #2"
+  ]
+ },
+ "reintento_tras_recarga": {
+  "history": [
+   {
+    "blockIds": [],
+    "completedAt": "2026-11-29T12:00:00.000Z",
+    "durationSec": 2700,
+    "exercises": [
+     {
+      "equipment": "barbell",
+      "finishedAt": "2026-11-29T12:00:00.000Z",
+      "id": "e1",
+      "name": "Sentadilla",
+      "restSeconds": 120,
+      "sets": [
+       {
+        "completed": true,
+        "id": "a",
+        "reps": "5",
+        "rpe": "",
+        "type": "top",
+        "weight": "100"
+       },
+       {
+        "completed": true,
+        "id": "b",
+        "reps": "5",
+        "rpe": "",
+        "type": "normal",
+        "weight": "90"
+       }
+      ],
+      "tag": "main_lift"
+     }
+    ],
+    "historyId": "hist-1795953600000",
+    "name": "TORSO",
+    "routineId": "r-torso",
+    "sessionNum": null,
+    "startTime": "2026-11-29T11:15:00.000Z",
+    "updatedAt": "2026-11-29T12:00:00.000Z"
+   },
+   {
+    "blockIds": [],
+    "completedAt": "2026-11-29T12:00:00.000Z",
+    "durationSec": 2700,
+    "exercises": [
+     {
+      "equipment": "barbell",
+      "finishedAt": "2026-11-29T12:00:00.000Z",
+      "id": "e1",
+      "name": "Sentadilla",
+      "restSeconds": 120,
+      "sets": [
+       {
+        "completed": true,
+        "id": "a",
+        "reps": "5",
+        "rpe": "",
+        "type": "top",
+        "weight": "100"
+       },
+       {
+        "completed": true,
+        "id": "b",
+        "reps": "5",
+        "rpe": "",
+        "type": "normal",
+        "weight": "90"
+       }
+      ],
+      "tag": "main_lift"
+     }
+    ],
+    "historyId": "hist-1795953600000",
+    "name": "TORSO",
+    "routineId": "r-torso",
+    "sessionNum": null,
+    "startTime": "2026-11-29T11:15:00.000Z",
+    "updatedAt": "2026-11-29T12:00:00.000Z"
+   }
+  ],
+  "routines": [
+   {
+    "archived": false,
+    "exercises": [
+     {
+      "equipment": "barbell",
+      "id": "x1",
+      "name": "Sentadilla",
+      "notes": "Nota del Coach",
+      "restSeconds": 120,
+      "sets": [
+       {
+        "completed": false,
+        "id": "s1",
+        "reps": 5,
+        "rpe": "",
+        "type": "top",
+        "weight": 80
+       },
+       {
+        "completed": false,
+        "id": "s2",
+        "reps": 5,
+        "rpe": "",
+        "type": "normal",
+        "weight": 70
+       }
+      ],
+      "tag": "main_lift"
+     }
+    ],
+    "id": "r-torso",
+    "lastPerformed": "2026-11-29T12:00:00.000Z",
+    "name": "TORSO",
+    "routineId": "r-torso"
+   }
+  ],
+  "settings": [],
+  "trash": [],
+  "blocks": [],
+  "backups": [
+   {
+    "trigger": "pre-data-sprint",
+    "filas": [
+     0,
+     1,
+     0,
+     0,
+     0
+    ],
+    "sha": "76e14e376f38146d9b092736d278de6fe0de048c8a2e456544f73a5959cb1e37"
+   },
+   {
+    "trigger": "pre-data-sprint",
+    "filas": [
+     1,
+     1,
+     0,
+     0,
+     0
+    ],
+    "sha": "9a805c55451e004f88c21c471b68519ae3ead2a43d0b2f178402ba48e936cd9c"
+   },
+   {
+    "trigger": "session-completed",
+    "filas": [
+     2,
+     1,
+     0,
+     0,
+     0
+    ],
+    "sha": "708bc3e33e1dba4a15a72fd9772ab81f8f24d5565a7f519b56725e978315d65b"
+   }
+  ],
+  "writes": [
+   "backups:create(pre-data-sprint)",
+   "history:create",
+   "routines:update",
+   "backups:create(pre-data-sprint)",
+   "history:create",
+   "routines:update",
+   "backups:create(session-completed)",
+   "backups:delete",
+   "settings:delete"
+  ],
+  "drive": [
+   "isSignedIn",
    "isSignedIn"
   ],
   "sesionAbierta": false,
