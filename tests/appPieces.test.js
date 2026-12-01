@@ -117,6 +117,17 @@ describe('DurationAlarmModal', () => {
     await act(async () => { release(); });
     expect(screen.getByText('Sí, guardar así').disabled).toBe(false);
   });
+  it('Corregir: mientras guarda con la duración corregida, el botón queda deshabilitado y un segundo toque no repite', async () => {
+    let release; const p = { ...props(), onCorrect: vi.fn(() => new Promise((r) => { release = r; })) };
+    render(h(DurationAlarmModal, p));
+    fireEvent.click(screen.getByText('Corregir'));
+    fireEvent.change(screen.getByPlaceholderText('Minutos reales'), { target: { value: '55' } });
+    fireEvent.click(screen.getByText('Guardar con esta duración'));
+    expect(screen.getByText('Guardar con esta duración').disabled).toBe(true);
+    fireEvent.click(screen.getByText('Guardar con esta duración'));
+    expect(p.onCorrect).toHaveBeenCalledTimes(1);
+    await act(async () => { release(); });
+  });
   it('Corregir: pide minutos; solo acepta > 0; Volver regresa a las tres salidas', () => {
     const p = props();
     render(h(DurationAlarmModal, p));

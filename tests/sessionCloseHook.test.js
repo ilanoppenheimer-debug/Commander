@@ -166,6 +166,21 @@ describe('cierre idempotente', () => {
     expect(roto.storeFinish).toHaveBeenCalledTimes(2);
   });
 
+  it('las salidas del aviso de duración también corren de a una (un doble toque no repite las escrituras)', async () => {
+    await db.routines.add(routine('TORSO', 'r-torso'));
+    const completedSession = { historyId: 'hist-1795953600000', name: 'TORSO', completedAt: '2026-11-29T12:00:00Z', durationSec: 57600, exercises: [ex([st('a', '100', '5', true)])], routineId: 'r-torso', blockIds: [] };
+    const extras = { safeFinalExercises: completedSession.exercises, sessionName: 'TORSO', saveAsTemplate: { updateRoutineId: 'r-torso' }, untaggedCount: 0 };
+    for (const [name, args] of [['resolveDurationKeep', []], ['resolveDurationDiscard', []], ['resolveDurationCorrect', [30]]]) {
+      L.triggers.length = 0; L.slowTrigger = 'pre-routine-update-from-session'; L.release = null;
+      const c = use(props({ session: sesion(), pendingDurationSave: { completedSession, extras } }));
+      const primero = c[name](...args);
+      await new Promise((r) => setTimeout(r, 50));
+      await c[name](...args); // ignorado mientras el primero sigue en curso
+      expect(L.triggers.filter((t) => t === 'pre-routine-update-from-session').length, name).toBe(1);
+      L.release(); await primero;
+    }
+  });
+
   it('si falla la lectura de bloques pregunta: "Guardar sin bloque" guarda con blockIds vacío; "Volver" no escribe datos', async () => {
     L.failBlocks = true;
     const si = props({ session: sesion(), confirm: vi.fn(async () => true) });
