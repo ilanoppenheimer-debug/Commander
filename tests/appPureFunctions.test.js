@@ -113,13 +113,13 @@ describe('attributeBlocks', () => {
     { id: 'x', appliesTo: [] },
   ];
   it('sin bloques activos → todo vacío', () => {
-    expect(attributeBlocks([], [exo('A', [], { tag: 'squat' })])).toEqual({ blockIds: [], matchedBlocks: [], untaggedCount: 0 });
+    expect(attributeBlocks([], [exo('A', [], { tag: 'squat' })])).toEqual({ blockIds: [], untaggedCount: 0 });
   });
   it('un voto por tag; los sin tag se cuentan aparte', () => {
     const exs = [exo('S', [], { tag: 'squat' }), exo('Z', [], { tag: 'squat' }), exo('Ejercicio inventado sin metadata', [])];
     const r = attributeBlocks(blocks, exs);
     expect(r.blockIds).toEqual(['fz']);
-    expect(r.matchedBlocks).toEqual([blocks[0]]);
+    expect('matchedBlocks' in r).toBe(false); // ya no se devuelve (nadie lo usaba)
     expect(r.untaggedCount).toBe(1);
   });
   it('bloques paralelos: dos tags → dos bloques', () => {

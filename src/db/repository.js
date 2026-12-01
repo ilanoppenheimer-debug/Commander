@@ -4,6 +4,15 @@ import { db } from './database';
 export const saveSession = (session) =>
   db.history.put({ ...session, updatedAt: new Date().toISOString() });
 
+// Cierre de sesión: guarda por historyId (upsert). `history` tiene clave autoincremental (_id) e índice NO único en historyId, así
+// que un `put` sin _id siempre INSERTA; acá, si ya hay una fila con ese historyId (un cierre anterior que falló a mitad), se
+// reutiliza su _id y se la reemplaza: reintentar no duplica la sesión. Solo lo usa el cierre; el editor sigue con saveSession.
+export const saveClosedSession = (session) =>
+  db.transaction('rw', db.history, async () => {
+    const existing = session.historyId != null ? await db.history.where('historyId').equals(session.historyId).first() : null;
+    return db.history.put({ ...session, ...(existing ? { _id: existing._id } : {}), updatedAt: new Date().toISOString() });
+  });
+
 export const getSessionById = (historyId) =>
   db.history.where('historyId').equals(historyId).first();
 

@@ -247,6 +247,7 @@ export const FinishMissionModal = ({
   const [saveTemplate, setSaveTemplate] = useState(false);   // sesión libre: guardar como plantilla NUEVA
   const [updateOrigin, setUpdateOrigin] = useState(false);   // sesión de plantilla: actualizarla
   const [mergeInto, setMergeInto] = useState(null);          // conflicto de nombre resuelto con "Actualizar la existente"
+  const [saving, setSaving] = useState(false);              // Guardar queda deshabilitado mientras guarda (un doble toque no crea dos cierres)
   const nameRef = useRef(null);
   // Resumen de lo que haría "Actualizar plantilla" (la misma planRoutineUpdate que escribe los cambios).
   const updateChanges = useMemo(() => (origin ? planRoutineUpdate(origin, { exercises }).changes : []), [origin, exercises]);
@@ -372,8 +373,8 @@ export const FinishMissionModal = ({
         <div className="p-4 border-t border-slate-800 flex flex-col gap-2 shrink-0">
           {!isEmpty && (
             <button
-              onClick={() => onConfirm(origin ? sessionName : name, templateChoice)}
-              disabled={!!conflict}
+              onClick={async () => { setSaving(true); try { await onConfirm(origin ? sessionName : name, templateChoice); } finally { setSaving(false); } }}
+              disabled={!!conflict || saving}
               className="w-full py-3 font-bold uppercase rounded-xl transition active:scale-95 disabled:opacity-40 bg-accent-600 hover:bg-accent-500 text-black shadow-lg shadow-accent-900/20"
             >
               Guardar en Historial
