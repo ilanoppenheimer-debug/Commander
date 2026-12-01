@@ -40,7 +40,7 @@ export const PlateVisualizer = ({ plates }) => {
 // 2. La calculadora principal
 export default function TargetCalculator({ barWeight, barUnit, inventory }) {
     const [targetWeight, setTargetWeight] = useState(100);
-    const [unit, setUnit] = useState('kg');
+    const [unit, setUnit] = useState(barUnit === 'lb' ? 'lb' : 'kg'); // arranca en la unidad de Ajustes › Equipo; el botón KG/LB la cambia en el momento
     const [allowMixing, setAllowMixing] = useState(false); 
   
     const calculatePlates = () => {

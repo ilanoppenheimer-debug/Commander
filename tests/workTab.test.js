@@ -60,7 +60,7 @@ describe('WorkTab', () => {
     expect(screen.getByText('Peso (lb)')).toBeTruthy();
     cleanup();
     mount(base({ workSubTab: 'plates', platesSubTab: 'reverse', barWeight: 15 }));
-    expect(screen.getByText(/15 kg/)).toBeTruthy();
+    expect(screen.getByText('Peso Total').parentElement.children[1].textContent).toBe('15 kg'); // la barra de 15 kg llega a Sumar (total grande en la unidad de Ajustes)
   });
 
   it('un error dentro de Mis 1RM / Calculadora lo atrapa su ErrorBoundary y deja las sub-pestañas', () => {
