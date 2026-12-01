@@ -8,7 +8,7 @@
 //   · si la sesión sigue abierta y qué rechazo no manejado salió, y el HTML del aviso y del banner.
 // Fecha fija (solo Date): ids derivados de Date.now() y updatedAt son deterministas.
 import 'fake-indexeddb/auto';
-import { it, expect, vi, beforeAll, afterEach } from 'vitest';
+import { it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import React from 'react';
 import fs from 'fs';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
@@ -28,6 +28,7 @@ vi.mock('../src/db/blocks', async (io) => {
 let App; let db;
 beforeAll(async () => { ({ default: App } = await import('../src/App.jsx')); ({ db } = await import('../src/db/database.js')); });
 afterEach(cleanup);
+afterAll(() => { if (process.env.CLOSE_OUT) fs.writeFileSync(process.env.CLOSE_OUT, JSON.stringify(out, null, 1)); }); // para capturar el golden
 
 const NOW = '2026-11-29T12:00:00Z';
 const START = '2026-11-29T11:15:00.000Z'; // 45 min antes
@@ -63,11 +64,11 @@ const reset = async () => {
 };
 const clean = (rows) => stable(rows.map(({ _id, ...r }) => ({ ...r, ...(r._id !== undefined ? { _id } : {}) })));
 const snapshotCounts = (b) => ({ ...b.counts, checksum: b.checksum }); // counts + sha256 del contenido: fija el estado que vio cada snapshot
-const dump = async (extra = {}) => ({
+const dump = async ({ baseBackups = new Set(), ...extra } = {}) => ({
   history: clean(await db.history.toArray()), routines: clean(await db.routines.toArray()),
   settings: stable((await db.settings.toArray()).filter((s) => s.key === 'activeSession' || s.key === 'routinesDedupeV1')),
   trash: clean(await db.trash.toArray()), blocks: clean(await db.blocks.toArray()),
-  backups: (await db.backups.orderBy('createdAt').toArray()).map((b) => ({ trigger: b.trigger, ...snapshotCounts(b) })),
+  backups: (await db.backups.orderBy('createdAt').toArray()).filter((b) => !baseBackups.has(b.id)).map((b) => ({ trigger: b.trigger, ...snapshotCounts(b) })),
   writes: [...wlog], drive: [...L.drive], ...extra,
 });
 const grab = (el) => (el ? el.outerHTML.replace(/ value="[^"]*"/g, '') : '(no está)');
@@ -81,21 +82,23 @@ const run = async (name, { seed = async () => {}, active = session(), signedIn =
   if (active) await setSetting('activeSession', active);
   for (const [t, label] of [[db.history, 'history'], [db.routines, 'routines'], [db.settings, 'settings'], [db.trash, 'trash'], [db.blocks, 'blocks'], [db.backups, 'backups']]) watch(t, label);
   L.signedIn = signedIn; L.failBlocks = failBlocks; setup();
-  const rejected = [];
+  const rejected = []; let baseBackups = new Set();
   const onRej = (e) => rejected.push(String(e?.message ?? e));
   let saved;
   if (rejections) { saved = process.listeners('unhandledRejection'); process.removeAllListeners('unhandledRejection'); process.on('unhandledRejection', onRej); }
   try {
     render(React.createElement(App));
     await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
+    await new Promise((r) => setTimeout(r, 400)); // que termine lo del arranque (migraciones con sus backups, auto-backup a Drive)
     wlog.length = 0; L.drive.length = 0; // lo que importa es lo que escribe el cierre, no el arranque
+    baseBackups = new Set((await db.backups.toArray()).map((b) => b.id));
     await screen.findByRole('button', { name: /Finalizar Misión/i });
     fireEvent.click(screen.getByRole('button', { name: /Finalizar Misión/i }));
     await screen.findByText('Misión Completada');
     await drive(screen);
     await new Promise((r) => setTimeout(r, settle)); // deja correr lo que no se espera (backups, Drive) y el borrado diferido de activeSession
     const toast = document.querySelector('div.fixed.top-4');
-    out[name] = await dump({
+    out[name] = await dump({ baseBackups,
       sesionAbierta: !!screen.queryByRole('button', { name: /Finalizar Misión/i }),
       modalAbierto: !!screen.queryByText('Misión Completada'),
       aviso: toast ? toast.textContent : null,
@@ -253,7 +256,6 @@ it('17 el aviso de volumen sale al iniciar una sesión y no al recargar', async 
 
 // WIP (E8): el golden todavía no está capturado; se activa en el commit del golden.
 it.skip('lo que escribe el cierre es idéntico al capturado antes de moverlo', () => {
-  if (process.env.CLOSE_OUT) fs.writeFileSync(process.env.CLOSE_OUT, JSON.stringify(out, null, 1));
   expect(Object.keys(out).sort()).toEqual(Object.keys(golden).sort());
   for (const k of Object.keys(golden)) expect(out[k], k).toEqual(golden[k]);
 });
