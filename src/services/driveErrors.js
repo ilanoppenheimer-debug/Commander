@@ -56,4 +56,4 @@ export const driveErrorFromHttp = (status, body) => {
 };
 
 // Mensaje para mostrar de cualquier error (los que no son DriveError se muestran genéricos, sin "Error: Error:").
-export const userMessage = (e) => (e instanceof DriveError ? e.message : (e?.message ? `No se pudo completar la acción con Drive (${e.message}).` : 'No se pudo completar la acción con Drive.'));
+export const userMessage = (e) => (e instanceof DriveError ? (e.message || DRIVE_MESSAGES.not_completed) : (e?.message ? `No se pudo completar la acción con Drive (${e.message}).` : 'No se pudo completar la acción con Drive.'));

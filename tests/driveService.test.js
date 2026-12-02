@@ -355,6 +355,7 @@ describe('mensajes', () => {
     expect(errs.userMessage(new errs.DriveError('network', 'Sin conexión.'))).toBe('Sin conexión.');
     expect(errs.userMessage(new Error('boom'))).toBe('No se pudo completar la acción con Drive (boom).');
     expect(errs.userMessage(null)).toBe('No se pudo completar la acción con Drive.');
+    expect(errs.userMessage(new errs.DriveError('x', ''))).toBe('No se completó la conexión con Google. Inténtalo de nuevo.'); // nunca un aviso vacío
   });
   it('ningún mensaje usa voseo', async () => {
     await fresh();

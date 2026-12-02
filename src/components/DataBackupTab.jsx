@@ -14,7 +14,7 @@ import {
   signInToGoogle, signOutFromGoogle, isSignedIn, getDriveStatus, preloadGoogleAuth, recoverInterruptedSignIn,
   listBackups, downloadBackupFromDrive, performDriveBackup
 } from '../services/googleDriveService';
-import { DriveError, DRIVE_MESSAGES, userMessage } from '../services/driveErrors';
+import { DriveError, userMessage } from '../services/driveErrors';
 import {
   createBackup, downloadBackupAsFile, parseBackupFile,
   validateBackup, restoreFromBackup,
@@ -105,7 +105,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
       await loadStatus();
       showNotify?.('Conectado a Google Drive', 'success');
     } catch (e) {
-      showNotify?.(userMessage(e) || DRIVE_MESSAGES.not_completed, 'error');
+      showNotify?.(userMessage(e), 'error');
       loadStatus().catch(() => {}); // la línea de "último error" queda en pantalla
     } finally {
       setDriveLoading(false);
