@@ -11,9 +11,10 @@ import TrashPanel from './TrashPanel';
 import Modal from './ui/Modal';
 import { useConfirm } from './ui/ConfirmDialog';
 import {
-  signInToGoogle, signOutFromGoogle, isSignedIn, getSignedInEmail,
+  signInToGoogle, signOutFromGoogle, isSignedIn, getDriveStatus, preloadGoogleAuth,
   listBackups, downloadBackupFromDrive, performDriveBackup
 } from '../services/googleDriveService';
+import { DriveError, userMessage } from '../services/driveErrors';
 import {
   createBackup, downloadBackupAsFile, parseBackupFile,
   validateBackup, restoreFromBackup,
@@ -25,14 +26,36 @@ import { getRecentLogs, exportLogsAsText } from '../services/logger';
 import { buildExerciseExport } from '../utils/exerciseExport';
 import { fmtDateTime, fmtDate } from '../utils/dateFormat';
 
+// Líneas de estado de Drive: último respaldo fuera del teléfono (solo cuentan las subidas a Drive) y último error, que queda fijo
+// hasta el siguiente éxito para poder diagnosticar sin consola.
+function DriveStatusLines({ status }) {
+  if (!status) return null;
+  const { state, lastUploadAt, daysSinceUpload, lastError, needsAttention } = status;
+  return (
+    <>
+      {state !== 'disconnected' && (
+        <p className={`text-[10px] ${needsAttention ? 'text-amber-400' : 'text-slate-500'}`}>
+          {lastUploadAt
+            ? `Último respaldo fuera del teléfono: ${fmtDateTime(lastUploadAt)} (${daysSinceUpload === 0 ? 'hoy' : daysSinceUpload === 1 ? 'hace 1 día' : `hace ${daysSinceUpload} días`})`
+            : 'Aún no hay respaldos en Drive.'}
+          {state === 'expired' ? ' Los respaldos automáticos están en pausa hasta que reconectes.' : ''}
+        </p>
+      )}
+      {lastError && (
+        <p className="text-[10px] text-red-400">Último error de Drive ({fmtDateTime(lastError.at)}): {lastError.message}</p>
+      )}
+    </>
+  );
+}
+
 export default function DataBackupTab({ showNotify, onGoToHistory }) {
   const confirm = useConfirm();
-  const [driveEmail, setDriveEmail]       = useState(null);
+  const [driveStatus, setDriveStatus]     = useState(null); // { state: 'disconnected' | 'connected' | 'expired', email, lastUploadAt, lastError, needsAttention… }
+  const [driveListError, setDriveListError] = useState(null);
   const [driveLoading, setDriveLoading]   = useState(false);
   const [showStrongWizard, setShowStrongWizard] = useState(false);
   const [driveBackups, setDriveBackups]   = useState([]);
   const [showAllBackups, setShowAllBackups] = useState(false);
-  const [lastBackupDate, setLastBackupDate] = useState(null);
   const [counts, setCounts]               = useState(null);
   const [restoring, setRestoring]         = useState(false);
   const [restoreSource, setRestoreSource] = useState(null);
@@ -46,27 +69,32 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
 
   useEffect(() => {
     loadStatus();
+    preloadGoogleAuth(); // el script de Google ya cargado cuando llegue el toque en "Conectar"
   }, []);
 
   const loadStatus = async () => {
-    const [email, counts, lbd, autos] = await Promise.all([
-      getSignedInEmail().catch(() => null),
+    const [status, counts, autos] = await Promise.all([
+      getDriveStatus().catch(() => null),
       getDatabaseCounts().catch(() => null),
-      getSetting('lastBackupDate').catch(() => null),
       listAutoBackups().catch(() => []),
     ]);
-    setDriveEmail(email);
+    setDriveStatus(status);
     setCounts(counts);
-    setLastBackupDate(lbd);
     setAutoBackups(Array.isArray(autos) ? autos : []);
-    if (email) loadDriveBackups();
+    if (status?.state === 'connected') loadDriveBackups();
+    else { setDriveBackups([]); setDriveListError(null); }
   };
 
   const loadDriveBackups = async () => {
     try {
       const files = await listBackups();
       setDriveBackups(files);
-    } catch { setDriveBackups([]); }
+      setDriveListError(null);
+    } catch (e) {
+      setDriveBackups([]);
+      setDriveListError(userMessage(e));
+      getDriveStatus().then(setDriveStatus).catch(() => {}); // un 401 deja el estado en "vencida"
+    }
   };
 
   const handleSignIn = async () => {
@@ -76,7 +104,8 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
       await loadStatus();
       showNotify?.('Conectado a Google Drive', 'success');
     } catch (e) {
-      showNotify?.('Error: ' + String(e), 'error');
+      showNotify?.(userMessage(e), 'error');
+      loadStatus().catch(() => {}); // la línea de "último error" queda en pantalla
     } finally {
       setDriveLoading(false);
     }
@@ -84,7 +113,8 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
 
   const handleSignOut = async () => {
     await signOutFromGoogle();
-    setDriveEmail(null);
+    setDriveStatus(null);
+    loadStatus().catch(() => {});
     setDriveBackups([]);
     showNotify?.('Desconectado de Google Drive', 'info');
   };
@@ -92,12 +122,15 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
   const handleDriveBackupNow = async () => {
     setDriveLoading(true);
     try {
+      // Con la sesión de Drive vencida, este toque (un gesto del usuario) abre el popup de Google y sigue con la subida.
+      if (driveStatus?.state === 'expired') await signInToGoogle();
       const backup = await createBackup();
       await performDriveBackup(backup);
       await loadStatus();
       showNotify?.('Backup subido a Drive', 'success');
     } catch (e) {
-      showNotify?.('Error: ' + String(e), 'error');
+      showNotify?.(userMessage(e), 'error');
+      loadStatus().catch(() => {});
     } finally {
       setDriveLoading(false);
     }
@@ -112,7 +145,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
       await restoreFromBackup(backup);
       showNotify?.('Datos restaurados. Recarga la página para ver los cambios.', 'success');
     } catch (e) {
-      showNotify?.('Error restaurando: ' + String(e), 'error');
+      showNotify?.('Error restaurando: ' + (e instanceof DriveError ? e.message : String(e)), 'error');
     } finally {
       setRestoring(false);
       setRestoreSource(null);
@@ -233,20 +266,31 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
           <Cloud size={14} /> Google Drive
         </h3>
         <div className="bg-slate-800 rounded-xl border border-slate-700 p-4 space-y-4">
-          {driveEmail ? (
+          {driveStatus && driveStatus.state !== 'disconnected' ? (
             <>
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
-                  <span className="text-xs text-emerald-400 font-bold">{driveEmail}</span>
+                  <div className={`w-2 h-2 rounded-full ${driveStatus.state === 'connected' ? 'bg-emerald-500' : 'bg-amber-500'}`}></div>
+                  <span className={`text-xs font-bold ${driveStatus.state === 'connected' ? 'text-emerald-400' : 'text-amber-400'}`}>
+                    {driveStatus.state === 'connected'
+                      ? `Conectado a Google Drive${driveStatus.email ? ` · ${driveStatus.email}` : ''}`
+                      : 'Drive conectado · sesión vencida'}
+                  </span>
                 </div>
                 <button onClick={handleSignOut} className="text-[10px] text-slate-500 hover:text-red-400 transition">Desconectar</button>
               </div>
 
-              {lastBackupDate && (
-                <p className="text-[10px] text-slate-500">
-                  Último backup: {fmtDateTime(lastBackupDate)}
-                </p>
+              <DriveStatusLines status={driveStatus} />
+
+              {driveStatus.state === 'expired' && (
+                <button
+                  onClick={handleSignIn}
+                  disabled={driveLoading}
+                  className="w-full py-2 bg-amber-600 hover:bg-amber-500 disabled:opacity-50 text-black font-bold text-xs rounded-lg flex items-center justify-center gap-2 transition"
+                >
+                  {driveLoading ? <Loader2 size={14} className="animate-spin" /> : <Cloud size={14} />}
+                  Reconectar
+                </button>
               )}
 
               <button
@@ -257,6 +301,10 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
                 {driveLoading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
                 Crear backup ahora
               </button>
+
+              {driveListError && (
+                <p className="text-[11px] text-red-400">No pude leer tus backups de Drive: {driveListError}</p>
+              )}
 
               {driveBackups.length > 0 && (
                 <div>
@@ -288,6 +336,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
               )}
             </>
           ) : (
+            <>
             <button
               onClick={handleSignIn}
               disabled={driveLoading || !import.meta.env.VITE_GOOGLE_CLIENT_ID}
@@ -296,6 +345,8 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
               {driveLoading ? <Loader2 size={16} className="animate-spin" /> : <Cloud size={16} />}
               {import.meta.env.VITE_GOOGLE_CLIENT_ID ? 'Conectar con Google Drive' : 'Configura VITE_GOOGLE_CLIENT_ID primero'}
             </button>
+            <DriveStatusLines status={driveStatus} />
+            </>
           )}
         </div>
       </section>

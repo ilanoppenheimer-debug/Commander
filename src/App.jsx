@@ -107,6 +107,7 @@ function AppMain() {
   const [showCoachContext,      setShowCoachContext]      = useState(false);
   const [reportBlock,           setReportBlock]           = useState(null);
   const [showPostSessionBanner, setShowPostSessionBanner] = useState(false);
+  const [driveBackupOffer, setDriveBackupOffer] = useState(false); // sesión de Drive vencida al cerrar: el banner ofrece "Respaldar en Drive"
   const [pendingDurationSave,   setPendingDurationSave]   = useState(null);
   const [templatesExpanded,     setTemplatesExpanded]     = useState(false);
   const [showArchivedTemplates, setShowArchivedTemplates] = useState(false);
@@ -192,7 +193,7 @@ function AppMain() {
   // Cierre de la sesión activa (guardar, plantilla, duración inusual): ver src/hooks/useSessionClose.js
   const confirm = useConfirm();
   const { handleFinishMission, resolveDurationKeep, resolveDurationDiscard, resolveDurationCorrect } = useSessionClose({
-    session, safeRoutines, showNotify, storeFinish, setShowPostSessionBanner, pendingDurationSave, setPendingDurationSave, confirm,
+    session, safeRoutines, showNotify, storeFinish, setShowPostSessionBanner, pendingDurationSave, setPendingDurationSave, confirm, setDriveBackupOffer,
   });
 
   const confirmDeleteRoutine = async () => {
@@ -363,7 +364,7 @@ function AppMain() {
             addCustomExercise={addCustomExercise}
             removeCustomExercise={removeCustomExercise}
             history={safeHistory}
-            onSaved={(updated) => { setEditingSession(null); showNotify('Cambios guardados', 'success'); }}
+            onSaved={(updated, info) => { setEditingSession(null); showNotify(info?.driveNote ? `Cambios guardados. ${info.driveNote}` : 'Cambios guardados', info?.driveNote ? 'info' : 'success'); }}
             onCancel={() => setEditingSession(null)}
           />
         )}
@@ -463,6 +464,7 @@ function AppMain() {
 
       {showPostSessionBanner && !isTraining && (
         <PostSessionBanner
+          driveOffer={driveBackupOffer}
           onGenerate={() => { setShowCoachContext(true); setShowPostSessionBanner(false); }}
           onClose={() => setShowPostSessionBanner(false)}
         />
