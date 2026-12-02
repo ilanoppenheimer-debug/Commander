@@ -1,10 +1,11 @@
 import { buildFilename } from './downloadNaming';
 import { makeSessionLabeler } from './exerciseVariant';
+import { fmtDate } from './dateFormat';
 
 export const formatSessionAsText = (session, barUnit = 'kg') => {
   if (!session) return '';
   const safeExercises = Array.isArray(session.exercises) ? session.exercises : [];
-  const date = session.completedAt ? new Date(session.completedAt).toLocaleDateString('es-CL') : '';
+  const date = session.completedAt ? fmtDate(session.completedAt) : '';
   const lines = [`🏋️ ${session.name || 'Entrenamiento'} · ${date}`, ''];
   let totalSets = 0, totalVolume = 0;
   const labelOf = makeSessionLabeler(safeExercises); // "Nombre · polea" when the name repeats with another implement

@@ -8,3 +8,14 @@ export const formatRelativeTime = (isoDate) => {
   if (days < 30) return `hace ${Math.floor(days / 7)}sem`;
   return `hace ${Math.floor(days / 30)}m`;
 };
+
+// Formato de fechas y números de toda la app: español de Chile, hora en 24 h.
+// es-CL por sí solo muestra 12 h con "a. m./p. m." en Chromium ("27-11-2026, 7:02:48 p. m."), por eso se fuerza h23.
+// La zona horaria es la del dispositivo (no se fija).
+export const LOCALE = 'es-CL';
+
+const toDate = (v) => (v instanceof Date ? v : new Date(v));
+
+export const fmtDateTime = (v) => toDate(v).toLocaleString(LOCALE, { hourCycle: 'h23' });
+export const fmtDate = (v, opts) => toDate(v).toLocaleDateString(LOCALE, opts);
+export const fmtNumber = (n) => Number(n).toLocaleString(LOCALE);

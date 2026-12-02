@@ -23,6 +23,7 @@ import { getDatabaseCounts, clearAllData } from '../db/repository';
 import { getSetting, getCustomExercises, getAllHistory } from '../db/repository';
 import { getRecentLogs, exportLogsAsText } from '../services/logger';
 import { buildExerciseExport } from '../utils/exerciseExport';
+import { fmtDateTime, fmtDate } from '../utils/dateFormat';
 
 export default function DataBackupTab({ showNotify, onGoToHistory }) {
   const confirm = useConfirm();
@@ -160,7 +161,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
   const handleRestoreAutoBackup = async (backup) => {
     const confirmed = await confirm({
       title: '¿Restaurar este respaldo?',
-      message: `Esto reemplazará tus datos actuales con el respaldo del ${new Date(backup.createdAt).toLocaleString('es-CL')}.\nSe creará un respaldo de seguridad antes de continuar.`,
+      message: `Esto reemplazará tus datos actuales con el respaldo del ${fmtDateTime(backup.createdAt)}.\nSe creará un respaldo de seguridad antes de continuar.`,
       confirmLabel: 'Restaurar',
       danger: true,
     });
@@ -244,7 +245,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
 
               {lastBackupDate && (
                 <p className="text-[10px] text-slate-500">
-                  Último backup: {new Date(lastBackupDate).toLocaleString()}
+                  Último backup: {fmtDateTime(lastBackupDate)}
                 </p>
               )}
 
@@ -265,7 +266,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
                       <div key={f.id} className="flex items-center justify-between bg-slate-900 rounded-lg px-3 py-2 text-[11px]">
                         <div>
                           <div className="text-slate-300 font-mono truncate max-w-[180px]">{f.name}</div>
-                          <div className="text-slate-600">{new Date(f.createdTime).toLocaleDateString()}</div>
+                          <div className="text-slate-600">{fmtDate(f.createdTime)}</div>
                         </div>
                         <button
                           onClick={() => handleRestoreFromDrive(f.id)}
@@ -374,7 +375,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
               {autoBackups.map(b => (
                 <li key={b.id} className="flex items-center justify-between bg-slate-900/50 rounded-lg px-3 py-2">
                   <div>
-                    <div className="text-[11px] text-slate-300">{new Date(b.createdAt).toLocaleString('es-CL')}</div>
+                    <div className="text-[11px] text-slate-300">{fmtDateTime(b.createdAt)}</div>
                     <div className="text-[10px] text-slate-500 capitalize">{b.trigger?.replace(/-/g, ' ')}</div>
                   </div>
                   <div className="flex gap-2">

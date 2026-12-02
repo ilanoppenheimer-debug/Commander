@@ -13,6 +13,7 @@ import { importToDexie, checkExistingStrongSessions } from '../../services/stron
 import { DEFAULT_EXERCISE_DB } from '../../constants/gymConstants';
 import { SELECTOR_TABLE_NAMES } from '../../constants/exerciseFamilies';
 import { isSignedIn } from '../../services/googleDriveService';
+import { fmtDate } from '../../utils/dateFormat';
 
 const EQUIPMENT_OPTIONS = [
   { id: 'barbell', label: 'Barra' },
@@ -297,7 +298,7 @@ function StepRoutines({ routineCandidates, selectedRoutines, setSelectedRoutines
                     <p className="text-[10px] text-slate-500 mt-1">
                       Repetida <span className="text-slate-300 font-bold">{r.sessionCount}</span> veces
                       &nbsp;·&nbsp;
-                      {new Date(r.firstDate).toLocaleDateString()} — {new Date(r.lastDate).toLocaleDateString()}
+                      {fmtDate(r.firstDate)} — {fmtDate(r.lastDate)}
                     </p>
                     <div className="flex flex-wrap gap-1 mt-2">
                       {r.topExercises.map(ex => (

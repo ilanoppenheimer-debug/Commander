@@ -40,7 +40,7 @@ describe('encabezado y resumen', () => {
 
   it('resumen: series de trabajo, volumen, RPE promedio y pedido', () => {
     const r = report(sesion([ex('Sentadilla', 'barbell', { sets: [st(60, 5, '', { type: 'warmup' }), st(100, 5, 8), st(100, 5, 7)] })]), { pedidoText: 'Análisis libre' });
-    expect(r).toContain('## Resumen\n- 2 series · 1000 kg·rep\n- RPE promedio: 7.5');
+    expect(r).toContain('## Resumen\n- 2 series · 1.000 kg·rep\n- RPE promedio: 7.5');
     expect(r.endsWith('=== PEDIDO ===\nAnálisis libre')).toBe(true);
   });
 });
@@ -55,7 +55,7 @@ describe('sets, volumen y PC', () => {
 
   it('volumen = peso × reps de los sets de trabajo, sin warmups', () => {
     const r = report(sesion([ex('Sentadilla', 'barbell', { sets: [st(60, 5, '', { type: 'warmup' }), st(150, 5, 8, { type: 'top' }), st(132.5, 5, 7.5, { type: 'back' })] })]));
-    expect(r).toContain('  Volumen: 1412 kg·rep');
+    expect(r).toContain('  Volumen: 1.412 kg·rep');
   });
 
   it('el volumen se imprime con separador de miles (es-ES) cuando pasa de 4 cifras', () => {

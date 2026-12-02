@@ -1,5 +1,6 @@
 import React from 'react';
 import { Dumbbell, Settings } from 'lucide-react';
+import { fmtDate } from '../../utils/dateFormat';
 
 // Encabezado de App. Pieza sin estado: movida tal cual desde App.jsx (E2 del refactor).
 export default function AppHeader({ isTraining, history, onHome, onOpenSettings }) {
@@ -23,7 +24,7 @@ export default function AppHeader({ isTraining, history, onHome, onOpenSettings 
           ) : (
             <span className="text-[10px] text-slate-600 font-mono hidden sm:block">
               {history.length > 0
-                ? `${history.length} sesiones · Última: ${history[0]?.completedAt ? new Date(history[0].completedAt).toLocaleDateString('es-AR') : '—'}`
+                ? `${history.length} sesiones · Última: ${history[0]?.completedAt ? fmtDate(history[0].completedAt) : '—'}`
                 : 'Sin sesiones aún'
               }
             </span>

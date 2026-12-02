@@ -4,6 +4,7 @@ import { useTrash } from '../db/hooks';
 import { restoreTrashItem, deleteTrashItem, emptyTrash } from '../db/trash';
 import { daysLeft, restoredArchivedMessage, TRASH_DAYS } from '../utils/trash';
 import { useConfirm } from './ui/ConfirmDialog';
+import { fmtDate } from '../utils/dateFormat';
 
 // Papelera (Ajustes › Datos): sesiones y plantillas borradas, restaurables durante 30 días. Mientras están acá no
 // cuentan en historial, 1RM, CONTEXTO, reportes, conteos de bloque ni series por ejercicio.
@@ -67,7 +68,7 @@ export default function TrashPanel({ showNotify }) {
                   <span className="text-[10px] uppercase tracking-wider text-slate-500 shrink-0">{it.kind === 'routine' ? 'Plantilla' : 'Sesión'}</span>
                 </div>
                 <div className="text-[11px] text-slate-500 flex items-center gap-1" data-testid="trash-days-left">
-                  <Clock size={11} /> Quedan {left} día{left !== 1 ? 's' : ''} · borrada el {new Date(it.deletedAt).toLocaleDateString('es-CL')}
+                  <Clock size={11} /> Quedan {left} día{left !== 1 ? 's' : ''} · borrada el {fmtDate(it.deletedAt)}
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => restore(it)} className={`${btn} flex-1 bg-accent-600 hover:bg-accent-500 text-black`}><RotateCcw size={13} /> Restaurar</button>

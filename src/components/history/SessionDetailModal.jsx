@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
-import { X, Edit3, Trash2, Save, FileText, TrendingUp, AlertTriangle, Check, Share2, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Edit3, Trash2, Save, FileText, TrendingUp, AlertTriangle, Check, Share2, FilePenLine } from 'lucide-react';
 import Modal from '../ui/Modal';
 import { saveRoutine, getAllRoutines } from '../../db/repository';
+import { nextTemplateName } from '../../utils/routineNaming';
 import { trashSession } from '../../db/trash';
 import { SessionExportModal } from './SessionExportModal';
 import { UpdateRoutineModal } from '../routineUpdate/UpdateRoutineModal';
@@ -9,6 +10,7 @@ import { db } from '../../db/database';
 import { getMeasurement, getCompanion } from '../../constants/exerciseMetadata';
 import { formatSetSummary } from '../../utils/formatters';
 import { EQUIPMENT_LABEL_ES } from '../../utils/exerciseVariant';
+import { fmtDateTime, fmtNumber } from '../../utils/dateFormat';
 
 function formatSet(s, barUnit = 'kg') {
   const type = s.type && s.type !== 'normal' ? s.type.toUpperCase() : '';
@@ -35,6 +37,8 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
   const [originRoutine,      setOriginRoutine]      = useState(null);
   const [allRoutines,        setAllRoutines]        = useState([]);
   const [showRoutinePicker,  setShowRoutinePicker]  = useState(false);
+  const [savingTemplate,     setSavingTemplate]     = useState(false);
+  const savingRef = useRef(false); // guarda de reentrada: un segundo toque antes de que termine el guardado no crea otra plantilla
 
   useEffect(() => {
     if (session?.routineId) {
@@ -68,25 +72,36 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
   };
 
   const handleDuplicateAsTemplate = async () => {
-    const newRoutine = {
-      id: `routine-${crypto.randomUUID()}`,
-      name: `${session.name || 'Sesión'} (Plantilla)`,
-      lastPerformed: null,
-      exercises: exercises.map((ex, i) => ({
-        id: `ex-${i}-${Date.now()}`,
-        name: ex.name,
-        equipment: ex.equipment ?? null,
-        sets: Array.isArray(ex.sets) ? ex.sets.map(s => ({
-          weight: 0,
-          reps: s.reps || 0,
-          rpe: 0,
-          type: 'normal',
-        })) : [],
-      })),
-    };
-    await saveRoutine(newRoutine);
-    onClose();
-    onGoToRoutines?.(newRoutine.name);
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setSavingTemplate(true);
+    try {
+      // La lista se relee al tocar (la del modal puede estar vieja): el nombre no debe chocar con una plantilla recién creada.
+      const current = await getAllRoutines().catch(() => allRoutines);
+      const newRoutine = {
+        id: `routine-${crypto.randomUUID()}`,
+        name: nextTemplateName(session.name, current),
+        lastPerformed: null,
+        exercises: exercises.map((ex, i) => ({
+          id: `ex-${i}-${Date.now()}`,
+          name: ex.name,
+          equipment: ex.equipment ?? null,
+          sets: Array.isArray(ex.sets) ? ex.sets.map(s => ({
+            weight: 0,
+            reps: s.reps || 0,
+            rpe: 0,
+            type: 'normal',
+          })) : [],
+        })),
+      };
+      await saveRoutine(newRoutine);
+      onClose();
+      onGoToRoutines?.(newRoutine.name);
+    } catch (e) {
+      console.error('Guardar como rutina falló', e);
+      savingRef.current = false;
+      setSavingTemplate(false);
+    }
   };
 
   return (
@@ -101,7 +116,7 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
               </h2>
               <div className="flex items-center gap-3 mt-0.5">
                 <span className="text-xs text-accent-500 font-mono">
-                  {session.completedAt ? new Date(session.completedAt).toLocaleString('es-AR') : '—'}
+                  {session.completedAt ? fmtDateTime(session.completedAt) : '—'}
                 </span>
                 {session.durationSec > 0 && (
                   <span className="text-[10px] text-slate-500">{Math.round(session.durationSec / 60)} min</span>
@@ -221,7 +236,7 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
 
                 {vol > 0 && (
                   <div className="px-4 py-2 bg-slate-900/40 text-[10px] text-slate-500">
-                    Volumen: <span className="text-slate-400 font-mono">{vol.toLocaleString()}</span> kg-rep en {sets.length} series
+                    Volumen: <span className="text-slate-400 font-mono">{fmtNumber(vol)}</span> kg-rep en {sets.length} series
                   </div>
                 )}
               </div>
@@ -236,7 +251,7 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
                 <div className="text-[10px] text-slate-500 uppercase">Series</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-black text-white">{totalVolume.toLocaleString()}</div>
+                <div className="text-2xl font-black text-white">{fmtNumber(totalVolume)}</div>
                 <div className="text-[10px] text-slate-500 uppercase">Vol. kg-rep</div>
               </div>
             </div>
@@ -275,18 +290,20 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
                 </button>
                 <button
                   onClick={handleDuplicateAsTemplate}
+                  disabled={savingTemplate}
                   title="Guardar como rutina"
-                  className="w-11 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl transition flex items-center justify-center border border-slate-700"
+                  className="w-11 py-2.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-300 rounded-xl transition flex items-center justify-center border border-slate-700"
                 >
                   <Save size={15} />
                 </button>
                 {(originRoutine || allRoutines.length > 0) && (
                   <button
                     onClick={() => originRoutine ? setShowUpdateRoutine(true) : setShowRoutinePicker(true)}
-                    title="Actualizar plantilla origen"
+                    title="Actualizar plantilla con esta sesión"
+                    aria-label="Actualizar plantilla con esta sesión"
                     className="w-11 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-400 rounded-xl transition flex items-center justify-center border border-slate-700"
                   >
-                    <RefreshCw size={15} />
+                    <FilePenLine size={15} />
                   </button>
                 )}
                 <button

@@ -44,7 +44,7 @@ const norm = (rows) => rows.map(({ _id, id, routineId, createdAt, updatedAt, ...
 
 it('textos y botones del detalle (sin plantillas guardadas)', async () => {
   await open();
-  out.volumen = [...document.body.querySelectorAll('span.font-mono')].map((e) => e.textContent).filter((t) => /^\d/.test(t) && !t.includes('/'));
+  out.volumen = [...document.body.querySelectorAll('span.font-mono:not(.text-accent-500)')].map((e) => e.textContent).filter((t) => /^\d/.test(t) && !t.includes('/'));
   out.total = [...document.querySelectorAll('div.text-2xl')].map((e) => e.textContent);
   out.fecha_cabecera = headerDate();
   out.botones_sin_plantillas = iconBtns();
@@ -77,7 +77,7 @@ it('Guardar como rutina con el mismo nombre ya existente, y doble toque', async 
   out.colision_doble_toque = { nombres: (await db.routines.toArray()).map((r) => r.name).sort(), navega: props.onGoToRoutines.mock.calls.map((c) => c[0]) };
 });
 
-it.skip('compara con main: lo que no debe cambiar queda igual y lo que cambia está afirmado', async () => {
+it('compara con main: lo que no debe cambiar queda igual y lo que cambia está afirmado', async () => {
   if (process.env.SNAP_OUT) return;
   const g = golden;
   // Sin cambio de comportamiento:
@@ -98,6 +98,6 @@ it.skip('compara con main: lo que no debe cambiar queda igual y lo que cambia es
   expect(nuevo?.[1]).toBe('lucide-file-pen-line');
   expect(out.botones_con_plantillas.some((b) => b[0] === 'Actualizar plantilla origen')).toBe(false);
   expect(g.colision_doble_toque.nombres).toEqual(['LEGS (Plantilla)', 'LEGS (Plantilla)', 'LEGS (Plantilla)']);
-  expect(out.colision_doble_toque.nombres).toEqual(['LEGS (Plantilla)', 'LEGS (Plantilla 2)']);
+  expect(out.colision_doble_toque.nombres).toEqual(['LEGS (Plantilla 2)', 'LEGS (Plantilla)']);
   expect(out.colision_doble_toque.navega).toEqual(['LEGS (Plantilla 2)']);
 });

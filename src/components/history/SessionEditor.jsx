@@ -8,6 +8,7 @@ import ExerciseSelectorModal from '../modals/ExerciseSelectorModal';
 import InputGroup from '../ui/InputGroup';
 import { SET_TYPES } from '../../constants/gymConstants';
 import { getExerciseMeta } from '../../constants/exerciseMetadata';
+import { fmtDate } from '../../utils/dateFormat';
 
 function sessReducer(state, action) {
   switch (action.type) {
@@ -147,7 +148,7 @@ export default function SessionEditor({ session, barUnit = 'kg', onSaved, onCanc
         {/* Warning banner */}
         <div className="bg-amber-950/40 border-b border-amber-700/40 px-4 py-2 flex items-center gap-2 text-amber-300 text-xs shrink-0">
           <AlertTriangle size={14} className="shrink-0" />
-          <span>Editando sesión histórica del {session.completedAt ? new Date(session.completedAt).toLocaleDateString('es-AR') : '—'}. Los cambios alteran tu registro permanente.</span>
+          <span>Editando sesión histórica del {session.completedAt ? fmtDate(session.completedAt) : '—'}. Los cambios alteran tu registro permanente.</span>
         </div>
 
         {/* Header */}

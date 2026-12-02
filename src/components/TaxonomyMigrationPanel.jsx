@@ -3,6 +3,7 @@ import { Wand2, Download, Loader2, AlertTriangle, CheckCircle2 } from 'lucide-re
 import { previewTaxonomyMigration, applyTaxonomyMigration, summarizePlan } from '../db/migrations/migrateTaxonomyV1';
 import { downloadBackupAsFile } from '../services/backupService';
 import { useConfirm } from './ui/ConfirmDialog';
+import { fmtDate } from '../utils/dateFormat';
 
 const eqS = (e) => (e === null || e === undefined ? 'sin definir' : e);
 
@@ -131,7 +132,7 @@ export default function TaxonomyMigrationPanel({ showNotify }) {
 
         {plan && plan.noop && (
           <div className="flex items-center gap-2 text-xs text-emerald-300 bg-emerald-950/30 border border-emerald-700/40 rounded-lg px-3 py-2">
-            <CheckCircle2 size={14} /> No hay nada para aplicar{state.appliedBefore ? ` (aplicada el ${new Date(state.appliedBefore).toLocaleDateString()})` : ''}.
+            <CheckCircle2 size={14} /> No hay nada para aplicar{state.appliedBefore ? ` (aplicada el ${fmtDate(state.appliedBefore)})` : ''}.
           </div>
         )}
 

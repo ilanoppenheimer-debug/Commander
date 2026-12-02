@@ -4,6 +4,7 @@ import { makeVariantMatcher, resolveHistoryEquipment, variantLabel, isTimeMeasur
 import { estimate1RM, isPredictiveSet } from './strengthMath';
 import { isComparable1RMEquipment } from '../constants/gymConstants';
 import { formatNum } from './weightUtils';
+import { fmtDate } from './dateFormat';
 
 // Data behind Tendencias → Progreso 1RM (TrendModal). Pure and read-only.
 //
@@ -120,7 +121,7 @@ export const buildTrendPoints = (exName, equipment, history) => {
     if (best > 0) {
       points.push({
         date: new Date(a.session.completedAt),
-        shortDate: new Date(a.session.completedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+        shortDate: fmtDate(a.session.completedAt, { month: 'short', day: 'numeric' }),
         est1RM: formatNum(best),
         topWeight: formatNum(topWeight),
       });
