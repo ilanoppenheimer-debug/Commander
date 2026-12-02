@@ -1,9 +1,8 @@
 import React, { useRef, useState } from 'react';
-import { MoreHorizontal, Trash2, Edit3, Eye, Share2, Copy, Download, X } from 'lucide-react';
+import { MoreHorizontal, Trash2, Edit3, Eye, Share2 } from 'lucide-react';
 import { useClickOutside } from '../../hooks/useClickOutside';
-import { formatSessionAsText, downloadSessionAsJSON, shareSessionNative } from '../../utils/sessionShare';
 import { formatWeight, formatReps, formatRpe } from '../../utils/formatters';
-import Modal from '../ui/Modal';
+import { SessionExportModal } from './SessionExportModal';
 import { fmtNumber } from '../../utils/dateFormat';
 
 function relativeDate(isoString) {
@@ -47,23 +46,11 @@ export default function SessionCard({ session, fase, barUnit = 'kg', onClick, on
 
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
   const menuRef = useRef(null);
   useClickOutside(menuRef, () => setMenuOpen(false));
 
-  const handleCopy = async () => {
-    const text = formatSessionAsText(session, barUnit);
-    await navigator.clipboard.writeText(text).catch(() => {});
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  const handleNativeShare = async () => {
-    await shareSessionNative(session, barUnit);
-    setShareOpen(false);
-  };
-
   return (
+    <>
     <div
       className="bg-slate-900/60 border border-slate-800 rounded-xl px-3 py-2.5 hover:border-slate-700 active:bg-slate-900 transition cursor-pointer relative"
       onClick={() => onClick?.(session)}
@@ -124,26 +111,9 @@ export default function SessionCard({ session, fase, barUnit = 'kg', onClick, on
           )}
         </div>
       </div>
-
-      <Modal isOpen={shareOpen} onClose={() => setShareOpen(false)} size="sm" align="bottom">
-        <div className="bg-slate-900 w-full rounded-2xl border border-slate-700 shadow-2xl p-4 space-y-2">
-          <div className="flex items-center justify-between mb-3">
-            <span className="font-bold text-white text-sm">Compartir sesión</span>
-            <button onClick={() => setShareOpen(false)} className="p-1 text-slate-500 hover:text-white"><X size={16} /></button>
-          </div>
-          <button onClick={handleCopy} className="w-full flex items-center gap-3 px-4 py-3 bg-slate-800 hover:bg-slate-700 rounded-xl text-sm text-white font-medium transition">
-            <Copy size={16} className="text-slate-400" /> {copied ? '✓ Copiado!' : 'Copiar como texto'}
-          </button>
-          {navigator.share && (
-            <button onClick={handleNativeShare} className="w-full flex items-center gap-3 px-4 py-3 bg-slate-800 hover:bg-slate-700 rounded-xl text-sm text-white font-medium transition">
-              <Share2 size={16} className="text-slate-400" /> Compartir…
-            </button>
-          )}
-          <button onClick={() => { downloadSessionAsJSON(session); setShareOpen(false); }} className="w-full flex items-center gap-3 px-4 py-3 bg-slate-800 hover:bg-slate-700 rounded-xl text-sm text-white font-medium transition">
-            <Download size={16} className="text-slate-400" /> Descargar JSON
-          </button>
-        </div>
-      </Modal>
     </div>
+    {/* Hermano de la tarjeta (no hijo): su fondo y sus botones no deben disparar el onClick que abre el detalle. */}
+    <SessionExportModal open={shareOpen} onClose={() => setShareOpen(false)} session={session} />
+    </>
   );
 }

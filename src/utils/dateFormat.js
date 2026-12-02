@@ -22,6 +22,5 @@ export const fmtNumber = (n) => Number(n).toLocaleString(LOCALE);
 
 // ── Textos exportados (al Coach, reporte de sesión/bloque, compartir) ────────────────────────────────────────────────
 // Su formato lo fija el Contrato y NO sigue al de la UI: se mantiene exactamente el de antes (es-ES para el volumen:
-// "2412 kg·rep" sin separador de miles hasta 4 cifras; es-CL para la fecha corta de compartir). No cambiarlos con LOCALE.
+// "2412 kg·rep" sin separador de miles hasta 4 cifras). No cambiarlo con LOCALE.
 export const fmtExportNumber = (n) => Number(n).toLocaleString('es-ES');
-export const fmtExportDate = (v) => toDate(v).toLocaleDateString('es-CL');

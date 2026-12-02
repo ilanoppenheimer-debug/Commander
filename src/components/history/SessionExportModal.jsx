@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { X, Copy, Check } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { X, Copy, Check, Share2 } from 'lucide-react';
 import { generateSessionReport } from '../../utils/sessionExport';
 import { localDateStr } from '../../utils/localDate';
 import { getActiveBlocks, getSessionCountsByBlock } from '../../db/blocks';
@@ -15,6 +15,9 @@ export const SessionExportModal = ({ open, onClose, session }) => {
   const [editedText, setEditedText] = useState('');
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [sharing, setSharing] = useState(false);
+  const sharingRef = useRef(false); // guarda de reentrada: dos toques en el mismo ciclo no abren dos hojas
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   useEffect(() => {
     if (!open || !session) return;
@@ -43,6 +46,21 @@ export const SessionExportModal = ({ open, onClose, session }) => {
       setTimeout(() => setCopied(false), 2000);
     } catch (e) {
       console.error('Clipboard error', e);
+    }
+  };
+
+  // Hoja nativa de compartir con el texto tal como está en el editor. Cancelarla (AbortError) no es un error.
+  const handleShare = async () => {
+    if (sharingRef.current) return;
+    sharingRef.current = true;
+    setSharing(true);
+    try {
+      await navigator.share({ title: `${session.name || 'Sesión'} - Iron Cmdr`, text: editedText });
+    } catch (e) {
+      if (e?.name !== 'AbortError') console.error('Share error', e);
+    } finally {
+      sharingRef.current = false;
+      setSharing(false);
     }
   };
 
@@ -103,6 +121,15 @@ export const SessionExportModal = ({ open, onClose, session }) => {
             {copied ? <Check size={16} /> : <Copy size={16} />}
             {copied ? 'Copiado' : 'Copiar reporte'}
           </button>
+          {canShare && (
+            <button
+              onClick={handleShare}
+              disabled={loading || sharing}
+              className="flex-1 py-3 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-100 border border-slate-700 rounded-xl font-bold text-sm flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <Share2 size={16} /> Compartir…
+            </button>
+          )}
         </div>
       </div>
     </div>
