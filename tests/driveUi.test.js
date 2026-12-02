@@ -37,6 +37,7 @@ beforeAll(async () => {
 });
 beforeEach(async () => {
   cleanup(); delete window.google; L.download = 0;
+  document.head.querySelectorAll('script').forEach((x) => { x.onerror?.(); x.remove(); }); // una precarga pendiente de otra prueba se da por fallida (el servicio guarda la carga en curso)
   await Promise.all(db.tables.map((t) => t.clear()));
   globalThis.fetch = vi.fn(async () => res(200, { files: [] }));
 });
@@ -203,12 +204,11 @@ describe('banner posterior a la sesión: "Respaldar en Drive"', () => {
 
 describe('precarga del script de Google', () => {
   const scripts = () => [...document.head.querySelectorAll('script')].filter((x) => x.src.includes('accounts.google.com/gsi/client'));
-  beforeEach(() => { document.head.querySelectorAll('script').forEach((x) => x.remove()); });
 
   it('al mostrar Ajustes → Drive y al ofrecer "Respaldar en Drive" el script ya se está cargando (el popup necesita un gesto reciente)', async () => {
     await mountTab();
     await waitFor(() => expect(scripts().length).toBe(1));
-    scripts()[0].remove(); cleanup();
+    scripts()[0].onerror(); cleanup(); // la primera carga se da por fallida (el servicio también quita la etiqueta) para que la del banner vuelva a cargar
     await act(async () => { render(h(PostSessionBanner, { onGenerate: vi.fn(), onClose: vi.fn(), driveOffer: true })); });
     await waitFor(() => expect(scripts().length).toBe(1));
   });
