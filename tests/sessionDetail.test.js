@@ -4,7 +4,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { createElement as h } from 'react';
-import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
 import { fmtDateTime, fmtDate, fmtNumber } from '../src/utils/dateFormat.js';
 import { nextTemplateName } from '../src/utils/routineNaming.js';
 
@@ -89,6 +89,16 @@ describe('Guardar como rutina en el detalle', () => {
     release();
     await waitFor(() => expect(props.onGoToRoutines).toHaveBeenCalledTimes(1));
     expect(spy).toHaveBeenCalledTimes(1);
+    expect(await db.routines.count()).toBe(1);
+  });
+
+  it('dos toques en el mismo ciclo (antes de que React redibuje y deshabilite el botón) crean una sola plantilla: la guarda de reentrada', async () => {
+    const props = await open();
+    const btn = screen.getByTitle('Guardar como rutina');
+    await act(async () => { btn.click(); btn.click(); }); // dentro de un mismo act el botón sigue habilitado para el segundo click
+    await waitFor(() => expect(props.onGoToRoutines).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 100));
+    expect(props.onGoToRoutines).toHaveBeenCalledTimes(1);
     expect(await db.routines.count()).toBe(1);
   });
 
