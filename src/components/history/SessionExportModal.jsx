@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Copy, Check, Share2 } from 'lucide-react';
 import { generateSessionReport } from '../../utils/sessionExport';
 import { localDateStr } from '../../utils/localDate';
@@ -66,8 +67,11 @@ export const SessionExportModal = ({ open, onClose, session }) => {
 
   if (!open) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+  // En un portal al <body>: dentro de la lista del Historial, el contenedor con animate-fade-in deja un transform que
+  // convierte a ese contenedor en el bloque de `fixed` (el velo medía lo que la lista y el panel quedaba fuera de pantalla).
+  // z-[210] porque el detalle (Modal) está en z-[200] y este modal también se abre desde él.
+  return createPortal(
+    <div className="fixed inset-0 z-[210] flex items-end sm:items-center justify-center">
       <div className="fixed inset-0 bg-black/70" onClick={onClose} />
 
       <div
@@ -132,6 +136,7 @@ export const SessionExportModal = ({ open, onClose, session }) => {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

@@ -48,6 +48,26 @@ describe('⋮ → Compartir en la tarjeta', () => {
     expect(fromCard).toMatch(/- 7 series · /); // 3 + 2 + 2: las series de tiempo cuentan (el resumen corto no las contaba)
   });
 
+  it('el modal va en un portal al <body>, fuera de la tarjeta y de la lista (sino el contenedor animado del Historial ancla su "fixed" y el panel queda fuera de pantalla)', async () => {
+    const { container } = render(h('div', { className: 'animate-fade-in' }, h(SessionCard, { session: SESSION, onClick: vi.fn() })));
+    openMenuAndShare();
+    const title = await screen.findByText('Compartir con coach');
+    const overlay = title.closest('div.fixed');
+    expect(overlay.parentElement).toBe(document.body);
+    expect(container.contains(overlay)).toBe(false);
+    expect(overlay.className).toContain('z-[210]'); // por encima del detalle (Modal, z-[200]) desde donde también se abre
+  });
+
+  it('abierto desde el detalle queda por encima del Modal del detalle', async () => {
+    const Modal = (await import('../src/components/ui/Modal.jsx')).default;
+    render(h(Modal, { isOpen: true, onClose: () => {} }, h(SessionExportModal, { open: true, onClose: () => {}, session: SESSION })));
+    const overlay = (await screen.findByText('Compartir con coach')).closest('div.fixed');
+    const z = (el) => Number((el.className.match(/z-\[(\d+)\]/) || [])[1] || 0);
+    const detailOverlay = [...document.body.children].find((e) => e !== overlay && /z-\[200\]/.test(e.className));
+    expect(overlay.parentElement).toBe(document.body);
+    expect(z(overlay)).toBeGreaterThan(z(detailOverlay));
+  });
+
   it('el modal viejo ya no existe', async () => {
     render(h(SessionCard, { session: SESSION, onClick: vi.fn() }));
     openMenuAndShare();

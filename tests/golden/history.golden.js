@@ -35,7 +35,7 @@ export default {
  "modo_persiste_en_tendencias": "sha256:bd1100f272be3e299d5554740d5f7cfb9bdfd5fc78b6933b1373d1b98580c005:9401",
  "tarjeta_menu_abierto": "sha256:4da3548c2594c71e4eda66f50978b99eb1193eb8ab70ea928a1e14592b0178db:3502",
  "detalle_sesion": "sha256:ad9c579ff3639f25750a60821ba49d27d72421e471cd7271f7ee139f08d81b7b:8402",
- "detalle_compartir_modal": "sha256:772d80a51ee15e1b100841d25610fb94da48697d6f9631bd7f790cd56950a79f:10953",
+ "detalle_compartir_modal": "sha256:82c49f8c08781249cf2dc6ffc985818c06db7a0351359be9da0c871ba73470cc:10967",
  "compartir_reporte": "sha256:06a2dc2fe4f3e58a1472b78272b187cb70c8f1afe3a1ff4946f92d7d33da20a0:574",
  "detalle_tras_cerrar_compartir": "(no está)",
  "detalle_reabierto": "ok",
