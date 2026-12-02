@@ -191,6 +191,17 @@ describe('banner posterior a la sesión: "Respaldar en Drive"', () => {
     await screen.findByText('Respaldo subido a Drive');
   });
 
+  it('dos toques en el mismo ciclo suben un solo respaldo (la guarda de reentrada; el popup ya se comparte)', async () => {
+    await repo.setSetting('googleFolderId', 'f1');
+    gis((cfg) => okToken(cfg, 'nuevo'));
+    globalThis.fetch = vi.fn(async (u) => (String(u).includes('/upload/') ? res(200, { id: 'a1', name: 'n' }) : res(200, { files: [] })));
+    banner({ driveOffer: true });
+    const btn = screen.getByRole('button', { name: 'Respaldar en Drive' });
+    await act(async () => { btn.click(); btn.click(); });
+    await screen.findByText('Respaldo subido a Drive');
+    expect(globalThis.fetch.mock.calls.filter(([u]) => String(u).includes('/upload/')).length).toBe(1);
+  });
+
   it('dos toques en el mismo ciclo abren un solo popup', async () => {
     const init = gis(() => {}); // queda esperando
     banner({ driveOffer: true });
