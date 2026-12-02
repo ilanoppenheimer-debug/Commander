@@ -1,65 +1,171 @@
 import { getSetting, setSetting, deleteSetting } from '../db/repository';
 import { logger } from './logger';
+import { DriveError, DRIVE_MESSAGES, driveErrorFromGis, driveErrorFromHttp } from './driveErrors';
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
 const FOLDER_NAME = 'Iron Commander Backups';
 
+// Nada de esto puede dejar un spinner para siempre: cada espera tiene su tope.
+export const GIS_LOAD_TIMEOUT_MS = 15_000;
+export const POPUP_TIMEOUT_MS = 120_000;
+export const STALE_UPLOAD_DAYS = 7;
+
 // ── Google Identity Services loader ─────────────────────────────────────────
-const loadGIS = () =>
-  new Promise((resolve, reject) => {
-    if (window.google?.accounts) { resolve(); return; }
+// Una sola carga en curso a la vez; si falla o se agota el tiempo se limpia para que el reintento cargue de nuevo.
+let _gisLoading = null;
+const hasGIS = () => !!window.google?.accounts?.oauth2;
+
+const loadGIS = () => {
+  if (hasGIS()) return Promise.resolve();
+  if (_gisLoading) return _gisLoading;
+  _gisLoading = new Promise((resolve, reject) => {
     const s = document.createElement('script');
+    let timer = null;
+    const fail = (err) => { clearTimeout(timer); _gisLoading = null; s.remove(); reject(err); };
     s.src = 'https://accounts.google.com/gsi/client';
-    s.onload = resolve;
-    s.onerror = () => reject(new Error('No se pudo cargar Google Identity Services'));
+    s.onload = () => { clearTimeout(timer); hasGIS() ? resolve() : fail(new DriveError('script_load', DRIVE_MESSAGES.script_load)); };
+    s.onerror = () => fail(new DriveError('script_load', DRIVE_MESSAGES.script_load));
+    timer = setTimeout(() => fail(new DriveError('script_timeout', DRIVE_MESSAGES.script_timeout)), GIS_LOAD_TIMEOUT_MS);
     document.head.appendChild(s);
   });
+  return _gisLoading;
+};
+
+// Se llama al mostrar una pantalla que va a pedir el inicio de sesión: así el script ya está cargado cuando llega el toque del
+// usuario (el navegador solo permite abrir el popup poco después de un gesto; cargar el script ahí podría gastar ese margen).
+export const preloadGoogleAuth = () => { if (CLIENT_ID) loadGIS().catch(() => {}); };
+
+// ── Estado y último error (visibles en Ajustes → Backups) ────────────────────
+export const recordDriveFailure = async (e, where) => {
+  const code = e?.code || 'unknown';
+  const message = e instanceof DriveError ? e.message : `No se pudo completar la acción con Drive${e?.message ? ` (${e.message})` : ''}.`;
+  logger.warn('Drive: falló', { where, code, status: e?.status ?? null, detail: e?.detail ?? e?.message ?? null });
+  try { await setSetting('driveLastError', { at: new Date().toISOString(), code, message, where }); } catch { /* el registro nunca lanza */ }
+};
+const clearDriveFailure = () => deleteSetting('driveLastError').catch(() => {});
 
 // ── Token management ─────────────────────────────────────────────────────────
-let _tokenClient = null;
+const getStoredToken = () => getSetting('googleToken');
 
 const getToken = async () => {
-  const stored = await getSetting('googleToken');
+  const stored = await getStoredToken();
   if (!stored) return null;
   if (Date.now() < stored.expiresAt - 60_000) return stored.access_token;
   return null; // expired
 };
 
-const saveToken = (token) =>
+const saveToken = (token, email = null) =>
   setSetting('googleToken', {
     access_token: token.access_token,
     expiresAt: Date.now() + (token.expires_in || 3600) * 1000,
-    email: token.email || null,
+    email: token.email || email || null,
   });
+
+// Drive rechazó el token (401): se conserva el registro (para mostrar "sesión vencida") pero ya no vale.
+const markTokenExpired = async () => {
+  const stored = await getStoredToken().catch(() => null);
+  if (stored) await setSetting('googleToken', { ...stored, expiresAt: 0 }).catch(() => {});
+};
+
+// 'disconnected' (nunca se conectó o se desconectó) | 'connected' (token vigente) | 'expired' (hubo sesión y venció: hay que reconectar).
+// El token dura ~1 h y en web no hay renovación silenciosa: expired es un estado normal, no un error.
+export const getDriveStatus = async () => {
+  const [stored, lastUploadAt, lastError] = await Promise.all([
+    getStoredToken().catch(() => null), getSetting('lastBackupDate').catch(() => null), getSetting('driveLastError').catch(() => null),
+  ]);
+  const state = !stored?.access_token ? 'disconnected' : (Date.now() < stored.expiresAt - 60_000 ? 'connected' : 'expired');
+  const daysSinceUpload = lastUploadAt ? Math.floor((Date.now() - new Date(lastUploadAt).getTime()) / 86_400_000) : null;
+  const failedSinceUpload = !!lastError && (!lastUploadAt || new Date(lastError.at) > new Date(lastUploadAt));
+  const needsAttention = state !== 'disconnected' && (state === 'expired' || failedSinceUpload || daysSinceUpload === null || daysSinceUpload > STALE_UPLOAD_DAYS);
+  return { state, email: stored?.email || null, lastUploadAt: lastUploadAt || null, daysSinceUpload, lastError: lastError || null, needsAttention };
+};
 
 // ── Auth ─────────────────────────────────────────────────────────────────────
 export const initGoogleAuth = async () => {
-  if (!CLIENT_ID) throw new Error('VITE_GOOGLE_CLIENT_ID no configurado');
+  if (!CLIENT_ID) throw new DriveError('no_client_id', DRIVE_MESSAGES.no_client_id);
   await loadGIS();
 };
 
-export const signInToGoogle = () =>
-  new Promise(async (resolve, reject) => {
-    try {
-      await initGoogleAuth();
-      if (!_tokenClient) {
-        _tokenClient = window.google.accounts.oauth2.initTokenClient({
-          client_id: CLIENT_ID,
-          scope: SCOPE,
-          callback: async (response) => {
-            if (response.error) { reject(new Error(response.error)); return; }
-            await saveToken(response);
-            logger.info('Google Drive sign-in successful');
-            resolve(response.access_token);
-          },
-        });
-      }
-      _tokenClient.requestAccessToken({ prompt: '' });
-    } catch (e) {
-      reject(e);
-    }
-  });
+// Un token client por intento: su callback y su error_callback cierran sobre el resolve/reject DE ESTE intento. (Antes el cliente se
+// cacheaba y su callback quedaba atado a la promesa del primer intento: si ese no terminaba, los siguientes no se resolvían nunca.)
+// error_callback recibe los fallos que no son de OAuth (popup bloqueado o cerrado); el temporizador cubre navegadores que no avisan.
+const requestToken = () => new Promise((resolve, reject) => {
+  let done = false;
+  let timer = null;
+  const finish = (fn, v) => { if (done) return; done = true; clearTimeout(timer); fn(v); };
+  timer = setTimeout(() => finish(reject, new DriveError('no_response', DRIVE_MESSAGES.no_response)), POPUP_TIMEOUT_MS);
+  try {
+    const client = window.google.accounts.oauth2.initTokenClient({
+      client_id: CLIENT_ID,
+      scope: SCOPE,
+      // Sin error pero también sin token (respuesta vacía): no es una conexión; antes se daba por buena y no quedaba ningún mensaje.
+      callback: (response) => (response?.error
+        ? finish(reject, driveErrorFromGis(response.error, response.error_description))
+        : response?.access_token
+          ? finish(resolve, response)
+          : finish(reject, new DriveError('not_completed', DRIVE_MESSAGES.not_completed, { detail: 'respuesta sin token' }))),
+      error_callback: (err) => finish(reject, driveErrorFromGis(err?.type, err?.message)),
+    });
+    client.requestAccessToken({ prompt: '' });
+  } catch (e) {
+    finish(reject, new DriveError('google_error', `Google devolvió un error (${e?.message || 'desconocido'}).`, { detail: e?.message }));
+  }
+});
+
+// El correo no viene en la respuesta del token de GIS; se pide aparte (about.get acepta drive.file, sin scopes nuevos).
+// Mejor esfuerzo: si falla, el estado "conectado" no cambia.
+const fetchEmail = async (accessToken) => {
+  try {
+    const res = await fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)', { headers: { Authorization: `Bearer ${accessToken}` } });
+    if (!res.ok) return null;
+    return (await res.json())?.user?.emailAddress || null;
+  } catch { return null; }
+};
+
+// Marca de "intento en curso": si la página se recarga o el navegador la descarta mientras está abierta la ventana de Google (en
+// Android pasa), la promesa se pierde sin error ni mensaje. La marca queda en la base y recoverInterruptedSignIn() la convierte
+// en un mensaje al volver a Ajustes → Backups.
+const PENDING_KEY = 'driveSignInPending';
+let _signIn = null;
+
+export const recoverInterruptedSignIn = async () => {
+  if (_signIn) return false; // hay un intento vivo en esta página: no está interrumpido
+  const pending = await getSetting(PENDING_KEY).catch(() => null);
+  if (!pending) return false;
+  await recordDriveFailure(new DriveError('interrupted', DRIVE_MESSAGES.not_completed, { detail: `intento iniciado ${pending.at} sin respuesta` }), 'signin');
+  await deleteSetting(PENDING_KEY).catch(() => {});
+  return true;
+};
+
+const attemptSignIn = async () => {
+  let pendingWrite = null;
+  try {
+    await initGoogleAuth();
+    // La marca se escribe sin esperarla: el popup se abre en el mismo instante (conserva el gesto del usuario).
+    pendingWrite = setSetting(PENDING_KEY, { at: new Date().toISOString() }).catch(() => {});
+    const response = await requestToken();
+    try { await saveToken(response); } catch (e) { throw new DriveError('save_failed', DRIVE_MESSAGES.save_failed, { detail: e?.message }); }
+    const email = await fetchEmail(response.access_token);
+    if (email) await saveToken(response, email).catch(() => {});
+    await clearDriveFailure();
+    logger.info('Google Drive sign-in successful');
+    return response.access_token;
+  } catch (e) {
+    await recordDriveFailure(e, 'signin');
+    throw e;
+  } finally {
+    await pendingWrite; // que la marca ya esté escrita antes de borrarla
+    await deleteSetting(PENDING_KEY).catch(() => {});
+  }
+};
+
+// Dos llamadas seguidas comparten el intento en curso (un solo popup).
+export const signInToGoogle = () => {
+  if (_signIn) return _signIn;
+  _signIn = attemptSignIn().finally(() => { _signIn = null; });
+  return _signIn;
+};
 
 export const signOutFromGoogle = async () => {
   const stored = await getSetting('googleToken');
@@ -69,6 +175,7 @@ export const signOutFromGoogle = async () => {
   await Promise.all([
     deleteSetting('googleToken'),
     deleteSetting('googleFolderId'),
+    deleteSetting('driveLastError'),
   ]);
   logger.info('Google Drive signed out');
 };
@@ -84,21 +191,29 @@ export const isSignedIn = async () => {
 };
 
 // ── Drive API helpers ────────────────────────────────────────────────────────
+// Todo fallo de la API se tipifica, se registra (último error + Logs) y se relanza: nada se traga. Un 401 deja el estado en "vencida".
 const driveRequest = async (url, options = {}) => {
+  let err = null;
   const token = await getToken();
-  if (!token) throw new Error('No autenticado con Google Drive');
-  const res = await fetch(url, {
-    ...options,
-    headers: {
-      ...(options.headers || {}),
-      Authorization: `Bearer ${token}`,
-    },
-  });
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body?.error?.message || `Drive API error ${res.status}`);
+  if (!token) {
+    const stored = await getStoredToken().catch(() => null);
+    err = stored ? new DriveError('auth_expired', DRIVE_MESSAGES.auth_expired) : new DriveError('not_connected', DRIVE_MESSAGES.not_connected);
+  } else {
+    let res = null;
+    try {
+      res = await fetch(url, { ...options, headers: { ...(options.headers || {}), Authorization: `Bearer ${token}` } });
+    } catch (e) {
+      err = new DriveError('network', DRIVE_MESSAGES.network, { detail: e?.message });
+    }
+    if (res && res.ok) return res;
+    if (res) {
+      const body = await res.json().catch(() => ({}));
+      err = driveErrorFromHttp(res.status, body);
+      if (err.code === 'auth_expired') await markTokenExpired();
+    }
   }
-  return res;
+  await recordDriveFailure(err, 'api');
+  throw err;
 };
 
 export const ensureBackupFolder = async () => {
@@ -131,8 +246,23 @@ export const ensureBackupFolder = async () => {
   return folder.id;
 };
 
-export const uploadBackup = async (jsonString, filename) => {
+// La carpeta se cachea (googleFolderId). Si se borró en Drive, la primera operación da 404: se limpia la caché y se reintenta UNA vez
+// con una carpeta nueva (antes todas las subidas fallaban para siempre). Una carpeta en la papelera no da 404 y no se detecta aquí.
+const withBackupFolder = async (fn) => {
+  const cachedBefore = await getSetting('googleFolderId');
   const folderId = await ensureBackupFolder();
+  try {
+    return await fn(folderId);
+  } catch (e) {
+    if (e?.code === 'not_found' && cachedBefore) {
+      await deleteSetting('googleFolderId');
+      return fn(await ensureBackupFolder());
+    }
+    throw e;
+  }
+};
+
+export const uploadBackup = (jsonString, filename) => withBackupFolder(async (folderId) => {
   const metadata = { name: filename, parents: [folderId] };
   const boundary = '-------314159265358979323846';
   const body = [
@@ -152,18 +282,18 @@ export const uploadBackup = async (jsonString, filename) => {
   const file = await res.json();
   await setSetting('lastBackupDate', new Date().toISOString());
   await setSetting('lastBackupDriveId', file.id);
+  await clearDriveFailure();
   logger.info('Backup uploaded to Drive', { fileId: file.id, filename });
   return file;
-};
+});
 
-export const listBackups = async () => {
-  const folderId = await ensureBackupFolder();
+export const listBackups = () => withBackupFolder(async (folderId) => {
   const res = await driveRequest(
     `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`'${folderId}' in parents and trashed=false`)}&orderBy=createdTime desc&fields=files(id,name,size,createdTime)&pageSize=50`
   );
   const data = await res.json();
   return data.files || [];
-};
+});
 
 export const downloadBackupFromDrive = async (fileId) => {
   const res = await driveRequest(
@@ -239,8 +369,9 @@ export const performDriveBackup = async (backupObj) => {
   try {
     const files = await listBackups();
     await applyRotationPolicy(files);
-  } catch {
-    // rotation failure is non-critical
+  } catch (e) {
+    // rotation failure is non-critical (queda en Logs; el respaldo ya se subió)
+    logger.warn('Drive: falló la rotación de respaldos', { code: e?.code ?? null });
   }
 
   return file;

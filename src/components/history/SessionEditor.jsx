@@ -4,6 +4,7 @@ import Modal from '../ui/Modal';
 import { saveSession } from '../../db/repository';
 import { createBackup, downloadBackupAsFile } from '../../services/backupService';
 import { isSignedIn, performDriveBackup } from '../../services/googleDriveService';
+import { userMessage } from '../../services/driveErrors';
 import ExerciseSelectorModal from '../modals/ExerciseSelectorModal';
 import InputGroup from '../ui/InputGroup';
 import { SET_TYPES } from '../../constants/gymConstants';
@@ -108,14 +109,22 @@ export default function SessionEditor({ session, barUnit = 'kg', onSaved, onCanc
     setSaving(true);
     try {
       const driveOk = await isSignedIn().catch(() => false);
+      let driveNote = null;
+      let backedUp = false;
       if (driveOk) {
-        const backup = await createBackup();
-        await performDriveBackup(backup);
-      } else {
-        await downloadBackupAsFile();
+        // Un fallo de Drive (sesión rechazada, sin red, sin espacio…) ya no impide guardar la edición: se cae al respaldo local, como
+        // sin Drive, y se avisa. Si tampoco se puede descargar, sí se aborta (el respaldo previo a editar es la red de seguridad).
+        try {
+          const backup = await createBackup();
+          await performDriveBackup(backup);
+          backedUp = true;
+        } catch (e) {
+          driveNote = `No se subió a Drive: ${userMessage(e)} El respaldo quedó descargado en tu teléfono.`;
+        }
       }
+      if (!backedUp) await downloadBackupAsFile();
       await saveSession({ ...state, updatedAt: new Date().toISOString() });
-      onSaved?.(state);
+      onSaved?.(state, { driveNote });
     } catch (e) {
       console.error('Save failed', e);
     } finally {

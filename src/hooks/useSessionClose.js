@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { saveClosedSession, saveRoutine, markRoutinePerformed } from '../db/repository';
 import { createAutoBackup, createBackup } from '../services/backupService';
-import { isSignedIn, performDriveBackup } from '../services/googleDriveService';
+import { isSignedIn, performDriveBackup, getDriveStatus } from '../services/googleDriveService';
 import { logger } from '../services/logger';
 import { getActiveBlocks } from '../db/blocks';
 import { updateRoutineFromSession } from '../utils/routineUpdate';
@@ -19,9 +19,10 @@ import { DURATION_ALARM_THRESHOLD_SEC } from '../constants/sessionConstants';
 //   · una sola ejecución a la vez (closing): un doble toque no crea dos backups ni empuja uno viejo fuera de la rotación,
 //   · si falla la lectura de bloques se pregunta antes de guardar sin bloque (no se guarda en silencio con blockIds: []).
 // Sigue sin haber transacción: una falla a mitad deja la sesión abierta (con lo ya escrito), y el reintento lo converge.
-// El backup local y el de Drive posteriores corren sin esperarse y sin manejo de errores visible.
+// El backup local y el de Drive posteriores corren sin esperarse; el de Drive registra su fallo (línea de estado y Logs) u ofrece reconectar.
 export function useSessionClose({
   session, safeRoutines, showNotify, storeFinish, setShowPostSessionBanner, pendingDurationSave, setPendingDurationSave, confirm,
+  setDriveBackupOffer,
 }) {
   // Reentrada: mientras un cierre está en curso, otra entrada (doble toque, otro botón) se ignora. Se libera al terminar o al fallar.
   const closing = useRef(false);
@@ -75,14 +76,22 @@ export function useSessionClose({
     // Non-blocking local auto-backup
     createAutoBackup('session-completed').catch(() => {});
 
-    // Non-blocking Drive backup after session
+    // Non-blocking Drive backup after session. Con la sesión de Drive vigente sube sola (sin aviso emergente: un fallo queda en la línea
+    // de estado de Ajustes → Backups y en Logs). Con la sesión vencida (el token dura ≈1 h y en web no se renueva en silencio) no puede
+    // abrir el popup sin un gesto: el banner posterior a la sesión ofrece "Respaldar en Drive" (un toque = gesto del usuario).
+    setDriveBackupOffer?.(false);
     (async () => {
       try {
         if (await isSignedIn()) {
           const backup = await createBackup();
           await performDriveBackup(backup);
+        } else if ((await getDriveStatus()).state === 'expired') {
+          setDriveBackupOffer?.(true);
         }
-      } catch { /* non-blocking */ }
+      } catch (e) {
+        if (e?.code === 'auth_expired') setDriveBackupOffer?.(true); // Drive rechazó el token (p. ej. revocado): mismo ofrecimiento
+        logger.warn('Backup a Drive tras la sesión falló', { code: e?.code ?? null });
+      }
     })();
   };
 

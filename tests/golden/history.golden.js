@@ -9,7 +9,7 @@ export default {
  "vacio_empezar_inicia_sesion": "ok",
  "vacio_empezar_header": "sha256:1be91014b95748701c2764eaad867e49e1b11bbe4cafe733d9bbd82da5844213:2135",
  "lista_inicial": "sha256:a0e6b76b3567dbc6501cfd0be914281a6c7670734b4f9d70e3b897807958f734:8685",
- "exportar_backup_toast": "sha256:0358d25164cb7b4ba0cbeeead2b79d70d35ff52c3638e31e8b4ff7d7a7331d26:565",
+ "exportar_backup_toast": "sha256:690ee4c34235fa849212f838481e70483ad44e01d45aa5c5e7dcc8adc792cc18:565",
  "filtro_busqueda_torso": "sha256:eb32cec32707a88395bacabe52d5a965134cceb9b393eb1002799094a60eeeca:4598",
  "filtro_busqueda_value": "torso",
  "filtro_sin_resultados": "sha256:7a672c1f29d654625f999f91ae6c675426a8026c0cc33614ce5b13470628d2b0:3623",

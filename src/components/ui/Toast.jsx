@@ -6,7 +6,7 @@ import { Info } from 'lucide-react';
 // acción cierra primero y después ejecuta su onClick, en ese orden.
 export default function Toast({ notification, onDismiss }) {
   return (
-    <div onClick={onDismiss} className={`fixed top-4 left-1/2 -translate-x-1/2 z-[200] w-max max-w-[90vw] cursor-pointer px-4 py-2 rounded-full font-bold text-xs shadow-xl animate-fade-in-down flex items-center gap-2 ${notification.type === 'error' ? 'bg-red-600 text-white' : notification.type === 'success' ? 'bg-emerald-600 text-white' : 'bg-slate-800 border border-sky-500 text-sky-400'}`}>
+    <div onClick={onDismiss} className={`fixed top-4 left-1/2 -translate-x-1/2 z-[300] w-max max-w-[90vw] cursor-pointer px-4 py-2 rounded-full font-bold text-xs shadow-xl animate-fade-in-down flex items-center gap-2 ${notification.type === 'error' ? 'bg-red-600 text-white' : notification.type === 'success' ? 'bg-emerald-600 text-white' : 'bg-slate-800 border border-sky-500 text-sky-400'}`}>
       <Info size={14} />
       {notification.msg}
       {notification.action && (
