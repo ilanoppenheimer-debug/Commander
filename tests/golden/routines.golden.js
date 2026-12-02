@@ -9,7 +9,7 @@ export default {
  "nueva_abre_editor_previo": "sha256:6450b47a7c143e5cd750b7caaa46e54c9f309d77db9b10aae580b63c864f03bc:2053",
  "nueva_en_db": "1",
  "vacio_tras_nueva": "sha256:c1a5446cf39cbe72dba718c0f539f8e2a1bfd09d8ec5103e1969476839a9b8d4:7895",
- "modal_contexto_coach": "sha256:da788bad0040ce4bfed1cf288ad645a330e4b1803ddb228caf7402bd6fac6c6d:3106",
+ "modal_contexto_coach": "sha256:739af722414116d9eaa5e6af38ef44dbf233da5050b0a269a32873b43d94c837:3086",
  "modal_importar": "sha256:c797168753894438ef2292a676e3f44d8b63a7440e8018a2f9ac4959346d5497:2336",
  "backup_toast": "sha256:0358d25164cb7b4ba0cbeeead2b79d70d35ff52c3638e31e8b4ff7d7a7331d26:565",
  "datos_inicial": "sha256:d6ed83725b88aba54b1405939a87e7baed1034c2c773a7bc065d2dbaad54248d:6873",

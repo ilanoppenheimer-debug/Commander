@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, TrendingUp, Calculator } from 'lucide-react';
 import { computeExercise1RM } from '../../utils/strengthMath';
 import TrendModal from '../modals/TrendModal';
+import { fmtDate } from '../../utils/dateFormat';
 
 // equipment / label: the variant listed in Mis 1RM (null = by name only).
 export const Exercise1RMDetail = ({ exerciseName, equipment = null, label, history, timeframe, barUnit, onBack, onCalcRequest }) => {
@@ -11,7 +12,7 @@ export const Exercise1RMDetail = ({ exerciseName, equipment = null, label, histo
 
   const formatDate = (iso) => {
     if (!iso) return '—';
-    return new Date(iso).toLocaleDateString('es-CL', { day: '2-digit', month: 'short' });
+    return fmtDate(iso, { day: '2-digit', month: 'short' });
   };
 
   return (

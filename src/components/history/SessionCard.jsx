@@ -4,6 +4,7 @@ import { useClickOutside } from '../../hooks/useClickOutside';
 import { formatSessionAsText, downloadSessionAsJSON, shareSessionNative } from '../../utils/sessionShare';
 import { formatWeight, formatReps, formatRpe } from '../../utils/formatters';
 import Modal from '../ui/Modal';
+import { fmtNumber } from '../../utils/dateFormat';
 
 function relativeDate(isoString) {
   if (!isoString) return '—';
@@ -80,7 +81,7 @@ export default function SessionCard({ session, fase, barUnit = 'kg', onClick, on
             </span>
           </div>
           <div className="text-[10px] text-slate-500 mt-0.5">
-            {totalSets} series · {totalVolume > 0 ? `${totalVolume.toLocaleString('es-AR')} ${barUnit}·rep` : `${exercises.length} ejercicio${exercises.length !== 1 ? 's' : ''}`}
+            {totalSets} series · {totalVolume > 0 ? `${fmtNumber(totalVolume)} ${barUnit}·rep` : `${exercises.length} ejercicio${exercises.length !== 1 ? 's' : ''}`}
             {session.durationSec > 0 && <span className="ml-1">· {Math.round(session.durationSec / 60)} min</span>}
           </div>
         </div>

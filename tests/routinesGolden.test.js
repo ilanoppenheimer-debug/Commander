@@ -51,7 +51,7 @@ it('el HTML de la pestaña Rutinas (plantillas, menú, editar, clonar, archivar,
   out.nueva_en_db = String(await db.routines.count());
   fireEvent.keyDown(document, { key: 'Escape' }); await waitFor(() => expect(portal()).toBeNull());
   grab('vacio_tras_nueva', main());
-  fireEvent.click(within(main()).getByText('Contexto para el Coach')); await waitFor(() => expect(portal()).toBeTruthy()); grab('modal_contexto_coach', portal());
+  fireEvent.click(within(main()).getByText('Contexto para el Coach')); await waitFor(() => expect(portal()?.querySelector('textarea')).toBeTruthy()); grab('modal_contexto_coach', portal()); // espera al texto cargado (antes se podía capturar el "Leyendo datos locales…")
   fireEvent.keyDown(document, { key: 'Escape' }); await waitFor(() => expect(portal()).toBeNull());
   fireEvent.click(within(main()).getByText('Importar rutina del Coach')); await waitFor(() => expect(portal()).toBeTruthy()); grab('modal_importar', portal());
   fireEvent.keyDown(document, { key: 'Escape' }); await waitFor(() => expect(portal()).toBeNull());

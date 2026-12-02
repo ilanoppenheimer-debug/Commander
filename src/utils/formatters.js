@@ -1,3 +1,5 @@
+import { fmtExportNumber } from './dateFormat';
+
 export const formatWeight = (weight, unit = 'kg') => {
   if (weight === null || weight === undefined || weight === '') return '—';
   const n = parseFloat(weight);
@@ -34,7 +36,7 @@ export const formatVolume = (volume) => {
   if (volume == null) return '—';
   const n = parseInt(volume, 10);
   if (isNaN(n)) return '—';
-  return `${n.toLocaleString('es-ES')} kg·rep`;
+  return `${fmtExportNumber(n)} kg·rep`;
 };
 
 // '1'/'2'/'3' — the companionValue vocabulary TimedSetRow's difficulty dots write.

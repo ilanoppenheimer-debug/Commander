@@ -41,6 +41,20 @@ export const nextCopyName = (routineName, routines) => {
   return maxNum === 0 ? `${baseName} (copia)` : `${baseName} (copia ${maxNum + 1})`;
 };
 
+// Nombre de la plantilla creada con "Guardar como rutina" desde una sesión: "X (Plantilla)", luego "X (Plantilla 2)",
+// "X (Plantilla 3)"… Misma regla que nextCopyName (compara por nombre normalizado, no anida el sufijo), con otro sufijo.
+export const nextTemplateName = (sessionName, routines) => {
+  const baseName = (sessionName || 'Sesión').replace(/\s*\(plantilla(\s*\d+)?\)\s*$/i, '');
+  const esc = normalizeRoutineName(baseName).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const regex = new RegExp(`^${esc}\\s*\\(plantilla(?:\\s*(\\d+))?\\)$`);
+  let maxNum = 0;
+  for (const r of Array.isArray(routines) ? routines : []) {
+    const m = normalizeRoutineName(r?.name).match(regex);
+    if (m) maxNum = Math.max(maxNum, m[1] ? parseInt(m[1], 10) : 1);
+  }
+  return maxNum === 0 ? `${baseName} (Plantilla)` : `${baseName} (Plantilla ${maxNum + 1})`;
+};
+
 // Fila nueva para "Clonar plantilla". Las filas de la lista traen _id (clave de Dexie): si viajara en la copia,
 // el guardado sobrescribiría la original en vez de crear otra. Tampoco se heredan routineId / updatedAt ni el rastro de
 // archivado por cierre de bloque. El blockId SÍ se hereda: el clon es una variante de la misma plantilla, del mismo bloque.
