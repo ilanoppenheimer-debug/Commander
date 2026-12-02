@@ -82,7 +82,11 @@ it('el HTML de la pestaña Historial (sesiones, filtros, tendencias, detalle, ed
   const card = within(main()).getAllByText('LEGS')[0].closest('.cursor-pointer');
   fireEvent.click(card.querySelector('button')); grab('tarjeta_menu_abierto', card);
   fireEvent.click(within(card).getByText('Ver detalle')); await waitFor(() => expect(portal()).toBeTruthy()); grab('detalle_sesion', portal());
-  fireEvent.click(within(portal()).getByText('Compartir')); await waitFor(() => expect(portal().querySelectorAll('div.fixed').length).toBeGreaterThan(0)); await waitFor(() => expect(within(portal()).queryByText('Generando...')).toBeNull(), { timeout: 5000 }); grab('detalle_compartir_modal', portal()); out.compartir_reporte = portal().querySelector('textarea')?.value ?? '(sin textarea)';
+  // El modal "Compartir con coach" ahora va en su propio portal al <body> (antes anidado dentro del portal del detalle): el estado se arma con los dos portales.
+  const exportPortal = () => [...document.querySelectorAll('body > div.fixed')].find((e) => e.textContent.includes('Compartir con coach'));
+  fireEvent.click(within(portal()).getByText('Compartir')); await waitFor(() => expect(exportPortal()).toBeTruthy()); await waitFor(() => expect(within(exportPortal()).queryByText('Generando...')).toBeNull(), { timeout: 5000 });
+  { const w = document.createElement('div'); w.append(portal().cloneNode(true), exportPortal().cloneNode(true)); grab('detalle_compartir_modal', w); }
+  out.compartir_reporte = exportPortal().querySelector('textarea')?.value ?? '(sin textarea)';
   fireEvent.keyDown(document, { key: 'Escape' });
   grab('detalle_tras_cerrar_compartir', portal());
   if (!portal()) { const c = within(main()).getAllByText('LEGS')[0].closest('.cursor-pointer'); fireEvent.click(c.querySelector('button')); fireEvent.click(within(c).getByText('Ver detalle')); await waitFor(() => expect(portal()).toBeTruthy()); out.detalle_reabierto = 'ok'; }

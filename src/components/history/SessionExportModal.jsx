@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import { X, Copy, Check } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
+import { X, Copy, Check, Share2 } from 'lucide-react';
 import { generateSessionReport } from '../../utils/sessionExport';
 import { localDateStr } from '../../utils/localDate';
 import { getActiveBlocks, getSessionCountsByBlock } from '../../db/blocks';
@@ -15,6 +16,9 @@ export const SessionExportModal = ({ open, onClose, session }) => {
   const [editedText, setEditedText] = useState('');
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [sharing, setSharing] = useState(false);
+  const sharingRef = useRef(false); // guarda de reentrada: dos toques en el mismo ciclo no abren dos hojas
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
   useEffect(() => {
     if (!open || !session) return;
@@ -46,10 +50,28 @@ export const SessionExportModal = ({ open, onClose, session }) => {
     }
   };
 
+  // Hoja nativa de compartir con el texto tal como está en el editor. Cancelarla (AbortError) no es un error.
+  const handleShare = async () => {
+    if (sharingRef.current) return;
+    sharingRef.current = true;
+    setSharing(true);
+    try {
+      await navigator.share({ title: `${session.name || 'Sesión'} - Iron Cmdr`, text: editedText });
+    } catch (e) {
+      if (e?.name !== 'AbortError') console.error('Share error', e);
+    } finally {
+      sharingRef.current = false;
+      setSharing(false);
+    }
+  };
+
   if (!open) return null;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
+  // En un portal al <body>: dentro de la lista del Historial, el contenedor con animate-fade-in deja un transform que
+  // convierte a ese contenedor en el bloque de `fixed` (el velo medía lo que la lista y el panel quedaba fuera de pantalla).
+  // z-[210] porque el detalle (Modal) está en z-[200] y este modal también se abre desde él.
+  return createPortal(
+    <div className="fixed inset-0 z-[210] flex items-end sm:items-center justify-center">
       <div className="fixed inset-0 bg-black/70" onClick={onClose} />
 
       <div
@@ -103,8 +125,18 @@ export const SessionExportModal = ({ open, onClose, session }) => {
             {copied ? <Check size={16} /> : <Copy size={16} />}
             {copied ? 'Copiado' : 'Copiar reporte'}
           </button>
+          {canShare && (
+            <button
+              onClick={handleShare}
+              disabled={loading || sharing}
+              className="flex-1 py-3 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-100 border border-slate-700 rounded-xl font-bold text-sm flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <Share2 size={16} /> Compartir…
+            </button>
+          )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

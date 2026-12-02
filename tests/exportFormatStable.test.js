@@ -3,7 +3,7 @@
 import { it, expect } from 'vitest';
 import fs from 'fs';
 import { formatVolume } from '../src/utils/formatters.js';
-import { fmtExportNumber, fmtExportDate, fmtNumber, fmtDate } from '../src/utils/dateFormat.js';
+import { fmtExportNumber, fmtNumber, fmtDate } from '../src/utils/dateFormat.js';
 
 it('formatVolume: igual que main (es-ES): sin separador hasta 4 cifras', () => {
   expect(formatVolume(2412)).toBe('2412 kg·rep');
@@ -21,11 +21,10 @@ it('la UI sí usa es-CL con miles y los helpers de exportación no la siguen', (
   expect(fmtNumber(2412)).toBe('2.412');
   expect(fmtExportNumber(2412)).toBe('2412');
   expect(fmtDate('2026-11-27T22:02:48Z')).toBe('27-11-2026');
-  expect(fmtExportDate('2026-11-27T22:02:48Z')).toBe('27-11-2026');
 });
 
 const EXPORT_FILES = [
-  'src/utils/formatters.js', 'src/utils/sessionExport.js', 'src/utils/blockReport.js', 'src/utils/sessionShare.js',
+  'src/utils/formatters.js', 'src/utils/sessionExport.js', 'src/utils/blockReport.js',
   'src/utils/exerciseHistoryLines.js', 'src/utils/exerciseTimeReport.js', 'src/utils/exerciseExport.js',
   ...fs.readdirSync('src/utils/routineImport').filter((f) => f.endsWith('.js')).map((f) => `src/utils/routineImport/${f}`),
 ];
