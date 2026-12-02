@@ -57,7 +57,7 @@ describe('inicio de sesión', () => {
 
   it.each([
     ['popup_failed_to_open', /bloqueó la ventana de Google/],
-    ['popup_closed', /Cerraste la ventana de Google/],
+    ['popup_closed', /Cerraste o cancelaste la ventana de Google/],
   ])('error_callback %s: rechaza con su mensaje (antes era un spinner infinito)', async (type, msg) => {
     await fresh(); gis((cfg) => cfg.error_callback({ type }));
     await expect(svc.signInToGoogle()).rejects.toMatchObject({ code: type, message: expect.stringMatching(msg) });
@@ -115,6 +115,51 @@ describe('inicio de sesión', () => {
     await fresh(); gis((cfg) => okToken(cfg));
     vi.spyOn(repo, 'setSetting').mockImplementation(async (k) => { if (k === 'googleToken') throw new Error('disco lleno'); });
     await expect(svc.signInToGoogle()).rejects.toMatchObject({ code: 'save_failed' });
+  });
+
+  it('el texto de popup_closed cubre cerrar y cancelar (GIS informa ambos igual), y también el nombre antiguo del código', async () => {
+    await fresh(); gis((cfg) => cfg.callback({ error: 'popup_closed_by_user' }));
+    await expect(svc.signInToGoogle()).rejects.toMatchObject({ code: 'popup_closed', message: expect.stringContaining('Cerraste o cancelaste la ventana de Google') });
+  });
+
+  it.each([[{}], [{ expires_in: 3600 }], [undefined]])('respuesta sin token y sin error (%j): no es una conexión; siempre queda un mensaje genérico', async (resp) => {
+    await fresh(); gis((cfg) => cfg.callback(resp));
+    await expect(svc.signInToGoogle()).rejects.toMatchObject({ code: 'not_completed', message: 'No se completó la conexión con Google. Inténtalo de nuevo.' });
+    expect((await lastError()).message).toBe('No se completó la conexión con Google. Inténtalo de nuevo.');
+    expect((await svc.getDriveStatus()).state).toBe('disconnected');
+  });
+
+  describe('intento interrumpido (la página se recarga con la ventana de Google abierta)', () => {
+    it('la marca existe mientras el intento está abierto y se borra al terminar (éxito o fallo)', async () => {
+      await fresh();
+      let cfgRef; gis((cfg) => { cfgRef = cfg; });
+      const p = svc.signInToGoogle();
+      await vi.waitFor(async () => expect(await repo.getSetting('driveSignInPending')).toBeTruthy());
+      cfgRef.callback({ access_token: 'tok', expires_in: 3600 });
+      await p; expect(await repo.getSetting('driveSignInPending')).toBeUndefined();
+      gis((cfg) => cfg.error_callback({ type: 'popup_closed' }));
+      await expect(svc.signInToGoogle()).rejects.toBeTruthy(); expect(await repo.getSetting('driveSignInPending')).toBeUndefined();
+    });
+
+    it('sin intento vivo, una marca pendiente se convierte en un mensaje genérico y se borra', async () => {
+      await fresh();
+      await repo.setSetting('driveSignInPending', { at: new Date().toISOString() });
+      expect(await svc.recoverInterruptedSignIn()).toBe(true);
+      expect(await lastError()).toMatchObject({ code: 'interrupted', where: 'signin', message: 'No se completó la conexión con Google. Inténtalo de nuevo.' });
+      expect(await repo.getSetting('driveSignInPending')).toBeUndefined();
+      expect(await svc.recoverInterruptedSignIn()).toBe(false); // una sola vez
+    });
+
+    it('con un intento vivo en esta página no se considera interrumpido', async () => {
+      await fresh(); gis(() => {});
+      const p = svc.signInToGoogle().catch(() => {});
+      await vi.waitFor(async () => expect(await repo.getSetting('driveSignInPending')).toBeTruthy());
+      expect(await svc.recoverInterruptedSignIn()).toBe(false);
+      expect(await lastError()).toBeUndefined();
+      void p;
+    });
+
+    it('sin marca no hace nada', async () => { await fresh(); expect(await svc.recoverInterruptedSignIn()).toBe(false); expect(await lastError()).toBeUndefined(); });
   });
 
   it('sin client id configurado: no_client_id', async () => {

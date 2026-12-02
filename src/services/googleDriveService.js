@@ -99,9 +99,12 @@ const requestToken = () => new Promise((resolve, reject) => {
     const client = window.google.accounts.oauth2.initTokenClient({
       client_id: CLIENT_ID,
       scope: SCOPE,
+      // Sin error pero también sin token (respuesta vacía): no es una conexión; antes se daba por buena y no quedaba ningún mensaje.
       callback: (response) => (response?.error
         ? finish(reject, driveErrorFromGis(response.error, response.error_description))
-        : finish(resolve, response)),
+        : response?.access_token
+          ? finish(resolve, response)
+          : finish(reject, new DriveError('not_completed', DRIVE_MESSAGES.not_completed, { detail: 'respuesta sin token' }))),
       error_callback: (err) => finish(reject, driveErrorFromGis(err?.type, err?.message)),
     });
     client.requestAccessToken({ prompt: '' });
@@ -120,10 +123,27 @@ const fetchEmail = async (accessToken) => {
   } catch { return null; }
 };
 
+// Marca de "intento en curso": si la página se recarga o el navegador la descarta mientras está abierta la ventana de Google (en
+// Android pasa), la promesa se pierde sin error ni mensaje. La marca queda en la base y recoverInterruptedSignIn() la convierte
+// en un mensaje al volver a Ajustes → Backups.
+const PENDING_KEY = 'driveSignInPending';
 let _signIn = null;
+
+export const recoverInterruptedSignIn = async () => {
+  if (_signIn) return false; // hay un intento vivo en esta página: no está interrumpido
+  const pending = await getSetting(PENDING_KEY).catch(() => null);
+  if (!pending) return false;
+  await recordDriveFailure(new DriveError('interrupted', DRIVE_MESSAGES.not_completed, { detail: `intento iniciado ${pending.at} sin respuesta` }), 'signin');
+  await deleteSetting(PENDING_KEY).catch(() => {});
+  return true;
+};
+
 const attemptSignIn = async () => {
+  let pendingWrite = null;
   try {
     await initGoogleAuth();
+    // La marca se escribe sin esperarla: el popup se abre en el mismo instante (conserva el gesto del usuario).
+    pendingWrite = setSetting(PENDING_KEY, { at: new Date().toISOString() }).catch(() => {});
     const response = await requestToken();
     try { await saveToken(response); } catch (e) { throw new DriveError('save_failed', DRIVE_MESSAGES.save_failed, { detail: e?.message }); }
     const email = await fetchEmail(response.access_token);
@@ -134,6 +154,9 @@ const attemptSignIn = async () => {
   } catch (e) {
     await recordDriveFailure(e, 'signin');
     throw e;
+  } finally {
+    await pendingWrite; // que la marca ya esté escrita antes de borrarla
+    await deleteSetting(PENDING_KEY).catch(() => {});
   }
 };
 

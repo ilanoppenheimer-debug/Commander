@@ -56,11 +56,11 @@ describe('Ajustes → Backups → Google Drive', () => {
     gis((cfg) => cfg.error_callback({ type: 'popup_closed' }));
     const showNotify = await mountTab();
     fireEvent.click(await screen.findByRole('button', { name: /Conectar con Google Drive/ }));
-    await waitFor(() => expect(showNotify).toHaveBeenCalledWith(expect.stringMatching(/Cerraste la ventana de Google/), 'error'));
+    await waitFor(() => expect(showNotify).toHaveBeenCalledWith(expect.stringMatching(/Cerraste o cancelaste la ventana de Google/), 'error'));
     await waitFor(() => expect(spinning(connectBtn())).toBe(false));
     expect(connectBtn().disabled).toBe(false); // se puede reintentar
     expect(await screen.findByText(/Último error de Drive/)).toBeTruthy();
-    expect(screen.getByText(/Cerraste la ventana de Google/)).toBeTruthy();
+    expect(screen.getByText(/Cerraste o cancelaste la ventana de Google/)).toBeTruthy();
     expect(showNotify.mock.calls[0][0]).not.toMatch(/Error: Error/);
   });
 
@@ -96,6 +96,21 @@ describe('Ajustes → Backups → Google Drive', () => {
     expect(showNotify).toHaveBeenLastCalledWith('Conectado a Google Drive', 'success');
     expect(screen.queryByRole('button', { name: /Conectar con Google Drive/ })).toBeNull();
     expect(screen.queryByText(/Último error de Drive/)).toBeNull(); // el éxito limpia el error
+  });
+
+  it('si la página se recargó con la ventana de Google abierta, al volver queda un mensaje genérico (no el silencio)', async () => {
+    await repo.setSetting('driveSignInPending', { at: new Date().toISOString() });
+    await mountTab();
+    expect(await screen.findByText(/No se completó la conexión con Google\. Inténtalo de nuevo\./)).toBeTruthy();
+    expect(screen.getByText(/Último error de Drive \(.* · interrupted\)/)).toBeTruthy();
+    expect(await repo.getSetting('driveSignInPending')).toBeUndefined();
+  });
+
+  it('el último error fijo trae el código (para distinguir los casos sin consola)', async () => {
+    gis((cfg) => cfg.error_callback({ type: 'popup_closed' }));
+    await mountTab();
+    fireEvent.click(await screen.findByRole('button', { name: /Conectar con Google Drive/ }));
+    expect(await screen.findByText(/Último error de Drive \(.* · popup_closed\)/)).toBeTruthy();
   });
 
   it('con la sesión vigente y sin correo se ve "Conectado" y el estado del último respaldo', async () => {

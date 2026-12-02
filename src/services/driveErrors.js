@@ -12,7 +12,8 @@ export class DriveError extends Error {
 
 export const DRIVE_MESSAGES = {
   popup_failed_to_open: 'El navegador bloqueó la ventana de Google. Permite ventanas emergentes para este sitio y vuelve a intentarlo.',
-  popup_closed: 'Cerraste la ventana de Google antes de terminar. Si ahí viste un error (por ejemplo origin_mismatch o acceso bloqueado), anota lo que decía.',
+  popup_closed: 'Cerraste o cancelaste la ventana de Google antes de terminar. Si ahí viste un error (por ejemplo origin_mismatch o acceso bloqueado), anota lo que decía.',
+  not_completed: 'No se completó la conexión con Google. Inténtalo de nuevo.',
   access_denied: 'No diste permiso a Iron Cmdr para usar tu Drive.',
   script_load: 'No se pudo cargar Google. Revisa tu conexión o si un bloqueador de contenido lo está impidiendo.',
   script_timeout: 'Google está tardando demasiado en cargar. Inténtalo de nuevo.',
@@ -31,6 +32,7 @@ export const DRIVE_MESSAGES = {
 const GIS_CODE_TO_KEY = {
   popup_failed_to_open: 'popup_failed_to_open',
   popup_closed: 'popup_closed',
+  popup_closed_by_user: 'popup_closed', // nombre antiguo del mismo caso
   access_denied: 'access_denied',
 };
 

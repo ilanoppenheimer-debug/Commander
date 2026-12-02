@@ -11,10 +11,10 @@ import TrashPanel from './TrashPanel';
 import Modal from './ui/Modal';
 import { useConfirm } from './ui/ConfirmDialog';
 import {
-  signInToGoogle, signOutFromGoogle, isSignedIn, getDriveStatus, preloadGoogleAuth,
+  signInToGoogle, signOutFromGoogle, isSignedIn, getDriveStatus, preloadGoogleAuth, recoverInterruptedSignIn,
   listBackups, downloadBackupFromDrive, performDriveBackup
 } from '../services/googleDriveService';
-import { DriveError, userMessage } from '../services/driveErrors';
+import { DriveError, DRIVE_MESSAGES, userMessage } from '../services/driveErrors';
 import {
   createBackup, downloadBackupAsFile, parseBackupFile,
   validateBackup, restoreFromBackup,
@@ -42,7 +42,7 @@ function DriveStatusLines({ status }) {
         </p>
       )}
       {lastError && (
-        <p className="text-[10px] text-red-400">Último error de Drive ({fmtDateTime(lastError.at)}): {lastError.message}</p>
+        <p className="text-[10px] text-red-400">Último error de Drive ({fmtDateTime(lastError.at)} · {lastError.code}): {lastError.message}</p>
       )}
     </>
   );
@@ -73,6 +73,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
   }, []);
 
   const loadStatus = async () => {
+    await recoverInterruptedSignIn().catch(() => {}); // un intento que se perdió (página recargada) deja su mensaje
     const [status, counts, autos] = await Promise.all([
       getDriveStatus().catch(() => null),
       getDatabaseCounts().catch(() => null),
@@ -104,7 +105,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
       await loadStatus();
       showNotify?.('Conectado a Google Drive', 'success');
     } catch (e) {
-      showNotify?.(userMessage(e), 'error');
+      showNotify?.(userMessage(e) || DRIVE_MESSAGES.not_completed, 'error');
       loadStatus().catch(() => {}); // la línea de "último error" queda en pantalla
     } finally {
       setDriveLoading(false);
