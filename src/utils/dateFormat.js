@@ -19,3 +19,9 @@ const toDate = (v) => (v instanceof Date ? v : new Date(v));
 export const fmtDateTime = (v) => toDate(v).toLocaleString(LOCALE, { hourCycle: 'h23' });
 export const fmtDate = (v, opts) => toDate(v).toLocaleDateString(LOCALE, opts);
 export const fmtNumber = (n) => Number(n).toLocaleString(LOCALE);
+
+// ── Textos exportados (al Coach, reporte de sesión/bloque, compartir) ────────────────────────────────────────────────
+// Su formato lo fija el Contrato y NO sigue al de la UI: se mantiene exactamente el de antes (es-ES para el volumen:
+// "2412 kg·rep" sin separador de miles hasta 4 cifras; es-CL para la fecha corta de compartir). No cambiarlos con LOCALE.
+export const fmtExportNumber = (n) => Number(n).toLocaleString('es-ES');
+export const fmtExportDate = (v) => toDate(v).toLocaleDateString('es-CL');

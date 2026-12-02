@@ -21,9 +21,9 @@ describe('sesiones viejas con series sin completar / vacías', () => {
     expect(generateSessionReport(vieja())).toBe([
       '=== REPORTE DE SESIÓN ===', 'Fecha: 2026-06-12 (viernes, 11:30)', 'Sesión: LEGS', '',
       '## Sentadilla [main_lift]', '  Real:', '    1. NORMAL  100 kg × 5 @ RPE 8', '    2. NORMAL  100 kg × 5', '    3. NORMAL  —', '    4. NORMAL  —',
-      '  Volumen: 1.000 kg·rep', '',
-      '## Prensa', '  Real:', '    1. NORMAL  200 kg × 10', '  Volumen: 2.000 kg·rep', '',
-      '## Resumen', '- 5 series · 3.000 kg·rep', '- RPE promedio: 8.0', '', '=== PEDIDO ===', 'Análisis libre',
+      '  Volumen: 1000 kg·rep', '',
+      '## Prensa', '  Real:', '    1. NORMAL  200 kg × 10', '  Volumen: 2000 kg·rep', '',
+      '## Resumen', '- 5 series · 3000 kg·rep', '- RPE promedio: 8.0', '', '=== PEDIDO ===', 'Análisis libre',
     ].join('\n'));
   });
 
