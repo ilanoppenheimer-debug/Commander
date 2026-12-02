@@ -56,12 +56,13 @@ it('el HTML de header, nav, toast, banner y alarma de duración es idéntico al 
   fireEvent.click(screen.getByText('Volver'));
   await screen.findByText('Sí, guardar así');
   fireEvent.click(screen.getByText('Sí, guardar así'));
-  await screen.findByText('¿Pedís rutina al coach?');
-  grab('banner_post_sesion', screen.getByText('¿Pedís rutina al coach?').closest('div.fixed'));
+  await screen.findByText('¿Enviar el reporte al Coach?');
+  grab('banner_post_sesion', screen.getByText('¿Enviar el reporte al Coach?').closest('div.fixed'));
   grab('nav_con_banner', q('nav'));
-  fireEvent.click(screen.getByText('Generar'));
-  await waitFor(() => expect(screen.queryByText('¿Pedís rutina al coach?')).toBeNull());
-  out.banner_generar_cierra = 'ok';
+  fireEvent.click(screen.getByText('Enviar'));
+  await waitFor(() => expect(screen.queryByText('¿Enviar el reporte al Coach?')).toBeNull());
+  await screen.findByText('Compartir con coach'); // "Enviar" abre el reporte de la sesión recién guardada
+  out.banner_enviar_abre_reporte = 'ok';
   expect(Object.keys(out).sort()).toEqual(Object.keys(golden).sort());
   for (const k of Object.keys(golden)) expect(out[k], k).toBe(golden[k]);
 });

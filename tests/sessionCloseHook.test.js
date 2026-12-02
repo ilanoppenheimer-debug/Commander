@@ -198,3 +198,33 @@ describe('cierre idempotente', () => {
     expect(ok.confirm).not.toHaveBeenCalled(); // sin falla no pregunta
   });
 });
+
+describe('useSessionClose: la sesión recién guardada llega al banner', () => {
+  const settle = () => new Promise((r) => setTimeout(r, 500)); // los backups posteriores no se esperan: que terminen antes del test siguiente
+  it('entrega la sesión recién guardada (la que se escribió en el historial) para que el banner abra su reporte', async () => {
+    const setClosedSession = vi.fn();
+    const p = props({ setClosedSession }); const c = use(p);
+    await c.handleFinishMission('LEGS', [ex([st('a', '100', '5', true)])], false);
+    expect(setClosedSession).toHaveBeenCalledTimes(1);
+    const row = (await db.history.toArray())[0];
+    expect(setClosedSession.mock.calls[0][0]).toMatchObject({ historyId: row.historyId, name: 'LEGS', completedAt: row.completedAt, durationSec: row.durationSec });
+    expect(setClosedSession.mock.calls[0][0].exercises).toEqual(row.exercises);
+    expect(p.setShowPostSessionBanner).toHaveBeenCalledWith(true);
+    await settle();
+  });
+
+  it('con la duración corregida en el aviso, el banner recibe la sesión con la duración corregida', async () => {
+    const setClosedSession = vi.fn();
+    const completedSession = { historyId: 'hist-9', name: 'LEGS', completedAt: '2026-11-29T12:00:00Z', durationSec: 57600, exercises: [ex([st('a', '100', '5', true)])], routineId: null, blockIds: [] };
+    const extras = { safeFinalExercises: completedSession.exercises, sessionName: 'LEGS', saveAsTemplate: false, untaggedCount: 0 };
+    await use(props({ setClosedSession, pendingDurationSave: { completedSession, extras } })).resolveDurationCorrect(50);
+    expect(setClosedSession.mock.calls[0][0]).toMatchObject({ historyId: 'hist-9', durationSec: 3000 });
+    await settle();
+  });
+
+  it('sin el setter (tests y llamadas antiguas) no falla', async () => {
+    const c = use(props()); await c.handleFinishMission('LEGS', [ex([st('a', '100', '5', true)])], false);
+    expect(await db.history.count()).toBe(1);
+    await settle();
+  });
+});

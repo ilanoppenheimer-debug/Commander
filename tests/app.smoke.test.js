@@ -231,22 +231,72 @@ describe('App monta y navega', () => {
     expect(screen.getByText(/Sin sesiones registradas/)).toBeTruthy(); // entrenando: el logo no cambia de pestaña
   });
 
-  it('E2: tras guardar una sesión aparece el banner; "Generar" abre el contexto del coach y cierra el banner; la X solo lo cierra', async () => {
-    await openFinish({ ...oldActiveSession(), exercises: [{ id: 'a', name: 'Sentadilla', equipment: 'barbell', tag: 'main_lift', restSeconds: 90, sets: [{ id: 's', type: 'normal', weight: '100', reps: '5', rpe: '', completed: true }] }] });
+  const finishWithSet = () => openFinish({ ...oldActiveSession(), exercises: [{ id: 'a', name: 'Sentadilla', equipment: 'barbell', tag: 'main_lift', restSeconds: 90, sets: [{ id: 's', type: 'normal', weight: '100', reps: '5', rpe: '8', completed: true }] }] });
+
+  it('E2: tras guardar una sesión aparece "¿Enviar el reporte al Coach?"; "Enviar" abre "Compartir con coach" con el reporte de ESA sesión y cierra el banner', async () => {
+    await finishWithSet();
     fireEvent.click(await screen.findByRole('button', { name: /Guardar en Historial/i }));
-    await screen.findByText('¿Pedís rutina al coach?');
-    fireEvent.click(screen.getByText('Generar'));
-    await waitFor(() => expect(screen.getByText('Contexto para Coach')).toBeTruthy());
+    await screen.findByText('¿Enviar el reporte al Coach?');
     expect(screen.queryByText('¿Pedís rutina al coach?')).toBeNull();
+    fireEvent.click(screen.getByText('Enviar'));
+    await screen.findByText('Compartir con coach');
+    await waitFor(() => expect(screen.queryByText('¿Enviar el reporte al Coach?')).toBeNull());
+    const ta = await waitFor(() => { const t = document.querySelector('textarea'); expect(t && t.value).toContain('=== REPORTE DE SESIÓN ==='); return t; });
+    expect(ta.value).toContain('Sentadilla'); // la sesión recién guardada, no otra
+    expect(screen.queryByText('Contexto para Coach')).toBeNull(); // ya no abre el contexto del coach
   });
 
-  it('E2: la X del banner lo cierra sin abrir el contexto', async () => {
-    await openFinish({ ...oldActiveSession(), exercises: [{ id: 'a', name: 'Sentadilla', equipment: 'barbell', restSeconds: 90, sets: [{ id: 's', type: 'normal', weight: '100', reps: '5', rpe: '', completed: true }] }] });
+  it('E2: la X del banner lo cierra sin abrir el reporte ni el contexto', async () => {
+    await finishWithSet();
     fireEvent.click(await screen.findByRole('button', { name: /Guardar en Historial/i }));
-    const banner = (await screen.findByText('¿Pedís rutina al coach?')).closest('div.fixed');
-    fireEvent.click(banner.querySelectorAll('button')[1]);
-    await waitFor(() => expect(screen.queryByText('¿Pedís rutina al coach?')).toBeNull());
+    await screen.findByText('¿Enviar el reporte al Coach?');
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    await waitFor(() => expect(screen.queryByText('¿Enviar el reporte al Coach?')).toBeNull());
+    expect(screen.queryByText('Compartir con coach')).toBeNull();
     expect(screen.queryByText('Contexto para Coach')).toBeNull();
+  });
+
+  it('"Generar contexto" sigue en Rutinas ("Contexto para el Coach"): no se pierde ningún acceso al quitarlo del banner', async () => {
+    await mount();
+    fireEvent.click(await screen.findByText('Contexto para el Coach'));
+    await waitFor(() => expect(screen.getByText('Contexto para Coach')).toBeTruthy());
+  });
+
+  it('con la sesión de Drive vencida, "Respaldar en Drive" y "¿Enviar el reporte al Coach?" van en una sola columna (Drive arriba), sin encimarse, y cada uno se cierra por separado', async () => {
+    const { setSetting } = await import('../src/db/repository.js');
+    await setSetting('googleToken', { access_token: 'viejo', expiresAt: Date.now() - 1000, email: null });
+    await finishWithSet();
+    fireEvent.click(await screen.findByRole('button', { name: /Guardar en Historial/i }));
+    await screen.findByText('¿Enviar el reporte al Coach?');
+    await screen.findByText('Tu sesión de Drive venció');
+    const col = screen.getByText('¿Enviar el reporte al Coach?').closest('div.fixed');
+    expect(col.contains(screen.getByText('Tu sesión de Drive venció'))).toBe(true); // misma columna
+    const cards = [...col.children];
+    expect(cards.length).toBe(2);
+    expect(cards[0].textContent).toContain('Tu sesión de Drive venció'); // arriba
+    expect(cards[1].textContent).toContain('¿Enviar el reporte al Coach?'); // abajo, junto a la barra de navegación
+    // "Enviar" abre el reporte y quita solo la tarjeta del reporte: Drive sigue ahí
+    fireEvent.click(screen.getByText('Enviar'));
+    await screen.findByText('Compartir con coach');
+    expect(screen.queryByText('¿Enviar el reporte al Coach?')).toBeNull();
+    expect(screen.getByText('Tu sesión de Drive venció')).toBeTruthy();
+    fireEvent.click(screen.getByText('Cancelar'));
+    await waitFor(() => expect(screen.queryByText('Compartir con coach')).toBeNull());
+    expect(screen.getByText('Tu sesión de Drive venció')).toBeTruthy(); // al volver, el ofrecimiento de Drive sigue
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' })); // su propia X
+    await waitFor(() => expect(screen.queryByText('Tu sesión de Drive venció')).toBeNull());
+  });
+
+  it('con Drive vencido, la X del reporte no quita el ofrecimiento de Drive', async () => {
+    const { setSetting } = await import('../src/db/repository.js');
+    await setSetting('googleToken', { access_token: 'viejo', expiresAt: Date.now() - 1000, email: null });
+    await finishWithSet();
+    fireEvent.click(await screen.findByRole('button', { name: /Guardar en Historial/i }));
+    await screen.findByText('Tu sesión de Drive venció');
+    const closeReport = screen.getByText('¿Enviar el reporte al Coach?').closest('div.rounded-2xl').querySelector('button[aria-label="Cerrar"]');
+    fireEvent.click(closeReport);
+    await waitFor(() => expect(screen.queryByText('¿Enviar el reporte al Coach?')).toBeNull());
+    expect(screen.getByText('Tu sesión de Drive venció')).toBeTruthy();
   });
 
   it('iniciar desde una plantilla con finishedAt viejo: el ejercicio arranca abierto (sin minutos negativos) y "Finalizar ejercicio" cierra al primer toque', async () => {

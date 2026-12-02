@@ -44,6 +44,7 @@ import PreSessionModal from "./components/modals/PreSessionModal";
 import { useHistory, useRoutines, useCustomExercises, useActiveBlocksLive, useAllBlocksLive } from "./db/hooks";
 import RoutineImportWizard from "./components/import/RoutineImportWizard";
 import CoachContextModal from "./components/import/CoachContextModal";
+import { SessionExportModal } from "./components/history/SessionExportModal";
 import { buildRoutineClone, findActiveByName, uniqueRoutineName } from "./utils/routineNaming";
 import { saveRoutine, addCustomExercise, removeCustomExercise } from "./db/repository";
 import { useSessionStore } from "./stores/sessionStore";
@@ -107,6 +108,8 @@ function AppMain() {
   const [showCoachContext,      setShowCoachContext]      = useState(false);
   const [reportBlock,           setReportBlock]           = useState(null);
   const [showPostSessionBanner, setShowPostSessionBanner] = useState(false);
+  const [closedSession, setClosedSession] = useState(null); // la última sesión guardada (el banner posterior abre su reporte)
+  const [exportSession, setExportSession] = useState(null);
   const [driveBackupOffer, setDriveBackupOffer] = useState(false); // sesión de Drive vencida al cerrar: el banner ofrece "Respaldar en Drive"
   const [pendingDurationSave,   setPendingDurationSave]   = useState(null);
   const [templatesExpanded,     setTemplatesExpanded]     = useState(false);
@@ -193,7 +196,7 @@ function AppMain() {
   // Cierre de la sesión activa (guardar, plantilla, duración inusual): ver src/hooks/useSessionClose.js
   const confirm = useConfirm();
   const { handleFinishMission, resolveDurationKeep, resolveDurationDiscard, resolveDurationCorrect } = useSessionClose({
-    session, safeRoutines, showNotify, storeFinish, setShowPostSessionBanner, pendingDurationSave, setPendingDurationSave, confirm, setDriveBackupOffer,
+    session, safeRoutines, showNotify, storeFinish, setShowPostSessionBanner, pendingDurationSave, setPendingDurationSave, confirm, setDriveBackupOffer, setClosedSession,
   });
 
   const confirmDeleteRoutine = async () => {
@@ -446,6 +449,7 @@ function AppMain() {
       {showCoachContext && (
         <CoachContextModal onClose={() => setShowCoachContext(false)} />
       )}
+      {exportSession && <SessionExportModal open session={exportSession} onClose={() => setExportSession(null)} />}
 
       {reportBlock && (
         <BlockReportModal block={reportBlock} onClose={() => setReportBlock(null)} />
@@ -462,11 +466,13 @@ function AppMain() {
         />
       )}
 
-      {showPostSessionBanner && !isTraining && (
+      {!isTraining && (showPostSessionBanner || driveBackupOffer) && (
         <PostSessionBanner
+          showReport={showPostSessionBanner}
           driveOffer={driveBackupOffer}
-          onGenerate={() => { setShowCoachContext(true); setShowPostSessionBanner(false); }}
+          onSend={() => { setExportSession(closedSession); setShowPostSessionBanner(false); }}
           onClose={() => setShowPostSessionBanner(false)}
+          onCloseDrive={() => setDriveBackupOffer(false)}
         />
       )}
 

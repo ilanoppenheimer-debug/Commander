@@ -22,7 +22,7 @@ import { DURATION_ALARM_THRESHOLD_SEC } from '../constants/sessionConstants';
 // El backup local y el de Drive posteriores corren sin esperarse; el de Drive registra su fallo (línea de estado y Logs) u ofrece reconectar.
 export function useSessionClose({
   session, safeRoutines, showNotify, storeFinish, setShowPostSessionBanner, pendingDurationSave, setPendingDurationSave, confirm,
-  setDriveBackupOffer,
+  setDriveBackupOffer, setClosedSession,
 }) {
   // Reentrada: mientras un cierre está en curso, otra entrada (doble toque, otro botón) se ignora. Se libera al terminar o al fallar.
   const closing = useRef(false);
@@ -70,6 +70,7 @@ export function useSessionClose({
     } else {
       showNotify("Misión Finalizada Exitosamente", "success");
     }
+    setClosedSession?.(completedSession); // la sesión recién guardada: el banner "¿Enviar el reporte al Coach?" abre su reporte
     setShowPostSessionBanner(true);
     logger.info('Session finished', { name: sessionName, exercises: safeFinalExercises.length });
 
