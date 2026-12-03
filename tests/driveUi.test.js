@@ -172,12 +172,12 @@ describe('Ajustes → Backups → Google Drive', () => {
 });
 
 describe('banner posterior a la sesión: "Respaldar en Drive"', () => {
-  const banner = (props = {}) => render(h(PostSessionBanner, { onGenerate: vi.fn(), onClose: vi.fn(), ...props }));
+  const banner = (props = {}) => render(h(PostSessionBanner, { onSend: vi.fn(), onClose: vi.fn(), onCloseDrive: vi.fn(), ...props }));
 
   it('sin oferta no aparece nada de Drive', () => {
     banner();
     expect(screen.queryByText('Tu sesión de Drive venció')).toBeNull();
-    expect(screen.getByText('¿Pedís rutina al coach?')).toBeTruthy(); // el texto existente no se toca (va a la pasada de textos)
+    expect(screen.getByText('¿Enviar el reporte al Coach?')).toBeTruthy();
   });
 
   it('con oferta: reconecta (gesto del usuario), sube el respaldo y lo confirma', async () => {
@@ -192,6 +192,18 @@ describe('banner posterior a la sesión: "Respaldar en Drive"', () => {
     expect(init).toHaveBeenCalledTimes(1);
     expect(globalThis.fetch.mock.calls.some(([u]) => String(u).includes('/upload/'))).toBe(true);
     expect(screen.queryByRole('button', { name: 'Respaldar en Drive' })).toBeNull();
+  });
+
+  it('confirmado el respaldo, la tarjeta de Drive se cierra sola (a los 2,5 s)', async () => {
+    await repo.setSetting('googleFolderId', 'f1');
+    gis((cfg) => okToken(cfg, 'nuevo'));
+    globalThis.fetch = vi.fn(async (u) => (String(u).includes('/upload/') ? res(200, { id: 'a1', name: 'n' }) : res(200, { files: [] })));
+    const onCloseDrive = vi.fn();
+    banner({ driveOffer: true, onCloseDrive });
+    fireEvent.click(screen.getByRole('button', { name: 'Respaldar en Drive' }));
+    await screen.findByText('Respaldo subido a Drive');
+    expect(onCloseDrive).not.toHaveBeenCalled();
+    await waitFor(() => expect(onCloseDrive).toHaveBeenCalledTimes(1), { timeout: 4000 });
   });
 
   it('si falla muestra el motivo y deja Reintentar; el segundo intento sube', async () => {
@@ -235,12 +247,12 @@ describe('precarga del script de Google', () => {
     await mountTab();
     await waitFor(() => expect(scripts().length).toBe(1));
     scripts()[0].onerror(); cleanup(); // la primera carga se da por fallida (el servicio también quita la etiqueta) para que la del banner vuelva a cargar
-    await act(async () => { render(h(PostSessionBanner, { onGenerate: vi.fn(), onClose: vi.fn(), driveOffer: true })); });
+    await act(async () => { render(h(PostSessionBanner, { onSend: vi.fn(), onClose: vi.fn(), driveOffer: true })); });
     await waitFor(() => expect(scripts().length).toBe(1));
   });
 
   it('sin oferta el banner no carga nada de Google', async () => {
-    await act(async () => { render(h(PostSessionBanner, { onGenerate: vi.fn(), onClose: vi.fn() })); });
+    await act(async () => { render(h(PostSessionBanner, { onSend: vi.fn(), onClose: vi.fn() })); });
     expect(scripts().length).toBe(0);
   });
 });

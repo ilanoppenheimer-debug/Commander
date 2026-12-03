@@ -107,7 +107,7 @@ const run = async (name, { seed = async () => {}, active = session(), signedIn =
       sesionAbierta: !!screen.queryByRole('button', { name: /Finalizar Misión/i }),
       modalAbierto: !!screen.queryByText('Misión Completada'),
       aviso: toast ? toast.textContent : null,
-      banner: grab(screen.queryByText('¿Pedís rutina al coach?')?.closest('div.fixed')),
+      banner: grab(screen.queryByText('¿Enviar el reporte al Coach?')?.closest('div.fixed')),
       header: grab(document.querySelector('header')),
       rechazos: [...rejected],
     });

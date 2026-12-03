@@ -83,13 +83,36 @@ describe('BottomNav', () => {
 });
 
 describe('PostSessionBanner', () => {
-  it('Generar y la X llaman a sus callbacks', () => {
-    const onGenerate = vi.fn(); const onClose = vi.fn();
-    const { container } = render(h(PostSessionBanner, { onGenerate, onClose }));
-    expect(screen.getByText('¿Pedís rutina al coach?')).toBeTruthy();
-    fireEvent.click(screen.getByText('Generar'));
-    fireEvent.click(container.querySelectorAll('button')[1]);
-    expect(onGenerate).toHaveBeenCalledTimes(1); expect(onClose).toHaveBeenCalledTimes(1);
+  it('"Enviar" y la X llaman a sus callbacks; el texto es el del reporte al Coach', () => {
+    const onSend = vi.fn(); const onClose = vi.fn();
+    render(h(PostSessionBanner, { onSend, onClose }));
+    expect(screen.getByText('¿Enviar el reporte al Coach?')).toBeTruthy();
+    expect(screen.getByText('Es el reporte de la sesión que acabas de guardar.')).toBeTruthy();
+    expect(screen.queryByText('¿Pedís rutina al coach?')).toBeNull();
+    expect(screen.queryByText('Generar')).toBeNull();
+    fireEvent.click(screen.getByText('Enviar'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(onSend).toHaveBeenCalledTimes(1); expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('con showReport=false solo queda la tarjeta de Drive (y viceversa), todas con su propia X', () => {
+    const onClose = vi.fn(); const onCloseDrive = vi.fn();
+    const { rerender } = render(h(PostSessionBanner, { showReport: false, driveOffer: true, onSend: vi.fn(), onClose, onCloseDrive }));
+    expect(screen.queryByText('¿Enviar el reporte al Coach?')).toBeNull();
+    expect(screen.getByText('Tu sesión de Drive venció')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
+    expect(onCloseDrive).toHaveBeenCalledTimes(1); expect(onClose).not.toHaveBeenCalled();
+    rerender(h(PostSessionBanner, { showReport: true, driveOffer: false, onSend: vi.fn(), onClose, onCloseDrive }));
+    expect(screen.queryByText('Tu sesión de Drive venció')).toBeNull();
+    expect(screen.getByText('¿Enviar el reporte al Coach?')).toBeTruthy();
+  });
+
+  it('las dos tarjetas van en la misma columna (flex-col con separación): Drive arriba y el reporte abajo, sin posiciones fijas separadas que puedan encimarse', () => {
+    const { container } = render(h(PostSessionBanner, { driveOffer: true, onSend: vi.fn(), onClose: vi.fn(), onCloseDrive: vi.fn() }));
+    const fixed = container.querySelectorAll('div.fixed');
+    expect(fixed.length).toBe(1);
+    expect(fixed[0].className).toMatch(/flex-col/); expect(fixed[0].className).toMatch(/gap-2/);
+    expect([...fixed[0].children].map((c) => c.textContent.includes('Drive'))).toEqual([true, false]);
   });
 });
 
