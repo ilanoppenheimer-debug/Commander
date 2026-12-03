@@ -98,11 +98,8 @@ export const implausibleValues = {
         for (const st of arr(ex?.sets)) {
           if (!st) continue;
           if (!time && num(st.reps) > THRESHOLDS.maxReps) issues.push(`${num(st.reps)} reps en ${ex.name}`);
-          const rawRpe = st.rpe;
-          if (rawRpe !== '' && rawRpe != null) {
-            const r = parseFloat(rawRpe);
-            if (Number.isFinite(r) && (r > THRESHOLDS.maxRpe || r < THRESHOLDS.minRpe)) issues.push(`RPE ${rawRpe} en ${ex.name}`);
-          }
+          const rpe = parseFloat(st.rpe); // vacío o ausente da NaN: no cuenta
+          if (Number.isFinite(rpe) && (rpe > THRESHOLDS.maxRpe || rpe < THRESHOLDS.minRpe)) issues.push(`RPE ${st.rpe} en ${ex.name}`);
           if (num(st.seconds) > THRESHOLDS.maxSeconds) issues.push(`${num(st.seconds)} s en ${ex.name}`);
           if (!time && !light && st.completed !== false && num(st.reps) > 0 && num(st.weight) <= 0) issues.push(`peso ${num(st.weight)} en ${ex.name}`);
         }

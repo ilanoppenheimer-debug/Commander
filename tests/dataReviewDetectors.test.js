@@ -181,6 +181,10 @@ describe('4/7. bloques', () => {
     expect(f.map((x) => x.what)).toEqual(['El bloque blk-viejo ya no existe y figura en 2 sesiones', 'C · 29-11-2026: blockIds mal formado']);
     expect(f[0].where.refs).toHaveLength(2);
   });
+  it('7: un bloque repetido dentro del mismo blockIds cuenta UNA sesión, no dos', () => {
+    const f = run(orphanBlockIds, { history: [ses('a', 'A', '2026-11-27T22:00:00Z', legs(), { blockIds: ['blk-viejo', 'blk-viejo'] })] });
+    expect(f[0].what).toBe('El bloque blk-viejo ya no existe y figura en 1 sesión'); expect(f[0].where.refs).toHaveLength(1);
+  });
 });
 
 describe('5/14. ejercicios', () => {
