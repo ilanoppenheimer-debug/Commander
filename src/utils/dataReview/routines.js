@@ -39,6 +39,7 @@ export const duplicateRoutineNames = {
 // Una plantilla no debe traer lo que solo tiene sentido dentro de la sesión que lo generó (ver utils/runtimeFields.js):
 // ejercicio: finishedAt, exerciseNotes · serie: completed en true, seconds, companionValue y el RPE registrado.
 // El RPE solo cuenta si la plantilla NO es importada (en las importadas es el del Coach).
+// SOLO las plantillas ACTIVAS: en una archivada es ruido, porque al desarchivarla y iniciar una sesión stripRuntimeFields la limpia.
 export const routineRuntimeFields = {
   id: 'routine-runtime-fields',
   title: 'Plantillas con datos de sesión',
@@ -46,7 +47,7 @@ export const routineRuntimeFields = {
   run({ routines }) {
     const out = [];
     for (const r of arr(routines)) {
-      if (!r) continue;
+      if (!r || r.archived) continue;
       const fields = new Set(); let items = 0;
       for (const ex of arr(r.exercises)) {
         let hit = false;
@@ -64,7 +65,7 @@ export const routineRuntimeFields = {
       }
       if (!fields.size) continue;
       out.push(finding('routine-runtime-fields', {
-        what: `«${rname(r)}»${r.archived ? ' (archivada)' : ''}: trae datos de una sesión (${[...fields].join(', ')})`,
+        what: `«${rname(r)}»: trae datos de una sesión (${[...fields].join(', ')})`,
         where: where([r]),
         evidence: { campos: [...fields], cantidad: items },
       }));

@@ -102,9 +102,20 @@ describe('8. valores fuera de rango', () => {
     expect(only([ex('Sentadilla', 'barbell', [st(0, 5, { completed: false })])])).toEqual([]);       // serie sin marcar
     expect(only([ex('Sentadilla', 'barbell', [st(0, 0)])])).toEqual([]);                             // sin trabajo (reps 0)
   });
-  it('un hallazgo por sesión: la primera rareza y "y N más"', () => {
+  it('un hallazgo por sesión que NOMBRA los ejercicios; varias series del mismo tipo y ejercicio se juntan', () => {
     const f = only([ex('Remo con Barra', 'barbell', [st(40, 80), st(40, 90), st(0, 5)])]);
-    expect(f).toHaveLength(1); expect(f[0].what).toBe('S · 27-11-2026: 80 reps en Remo con Barra y 2 más'); expect(f[0].evidence.valores).toHaveLength(3);
+    expect(f).toHaveLength(1);
+    expect(f[0].what).toBe('S · 27-11-2026: reps altas en Remo con Barra (2 series); peso 0 en Remo con Barra');
+    expect(f[0].evidence.valores).toHaveLength(3); expect(f[0].evidence.ejercicios).toEqual(['Remo con Barra']);
+    expect(only([ex('Remo con Barra', 'barbell', [st(40, 80)]), ex('Sentadilla', 'barbell', [st(100, 5, { rpe: '11' })])])[0].what)
+      .toBe('S · 27-11-2026: 80 reps en Remo con Barra; RPE 11 en Sentadilla');
+  });
+  it('hasta 4 ejercicios nombrados; si son más, "y N más"', () => {
+    const six = ['Remo con Barra', 'Sentadilla', 'Press Banca', 'Peso Muerto', 'Hammer Curl', 'Remo Landmine'].map((n) => ex(n, 'barbell', [st(40, 80)]));
+    const f4 = only(six.slice(0, 4)); const f6 = only(six);
+    expect(f4[0].what).toBe('S · 27-11-2026: 80 reps en Remo con Barra; 80 reps en Sentadilla; 80 reps en Press Banca; 80 reps en Peso Muerto');
+    expect(f6[0].what).toBe('S · 27-11-2026: 80 reps en Remo con Barra; 80 reps en Sentadilla; 80 reps en Press Banca; 80 reps en Peso Muerto y 2 más');
+    expect(f6[0].evidence.ejercicios).toHaveLength(6);
   });
 });
 
@@ -160,6 +171,12 @@ describe('2/12/6/13. plantillas', () => {
     expect(run(routineRuntimeFields, { routines: [dirty({}, { rpe: 0 }), dirty({}, {}), rt('r9', 'Limpia')] })).toEqual([]);
     const f = run(routineRuntimeFields, { routines: [dirty({ finishedAt: 'x' }, { completed: true, rpe: '7' })] });
     expect(f[0].what).toBe('«PULL»: trae datos de una sesión (finishedAt, completed, rpe)'); expect(f[0].evidence.cantidad).toBe(2); // el ejercicio y la serie
+  });
+  it('6: SOLO plantillas activas: una archivada con datos de sesión no se marca (al desarchivarla, stripRuntimeFields la limpia)', () => {
+    const dirty = { finishedAt: '2026-11-27T22:00:00Z' };
+    const row = (id, over) => rt(id, id, { exercises: [{ ...ex('Dominadas', 'bodyweight', [{ type: 'normal', weight: 0, reps: 8, completed: true }]), ...dirty }], ...over });
+    const f = run(routineRuntimeFields, { routines: [row('Activa', {}), row('Archivada', { archived: true })] });
+    expect(f.map((x) => x.what)).toEqual(['«Activa»: trae datos de una sesión (finishedAt, completed)']);
   });
   it('13: archivada por un bloque que ya no existe; con el bloque presente no', () => {
     const rs = [rt('r1', 'A', { archived: true, archivedByBlockId: 'blk-viejo' }), rt('r2', 'B', { archived: true, archivedByBlockId: 'blk-1' })];
@@ -251,7 +268,7 @@ describe('registro y ejecución', () => {
   it('cada hallazgo es de una línea y trae qué es, dónde verlo y un porqué solo si hace falta', () => {
     const r = runDetectors(dirty());
     for (const f of r.groups.flatMap((g) => g.findings)) {
-      expect(f.what).not.toMatch(/\n/); expect(f.what.length).toBeLessThan(140);
+      expect(f.what).not.toMatch(/\n/); expect(f.what.length).toBeLessThan(240);
       expect(f.where.label).toBeTruthy(); expect(['session', 'routine', 'block', 'exercise']).toContain(f.where.kind);
       expect(['revisar', 'aviso']).toContain(f.severity);
     }

@@ -83,6 +83,7 @@ export const emptySessions = {
 // ── 8. Valores fuera de rango ──────────────────────────────────────────────────────────────────────────
 // Siempre "Revisar", nunca error. Reps > 50 (no de tiempo), RPE fuera de 0–10, más de 1 h en una serie, y peso 0 o menor en una serie
 // hecha, EXCEPTO en ejercicios de tiempo y de peso corporal o banda (ahí el peso 0 es normal: dominadas, planchas).
+const MAX_NAMED = 4; // ejercicios nombrados en la línea de un hallazgo
 export const implausibleValues = {
   id: 'implausible-values',
   title: 'Valores fuera de rango',
@@ -91,24 +92,35 @@ export const implausibleValues = {
     const out = [];
     for (const s of arr(history)) {
       if (!s) continue;
-      const issues = [];
+      const issues = [];                 // todas las rarezas, una por serie (va en `evidence`)
+      const items = new Map();           // una por (tipo, ejercicio): es lo que se nombra en la línea
+      const add = (kind, name, detail) => {
+        issues.push(`${detail} en ${name}`);
+        const key = `${kind}|${norm(name)}`;
+        const e = items.get(key);
+        if (e) e.n += 1; else items.set(key, { kind, name, detail, n: 1 });
+      };
       for (const ex of arr(s.exercises)) {
         const time = isTimeExercise(ex, metadata);
         const light = isBodyweightLike(ex, metadata);
         for (const st of arr(ex?.sets)) {
           if (!st) continue;
-          if (!time && num(st.reps) > THRESHOLDS.maxReps) issues.push(`${num(st.reps)} reps en ${ex.name}`);
+          if (!time && num(st.reps) > THRESHOLDS.maxReps) add('reps', ex.name, `${num(st.reps)} reps`);
           const rpe = parseFloat(st.rpe); // vacío o ausente da NaN: no cuenta
-          if (Number.isFinite(rpe) && (rpe > THRESHOLDS.maxRpe || rpe < THRESHOLDS.minRpe)) issues.push(`RPE ${st.rpe} en ${ex.name}`);
-          if (num(st.seconds) > THRESHOLDS.maxSeconds) issues.push(`${num(st.seconds)} s en ${ex.name}`);
-          if (!time && !light && st.completed !== false && num(st.reps) > 0 && num(st.weight) <= 0) issues.push(`peso ${num(st.weight)} en ${ex.name}`);
+          if (Number.isFinite(rpe) && (rpe > THRESHOLDS.maxRpe || rpe < THRESHOLDS.minRpe)) add('rpe', ex.name, `RPE ${st.rpe}`);
+          if (num(st.seconds) > THRESHOLDS.maxSeconds) add('seg', ex.name, `${num(st.seconds)} s`);
+          if (!time && !light && st.completed !== false && num(st.reps) > 0 && num(st.weight) <= 0) add('peso', ex.name, `peso ${num(st.weight)}`);
         }
       }
-      if (!issues.length) continue;
+      if (!items.size) continue;
+      // Se nombran los ejercicios (hasta 4; si son más, "y N más"). Varias series del mismo tipo y ejercicio se juntan.
+      const MANY = { reps: 'reps altas', rpe: 'RPE fuera de rango', seg: 'más de 1 h', peso: 'peso 0 o menor' };
+      const lines = [...items.values()].map((e) => (e.n === 1 ? `${e.detail} en ${e.name}` : `${MANY[e.kind]} en ${e.name} (${e.n} series)`));
+      const shown = lines.slice(0, MAX_NAMED);
       out.push(finding('implausible-values', {
-        what: `${sessionLabel(s)}: ${issues[0]}${issues.length > 1 ? ` y ${issues.length - 1} más` : ''}`,
+        what: `${sessionLabel(s)}: ${shown.join('; ')}${lines.length > MAX_NAMED ? ` y ${lines.length - MAX_NAMED} más` : ''}`,
         where: { kind: 'session', label: `Historial · ${sessionLabel(s)}`, refs: [sessionRef(s)] },
-        evidence: { valores: issues },
+        evidence: { valores: issues, ejercicios: [...new Set([...items.values()].map((e) => e.name))] },
       }));
     }
     return out;
