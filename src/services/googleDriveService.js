@@ -221,13 +221,16 @@ export const ensureBackupFolder = async () => {
   if (cached) return cached;
 
   const res = await driveRequest(
-    `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}&fields=files(id)`
+    `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(`name='${FOLDER_NAME}' and mimeType='application/vnd.google-apps.folder' and trashed=false`)}&orderBy=createdTime&fields=files(id,createdTime)&pageSize=100`
   );
   const data = await res.json();
 
+  // Teléfono nuevo / caché vacía: se reusa la carpeta existente (con drive.file solo se ven las que creó esta app).
+  // Si hay varias, la más antigua (la original); se ordena también aquí, sin depender de que Drive respete orderBy.
   if (data.files?.length > 0) {
-    await setSetting('googleFolderId', data.files[0].id);
-    return data.files[0].id;
+    const oldest = [...data.files].sort((a, b) => String(a.createdTime ?? '9').localeCompare(String(b.createdTime ?? '9')))[0];
+    await setSetting('googleFolderId', oldest.id);
+    return oldest.id;
   }
 
   const createRes = await driveRequest(

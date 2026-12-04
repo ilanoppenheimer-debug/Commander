@@ -300,6 +300,55 @@ describe('errores de la API de Drive (visibles, tipados y registrados)', () => {
   });
 });
 
+describe('carpeta de backups en un teléfono nuevo (sin googleFolderId)', () => {
+  const folders = (files) => vi.fn(async (url, opts = {}) => {
+    const u = String(url);
+    if (u.includes('q=')) return res(200, { files });
+    if (opts.method === 'POST') return res(200, { id: 'NUEVA' });
+    return res(200, {});
+  });
+  const creates = () => globalThis.fetch.mock.calls.filter(([u, o]) => o?.method === 'POST' && !String(u).includes('/upload/'));
+
+  it('busca por nombre y por tipo carpeta, sin papelera, ordenada por antigüedad', async () => {
+    await fresh(); await setToken();
+    globalThis.fetch = folders([{ id: 'F1', createdTime: '2026-01-01T00:00:00Z' }]);
+    await svc.ensureBackupFolder();
+    const q = decodeURIComponent(String(globalThis.fetch.mock.calls[0][0]));
+    expect(q).toContain("name='Iron Commander Backups'"); expect(q).toContain("mimeType='application/vnd.google-apps.folder'");
+    expect(q).toContain('trashed=false'); expect(q).toContain('orderBy=createdTime');
+    expect(q).not.toContain('createdTime desc');
+  });
+
+  it('si ya existe, la reusa y NO crea otra; queda guardada', async () => {
+    await fresh(); await setToken();
+    globalThis.fetch = folders([{ id: 'F1', createdTime: '2026-01-01T00:00:00Z' }]);
+    expect(await svc.ensureBackupFolder()).toBe('F1');
+    expect(creates()).toHaveLength(0);
+    expect(await repo.getSetting('googleFolderId')).toBe('F1');
+  });
+
+  it('si hay varias, usa la más antigua aunque Drive las devuelva en otro orden', async () => {
+    await fresh(); await setToken();
+    globalThis.fetch = folders([
+      { id: 'NUEVA2', createdTime: '2026-06-01T00:00:00Z' },
+      { id: 'ORIGINAL', createdTime: '2025-02-01T00:00:00Z' },
+      { id: 'MEDIA', createdTime: '2026-01-01T00:00:00Z' },
+    ]);
+    expect(await svc.ensureBackupFolder()).toBe('ORIGINAL');
+    expect(creates()).toHaveLength(0);
+  });
+
+  it('si no existe ninguna, crea una; con caché no consulta nada', async () => {
+    await fresh(); await setToken();
+    globalThis.fetch = folders([]);
+    expect(await svc.ensureBackupFolder()).toBe('NUEVA');
+    expect(creates()).toHaveLength(1);
+    globalThis.fetch = vi.fn();
+    expect(await svc.ensureBackupFolder()).toBe('NUEVA');
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+});
+
 describe('carpeta de backups borrada en Drive', () => {
   const route = (state) => vi.fn(async (url, opts = {}) => {
     const u = String(url);
