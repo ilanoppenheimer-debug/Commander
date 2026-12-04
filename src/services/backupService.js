@@ -2,6 +2,7 @@ import { db } from '../db/database';
 import { logger } from './logger';
 import { buildFilename } from '../utils/downloadNaming';
 import { loadExerciseMeta, replaceAllExerciseMeta } from '../constants/exerciseMetadata';
+import { isExcludedSetting, stripExcludedSettings, sanitizeBackup } from './backupSecrets';
 
 const APP_VERSION = '14.1';
 const MAX_AUTO_BACKUPS = 7;
@@ -35,7 +36,7 @@ const sha256 = async (str) => {
 };
 
 export const createBackup = async () => {
-  const [history, routines, customExercises, settings, logs, blocks, trash] = await Promise.all([
+  const [history, routines, customExercises, allSettings, logs, blocks, trash] = await Promise.all([
     db.history.toArray(),
     db.routines.toArray(),
     db.customExercises.toArray(),
@@ -45,6 +46,8 @@ export const createBackup = async () => {
     db.trash.toArray(),
   ]);
 
+  // Sin credenciales ni estado de conexión de este teléfono (googleToken, etc.): ver backupSecrets.js.
+  const settings = stripExcludedSettings(allSettings);
   const data = {
     history, routines, customExercises, settings, logs, blocks, trash,
     exerciseMetadata: loadExerciseMeta(),
@@ -96,6 +99,9 @@ export const restoreFromBackup = async (backupObj) => {
   const hasPreferences = preferences != null && typeof preferences === 'object';
 
   await db.transaction('rw', db.history, db.routines, db.customExercises, db.settings, db.blocks, db.trash, async () => {
+    // El token de Drive y el estado de conexión de ESTE teléfono no se pisan ni se borran: se guardan antes del clear() y se
+    // vuelven a poner. Los de un respaldo (los viejos aún los traen) se ignoran.
+    const localKept = (await db.settings.toArray()).filter((r) => isExcludedSetting(r?.key));
     await Promise.all([
       db.history.clear(),
       db.routines.clear(),
@@ -108,7 +114,8 @@ export const restoreFromBackup = async (backupObj) => {
     if (Array.isArray(history)) await db.history.bulkPut(history);
     if (Array.isArray(routines)) await db.routines.bulkPut(routines);
     if (Array.isArray(customExercises)) await db.customExercises.bulkPut(customExercises);
-    if (Array.isArray(settings)) await db.settings.bulkPut(settings);
+    if (Array.isArray(settings)) await db.settings.bulkPut(stripExcludedSettings(settings));
+    if (localKept.length) await db.settings.bulkPut(localKept);
     if (hasBlocks) await db.blocks.bulkPut(blocks);
     if (hasTrash) await db.trash.bulkPut(trash);
   });
@@ -202,7 +209,8 @@ export const restoreFromAutoBackup = async (backupId) => {
 export const downloadAutoBackupAsFile = async (backup) => {
   const label = backup.trigger ? backup.trigger.replace(/-/g, '_') : 'auto';
   const filename = buildFilename(`backup_${label}`, '', 'json');
-  const json = JSON.stringify(backup, null, 2);
+  // Los respaldos automáticos viejos (de antes de este cambio) pueden traer el token de Drive: el archivo sale sin él.
+  const json = JSON.stringify(await sanitizeBackup(backup, sha256), null, 2);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
