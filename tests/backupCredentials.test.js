@@ -119,12 +119,24 @@ describe('restoreFromBackup: no trae ni pisa el token del teléfono', () => {
   });
 });
 
+describe('contrato de las claves excluidas', () => {
+  it('googleToken está en la lista explícita (no depende solo del patrón por nombre) y las de conexión también', () => {
+    expect(sec.SECRET_SETTING_KEYS).toContain('googleToken'); expect(sec.isSecretSetting('googleToken')).toBe(true);
+    expect([...sec.DEVICE_ONLY_SETTING_KEYS].sort()).toEqual(['driveLastError', 'driveSignInPending', 'googleFolderId', 'lastBackupDriveId']);
+    expect(sec.isSecretSetting('googleFolderId')).toBe(false); // no son secretos: son estado de este teléfono
+  });
+});
+
 describe('respaldos viejos que se descargan como archivo', () => {
   it('sanitizeBackup quita las claves y recalcula el checksum (que valida); sin claves a quitar devuelve el mismo objeto', async () => {
     await db.settings.bulkPut([{ key: 'googleToken', value: OLD_TOKEN }, { key: 'barUnit', value: 'kg' }]);
     const clean = await svc.createBackup();
-    const dirty = { ...clean, data: { ...clean.data, settings: await db.settings.toArray() }, trigger: 'x' }; // un automático de antes
-    const out = await sec.sanitizeBackup(dirty, async (str) => { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)); return Array.from(new Uint8Array(h)).map((x) => x.toString(16).padStart(2, '0')).join(''); });
+    const sha = async (str) => { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str)); return Array.from(new Uint8Array(h)).map((x) => x.toString(16).padStart(2, '0')).join(''); };
+    const dirtyData = { ...clean.data, settings: await db.settings.toArray() };
+    const dirty = { ...clean, data: dirtyData, checksum: await sha(JSON.stringify(dirtyData)), trigger: 'x' }; // un automático de antes: su checksum es el de los datos CON el token
+    expect((await svc.validateBackup(dirty)).valid).toBe(true);
+    const out = await sec.sanitizeBackup(dirty, sha);
+    expect(out.checksum).not.toBe(dirty.checksum);
     expect(JSON.stringify(out)).not.toContain('DEL-RESPALDO-VIEJO'); expect(out.data.settings.map((r) => r.key)).toEqual(['barUnit']);
     expect((await svc.validateBackup(out)).valid).toBe(true);
     expect(await sec.sanitizeBackup(clean, async () => 'x')).toBe(clean);
