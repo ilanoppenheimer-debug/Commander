@@ -6,6 +6,7 @@ import {
 import { buildFilename } from '../utils/downloadNaming';
 import StrongImportWizard from './import/StrongImportWizard';
 import TaxonomyMigrationPanel from './TaxonomyMigrationPanel';
+import DataReviewPanel from './dataReview/DataReviewPanel';
 import RoutineDedupePanel from './RoutineDedupePanel';
 import TrashPanel from './TrashPanel';
 import Modal from './ui/Modal';
@@ -369,6 +370,8 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
       </section>
 
       {/* One-off exercise taxonomy cleanup (phase 2) — never runs by itself */}
+      <DataReviewPanel showNotify={showNotify} onGoToHistory={onGoToHistory} />
+
       <TaxonomyMigrationPanel showNotify={showNotify} />
 
       {/* One-off routine dedupe — never runs by itself, hides once applied */}
