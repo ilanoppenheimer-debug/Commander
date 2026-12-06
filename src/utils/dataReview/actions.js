@@ -12,7 +12,7 @@ import { planRoutineDedupe } from '../routineDedupe';
 import { routinesReferencingBlock } from '../trash';
 
 // Huella del hallazgo: si cambia lo que muestra (conteos, nombres, fechas), un descarte anterior deja de valer.
-export const fingerprint = (f) => stableId('fp', [JSON.stringify([f.what, f.why ?? null, f.evidence ?? null, (f.where?.refs ?? []).map((r) => [r.id, r.label])])]);
+export const fingerprint = (f) => stableId('fp', [JSON.stringify([f.what, f.why ?? null, f.evidence ?? null, f.lines ?? null, (f.where?.refs ?? []).map((r) => [r.id, r.label])])]);
 
 const rowKey = (ref) => { const m = /^_id:(\d+)$/.exec(String(ref?.id ?? '')); return m ? Number(m[1]) : null; };
 const q = (name) => `«${name || 'Sin nombre'}»`;
@@ -131,9 +131,9 @@ const PLANNERS = {
   },
 
   // Sin Deshacer: reescribe nombres en historial y plantillas. Descarga un backup y usa la migración de siempre (con su verificación).
-  'taxonomy-pending': () => ({
+  'taxonomy-pending': (f) => ({
     type: 'taxonomy', label: 'Aplicar', noUndo: true,
-    confirm: { title: '¿Aplicar la limpieza de nombres?', message: 'Unifica nombres e implementos; pesos y reps no cambian. Descarga un backup y no se puede deshacer: ese backup es tu respaldo.', confirmLabel: 'Aplicar', danger: true },
+    confirm: { title: '¿Aplicar la limpieza de nombres?', message: 'Cambia esto. Pesos y reps no cambian. Descarga un backup y no se puede deshacer: ese backup es tu respaldo.', items: f.lines?.length ? f.lines : null, confirmLabel: 'Aplicar', danger: true },
     ops: [],
   }),
 };

@@ -63,9 +63,10 @@ export const stableId = (detector, parts) => {
   for (let i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return `${detector}:${h.toString(16).padStart(8, '0')}`;
 };
-export const finding = (detector, { severity = 'revisar', what, why = null, where, evidence = null, key }) => ({
+// `lines`: detalle opcional (una línea por cambio) para hallazgos que resumen varios, como la limpieza de nombres.
+export const finding = (detector, { severity = 'revisar', what, why = null, where, evidence = null, key, lines = null }) => ({
   id: stableId(detector, key ?? where.refs.map((r) => r.id)),
-  detector, severity, what, why, where, evidence,
+  detector, severity, what, why, where, evidence, lines,
 });
 
 // Similitud entre nombres (Levenshtein normalizado, 0..1): para sugerir "¿será X?" en ejercicios fuera del catálogo.

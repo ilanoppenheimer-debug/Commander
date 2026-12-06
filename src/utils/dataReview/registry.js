@@ -4,7 +4,7 @@
 //
 // Un detector: { id, title, hint (una línea o null), run(foto) → hallazgos }.
 // Un hallazgo: { id estable, detector, severity: 'revisar' | 'aviso', what (una línea), why (solo si no es obvio) | null,
-//                where: { kind: 'session' | 'routine' | 'block' | 'exercise', label, refs: [{ id, label }] }, evidence }.
+//                where: { kind: 'session' | 'routine' | 'block' | 'exercise' | 'taxonomy', label, refs: [{ id, label }] }, evidence }.
 import { duplicateSessions, emptySessions, implausibleValues, historyIdProblems, impossibleDates, suspiciousDuration } from './sessions';
 import { duplicateRoutineNames, routineRuntimeFields, duplicateRoutineRows, orphanArchivedByBlock, routineNameSpaces } from './routines';
 import { unusedDraftBlocks, orphanBlockIds } from './blocks';
@@ -47,7 +47,10 @@ export const buildReviewReport = (result, { when = '' } = {}) => {
   for (const g of result.groups) {
     lines.push('', `## ${g.title} (${g.findings.length})`);
     if (g.error) lines.push(`- No pude revisar este grupo: ${g.error}`);
-    for (const f of g.findings) lines.push(`- [${f.severity === 'revisar' ? 'Revisar' : 'Aviso'}] ${f.what}${f.why ? ` (${f.why})` : ''} → ${f.where.label}`);
+    for (const f of g.findings) {
+      lines.push(`- [${f.severity === 'revisar' ? 'Revisar' : 'Aviso'}] ${f.what}${f.why ? ` (${f.why})` : ''} → ${f.where.label}`);
+      for (const l of f.lines || []) lines.push(`    · ${l}`);
+    }
   }
   return lines.join('\n');
 };

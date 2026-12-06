@@ -158,6 +158,11 @@ export default function DataReviewPanel({ showNotify, onGoToHistory, detectors }
                                 <span className={`mt-1 w-1.5 h-1.5 rounded-full shrink-0 ${f.severity === 'revisar' ? 'bg-amber-400' : 'bg-slate-500'}`} aria-label={f.severity === 'revisar' ? 'Revisar' : 'Aviso'} />
                                 <div className="min-w-0">
                                   <div className="text-slate-200">{f.what}</div>
+                                  {f.lines?.length > 0 && (
+                                    <ul className="mt-0.5 space-y-0.5" data-testid="review-finding-lines">
+                                      {f.lines.map((l, i) => <li key={i} className="text-[10px] text-slate-400 break-words">{l}</li>)}
+                                    </ul>
+                                  )}
                                   {f.why && <div className="text-[10px] text-slate-500">{f.why}</div>}
                                   <div className="text-[10px] text-slate-600 truncate">{f.where.label}</div>
                                   <div className="flex items-center gap-3 mt-0.5">
