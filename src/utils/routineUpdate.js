@@ -10,6 +10,11 @@ import { stripRuntimeFields } from './runtimeFields';
 // planned, plannedRpe, targetSeconds, restSeconds, type, rpe prescrito) y los sets / ejercicios que esta sesión no
 // tocó. El RPE que registraste en la sesión NO se copia a la plantilla.
 //
+// Un ejercicio que REEMPLAZÓ a otro en la sesión (`replacedFrom`, ver utils/exerciseSwap.js) conserva el id de la ranura: al actualizar la
+// plantilla ocupa la MISMA posición del original (el original no queda ni se agrega uno al lado). Se guarda con el nombre, implemento y tag
+// del nuevo y las series que completaste (peso/reps), SIN el plan del Coach del original (notes, decisionAdaptativa, planned, plannedRpe,
+// targetSeconds, backoffPct); se conservan el id, `restSeconds` y `supersetId` de la ranura. Es el único caso en que cambia el nombre.
+//
 // Cada ejercicio de la sesión se empareja con UN ejercicio distinto de la plantilla: primero por id (la sesión
 // copia los ids al iniciar) y después por nombre entre los que quedaron sin emparejar. Así un ejercicio repetido en
 // la sesión no duplica el de la plantilla (antes lo agregaba una vez por cada repetición).
@@ -25,9 +30,7 @@ const matchExercises = (routineExs, sessionExs) => {
   const used = new Set();
   sessionExs.forEach((se, si) => {
     if (se?.id == null) return;
-    // Un ejercicio que reemplazó a otro conserva el id de la ranura, pero NO es el de la plantilla: emparejarlo por id pegaría su peso y
-    // sus reps (de otro movimiento) en el ejercicio original. Con el id compartido solo se empareja si sigue siendo el mismo ejercicio.
-    const ri = routineExs.findIndex((re, i) => !used.has(i) && re?.id != null && re.id === se.id && !(se.replacedFrom && !sameExercise(re.name, se.name)));
+    const ri = routineExs.findIndex((re, i) => !used.has(i) && re?.id != null && re.id === se.id);
     if (ri >= 0) { matchOf.set(si, ri); used.add(ri); }
   });
   sessionExs.forEach((se, si) => {
@@ -66,6 +69,23 @@ export const planRoutineUpdate = (routine, session) => {
 
     const routineEx = routineExs[ri];
     const routineSets = Array.isArray(routineEx.sets) ? routineEx.sets : [];
+
+    // Reemplazo: ocupa la posición del original, con lo que hiciste y sin el plan del original.
+    if (sessionEx.replacedFrom && !sameExercise(routineEx.name, sessionEx.name)) {
+      const sets = completed.map((cs, i) => ({
+        id: `set-upd-${stamp}-${si}-${i}`, type: cs.type || 'normal', weight: wOf(cs), reps: Number(cs.reps),
+        rpe: '', notes: '', completed: false, ...(routineSets[i]?.restSeconds != null ? { restSeconds: routineSets[i].restSeconds } : {}),
+      }));
+      // eslint-disable-next-line no-unused-vars
+      const { backoffPct, exerciseId, unilateral, ...slot } = routineEx; // lo que describe al ejercicio original
+      next[ri] = {
+        ...slot, name: sessionEx.name, equipment: sessionEx.equipment ?? null, tag: sessionEx.tag ?? null,
+        notes: '', decisionAdaptativa: null, ...(sessionEx.exerciseId != null ? { exerciseId: sessionEx.exerciseId } : {}), sets,
+      };
+      changes.push({ type: 'replace_exercise', from: routineEx.name, to: sessionEx.name, sets: completed });
+      return;
+    }
+
     const newSets = routineSets.slice();
     completed.forEach((cs, i) => {
       const rs = routineSets[i];

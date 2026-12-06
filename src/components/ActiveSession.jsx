@@ -315,6 +315,7 @@ export const FinishMissionModal = ({
                       {updateChanges.map((c, i) => (
                         <li key={i} className="bg-slate-900 border border-slate-800 rounded px-2 py-1">
                           {c.type === 'add_exercise' && <><span className="text-emerald-400 font-bold">+ Ejercicio</span> {c.exercise.name} · {c.sets.length} set(s)</>}
+                          {c.type === 'replace_exercise' && <><span className="text-amber-400 font-bold">↔ Ejercicio</span> {c.from} → {c.to} (reemplaza) · {c.sets.length} set(s)</>}
                           {c.type === 'add_set' && <><span className="text-emerald-400 font-bold">+ Set</span> {c.exerciseName} · {formatWeight(c.set.weight, barUnit)} × {formatReps(c.set.reps)}</>}
                           {c.type === 'update_set' && <>{c.exerciseName} · set {c.setIndex + 1}: <span className="text-red-400 line-through">{formatWeight(c.before.weight, barUnit)} × {formatReps(c.before.reps)}</span> → <span className="text-emerald-400">{formatWeight(c.after.weight, barUnit)} × {formatReps(c.after.reps)}</span></>}
                         </li>

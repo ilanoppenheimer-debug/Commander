@@ -127,31 +127,65 @@ describe('reporte de sesión', () => {
   });
 });
 
-describe('Actualizar plantilla tras un cambio de ejercicio', () => {
-  const routine = () => ({ id: 'r1', routineId: 'r1', name: 'DL', exercises: [dom()] });
-  it('el reemplazo NO se empareja por id con el original: la plantilla conserva Dominadas intacta y agrega el nuevo con id propio', () => {
-    const r = routine();
-    const swapped = swapExercise(dom(), 'Remo Mancuerna', REMO);
-    swapped.sets = swapped.sets.map((s) => ({ ...s, weight: '50', reps: '10', rpe: '7', completed: true }));
-    const { changes, exercises } = planRoutineUpdate(r, { exercises: [dropSwapPlan(swapped)] });
+describe('Actualizar plantilla tras un cambio de ejercicio: el reemplazo ocupa el lugar del original', () => {
+  const other = (id, name) => ({ id, name, equipment: 'barbell', tag: 'main_lift', restSeconds: 150, notes: 'Nota del Coach', sets: [{ id: `${id}-1`, type: 'top', weight: 100, reps: 5, rpe: '8', completed: false, notes: '' }] });
+  const routine = () => ({ id: 'r1', routineId: 'r1', name: 'DL', exercises: [other('a', 'Peso Muerto'), { ...dom(), restSeconds: 120, supersetId: 'ss-1' }, other('c', 'Curl')] });
+  const swappedDone = () => {
+    const sw = swapExercise({ ...dom(), restSeconds: 120, supersetId: 'ss-1' }, 'Remo Mancuerna', REMO);
+    sw.sets = sw.sets.map((s, i) => ({ ...s, weight: '50', reps: String(10 - i), rpe: '7', completed: true }));
+    return dropSwapPlan(sw);
+  };
+  const session = (...exs) => ({ exercises: exs });
+
+  it('en la MISMA posición y sin dejar al original: nombre, implemento y tag del nuevo, sus pesos/reps; id, restSeconds y supersetId de la ranura', () => {
+    const { exercises } = planRoutineUpdate(routine(), session(swappedDone()));
+    expect(exercises.map((e) => e.name)).toEqual(['Peso Muerto', 'Remo Mancuerna', 'Curl']);   // misma posición, 3 ejercicios (no 4)
+    expect(exercises.some((e) => e.name === 'Dominadas')).toBe(false);
+    const r = exercises[1];
+    expect(r).toMatchObject({ id: 'ex-dom', name: 'Remo Mancuerna', equipment: 'dumbbell', tag: 'secondary', restSeconds: 120, supersetId: 'ss-1', notes: '', decisionAdaptativa: null });
+    expect(r.sets.map((s) => [s.weight, s.reps])).toEqual([[50, 10], [50, 9]]);
+    for (const s of r.sets) { expect(s.planned).toBeUndefined(); expect(s.plannedRpe).toBeUndefined(); expect(s.targetSeconds).toBeUndefined(); expect(s.rpe).toBe(''); expect(s.completed).toBe(false); }
+    expect(r.backoffPct).toBeUndefined(); expect(r.replacedFrom).toBeUndefined();
+    expect(new Set(exercises.map((e) => e.id)).size).toBe(3);                                // sin ids repetidos
+    expect(exercises[0]).toEqual(routine().exercises[0]); expect(exercises[2]).toEqual(routine().exercises[2]); // el resto, intacto
+  });
+  it('el diff dice "Dominadas → Remo Mancuerna (reemplaza)" (un solo cambio, sin "agregar ejercicio")', () => {
+    const { changes } = planRoutineUpdate(routine(), session(swappedDone()));
+    expect(changes).toEqual([expect.objectContaining({ type: 'replace_exercise', from: 'Dominadas', to: 'Remo Mancuerna' })]);
+  });
+  it('conserva el descanso por serie de la ranura cuando el original lo tenía', () => {
+    const r = routine(); r.exercises[1].sets = r.exercises[1].sets.map((s) => ({ ...s, restSeconds: 90 }));
+    const { exercises } = planRoutineUpdate(r, session(swappedDone()));
+    expect(exercises[1].sets.every((s) => s.restSeconds === 90)).toBe(true);
+  });
+  it('sin series completadas en el reemplazo, la plantilla no cambia (no hay nada que guardar)', () => {
+    const sw = swapExercise({ ...dom() }, 'Remo Mancuerna', REMO);
+    const { changes, exercises } = planRoutineUpdate(routine(), session(sw));
+    expect(changes).toEqual([]); expect(exercises).toEqual(routine().exercises);
+  });
+  it('si la plantilla ya no tiene la ranura (otro id), el reemplazo entra como ejercicio nuevo al final', () => {
+    const r = routine(); r.exercises[1] = { ...r.exercises[1], id: 'otro-id' };
+    const { changes, exercises } = planRoutineUpdate(r, session(swappedDone()));
     expect(changes.map((c) => c.type)).toEqual(['add_exercise']);
-    expect(exercises).toHaveLength(2);
-    expect(exercises[0]).toEqual(r.exercises[0]);                                      // Dominadas: ni peso, ni reps, ni plan tocados
-    expect(exercises[1]).toMatchObject({ name: 'Remo Mancuerna' });
-    expect(exercises[1].id).not.toBe('ex-dom');                                        // sin ids repetidos en la plantilla
-    expect(exercises[1].replacedFrom).toBeUndefined();
-    expect(exercises[1].sets.every((s) => s.planned === undefined)).toBe(true);        // y sin plan del original
+    expect(exercises.map((e) => e.name)).toEqual(['Peso Muerto', 'Dominadas', 'Curl', 'Remo Mancuerna']);
   });
-  it('si se volvió al original, se empareja por id como siempre y actualiza peso y reps', () => {
-    const r = routine();
-    const back = swapExercise(swapExercise(dom(), 'Remo Mancuerna', REMO), 'Dominadas', {});
+  it('si ya se había reemplazado (la plantilla tiene Remo en esa ranura), actualizar de nuevo es un update normal de peso y reps', () => {
+    const first = planRoutineUpdate(routine(), session(swappedDone())).exercises;
+    const sw2 = swappedDone(); sw2.sets = sw2.sets.map((s) => ({ ...s, weight: '55' }));
+    const { changes, exercises } = planRoutineUpdate({ ...routine(), exercises: first }, session(sw2));
+    expect(changes.every((c) => c.type === 'update_set')).toBe(true);
+    expect(exercises.map((e) => e.name)).toEqual(['Peso Muerto', 'Remo Mancuerna', 'Curl']);
+    expect(exercises[1].sets.map((s) => s.weight)).toEqual([55, 55]);
+  });
+  it('si se volvió al original, es un update normal de peso y reps', () => {
+    const back = swapExercise(swapExercise({ ...dom(), restSeconds: 120, supersetId: 'ss-1' }, 'Remo Mancuerna', REMO), 'Dominadas', {});
     back.sets = back.sets.map((s) => ({ ...s, weight: '15', reps: '6', completed: true }));
-    const { changes } = planRoutineUpdate(r, { exercises: [back] });
-    expect(changes.every((c) => c.type === 'update_set')).toBe(true); expect(changes.length).toBe(2);
+    const { changes } = planRoutineUpdate(routine(), session(back));
+    expect(changes.length).toBe(2); expect(changes.every((c) => c.type === 'update_set')).toBe(true);
   });
-  it('un ejercicio sin reemplazo con el mismo id y distinto nombre sigue emparejándose por id (comportamiento anterior)', () => {
-    const r = routine(); const ex = dom(); ex.name = 'Dominadas Pronas'; ex.sets = ex.sets.map((s) => ({ ...s, weight: '20', reps: '5', completed: true }));
-    expect(planRoutineUpdate(r, { exercises: [ex] }).changes.map((c) => c.type)).toEqual(['update_set', 'update_set']);
+  it('un ejercicio con otro nombre y el mismo id pero SIN reemplazo sigue siendo un update por id (comportamiento anterior)', () => {
+    const ex = { ...dom(), name: 'Dominadas Pronas', sets: dom().sets.map((s) => ({ ...s, weight: '20', reps: '5', completed: true })) };
+    expect(planRoutineUpdate(routine(), session(ex)).changes.map((c) => c.type)).toEqual(['update_set', 'update_set']);
   });
 });
 
