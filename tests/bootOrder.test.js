@@ -91,7 +91,7 @@ const changeEverything = async () => {
   const radios = screen.getAllByRole('radio'); fireEvent.click(radios[radios.length - 1]);
   fireEvent.click(screen.getByRole('button', { name: 'Teclado' }));
   const sel = settings().querySelectorAll('select')[0]; fireEvent.change(sel, { target: { value: sel.options[sel.options.length - 1].value } });
-  fireEvent.click(screen.getByText('Guardar'));
+  fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
   fireEvent.click(screen.getByRole('button', { name: /^Historial$/i }));
   fireEvent.click(screen.getByRole('button', { name: 'Tendencias' }));
 };

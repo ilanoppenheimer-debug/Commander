@@ -118,7 +118,7 @@ describe('Ajustes → Backups → Google Drive', () => {
     await mountTab();
     await screen.findByText('Conectado a Google Drive');
     expect(screen.getByText('Aún no hay respaldos en Drive.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Crear backup ahora/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Respaldar ahora/ })).toBeTruthy();
   });
 
   it('con correo lo muestra al lado', async () => {
@@ -144,12 +144,12 @@ describe('Ajustes → Backups → Google Drive', () => {
     await screen.findByText('Conectado a Google Drive');
   });
 
-  it('"Crear backup ahora" con la sesión vencida reconecta en el mismo toque y sube', async () => {
+  it('"Respaldar ahora" con la sesión vencida reconecta en el mismo toque y sube', async () => {
     await setToken({ expiresAt: Date.now() - 1000 }); await repo.setSetting('googleFolderId', 'f1');
     const init = gis((cfg) => okToken(cfg, 'nuevo'));
     globalThis.fetch = vi.fn(async (u) => (String(u).includes('/upload/') ? res(200, { id: 'a1', name: 'n' }) : res(200, { files: [] })));
     const showNotify = await mountTab();
-    fireEvent.click(await screen.findByRole('button', { name: /Crear backup ahora/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Respaldar ahora/ }));
     await waitFor(() => expect(showNotify).toHaveBeenCalledWith('Backup subido a Drive', 'success'));
     expect(init).toHaveBeenCalledTimes(1);
     expect(await repo.getSetting('lastBackupDate')).toBeTruthy();

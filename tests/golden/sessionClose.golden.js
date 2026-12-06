@@ -3,6 +3,8 @@
 // nueva (id derivado de la sesión) y el sha de su snapshot, y los escenarios de doble toque y reintento (ahora 1 fila y sin backups de más),
 // más los escenarios nuevos de la lectura de bloques. Estado final (history, routines, settings, trash, blocks), backups (trigger, filas y
 // sha256 del snapshot), secuencia de escrituras, Drive, sesión abierta, rechazos y HTML del banner/encabezado (huella). Datos sintéticos.
+// Rotación de respaldos por tipo (7 de cierre de sesión + 7 previos a un cambio): cambia SOLO la secuencia de escrituras: 6 escenarios pierden un
+// 'backups:delete' (ya no se saca el respaldo previo más viejo porque el total no cuenta) y 'reintento_actualizar_plantilla' gana dos (el grupo 'pre' se llena antes).
 export default {
  "libre_guardar": {
   "history": [
@@ -338,7 +340,6 @@ export default {
    "backups:create(pre-routine-update-from-session)",
    "routines:update",
    "backups:create(session-completed)",
-   "backups:delete",
    "settings:delete"
   ],
   "drive": [
@@ -599,7 +600,6 @@ export default {
    "backups:create(pre-routine-update-from-session)",
    "routines:update",
    "backups:create(session-completed)",
-   "backups:delete",
    "settings:delete"
   ],
   "drive": [
@@ -2591,7 +2591,6 @@ export default {
    "history:update",
    "routines:update",
    "backups:create(session-completed)",
-   "backups:delete",
    "settings:delete"
   ],
   "drive": [
@@ -2818,7 +2817,6 @@ export default {
    "history:update",
    "routines:create",
    "backups:create(session-completed)",
-   "backups:delete",
    "settings:delete"
   ],
   "drive": [
@@ -2987,7 +2985,6 @@ export default {
    "backups:delete",
    "routines:update",
    "backups:create(session-completed)",
-   "backups:delete",
    "settings:delete"
   ],
   "drive": [
@@ -3127,7 +3124,6 @@ export default {
    "history:update",
    "routines:update",
    "backups:create(session-completed)",
-   "backups:delete",
    "settings:delete"
   ],
   "drive": [

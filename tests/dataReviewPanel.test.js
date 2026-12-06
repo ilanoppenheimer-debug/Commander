@@ -129,7 +129,10 @@ describe('Revisar datos (pantalla)', () => {
 
   it('en Ajustes → Datos va antes de la Papelera, sin los paneles de limpieza viejos, y "Ir al Historial" usa el onGoToHistory de la pestaña', async () => {
     await seedDirty(); const onGoToHistory = vi.fn();
+    try { localStorage.removeItem('datosSecciones'); } catch { /* ok */ }
     render(h(ConfirmProvider, null, h(DataBackupTab, { showNotify: vi.fn(), onGoToHistory })));
+    expect(screen.queryByText('Revisar datos')).toBeNull();                       // Mantenimiento arranca cerrada
+    fireEvent.click(await screen.findByRole('button', { name: /Mantenimiento/ }));
     await screen.findByText('Revisar datos');
     const order = [...document.querySelectorAll('h3')].map((x) => x.textContent.trim());
     expect(order.indexOf('Revisar datos')).toBeGreaterThan(-1);

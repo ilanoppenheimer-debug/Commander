@@ -46,7 +46,7 @@ it('el HTML de la pestaña Historial (sesiones, filtros, tendencias, detalle, ed
   grab('vacio_sesiones', main());
   mode('Tendencias'); grab('vacio_tendencias', main()); mode('Sesiones');
   fireEvent.click(screen.getByText('Importar Strong')); await screen.findByText('Configuración'); grab('vacio_importar_strong_abre_ajustes', document.querySelector('body > div.fixed'));
-  fireEvent.click(screen.getByText('Guardar')); await waitFor(() => expect(screen.queryByText('Configuración')).toBeNull());
+  fireEvent.click(screen.getByRole('button', { name: 'Cerrar' })); await waitFor(() => expect(screen.queryByText('Configuración')).toBeNull());
   fireEvent.click(screen.getByText('Empezar a entrenar')); await screen.findByRole('button', { name: /Finalizar Misión/i });
   out.vacio_empezar_inicia_sesion = 'ok'; grab('vacio_empezar_header', document.querySelector('header'));
   await reset();
@@ -107,7 +107,7 @@ it('el HTML de la pestaña Historial (sesiones, filtros, tendencias, detalle, ed
   await screen.findByText('4 sesiones'); grab('lista_tras_borrar', main()); out.trash_count = String(await db.trash.count()); out.history_count = String(await db.history.count());
   // Papelera en Ajustes › Datos
   fireEvent.click(screen.getByTitle(/Configuraci/i)); await screen.findByText('Configuración');
-  fireEvent.click(screen.getByRole('button', { name: 'Datos' })); await screen.findByText(/Papelera/); await screen.findByText(/pre notes fields migration/).catch(() => {});
+  fireEvent.click(screen.getByRole('button', { name: 'Datos' })); fireEvent.click(await screen.findByRole('button', { name: /Mantenimiento/ })); await screen.findByText(/Papelera/);
   grab('papelera_con_sesion_borrada', document.querySelector('body > div.fixed').querySelector('[data-testid=trash-panel]') || document.querySelector('body > div.fixed'));
   expect(Object.keys(out).sort()).toEqual(Object.keys(golden).sort());
   const fingerprint = (v) => (v.length > 40 ? `sha256:${createHash('sha256').update(v).digest('hex')}:${v.length}` : v);

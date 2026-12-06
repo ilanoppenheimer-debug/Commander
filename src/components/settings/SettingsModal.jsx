@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Settings } from 'lucide-react';
+import { Settings, X } from 'lucide-react';
 import Modal from '../ui/Modal';
 import DataBackupTab from '../DataBackupTab';
 import AppearanceTab from './AppearanceTab';
@@ -46,8 +46,9 @@ export default function SettingsModal({
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
             <Settings className="w-5 h-5" /> Configuración
           </h2>
-          <button onClick={onClose} className="text-white font-bold px-4 py-2 bg-blue-600 rounded-lg hover:bg-blue-500">
-            Guardar
+          {/* Todo se guarda al tocar cada control: este botón solo cierra. */}
+          <button onClick={onClose} aria-label="Cerrar" title="Cerrar" className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition">
+            <X size={20} />
           </button>
         </div>
 
