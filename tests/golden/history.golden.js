@@ -5,7 +5,7 @@
 export default {
  "vacio_sesiones": "sha256:fb237c8ab0476b6b527274c7cd8f6b228cd4a9ce7d170b119c6ef6c28bb2a5b1:3809",
  "vacio_tendencias": "sha256:552386f3dd53a399f7e685e2e70d5ce0a7ffbf0ebbcb2310b60da44ae9a4bce0:1802",
- "vacio_importar_strong_abre_ajustes": "sha256:ac336ed66a10df6cf8aaadd13a975f4b0b2e181e4addbe7f433997edbcbe37ed:5976",
+ "vacio_importar_strong_abre_ajustes": "sha256:5f75ae9331ed67492116f2a2aac7813c12263c305f8c62ec9845fb16debbfbaf:6297",
  "vacio_empezar_inicia_sesion": "ok",
  "vacio_empezar_header": "sha256:1be91014b95748701c2764eaad867e49e1b11bbe4cafe733d9bbd82da5844213:2135",
  "lista_inicial": "sha256:a0e6b76b3567dbc6501cfd0be914281a6c7670734b4f9d70e3b897807958f734:8685",

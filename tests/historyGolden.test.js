@@ -46,7 +46,7 @@ it('el HTML de la pestaña Historial (sesiones, filtros, tendencias, detalle, ed
   grab('vacio_sesiones', main());
   mode('Tendencias'); grab('vacio_tendencias', main()); mode('Sesiones');
   fireEvent.click(screen.getByText('Importar Strong')); await screen.findByText('Configuración'); grab('vacio_importar_strong_abre_ajustes', document.querySelector('body > div.fixed'));
-  fireEvent.click(screen.getByText('Guardar')); await waitFor(() => expect(screen.queryByText('Configuración')).toBeNull());
+  fireEvent.click(screen.getByRole('button', { name: 'Cerrar' })); await waitFor(() => expect(screen.queryByText('Configuración')).toBeNull());
   fireEvent.click(screen.getByText('Empezar a entrenar')); await screen.findByRole('button', { name: /Finalizar Misión/i });
   out.vacio_empezar_inicia_sesion = 'ok'; grab('vacio_empezar_header', document.querySelector('header'));
   await reset();

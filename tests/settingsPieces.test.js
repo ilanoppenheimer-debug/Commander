@@ -170,10 +170,10 @@ describe('SettingsModal', () => {
     expect(screen.getByRole('button', { name: 'Equipo' }).className).toContain('border-transparent');
   });
 
-  it('Guardar y Escape llaman a onClose', () => {
+  it('Cerrar (X) y Escape llaman a onClose', () => {
     const p = base();
     render(h(SettingsModal, p));
-    fireEvent.click(screen.getByText('Guardar'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
     expect(p.onClose).toHaveBeenCalledTimes(1);
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(p.onClose).toHaveBeenCalledTimes(2);
