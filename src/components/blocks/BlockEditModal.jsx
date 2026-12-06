@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { X, FileText } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { TAG_OPTIONS, TAG_LABELS, BLOCK_COLOR_PALETTE } from '../../constants/blockTemplates';
-import { upsertBlock, activateBlock, pauseBlock, resumeBlock, completeBlock, previewBlockClose, smartDeleteBlock } from '../../db/blocks';
+import { upsertBlock, activateBlock, pauseBlock, resumeBlock, completeBlock, previewBlockClose, smartDeleteBlock, previewBlockDelete } from '../../db/blocks';
 import { BlockColorDot } from './BlockColorDot';
 import { BlockReportModal } from './BlockReportModal';
 import { useConfirm } from '../ui/ConfirmDialog';
@@ -194,11 +194,15 @@ export const BlockEditModal = ({ block, sessionsLogged = 0, onClose, onUpdated }
             )}
             <button
               onClick={async () => {
-                const archive = sessionsLogged > 0;
+                const { action, routines } = await previewBlockDelete(block.id);
+                const archive = action === 'archive';
                 if (await confirm({
-                  title: archive ? '¿Archivar el bloque?' : '¿Eliminar el bloque?',
-                  message: archive ? 'Tiene sesiones registradas: se archiva y no se borra nada.' : 'No tiene sesiones registradas: se elimina para siempre.',
-                  confirmLabel: archive ? 'Archivar' : 'Eliminar',
+                  title: archive ? '¿Archivar el bloque?' : '¿Mover el bloque a la Papelera?',
+                  message: archive
+                    ? 'Tiene sesiones registradas: se archiva y no se borra nada.'
+                    : `Puedes recuperarlo 30 días.${routines.length ? ' Estas plantillas lo usan y quedan sin bloque:' : ''}`,
+                  items: !archive && routines.length ? routines : null,
+                  confirmLabel: archive ? 'Archivar' : 'Mover a la Papelera',
                   danger: !archive,
                 })) handleStatusAction('delete');
               }}
