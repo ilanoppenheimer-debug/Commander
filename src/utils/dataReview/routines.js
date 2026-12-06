@@ -108,3 +108,18 @@ export const orphanArchivedByBlock = {
     }));
   },
 };
+
+// ── 14. Plantillas con espacios al inicio o al final del nombre ("Piernas A ") ─────────────────────────
+// Rompe la regla de nombres únicos (el nombre normalizado no los ve, pero se muestran y se ordenan distinto).
+export const routineNameSpaces = {
+  id: 'routine-name-spaces',
+  title: 'Plantillas con espacios en el nombre',
+  hint: null,
+  run({ routines }) {
+    return arr(routines).filter((r) => r && typeof r.name === 'string' && r.name !== r.name.trim()).map((r) => finding('routine-name-spaces', {
+      what: `«${r.name}» tiene espacios al inicio o al final`,
+      where: where([r]),
+      evidence: { nombre: r.name, recortado: r.name.trim() },
+    }));
+  },
+};

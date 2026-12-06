@@ -28,7 +28,7 @@ const seedDirty = async () => {
 beforeEach(async () => { cleanup(); await clear(); });
 afterEach(() => vi.restoreAllMocks());
 
-const mount = (props = {}) => render(h(DataReviewPanel, { showNotify: vi.fn(), onGoToHistory: vi.fn(), ...props }));
+const mount = (props = {}) => render(h(ConfirmProvider, null, h(DataReviewPanel, { showNotify: vi.fn(), onGoToHistory: vi.fn(), ...props })));
 const runIt = async () => { fireEvent.click(screen.getByRole('button', { name: /Revisar ahora|Volver a revisar/ })); await waitFor(() => expect(screen.queryByRole('button', { name: /Revisar ahora/ })).toBeNull(), { timeout: 5000 }); };
 const group = (id) => screen.getByTestId(`review-group-${id}`);
 
@@ -37,7 +37,7 @@ describe('Revisar datos (pantalla)', () => {
     await seedDirty();
     mount();
     expect(screen.getByText('Revisar datos')).toBeTruthy();
-    expect(screen.getByText('Busca datos raros. Solo lee: no cambia nada.')).toBeTruthy();
+    expect(screen.getByText('Busca datos raros. Nada cambia sin tu OK.')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Revisar ahora/ })).toBeTruthy();
     await new Promise((r) => setTimeout(r, 100));
     expect(screen.queryByTestId('review-summary')).toBeNull();
@@ -127,13 +127,14 @@ describe('Revisar datos (pantalla)', () => {
     await waitFor(() => expect(showNotify).toHaveBeenCalledWith('No pude copiar el reporte', 'error'));
   });
 
-  it('en Ajustes → Datos va ANTES de las limpiezas actuales y "Ir al Historial" usa el onGoToHistory de la pestaña', async () => {
+  it('en Ajustes → Datos va antes de la Papelera, sin los paneles de limpieza viejos, y "Ir al Historial" usa el onGoToHistory de la pestaña', async () => {
     await seedDirty(); const onGoToHistory = vi.fn();
     render(h(ConfirmProvider, null, h(DataBackupTab, { showNotify: vi.fn(), onGoToHistory })));
     await screen.findByText('Revisar datos');
     const order = [...document.querySelectorAll('h3')].map((x) => x.textContent.trim());
     expect(order.indexOf('Revisar datos')).toBeGreaterThan(-1);
-    expect(order.indexOf('Revisar datos')).toBeLessThan(order.findIndex((t) => /Limpieza de taxonom/.test(t)));
+    expect(order.findIndex((t) => /Limpieza de taxonom|Ordenar plantillas|Plantillas duplicadas/.test(t))).toBe(-1);
+    expect(order.indexOf('Revisar datos')).toBeLessThan(order.findIndex((t) => /Papelera/.test(t)));
     fireEvent.click(screen.getByRole('button', { name: /Revisar ahora/ }));
     await screen.findByTestId('review-summary');
     fireEvent.click(within(group('empty-sessions')).getByRole('button'));

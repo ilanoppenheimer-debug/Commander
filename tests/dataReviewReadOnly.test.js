@@ -8,11 +8,12 @@ import fs from 'fs';
 import path from 'path';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
-let db; let reviewData; let DataReviewPanel;
+let db; let reviewData; let DataReviewPanel; let ConfirmProvider;
 beforeAll(async () => {
   ({ db } = await import('../src/db/database.js'));
   ({ reviewData } = await import('../src/db/dataReview.js'));
   DataReviewPanel = (await import('../src/components/dataReview/DataReviewPanel.jsx')).default;
+  ({ ConfirmProvider } = await import('../src/components/ui/ConfirmDialog.jsx'));
 });
 
 const st = (w, r) => ({ type: 'normal', weight: w, reps: r, rpe: '', completed: true });
@@ -72,7 +73,7 @@ describe('cero escrituras', () => {
     const before = await dump(); const setItem = vi.spyOn(localStorage, 'setItem');
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockResolvedValue() }, configurable: true });
     ops.length = 0; writes.length = 0;
-    render(h(DataReviewPanel, { showNotify: vi.fn(), onGoToHistory: vi.fn() }));
+    render(h(ConfirmProvider, null, h(DataReviewPanel, { showNotify: vi.fn(), onGoToHistory: vi.fn() })));
     fireEvent.click(screen.getByRole('button', { name: /Revisar ahora/ }));
     await screen.findByTestId('review-summary');
     for (const b of screen.getAllByRole('button').filter((x) => x.hasAttribute('aria-expanded'))) fireEvent.click(b);

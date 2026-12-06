@@ -53,7 +53,7 @@ it('el HTML del modal de Ajustes (4 pestañas e interacciones) es idéntico al d
   out.teclado_values_reset = [...modal().querySelectorAll('select')].map((s) => s.value).join(',');
   fireEvent.click(tabBtn('Equipo')); grab('equipo_tras_volver_inventario_sigue_abierto', modal());
   // Datos
-  fireEvent.click(tabBtn('Datos')); await screen.findByText(/Limpieza de taxonom/); await screen.findByText(/pre notes fields migration/); // la lista de backups automáticos carga asíncrona
+  fireEvent.click(tabBtn('Datos')); await screen.findByText('Revisar datos'); await screen.findByText(/pre notes fields migration/); // la lista de backups automáticos carga asíncrona
   grab('datos_vacio', modal());
   // Cerrar con Guardar y reabrir: pestaña inicial otra vez Apariencia, inventario cerrado
   fireEvent.click(screen.getByText('Guardar')); await waitFor(() => expect(screen.queryByText('Configuración')).toBeNull());
@@ -66,7 +66,7 @@ it('el HTML del modal de Ajustes (4 pestañas e interacciones) es idéntico al d
   cleanup(); await Promise.all(db.tables.map((t) => t.clear()));
   await db.history.bulkAdd([{ historyId: 'a', name: 'A', completedAt: '2026-11-20T10:00:00Z', exercises: [] }]);
   await db.routines.bulkAdd([{ routineId: 'r', id: 'r', name: 'R', exercises: [{ id: 'e1', name: 'Sentadilla', sets: [] }] }]);
-  await mount(); await openSettings(); fireEvent.click(tabBtn('Datos')); await screen.findByText(/Limpieza de taxonom/); await screen.findByText(/pre notes fields migration/);
+  await mount(); await openSettings(); fireEvent.click(tabBtn('Datos')); await screen.findByText('Revisar datos'); await screen.findByText(/pre notes fields migration/);
   grab('datos_con_datos', modal());
   expect(Object.keys(out).sort()).toEqual(Object.keys(golden).sort());
   const fingerprint = (v) => (v.length > 40 ? `sha256:${createHash('sha256').update(v).digest('hex')}:${v.length}` : v);

@@ -1,15 +1,27 @@
-import React, { useState } from 'react';
-import { ClipboardCheck, ChevronDown, ChevronRight, Loader2, Copy, History, CheckCircle2 } from 'lucide-react';
-import { reviewData } from '../../db/dataReview';
+import React, { useState, useEffect } from 'react';
+import { ClipboardCheck, ChevronDown, ChevronRight, Loader2, Copy, History, CheckCircle2, Undo2 } from 'lucide-react';
+import { reviewWithActions, runAction, undoChange, getRecentChanges, dismissFinding, restoreDismissed } from '../../db/dataReviewActions';
+import { useConfirm } from '../ui/ConfirmDialog';
 import { buildReviewReport } from '../../utils/dataReview/registry';
 import { fmtDateTime } from '../../utils/dateFormat';
 
-// Ajustes → Datos → "Revisar datos": solo LEE y muestra lo sospechoso, agrupado por detector con su conteo. No cambia nada
-// (las acciones por hallazgo vienen en otro PR). Corre solo al tocar "Revisar ahora".
+// Ajustes → Datos → "Revisar datos": muestra lo sospechoso, agrupado por detector con su conteo. Revisar solo LEE. Un hallazgo
+// puede traer una acción (con confirmación, backup previo y Deshacer en "Cambios recientes") y siempre se puede descartar.
+// Las escrituras viven en db/dataReviewActions.js (este archivo no escribe). Corre solo al tocar "Revisar ahora".
 const PAGE = 50;
 const GOES_TO_HISTORY = new Set(['session', 'exercise']);
+const FAIL = {
+  gone: 'Ya no aplica. Vuelve a revisar.', 'backup-failed': 'El backup falló: no cambié nada.', 'write-failed': 'No pude aplicar el cambio. No cambió nada.',
+  'download-failed': 'No pude descargar el backup: no cambié nada.', 'active-session': 'Hay una sesión en curso: termínala primero.',
+  'backup-not-downloaded': 'No pude descargar el backup: no cambié nada.', 'verification-failed': 'La verificación falló: no cambié nada.',
+};
 
 export default function DataReviewPanel({ showNotify, onGoToHistory, detectors }) {
+  const confirm = useConfirm();
+  const [dismissed, setDismissed] = useState([]);
+  const [recent, setRecent] = useState([]);
+  const [busyId, setBusyId] = useState(null);
+  const [showDismissed, setShowDismissed] = useState(false);
   const [phase, setPhase] = useState('idle'); // idle | running | done | error
   const [result, setResult] = useState(null);
   const [at, setAt] = useState(null);
@@ -17,15 +29,39 @@ export default function DataReviewPanel({ showNotify, onGoToHistory, detectors }
   const [open, setOpen] = useState({});   // id de grupo → desplegado
   const [shown, setShown] = useState({}); // id de grupo → cuántos hallazgos se ven
 
-  const run = async () => {
+  const loadRecent = async () => { try { setRecent(await getRecentChanges()); } catch { setRecent([]); } };
+  useEffect(() => { loadRecent(); }, []);
+
+  const run = async ({ keep = false } = {}) => {
     setPhase('running'); setError(null);
     await new Promise((r) => setTimeout(r, 0)); // deja pintar el spinner antes de la pasada
     try {
-      const r = await reviewData(detectors);
-      setResult(r); setAt(new Date().toISOString()); setOpen({}); setShown({}); setPhase('done');
+      const { result: r, dismissed: d } = await reviewWithActions(detectors);
+      setResult(r); setDismissed(d); setAt(new Date().toISOString()); if (!keep) { setOpen({}); setShown({}); } setPhase('done');
     } catch (e) {
       setError(String(e?.message || e)); setPhase('error');
     }
+  };
+
+  const act = async (f) => {
+    const c = f.action.confirm;
+    if (!(await confirm(c))) return;
+    setBusyId(f.id);
+    const r = await runAction(f);
+    setBusyId(null);
+    if (r.ok) showNotify?.(r.undoable === false ? 'Listo.' : 'Listo. Puedes deshacerlo abajo.', 'success');
+    else showNotify?.(FAIL[r.reason] || 'No se pudo aplicar.', 'error');
+    await run({ keep: true }); await loadRecent();
+  };
+  const dismiss = async (f) => { setBusyId(f.id); await dismissFinding(f); setBusyId(null); await run({ keep: true }); };
+  const recover = async (id) => { await restoreDismissed(id); await run({ keep: true }); };
+  const undo = async (id) => {
+    setBusyId(id);
+    const r = await undoChange(id);
+    setBusyId(null);
+    if (r.ok) showNotify?.(r.skipped ? `Deshecho. ${r.skipped} no se tocaron: cambiaron después.` : 'Deshecho.', 'success');
+    else showNotify?.('No se pudo deshacer.', 'error');
+    await loadRecent(); if (result) await run({ keep: true });
   };
 
   const copy = async () => {
@@ -44,15 +80,31 @@ export default function DataReviewPanel({ showNotify, onGoToHistory, detectors }
         <ClipboardCheck size={14} /> Revisar datos
       </h3>
       <div className="bg-slate-800 rounded-xl border border-slate-700 p-4 space-y-3">
-        <p className="text-[11px] text-slate-400 leading-relaxed">Busca datos raros. Solo lee: no cambia nada.</p>
+        <p className="text-[11px] text-slate-400 leading-relaxed">Busca datos raros. Nada cambia sin tu OK.</p>
         <button
-          onClick={run}
+          onClick={() => run()}
           disabled={busy}
           className="w-full py-2 bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-white font-bold text-xs rounded-lg flex items-center justify-center gap-2 transition"
         >
           {busy ? <Loader2 size={14} className="animate-spin" /> : <ClipboardCheck size={14} />}
           {result ? 'Volver a revisar' : 'Revisar ahora'}
         </button>
+
+        {recent.length > 0 && (
+          <div data-testid="review-recent" className="space-y-1.5">
+            <div className="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Cambios recientes</div>
+            <ul className="space-y-1.5">
+              {recent.map((c) => (
+                <li key={c.id} className="text-[11px] flex items-start gap-2">
+                  <span className="flex-1 text-slate-300">{c.label}<span className="block text-[10px] text-slate-600">{fmtDateTime(c.at)}</span></span>
+                  <button onClick={() => undo(c.id)} disabled={!!busyId} className="text-slate-300 hover:text-white font-bold shrink-0 flex items-center gap-1 disabled:opacity-50 transition">
+                    {busyId === c.id ? <Loader2 size={11} className="animate-spin" /> : <Undo2 size={11} />} Deshacer
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {phase === 'error' && <p className="text-[11px] text-red-400">No pude revisar los datos: {error}</p>}
 
@@ -106,8 +158,21 @@ export default function DataReviewPanel({ showNotify, onGoToHistory, detectors }
                                 <span className={`mt-1 w-1.5 h-1.5 rounded-full shrink-0 ${f.severity === 'revisar' ? 'bg-amber-400' : 'bg-slate-500'}`} aria-label={f.severity === 'revisar' ? 'Revisar' : 'Aviso'} />
                                 <div className="min-w-0">
                                   <div className="text-slate-200">{f.what}</div>
+                                  {f.lines?.length > 0 && (
+                                    <ul className="mt-0.5 space-y-0.5" data-testid="review-finding-lines">
+                                      {f.lines.map((l, i) => <li key={i} className="text-[10px] text-slate-400 break-words">{l}</li>)}
+                                    </ul>
+                                  )}
                                   {f.why && <div className="text-[10px] text-slate-500">{f.why}</div>}
                                   <div className="text-[10px] text-slate-600 truncate">{f.where.label}</div>
+                                  <div className="flex items-center gap-3 mt-0.5">
+                                    {f.action && (
+                                      <button onClick={() => act(f)} disabled={!!busyId} className="text-[11px] font-bold text-accent-400 hover:text-accent-300 disabled:opacity-50 transition flex items-center gap-1">
+                                        {busyId === f.id && <Loader2 size={11} className="animate-spin" />}{f.action.label}
+                                      </button>
+                                    )}
+                                    <button onClick={() => dismiss(f)} disabled={!!busyId} className="text-[11px] text-slate-500 hover:text-slate-300 disabled:opacity-50 transition">Descartar</button>
+                                  </div>
                                 </div>
                               </div>
                             </li>
@@ -124,6 +189,24 @@ export default function DataReviewPanel({ showNotify, onGoToHistory, detectors }
                 );
               })}
             </div>
+
+            {dismissed.length > 0 && (
+              <div>
+                <button onClick={() => setShowDismissed((v) => !v)} aria-expanded={showDismissed} className="text-[11px] text-slate-400 hover:text-white transition flex items-center gap-1">
+                  {showDismissed ? <ChevronDown size={12} /> : <ChevronRight size={12} />} Descartados ({dismissed.length})
+                </button>
+                {showDismissed && (
+                  <ul className="mt-1.5 space-y-1.5" data-testid="review-dismissed">
+                    {dismissed.map((d) => (
+                      <li key={d.id} className="text-[11px] flex items-start gap-2">
+                        <span className="flex-1 text-slate-400">{d.what}</span>
+                        <button onClick={() => recover(d.id)} className="text-slate-300 hover:text-white font-bold shrink-0 transition">Recuperar</button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
 
             <div className="flex items-center justify-between pt-1">
               <span className="text-[10px] text-slate-600">Revisado el {fmtDateTime(at)}</span>
