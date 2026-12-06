@@ -2,6 +2,7 @@
 import { arr, norm, finding, similarity, dayOf, whenLabel } from './shared';
 import { FAMILY_TABLE, getFamilyEntry } from '../../constants/exerciseFamilies';
 import { TAXONOMY_RULES } from '../taxonomyMapping';
+import { planTaxonomyMigration } from '../taxonomyMigration';
 
 // Nombres antiguos que la migración de taxonomía (fase 2) va a renombrar: no son "desconocidos", están pendientes.
 const LEGACY = new Set(TAXONOMY_RULES.flatMap((r) => r.from.filter((f) => norm(f) !== norm(r.to)).map(norm)));
@@ -69,5 +70,28 @@ export const unusedCustomExercises = {
       where: { kind: 'exercise', label: `Ejercicios propios · ${n}`, refs: [{ id: norm(n), label: n }] },
       key: [norm(n)],
     }));
+  },
+};
+
+// ── 15. Limpieza de taxonomía (fase 2) pendiente ─────────────────────────────────────────────────────
+// Lo que antes mostraba el panel "Limpieza de taxonomía": nombres por unificar, implementos y sesiones duplicadas verificadas.
+// Es la misma función pura de la migración; si no hay nada para hacer, no hay hallazgo.
+export const taxonomyPending = {
+  id: 'taxonomy-pending',
+  title: 'Limpieza de nombres de ejercicios',
+  hint: null,
+  run({ history, routines, customNames, metadata }) {
+    let plan;
+    try { plan = planTaxonomyMigration({ history: arr(history).filter(Boolean), routines: arr(routines).filter(Boolean), customExercises: arr(customNames).filter(Boolean), metadata: metadata || {} }); } catch { return []; } // datos que el plan no entiende: nada que ofrecer
+    if (plan.noop) return [];
+    const renamed = plan.history.changes.filter((c) => c.renamed).length;
+    const eq = plan.history.changes.filter((c) => c.eqChanged).length;
+    const dup = plan.history.removed.length;
+    const parts = [`${renamed} nombres`, `${eq} implementos`, ...(dup ? [`${dup} sesiones duplicadas`] : [])];
+    return [finding('taxonomy-pending', {
+      what: `Por unificar: ${parts.join(', ')}`,
+      where: { kind: 'exercise', label: 'Ejercicios · taxonomía', refs: [{ id: 'taxonomy', label: 'Taxonomía fase 2' }] },
+      evidence: { nombres: renamed, implementos: eq, sesionesDuplicadas: dup },
+    })];
   },
 };

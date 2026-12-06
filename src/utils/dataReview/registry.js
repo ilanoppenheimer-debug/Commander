@@ -6,14 +6,14 @@
 // Un hallazgo: { id estable, detector, severity: 'revisar' | 'aviso', what (una línea), why (solo si no es obvio) | null,
 //                where: { kind: 'session' | 'routine' | 'block' | 'exercise', label, refs: [{ id, label }] }, evidence }.
 import { duplicateSessions, emptySessions, implausibleValues, historyIdProblems, impossibleDates, suspiciousDuration } from './sessions';
-import { duplicateRoutineNames, routineRuntimeFields, duplicateRoutineRows, orphanArchivedByBlock } from './routines';
+import { duplicateRoutineNames, routineRuntimeFields, duplicateRoutineRows, orphanArchivedByBlock, routineNameSpaces } from './routines';
 import { unusedDraftBlocks, orphanBlockIds } from './blocks';
-import { unknownExercises, unusedCustomExercises } from './exercises';
+import { unknownExercises, unusedCustomExercises, taxonomyPending } from './exercises';
 
 export const DETECTORS = Object.freeze([
   duplicateSessions, duplicateRoutineNames, emptySessions, unusedDraftBlocks, unknownExercises, routineRuntimeFields,
   orphanBlockIds, implausibleValues, historyIdProblems, impossibleDates, suspiciousDuration, duplicateRoutineRows,
-  orphanArchivedByBlock, unusedCustomExercises,
+  orphanArchivedByBlock, unusedCustomExercises, routineNameSpaces, taxonomyPending,
 ]);
 
 const rank = (g) => (g.findings.some((f) => f.severity === 'revisar') ? 0 : 1);

@@ -342,83 +342,61 @@ describe('App monta y navega', () => {
       expect('companionValue' in x).toBe(false);
     }
   });
-  it('Datos: el panel de plantillas duplicadas muestra el dry-run, exige backup, ordena y se oculta', async () => {
-    const { db } = await import('../src/db/database.js');
-    await db.routines.bulkAdd([
-      { routineId: 'L', id: 'L', name: 'LEGS', isImported: true, importedAt: '2026-10-09T00:00:00Z', createdAt: '2026-10-09T00:00:00Z', exercises: [{ id: 'e1', name: 'Sentadilla', sets: [] }] },
-      { routineId: 'L', id: 'L', name: 'LEGS', isImported: true, importedAt: '2026-11-11T00:00:00Z', createdAt: '2026-11-11T00:00:00Z', exercises: [{ id: 'e1', name: 'Sentadilla', sets: [] }] },
-    ]);
-    URL.createObjectURL = () => 'blob:test'; URL.revokeObjectURL = () => {};
-    const nativeConfirm = vi.spyOn(window, 'confirm').mockImplementation(() => { throw new Error('window.confirm nativo: usar el diálogo propio'); });
-    try {
-      await mount();
-      fireEvent.click(screen.getByTitle(/Configuraci/i));
-      fireEvent.click(await screen.findByRole('button', { name: 'Datos' }));
-      await waitFor(() => expect(screen.getByTestId('dedupe-panel')).toBeTruthy());
-      expect(screen.getByText(/Filas repetidas a eliminar/)).toBeTruthy();
-      const aplicar = screen.getByRole('button', { name: /Ordenar plantillas/ });
-      expect(aplicar.disabled).toBe(true); // sin backup descargado no se puede aplicar
-      fireEvent.click(screen.getByRole('button', { name: /1 · Descargar backup/ }));
-      await waitFor(() => expect(screen.getByRole('button', { name: /Ordenar plantillas/ }).disabled).toBe(false));
-      fireEvent.click(screen.getByRole('button', { name: /Ordenar plantillas/ }));
-      fireEvent.click(within(await screen.findByTestId('confirm-dialog')).getByRole('button', { name: 'Aplicar' }));
-      await waitFor(() => expect(screen.getByTestId('dedupe-undo')).toBeTruthy());
-      expect(await db.routines.count()).toBe(1);
-      expect(screen.queryByTestId('dedupe-panel')).toBeNull();
-    } finally { nativeConfirm.mockRestore(); }
-  });
-
-  it('Datos: sin duplicados el panel de plantillas no aparece', async () => {
-    const { saveRoutine } = await import('../src/db/repository.js');
-    await saveRoutine({ id: 'r1', name: 'LEGS', exercises: [{ id: 'e1', name: 'Sentadilla', sets: [] }] });
+  const openDatos = async () => {
     await mount();
     fireEvent.click(screen.getByTitle(/Configuraci/i));
     fireEvent.click(await screen.findByRole('button', { name: 'Datos' }));
-    await waitFor(() => expect(screen.getByText(/Limpieza de taxonom/)).toBeTruthy());
-    expect(screen.queryByTestId('dedupe-panel')).toBeNull();
-  });
-  it('Datos: tras ordenar y RECARGAR, "Deshacer orden de plantillas" sigue disponible y deja el estado original (sin pisar lo creado después)', async () => {
+  };
+  it('Datos: los paneles viejos (taxonomía fase 2 y orden de plantillas) ya no están; Revisar datos ordena filas repetidas y lo deshace', async () => {
     const { db } = await import('../src/db/database.js');
-    const { saveRoutine } = await import('../src/db/repository.js');
     await db.routines.bulkAdd([
       { routineId: 'L', id: 'L', name: 'LEGS', isImported: true, importedAt: '2026-10-09T00:00:00Z', createdAt: '2026-10-09T00:00:00Z', updatedAt: '2026-10-09T00:00:00Z', exercises: [{ id: 'e1', name: 'Sentadilla', sets: [] }] },
-      { routineId: 'L', id: 'L', name: 'LEGS', isImported: true, importedAt: '2026-11-11T00:00:00Z', createdAt: '2026-11-11T00:00:00Z', updatedAt: '2026-11-11T00:00:00Z', exercises: [{ id: 'e1', name: 'Sentadilla', sets: [] }, { id: 'e2', name: 'Prensa', sets: [] }] },
+      { routineId: 'L', id: 'L', name: 'LEGS', isImported: true, importedAt: '2026-11-11T00:00:00Z', createdAt: '2026-11-11T00:00:00Z', updatedAt: '2026-11-11T00:00:00Z', exercises: [{ id: 'e1', name: 'Sentadilla', sets: [] }] },
     ]);
     const original = await db.routines.orderBy('_id').toArray();
-    URL.createObjectURL = () => 'blob:test'; URL.revokeObjectURL = () => {};
     const nativeConfirm = vi.spyOn(window, 'confirm').mockImplementation(() => { throw new Error('window.confirm nativo: usar el diálogo propio'); });
-    const openDatos = async () => {
-      await mount();
-      fireEvent.click(screen.getByTitle(/Configuraci/i));
-      fireEvent.click(await screen.findByRole('button', { name: 'Datos' }));
-    };
     try {
       await openDatos();
-      await waitFor(() => expect(screen.getByTestId('dedupe-panel')).toBeTruthy());
-      fireEvent.click(screen.getByRole('button', { name: /1 · Descargar backup/ }));
-      await waitFor(() => expect(screen.getByRole('button', { name: /Ordenar plantillas/ }).disabled).toBe(false));
-      fireEvent.click(screen.getByRole('button', { name: /Ordenar plantillas/ }));
-      fireEvent.click(within(await screen.findByTestId('confirm-dialog')).getByRole('button', { name: 'Aplicar' }));
-      await waitFor(() => expect(screen.getByTestId('dedupe-undo')).toBeTruthy());
-      expect(await db.routines.count()).toBe(1);
-
-      // "recargar": se desmonta todo y se vuelve a montar la app sobre la misma base
-      cleanup();
-      // lo que se crea DESPUÉS del orden no lo pisa el rollback
-      await saveRoutine({ id: 'r-nueva', name: 'PLANTILLA NUEVA', exercises: [{ id: 'e1', name: 'Curl', sets: [] }] });
-      await openDatos();
-      await waitFor(() => expect(screen.getByTestId('dedupe-undo')).toBeTruthy());
+      await screen.findByText('Revisar datos');
+      expect(screen.queryByText(/Limpieza de taxonom/)).toBeNull();
       expect(screen.queryByTestId('dedupe-panel')).toBeNull();
-      fireEvent.click(screen.getByRole('button', { name: /Deshacer orden de plantillas/ }));
-      fireEvent.click(within(await screen.findByTestId('confirm-dialog')).getByRole('button', { name: 'Deshacer' }));
-      await waitFor(() => expect(screen.getByTestId('dedupe-panel')).toBeTruthy()); // vuelve el dry-run: ya no hay registro
-      expect(screen.queryByTestId('dedupe-undo')).toBeNull();
-
-      const despues = await db.routines.orderBy('_id').toArray();
-      expect(despues.filter((r) => r.routineId !== 'r-nueva')).toEqual(original); // estado original, fila por fila
-      expect(despues.find((r) => r.routineId === 'r-nueva').name).toBe('PLANTILLA NUEVA');
-      expect(await db.settings.get('routinesDedupeV1')).toBeUndefined();
+      expect(screen.queryByRole('button', { name: /Ordenar plantillas/ })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: /Revisar ahora/ }));
+      const grupo = await screen.findByTestId('review-group-duplicate-routine-rows');
+      fireEvent.click(within(grupo).getByRole('button', { name: /Plantillas con filas repetidas/ }));
+      fireEvent.click(within(grupo).getByRole('button', { name: 'Ordenar' }));
+      fireEvent.click(within(await screen.findByTestId('confirm-dialog')).getByRole('button', { name: 'Ordenar' }));
+      await waitFor(async () => expect(await db.routines.count()).toBe(1));
+      const recientes = await screen.findByTestId('review-recent');
+      fireEvent.click(within(recientes).getByRole('button', { name: /Deshacer/ }));
+      await waitFor(async () => expect(await db.routines.count()).toBe(2));
+      expect(await db.routines.orderBy('_id').toArray()).toEqual(original);
+      await waitFor(() => expect(screen.queryByTestId('review-recent')).toBeNull());
     } finally { nativeConfirm.mockRestore(); }
+  });
+
+  it('Datos: un orden de plantillas aplicado antes (routinesDedupeV1) sigue deshacible desde "Cambios recientes", también tras recargar y sin pisar lo creado después', async () => {
+    const { db } = await import('../src/db/database.js');
+    const { saveRoutine } = await import('../src/db/repository.js');
+    const { applyRoutineDedupe } = await import('../src/db/migrations/migrateDedupeRoutines.js');
+    await db.routines.bulkAdd([
+      { routineId: 'L', id: 'L', name: 'LEGS', isImported: true, importedAt: '2026-10-09T00:00:00Z', createdAt: '2026-10-09T00:00:00Z', updatedAt: '2026-10-09T00:00:00Z', exercises: [{ id: 'e1', name: 'Sentadilla', sets: [] }] },
+      { routineId: 'L', id: 'L', name: 'LEGS', isImported: true, importedAt: '2026-11-11T00:00:00Z', createdAt: '2026-11-11T00:00:00Z', updatedAt: '2026-11-11T00:00:00Z', exercises: [{ id: 'e1', name: 'Sentadilla', sets: [] }] },
+    ]);
+    const original = await db.routines.orderBy('_id').toArray();
+    expect((await applyRoutineDedupe()).ran).toBe(true);
+    expect(await db.routines.count()).toBe(1);
+    await saveRoutine({ id: 'r-nueva', name: 'PLANTILLA NUEVA', exercises: [{ id: 'e1', name: 'Curl', sets: [] }] });
+    await openDatos();
+    const recientes = await screen.findByTestId('review-recent');
+    expect(within(recientes).getByText(/Orden de plantillas/)).toBeTruthy();
+    fireEvent.click(within(recientes).getByRole('button', { name: /Deshacer/ }));
+    await waitFor(async () => expect(await db.routines.count()).toBe(3));
+    const despues = await db.routines.orderBy('_id').toArray();
+    expect(despues.filter((r) => r.routineId !== 'r-nueva')).toEqual(original);
+    expect(despues.find((r) => r.routineId === 'r-nueva').name).toBe('PLANTILLA NUEVA');
+    expect(await db.settings.get('routinesDedupeV1')).toBeUndefined();
+    await waitFor(() => expect(screen.queryByTestId('review-recent')).toBeNull());
   });
   // ── F2: modal de cierre según origen + nombres únicos ──────────────────────────────────────────────────────
   const tplRow = (id, name, extra = {}) => ({

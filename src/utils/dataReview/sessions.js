@@ -142,6 +142,7 @@ export const historyIdProblems = {
         out.push(finding('history-id-problems', {
           what: `${sessionLabel(s)}: sin historyId`,
           where: { kind: 'session', label: `Historial · ${sessionLabel(s)}`, refs: [{ id: `_id:${s._id}`, label: sessionLabel(s) }] },
+          evidence: { tipo: 'sin-id' },
           key: ['sin-id', `_id:${s._id}`],
         }));
         continue;
@@ -154,6 +155,7 @@ export const historyIdProblems = {
       out.push(finding('history-id-problems', {
         what: `«${id}» está en ${list.length} sesiones`,
         where: { kind: 'session', label: `Historial · ${sessionLabel(list[0])}`, refs: list.map((s) => ({ id: `_id:${s._id}`, label: sessionLabel(s) })) },
+        evidence: { tipo: 'repetido' },
         key: ['repetido', id, ...list.map((s) => `_id:${s._id}`)],
       }));
     }

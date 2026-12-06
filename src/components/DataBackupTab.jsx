@@ -5,9 +5,7 @@ import {
 } from 'lucide-react';
 import { buildFilename } from '../utils/downloadNaming';
 import StrongImportWizard from './import/StrongImportWizard';
-import TaxonomyMigrationPanel from './TaxonomyMigrationPanel';
 import DataReviewPanel from './dataReview/DataReviewPanel';
-import RoutineDedupePanel from './RoutineDedupePanel';
 import TrashPanel from './TrashPanel';
 import Modal from './ui/Modal';
 import { useConfirm } from './ui/ConfirmDialog';
@@ -369,15 +367,10 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
         </div>
       </section>
 
-      {/* One-off exercise taxonomy cleanup (phase 2) — never runs by itself */}
+      {/* Revisar datos: reemplaza los paneles de limpieza de taxonomía (fase 2) y de orden de plantillas; nunca corre sola */}
       <DataReviewPanel showNotify={showNotify} onGoToHistory={onGoToHistory} />
 
-      <TaxonomyMigrationPanel showNotify={showNotify} />
-
-      {/* One-off routine dedupe — never runs by itself, hides once applied */}
       <TrashPanel showNotify={showNotify} />
-
-      <RoutineDedupePanel showNotify={showNotify} />
 
       {/* Counters */}
       {counts && (
