@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { setSetting, deleteSetting } from '../db/repository';
 import { SET_TYPES } from '../constants/gymConstants';
 import { getExerciseMeta } from '../constants/exerciseMetadata';
+import { swapExercise as swapExerciseData } from '../utils/exerciseSwap';
 import { clearRestTimerStorage } from '../utils/restTimerStorage';
 import { stopBackground } from '../features/restBackground';
 import { releaseAllWakeLocks } from '../utils/wakeLock';
@@ -76,6 +77,10 @@ export const useSessionStore = create((set, get) => ({
       startTime: new Date().toISOString(),
       phaseEnabledExIds: routine?.exercises?.map(e => e.id) ?? [],
     };
+    // Lo que las series traen escrito al iniciar (peso/reps/RPE del import o de la última actualización de la plantilla): permite saber,
+    // al cambiar un ejercicio, qué casillas el atleta no tocó.
+    session.baselines = Object.fromEntries(session.exercises.flatMap((e) => (Array.isArray(e?.sets) ? e.sets : [])
+      .filter((st) => st?.id != null).map((st) => [st.id, { weight: st.weight ?? '', reps: st.reps ?? '', rpe: st.rpe ?? '' }])));
     set({ session, volumeHintNonce: get().volumeHintNonce + 1, lastDeleted: null });
     persistToDb(session);
   },
@@ -112,6 +117,18 @@ export const useSessionStore = create((set, get) => ({
     const s = get().session;
     if (!s) return;
     const next = { ...s, exercises: s.exercises.map(e => e.id === exId ? { ...e, ...changes } : e) };
+    set({ session: next });
+    persistToDb(next);
+  },
+
+  // "Cambiar ejercicio": el plan del original no viaja al nuevo (ver utils/exerciseSwap.js). `equipment`: el implemento que eligió el selector
+  // (undefined → el de la ficha del ejercicio nuevo).
+  swapExercise: (exId, newName, equipment) => {
+    const s = get().session;
+    if (!s) return;
+    const meta = getExerciseMeta(newName) || {};
+    const eq = equipment !== undefined ? (equipment || null) : (meta.equipment || null);
+    const next = { ...s, exercises: s.exercises.map(e => e.id === exId ? swapExerciseData(e, newName, { equipment: eq, tag: meta.defaultTag || null, baselines: s.baselines }) : e) };
     set({ session: next });
     persistToDb(next);
   },

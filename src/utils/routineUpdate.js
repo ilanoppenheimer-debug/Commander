@@ -25,7 +25,9 @@ const matchExercises = (routineExs, sessionExs) => {
   const used = new Set();
   sessionExs.forEach((se, si) => {
     if (se?.id == null) return;
-    const ri = routineExs.findIndex((re, i) => !used.has(i) && re?.id != null && re.id === se.id);
+    // Un ejercicio que reemplazó a otro conserva el id de la ranura, pero NO es el de la plantilla: emparejarlo por id pegaría su peso y
+    // sus reps (de otro movimiento) en el ejercicio original. Con el id compartido solo se empareja si sigue siendo el mismo ejercicio.
+    const ri = routineExs.findIndex((re, i) => !used.has(i) && re?.id != null && re.id === se.id && !(se.replacedFrom && !sameExercise(re.name, se.name)));
     if (ri >= 0) { matchOf.set(si, ri); used.add(ri); }
   });
   sessionExs.forEach((se, si) => {
@@ -55,7 +57,9 @@ export const planRoutineUpdate = (routine, session) => {
       if (completed.length === 0) return;
       changes.push({ type: 'add_exercise', exercise: sessionEx, sets: completed });
       const [clean] = stripRuntimeFields([{ ...sessionEx, sets: completed }]);
-      added.push({ ...clean, sets: clean.sets.map((s) => ({ ...s, weight: wOf(s), reps: Number(s.reps) })) });
+      // Un ejercicio que reemplazó a otro trae el id de la ranura: en la plantilla ya hay uno con ese id, así que entra con id propio.
+      const id = routineExs.some((e) => e?.id != null && e.id === clean.id) ? `ex-upd-${stamp}-${si}` : clean.id;
+      added.push({ ...clean, id, sets: clean.sets.map((s) => ({ ...s, weight: wOf(s), reps: Number(s.reps) })) });
       return;
     }
     if (completed.length === 0) return;

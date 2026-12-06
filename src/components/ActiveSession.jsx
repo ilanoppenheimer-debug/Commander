@@ -414,6 +414,7 @@ export default function ActiveSession({
   const session          = useSessionStore(s => s.session);
   const storeAddEx       = useSessionStore(s => s.addExercise);
   const storeUpdateEx    = useSessionStore(s => s.updateExercise);
+  const storeSwapEx      = useSessionStore(s => s.swapExercise);
   const storeRemoveEx    = useSessionStore(s => s.removeExercise);
   const storeMoveEx      = useSessionStore(s => s.moveExercise);
   const storeAddSet      = useSessionStore(s => s.addSet);
@@ -639,7 +640,7 @@ export default function ActiveSession({
   // chosen by the selector (defaultImplement).
   const handleSelectExercise = (exName, equipment) => {
     if (editingExId !== null) {
-      storeUpdateEx(editingExId, { name: exName });
+      storeSwapEx(editingExId, exName, equipment); // el plan del ejercicio original no pasa al nuevo
     } else {
       const alreadyPresent = exercises.some(e => sameExercise(e.name, exName));
       if (alreadyPresent) {

@@ -47,6 +47,19 @@ export const summarizePlannedSets = (sets) => {
   return groups;
 };
 
+// Lo que el import deja ESCRITO en las casillas a partir del plan del Coach (routineImport/parser.js parseSet): peso numérico o PC+N → N,
+// reps solo si son un número, RPE solo si es un número (un rango no se escribe). Son valores reales de la serie, no placeholders.
+const PC_LOAD = /^PC(?:\s*\+\s*(\d+(?:\.\d+)?))?$/i;
+export const prefillFromPlan = (planned) => {
+  const out = { weight: '', reps: '', rpe: '' };
+  if (!planned) return out;
+  const w = String(planned.weight ?? '').trim();
+  if (NUM.test(w)) out.weight = w; else { const pc = PC_LOAD.exec(w); if (pc) out.weight = pc[1] || ''; }
+  const r = String(planned.reps ?? '').trim(); if (/^\d+$/.test(r)) out.reps = r;
+  const p = String(planned.rpeText ?? '').trim(); if (NUM.test(p)) out.rpe = p;
+  return out;
+};
+
 const asNum = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
 
 /**

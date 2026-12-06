@@ -1,5 +1,6 @@
 import { resolveExerciseTag } from './blockReport';
 import { closeLastExercise } from './closeLastExercise';
+import { dropSwapPlan } from './exerciseSwap';
 
 // Which active blocks does a finished session belong to? No tag → no vote (an untagged
 // exercise shouldn't orphan from its real block or cross-contaminate an unrelated
@@ -39,7 +40,7 @@ export const buildCompletedSession = ({ sessionName, exercises, session, blockId
       startTime: session.startTime,
       durationSec: Math.round((now - new Date(session.startTime).getTime()) / 1000),
     } : {}),
-    exercises: closeLastExercise(exercises, completedAt), // the last exercise/group closes with the session
+    exercises: closeLastExercise(exercises, completedAt).map(dropSwapPlan), // the last exercise/group closes with the session; la copia del plan de un ejercicio reemplazado no se guarda
     routineId: session?.routineId ?? null,
     blockIds,
     sessionNum: session?.sessionNum ?? null,

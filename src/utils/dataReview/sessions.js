@@ -1,4 +1,5 @@
 // Detectores sobre la tabla `history` (sesiones). Puros y de solo lectura: reciben la foto y devuelven hallazgos.
+import { sameExercise } from '../exerciseName';
 import {
   THRESHOLDS, arr, num, ms, norm, finding, sessionHasData, dataSetCount, isTimeExercise, isBodyweightLike,
   dayOf, whenLabel, sessionLabel, sessionRef, sessionId, minutesText,
@@ -209,6 +210,45 @@ export const suspiciousDuration = {
         where: { kind: 'session', label: `Historial · ${sessionLabel(s)}`, refs: [sessionRef(s)] },
         evidence: { durationSec: d, series: sets },
       }));
+    }
+    return out;
+  },
+};
+
+// ── 16. Ejercicio con el plan de otro ejercicio ─────────────────────────────────────────────────────
+// Antes de que "Cambiar ejercicio" descartara el plan del original, un ejercicio reemplazado en la sesión quedaba con el plan del
+// Coach del ejercicio anterior. Se detecta comparando con la plantilla de la sesión: el mismo id de ejercicio con otro nombre y series
+// con plan. Solo aviso: si la plantilla se editó después, no se ve; los reportes ya enviados no se tocan.
+export const planFromOtherExercise = {
+  id: 'plan-other-exercise',
+  title: 'Plan de otro ejercicio',
+  hint: 'Cambiaste un ejercicio y quedó el plan del original.',
+  run({ history, routines }) {
+    const byRoutine = new Map();
+    for (const r of arr(routines)) {
+      if (!r) continue;
+      const key = r.routineId ?? r.id;
+      if (key == null) continue;
+      if (!byRoutine.has(key)) byRoutine.set(key, []);
+      byRoutine.get(key).push(r);
+    }
+    const out = [];
+    for (const s of arr(history)) {
+      if (!s || s.routineId == null) continue;
+      const rows = byRoutine.get(s.routineId);
+      if (!rows) continue;
+      const tplExs = rows.flatMap((r) => arr(r.exercises)).filter((e) => e && e.id != null);
+      for (const ex of arr(s.exercises)) {
+        if (!ex || ex.id == null || ex.replacedFrom || !arr(ex.sets).some((st) => st?.planned)) continue;
+        const same = tplExs.filter((e) => e.id === ex.id);
+        if (!same.length || same.some((e) => sameExercise(e.name, ex.name))) continue;
+        out.push(finding('plan-other-exercise', {
+          what: `${sessionLabel(s)}: «${ex.name}» trae el plan de «${same[0].name}»`,
+          where: { kind: 'session', label: `Historial · ${sessionLabel(s)}`, refs: [sessionRef(s)] },
+          evidence: { ejercicio: ex.name, original: same[0].name },
+          key: [sessionId(s), String(ex.id)],
+        }));
+      }
     }
     return out;
   },
