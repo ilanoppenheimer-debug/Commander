@@ -5,7 +5,11 @@ import { loadExerciseMeta, replaceAllExerciseMeta } from '../constants/exerciseM
 import { isExcludedSetting, stripExcludedSettings, sanitizeBackup } from './backupSecrets';
 
 const APP_VERSION = '14.1';
+// Rotación por tipo (cada grupo rota por separado, para que una ráfaga de respaldos previos a un cambio no saque el de cierre de sesión):
+//  - 'session': los de cierre de sesión (trigger 'session-completed')
+//  - 'pre': todos los demás (antes de acciones, migraciones, restaurar…)
 const MAX_AUTO_BACKUPS = 7;
+export const autoBackupGroup = (trigger) => (trigger === 'session-completed' ? 'session' : 'pre');
 
 // localStorage preferences worth carrying across devices — small, user-set, and cheap
 // to snapshot as plain strings. Mirrors key names owned by their respective modules
@@ -183,10 +187,12 @@ export const createAutoBackup = async (trigger = 'manual') => {
     await db.backups.add(entry);
 
     const all = await db.backups.orderBy('createdAt').toArray();
-    if (all.length > MAX_AUTO_BACKUPS) {
-      const toDelete = all.slice(0, all.length - MAX_AUTO_BACKUPS);
-      await Promise.all(toDelete.map(b => db.backups.delete(b.id)));
+    const toDelete = [];
+    for (const group of ['session', 'pre']) {
+      const mine = all.filter((b) => autoBackupGroup(b.trigger) === group);
+      if (mine.length > MAX_AUTO_BACKUPS) toDelete.push(...mine.slice(0, mine.length - MAX_AUTO_BACKUPS));
     }
+    await Promise.all(toDelete.map(b => db.backups.delete(b.id)));
 
     logger.info('Auto-backup created', { trigger });
     return { success: true };
