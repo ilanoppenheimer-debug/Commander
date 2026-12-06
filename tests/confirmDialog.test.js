@@ -197,14 +197,15 @@ describe('sitios que usaban window.confirm', () => {
   });
 
 
-  it('DataBackupTab: restaurar un respaldo y borrar el localStorage antiguo piden confirmación con el diálogo propio (rojo)', async () => {
+  it('DataBackupTab: restaurar un respaldo automático pide confirmación con el diálogo propio (rojo); ya no existe el botón del localStorage antiguo', async () => {
     await db.backups.clear();
     await db.backups.add({ version: 1, createdAt: '2026-11-20T12:00:00.000Z', trigger: 'session-completed', data: { history: [], routines: [], customExercises: [], settings: [] } });
     const showNotify = vi.fn();
     render(h(ConfirmProvider, null, h(DataBackupTab, { showNotify, onGoToHistory: () => {} })));
 
+    fireEvent.click(await screen.findByRole('button', { name: /Automáticos/ }));
     fireEvent.click(await screen.findByTitle('Restaurar'));
-    let d = await dialogo();
+    const d = await dialogo();
     expect(within(d).getByText('¿Restaurar este respaldo?')).toBeTruthy();
     expect(within(d).getByTestId('confirm-message').textContent).toMatch(/reemplazará tus datos actuales/);
     expect(within(d).getByRole('button', { name: 'Restaurar' }).className).toMatch(/bg-red-600/);
@@ -214,17 +215,8 @@ describe('sitios que usaban window.confirm', () => {
     expect(showNotify).not.toHaveBeenCalled();           // cancelar no restaura nada
     expect(await db.backups.count()).toBe(1);            // ni siquiera se crea el respaldo de seguridad previo
 
-    localStorage.setItem('IronSuiteDataV14', 'x');
-    fireEvent.click(screen.getByRole('button', { name: /Eliminar respaldo localStorage antiguo/ }));
-    d = await dialogo();
-    expect(within(d).getByText('¿Borrar el localStorage antiguo?')).toBeTruthy();
-    fireEvent.click(within(d).getByRole('button', { name: 'Cancelar' }));
-    await waitFor(() => expect(screen.queryByTestId('confirm-dialog')).toBeNull());
-    expect(localStorage.getItem('IronSuiteDataV14')).toBe('x'); // cancelar no borra
-    fireEvent.click(screen.getByRole('button', { name: /Eliminar respaldo localStorage antiguo/ }));
-    fireEvent.click(within(await dialogo()).getByRole('button', { name: 'Eliminar' }));
-    await waitFor(() => expect(localStorage.getItem('IronSuiteDataV14')).toBeNull());
-    expect(nativeConfirm).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /localStorage antiguo/ })).toBeNull();
+    expect(screen.queryByText(/respaldo localStorage/i)).toBeNull();
   });
 
   it('ErrorFallback: sin alert nativo; el resultado sale en un mensaje de estado dentro de la pantalla', async () => {

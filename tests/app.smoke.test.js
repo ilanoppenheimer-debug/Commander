@@ -61,10 +61,10 @@ describe('App monta y navega', () => {
     expect(screen.queryByText('Color de acento')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Datos' }));
-    await waitFor(() => expect(screen.getByText(/Base de Datos/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Respaldos')).toBeTruthy());
 
     fireEvent.click(screen.getByRole('button', { name: 'Equipo' }));
-    await waitFor(() => expect(screen.queryByText(/Base de Datos/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Respaldos')).toBeNull());
 
     fireEvent.click(screen.getByRole('button', { name: 'Apariencia' }));
     await waitFor(() => expect(screen.getByText('Color de acento')).toBeTruthy());
@@ -346,6 +346,8 @@ describe('App monta y navega', () => {
     await mount();
     fireEvent.click(screen.getByTitle(/Configuraci/i));
     fireEvent.click(await screen.findByRole('button', { name: 'Datos' }));
+    const mant = await screen.findByRole('button', { name: /Mantenimiento/ }); // Mantenimiento arranca cerrada
+    if (mant.getAttribute('aria-expanded') === 'false') fireEvent.click(mant);
   };
   it('Datos: los paneles viejos (taxonomía fase 2 y orden de plantillas) ya no están; Revisar datos ordena filas repetidas y lo deshace', async () => {
     const { db } = await import('../src/db/database.js');

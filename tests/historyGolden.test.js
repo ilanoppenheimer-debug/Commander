@@ -107,7 +107,7 @@ it('el HTML de la pestaña Historial (sesiones, filtros, tendencias, detalle, ed
   await screen.findByText('4 sesiones'); grab('lista_tras_borrar', main()); out.trash_count = String(await db.trash.count()); out.history_count = String(await db.history.count());
   // Papelera en Ajustes › Datos
   fireEvent.click(screen.getByTitle(/Configuraci/i)); await screen.findByText('Configuración');
-  fireEvent.click(screen.getByRole('button', { name: 'Datos' })); await screen.findByText(/Papelera/); await screen.findByText(/pre notes fields migration/).catch(() => {});
+  fireEvent.click(screen.getByRole('button', { name: 'Datos' })); fireEvent.click(await screen.findByRole('button', { name: /Mantenimiento/ })); await screen.findByText(/Papelera/);
   grab('papelera_con_sesion_borrada', document.querySelector('body > div.fixed').querySelector('[data-testid=trash-panel]') || document.querySelector('body > div.fixed'));
   expect(Object.keys(out).sort()).toEqual(Object.keys(golden).sort());
   const fingerprint = (v) => (v.length > 40 ? `sha256:${createHash('sha256').update(v).digest('hex')}:${v.length}` : v);

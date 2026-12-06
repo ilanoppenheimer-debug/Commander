@@ -23,10 +23,10 @@ export default {
  "teclado_barra_reseteada": "sha256:e5bf0e6a2e0408d7e354c095917848ea7b2168a9a51a3c921612321d8cab01df:11256",
  "teclado_values_reset": "sha256:cb5d5cb644bcc173c46951dd9ad39788b93ee544b8ea8294d2b296ec05a7705c:54",
  "equipo_tras_volver_inventario_sigue_abierto": "sha256:8b720e8b318197966a22107772ac22960065e928730addab2c89af55333aec32:20717",
- "datos_vacio": "sha256:a28c7e92f2b13536fc7c4726ec76cf0b99ee7e1232f2683fe9905b861b76d7bb:22643",
+ "datos_vacio": "sha256:565ba676a0c869b2765df0b7b19e72550b8a99303d8777688aef4c3a0f63f632:14471",
  "cerrar_guardar": "ok",
  "reabierto": "sha256:bd7602a04a3917b12253bbddb7ac2a6c72c3052f9ba3a66439c456f9fbf1b2b9:6297",
  "reabierto_equipo_inventario_cerrado": "sha256:35e7ec1e843830daf3e5b0fce4df071eea27bf7748de26b087401201423f21ff:4300",
  "cerrar_escape": "ok",
- "datos_con_datos": "sha256:245d65cbb4cba69338516a9e72654c2c29a3b2547dd393349c678bb8ef4b9fbf:22643"
+ "datos_con_datos": "sha256:565ba676a0c869b2765df0b7b19e72550b8a99303d8777688aef4c3a0f63f632:14471"
 };

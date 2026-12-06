@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Cloud, CloudOff, Download, Upload, Trash2, RefreshCw, Database,
-  AlertTriangle, Check, Loader2, Eye, EyeOff, X, HardDrive, FileInput, History
+  AlertTriangle, Check, Loader2, Eye, EyeOff, X, HardDrive, FileInput
 } from 'lucide-react';
 import { buildFilename } from '../utils/downloadNaming';
 import StrongImportWizard from './import/StrongImportWizard';
 import DataReviewPanel from './dataReview/DataReviewPanel';
 import TrashPanel from './TrashPanel';
+import { Section, Disclosure } from './data/Collapsible';
+import { autoBackupLabel } from '../utils/backupLabels';
+import { useTrash } from '../db/hooks';
 import Modal from './ui/Modal';
 import { useConfirm } from './ui/ConfirmDialog';
 import {
@@ -65,6 +68,8 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
   const [autoBackups, setAutoBackups]     = useState([]);
   const [restoringAuto, setRestoringAuto] = useState(null);
   const fileInputRef = useRef(null);
+  const trash = useTrash();
+  const trashCount = Array.isArray(trash) ? trash.length : 0;
 
   useEffect(() => {
     loadStatus();
@@ -211,19 +216,6 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
     }
   };
 
-  const handleCleanLocalStorage = async () => {
-    const confirmed = await confirm({
-      title: '¿Borrar el localStorage antiguo?',
-      message: 'Esto eliminará el localStorage IronSuiteDataV14 que se mantiene como respaldo desde la migración.\nSolo hacelo si confirmaste que todo funciona bien con la nueva base de datos.',
-      confirmLabel: 'Eliminar',
-      danger: true,
-    });
-    if (!confirmed) return;
-    localStorage.removeItem('IronSuiteDataV14');
-    localStorage.removeItem('ironCmdrExMeta');
-    showNotify?.('localStorage antiguo eliminado.', 'success');
-  };
-
   const handleShowLogs = async () => {
     const recent = await getRecentLogs(100);
     setLogs(recent);
@@ -260,6 +252,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
   return (
     <div className="space-y-6">
 
+      <Section id="respaldos" title="Respaldos" defaultOpen>
       {/* Google Drive */}
       <section>
         <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
@@ -299,7 +292,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
                 className="w-full py-2 bg-accent-600 hover:bg-accent-500 disabled:opacity-50 text-black font-bold text-xs rounded-lg flex items-center justify-center gap-2 transition"
               >
                 {driveLoading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                Crear backup ahora
+                Respaldar ahora
               </button>
 
               {driveListError && (
@@ -307,8 +300,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
               )}
 
               {driveBackups.length > 0 && (
-                <div>
-                  <div className="text-[10px] text-slate-500 uppercase font-bold mb-2">Backups en Drive</div>
+                <Disclosure title="Respaldos en Drive" count={driveBackups.length} testId="drive-backups">
                   <div className="space-y-1">
                     {visibleBackups.map((f) => (
                       <div key={f.id} className="flex items-center justify-between bg-slate-900 rounded-lg px-3 py-2 text-[11px]">
@@ -332,7 +324,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
                       {showAllBackups ? 'Ver menos' : `Ver todos (${driveBackups.length})`}
                     </button>
                   )}
-                </div>
+                </Disclosure>
               )}
             </>
           ) : (
@@ -354,11 +346,11 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
       {/* Local backup */}
       <section>
         <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-          <HardDrive size={14} /> Backup Local
+          <HardDrive size={14} /> En este teléfono
         </h3>
         <div className="bg-slate-800 rounded-xl border border-slate-700 p-4 space-y-2">
           <button onClick={handleDownloadLocal} className="w-full py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs rounded-lg flex items-center justify-center gap-2 transition border border-slate-600">
-            <Download size={14} /> Descargar backup a disco
+            <Download size={14} /> Descargar respaldo
           </button>
           <label className="w-full py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs rounded-lg flex items-center justify-center gap-2 transition border border-slate-600 cursor-pointer">
             <Upload size={14} /> Restaurar desde archivo
@@ -367,64 +359,22 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
         </div>
       </section>
 
-      {/* Revisar datos: reemplaza los paneles de limpieza de taxonomía (fase 2) y de orden de plantillas; nunca corre sola */}
-      <DataReviewPanel showNotify={showNotify} onGoToHistory={onGoToHistory} />
-
-      <TrashPanel showNotify={showNotify} />
-
-      {/* Counters */}
-      {counts && (
-        <section>
-          <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-            <Database size={14} /> Base de Datos
-          </h3>
-          <div className="bg-slate-800 rounded-xl border border-slate-700 p-4 grid grid-cols-2 gap-3">
-            {[
-              { label: 'Sesiones', value: counts.history },
-              { label: 'Rutinas', value: counts.routines },
-              { label: 'Ejercicios Custom', value: counts.customExercises },
-              { label: 'Logs', value: counts.logs },
-            ].map(({ label, value }) => (
-              <div key={label} className="bg-slate-900 rounded-lg p-3 text-center">
-                <div className="text-2xl font-black text-white">{value}</div>
-                <div className="text-[10px] text-slate-500 uppercase tracking-wider">{label}</div>
-              </div>
-            ))}
-          </div>
-          <div className="mt-2 flex gap-2">
-            <button onClick={handleShowLogs} className="flex-1 py-2 text-[10px] font-bold text-slate-400 bg-slate-900 rounded-lg border border-slate-700 hover:border-slate-500 flex items-center justify-center gap-1 transition">
-              <Eye size={12} /> Ver logs
-            </button>
-            <button onClick={handleExportLogs} className="flex-1 py-2 text-[10px] font-bold text-slate-400 bg-slate-900 rounded-lg border border-slate-700 hover:border-slate-500 flex items-center justify-center gap-1 transition">
-              <Download size={12} /> Exportar logs
-            </button>
-          </div>
-          <div className="mt-2">
-            <button onClick={handleExportExercises} data-testid="export-exercises" className="w-full py-2 text-[10px] font-bold text-slate-400 bg-slate-900 rounded-lg border border-slate-700 hover:border-slate-500 flex items-center justify-center gap-1 transition">
-              <Download size={12} /> Exportar ejercicios
-            </button>
-          </div>
-        </section>
-      )}
-
       {/* Auto-backups */}
       <section>
-        <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
-          <History size={14} /> Respaldos automáticos
-        </h3>
+        <Disclosure title="Automáticos" count={autoBackups.length} testId="auto-backups">
         <div className="bg-slate-800 rounded-xl border border-slate-700 p-4 space-y-3">
           <p className="text-[10px] text-slate-500">
-            Se crea uno automáticamente al finalizar cada sesión. Se mantienen los últimos 7.
+            Al terminar cada sesión y antes de cada cambio grande. Se guardan los últimos 7 de cada tipo.
           </p>
           {autoBackups.length === 0 ? (
-            <p className="text-slate-600 text-sm text-center py-2">Aún no hay respaldos automáticos.</p>
+            <p className="text-slate-600 text-sm text-center py-2">Aún no hay.</p>
           ) : (
             <ul className="space-y-1">
               {autoBackups.map(b => (
                 <li key={b.id} className="flex items-center justify-between bg-slate-900/50 rounded-lg px-3 py-2">
                   <div>
                     <div className="text-[11px] text-slate-300">{fmtDateTime(b.createdAt)}</div>
-                    <div className="text-[10px] text-slate-500 capitalize">{b.trigger?.replace(/-/g, ' ')}</div>
+                    <div className="text-[10px] text-slate-500">{autoBackupLabel(b.trigger)}</div>
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -448,7 +398,41 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
             </ul>
           )}
         </div>
+        </Disclosure>
       </section>
+
+      </Section>
+
+      <Section id="mantenimiento" title="Mantenimiento" summary={trashCount > 0 ? `Papelera ${trashCount}` : null}>
+        {/* Revisar datos: reemplaza los paneles de limpieza de taxonomía (fase 2) y de orden de plantillas; nunca corre sola */}
+        <DataReviewPanel showNotify={showNotify} onGoToHistory={onGoToHistory} />
+
+        <TrashPanel showNotify={showNotify} />
+
+      {/* Tus datos: conteos en una línea, logs y exportar ejercicios */}
+      {counts && (
+        <section>
+          <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+            <Database size={14} /> Tus datos
+          </h3>
+          <p className="text-xs text-slate-300 mb-2" data-testid="data-counts">
+            {counts.history} {counts.history === 1 ? 'sesión' : 'sesiones'} · {counts.routines} {counts.routines === 1 ? 'rutina' : 'rutinas'} · {counts.customExercises} {counts.customExercises === 1 ? 'propio' : 'propios'}
+          </p>
+          <div className="flex gap-2">
+            <button onClick={handleShowLogs} className="flex-1 py-2 text-[10px] font-bold text-slate-400 bg-slate-900 rounded-lg border border-slate-700 hover:border-slate-500 flex items-center justify-center gap-1 transition">
+              <Eye size={12} /> Ver logs ({counts.logs})
+            </button>
+            <button onClick={handleExportLogs} className="flex-1 py-2 text-[10px] font-bold text-slate-400 bg-slate-900 rounded-lg border border-slate-700 hover:border-slate-500 flex items-center justify-center gap-1 transition">
+              <Download size={12} /> Exportar logs
+            </button>
+          </div>
+          <div className="mt-2">
+            <button onClick={handleExportExercises} data-testid="export-exercises" className="w-full py-2 text-[10px] font-bold text-slate-400 bg-slate-900 rounded-lg border border-slate-700 hover:border-slate-500 flex items-center justify-center gap-1 transition">
+              <Download size={12} /> Exportar ejercicios
+            </button>
+          </div>
+        </section>
+      )}
 
       {/* Import from Strong */}
       <section>
@@ -462,35 +446,15 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
           >
             <Upload size={14} /> Importar desde Strong app
           </button>
-          <p className="text-[10px] text-slate-500 text-center">Trae tu historial de Strong app (.csv)</p>
+          <p className="text-[10px] text-slate-500 text-center">Tu historial de Strong (.csv)</p>
         </div>
       </section>
 
-      {showStrongWizard && (
-        <StrongImportWizard
-          onClose={() => setShowStrongWizard(false)}
-          onGoToHistory={() => { setShowStrongWizard(false); onGoToHistory?.(); }}
-        />
-      )}
-
-      {/* Danger zone */}
-      <section>
-        <h3 className="text-xs font-bold text-red-500/80 uppercase tracking-wider mb-3 flex items-center gap-2">
-          <AlertTriangle size={14} /> Zona de Peligro
-        </h3>
+      {/* Zona de peligro: siempre cerrada (no se recuerda) */}
+      <Disclosure title="Zona de peligro" danger testId="danger-zone">
         <div className="bg-red-950/20 rounded-xl border border-red-900/50 p-4 space-y-3">
-          <button
-            onClick={handleCleanLocalStorage}
-            className="w-full py-2 bg-slate-900 border border-amber-700/50 text-amber-300/80 font-bold text-xs rounded-lg flex items-center justify-center gap-2 hover:border-amber-500/70 hover:text-amber-200 transition"
-          >
-            <Trash2 size={14} /> Eliminar respaldo localStorage antiguo
-          </button>
-          <p className="text-[10px] text-slate-600">
-            Solo si confirmaste que la migración a IndexedDB fue exitosa.
-          </p>
-          <div className="border-t border-red-900/30 pt-3" />
           <p className="text-[11px] text-red-300/70">
-            Antes de resetear se descarga un backup automático. Escribe <span className="font-mono font-bold text-red-400">BORRAR</span> para confirmar.
+            Antes de resetear se descarga un respaldo. Escribe <span className="font-mono font-bold text-red-400">BORRAR</span> para confirmar.
           </p>
           <input
             type="text"
@@ -507,7 +471,15 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
             <Trash2 size={14} /> Resetear toda la app
           </button>
         </div>
-      </section>
+      </Disclosure>
+      </Section>
+
+      {showStrongWizard && (
+        <StrongImportWizard
+          onClose={() => setShowStrongWizard(false)}
+          onGoToHistory={() => { setShowStrongWizard(false); onGoToHistory?.(); }}
+        />
+      )}
 
       {/* Logs modal */}
       {showLogs && (
