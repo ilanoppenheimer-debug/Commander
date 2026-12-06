@@ -2,6 +2,8 @@ import { db } from './database';
 import { createAutoBackup } from '../services/backupService';
 import { BLOCK_TEMPLATES } from '../constants/blockTemplates';
 import { templatesToArchiveOnClose } from '../utils/blockClose';
+import { routinesReferencingBlock } from '../utils/trash';
+import { trashBlock } from './trash';
 
 export const getAllBlocks   = () => db.blocks.toArray();
 export const getBlock      = (id) => db.blocks.get(id);
@@ -89,17 +91,27 @@ export const archiveBlock = async (id) => {
   return block;
 };
 
-export const smartDeleteBlock = async (id) => {
+// Qué haría "Eliminar" con este bloque (sin escribir): archivarlo (tiene sesiones o está completado) o moverlo a la
+// Papelera (borrador/pausado sin sesiones), y qué plantillas lo referencian (nombres) para avisarlo antes.
+export const previewBlockDelete = async (id) => {
   const block = await getBlock(id);
-  if (!block) return { action: 'not-found' };
+  if (!block) return { action: 'not-found', routines: [] };
   const counts = await getSessionCountsByBlock();
-  const logged = counts.get(id) || 0;
-  if (logged > 0 || block.status === 'completed') {
+  const archive = (counts.get(id) || 0) > 0 || block.status === 'completed';
+  const routines = routinesReferencingBlock(await db.routines.toArray(), id).map((r) => r.name || 'Sin nombre');
+  return { action: archive ? 'archive' : 'trash', routines };
+};
+
+// Con sesiones o completado: se archiva (no se borra nada). Sin sesiones: va a la Papelera (30 días, vuelve como borrador).
+export const smartDeleteBlock = async (id) => {
+  const { action, routines } = await previewBlockDelete(id);
+  if (action === 'not-found') return { action: 'not-found' };
+  if (action === 'archive') {
     await archiveBlock(id);
     return { action: 'archived' };
   }
-  await deleteBlock(id);
-  return { action: 'deleted' };
+  await trashBlock(id);
+  return { action: 'trashed', routines };
 };
 
 // Derives per-block session counts from db.history — replaces the old sessionsLogged

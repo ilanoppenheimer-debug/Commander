@@ -1,12 +1,12 @@
 import { db } from './database';
 import { createAutoBackup } from '../services/backupService';
-import { isExpired, planRoutineRestore } from '../utils/trash';
+import { isExpired, planRoutineRestore, planBlockRestore } from '../utils/trash';
 
 // Papelera de sesiones y plantillas (tabla aparte `trash`). Mover a la papelera saca la fila de `history` /
 // `routines`, así que TODO lo que lee esas tablas (historial, 1RM, CONTEXTO, reportes, conteos de bloque, series por
 // ejercicio, exportaciones) la deja de ver sin filtrar nada. Se actúa por FILA (_id), nunca por historyId/routineId:
 // dos filas con el mismo routineId son dos plantillas distintas.
-//   trash: { id, kind: 'session' | 'routine', deletedAt (ISO), name, data: <la fila completa, con su _id> }
+//   trash: { id, kind: 'session' | 'routine' | 'block', deletedAt (ISO), name, data: <la fila completa, con su _id> }
 
 const moveToTrash = (kind, table, key) =>
   db.transaction('rw', table, db.trash, async () => {
@@ -19,6 +19,9 @@ const moveToTrash = (kind, table, key) =>
 
 export const trashSession = (_id) => moveToTrash('session', db.history, _id);
 export const trashRoutine = (_id) => moveToTrash('routine', db.routines, _id);
+// Bloques: la clave es `id` (string), no `_id`.
+export const trashBlock = (id) => moveToTrash('block', db.blocks, id);
+const newBlockId = () => `blk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 export const getTrash = () => db.trash.orderBy('deletedAt').reverse().toArray();
 
@@ -28,6 +31,13 @@ export const restoreTrashItem = (id) =>
   db.transaction('rw', db.history, db.routines, db.blocks, db.trash, async () => {
     const item = await db.trash.get(id);
     if (!item) return { ok: false, reason: 'not-found' };
+    if (item.kind === 'block') {
+      const ids = new Set((await db.blocks.toArray()).map((b) => b.id));
+      const { row: blockRow, idChanged } = planBlockRestore(item.data, ids, newBlockId);
+      await db.blocks.put(blockRow);
+      await db.trash.delete(id);
+      return { ok: true, kind: 'block', name: item.name, archivedReason: null, restoredAsDraft: true, idChanged };
+    }
     const table = item.kind === 'routine' ? db.routines : db.history;
     let row = item.data;
     let archivedReason = null;

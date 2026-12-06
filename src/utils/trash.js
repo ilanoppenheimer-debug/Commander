@@ -36,3 +36,15 @@ export const planRoutineRestore = (row, { routines = [], blocks = [] } = {}) => 
   }
   return { row, archivedReason: null }; // vuelve tal cual estaba (sin agregarle campos)
 };
+
+// Plantillas (filas) que apuntan a un bloque: las que lo tienen como bloque propio o como el que las archivó.
+export const routinesReferencingBlock = (routines, blockId) =>
+  (Array.isArray(routines) ? routines : []).filter((r) => r && blockId != null && (r.blockId === blockId || r.archivedByBlockId === blockId));
+
+// Un bloque vuelve SIEMPRE como borrador (nunca activo: no pisa al bloque activo de hoy) y con su id si está libre;
+// si el id ya existe, entra con id nuevo (`newId`) y las plantillas que apuntaban al viejo no lo enlazan.
+export const planBlockRestore = (row, existingIds, makeId) => {
+  const taken = (existingIds instanceof Set ? existingIds : new Set(existingIds || [])).has(row?.id);
+  const { startedAt, completedAt, ...rest } = row || {}; // eslint-disable-line no-unused-vars
+  return { row: { ...rest, status: 'draft', ...(taken || row?.id == null ? { id: makeId() } : {}) }, idChanged: taken || row?.id == null };
+};

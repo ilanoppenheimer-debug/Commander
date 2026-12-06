@@ -127,8 +127,8 @@ describe('sitios que usaban window.confirm', () => {
     render(h(ConfirmProvider, null, h(BlockEditModal, { block: B, sessionsLogged: 0, onClose: () => {}, onUpdated: () => {} })));
     fireEvent.click(await screen.findByRole('button', { name: 'Eliminar' }));
     const d = await dialogo();
-    expect(within(d).getByText('¿Eliminar el bloque?')).toBeTruthy();
-    expect(within(d).getByRole('button', { name: 'Eliminar' }).className).toMatch(/bg-red-600/);
+    expect(within(d).getByText('¿Mover el bloque a la Papelera?')).toBeTruthy();
+    expect(within(d).getByRole('button', { name: 'Mover a la Papelera' }).className).toMatch(/bg-red-600/);
     fireEvent.click(within(d).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(screen.queryByTestId('confirm-dialog')).toBeNull());
     expect(await db.blocks.get('b1')).toBeTruthy();

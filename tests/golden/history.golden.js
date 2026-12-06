@@ -48,5 +48,5 @@ export default {
  "lista_tras_borrar": "sha256:d2beaab1e8544000fa5a98dba1ad9b51064ee17b60d09be453233cea571692a4:7555",
  "trash_count": "1",
  "history_count": "4",
- "papelera_con_sesion_borrada": "sha256:6f8e0d5717a360eed113aae1b53776366e85b16a048a1ae74d1e64badd24eceb:3198"
+ "papelera_con_sesion_borrada": "sha256:ecbbdc64dedb434c4cd715d080d6cc01953483c0b539d1b31563225bf8698c06:3207"
 };
