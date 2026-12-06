@@ -55,8 +55,8 @@ it('el HTML del modal de Ajustes (4 pestañas e interacciones) es idéntico al d
   // Datos
   fireEvent.click(tabBtn('Datos')); await screen.findByText('Revisar datos'); await screen.findByText(/pre notes fields migration/); // la lista de backups automáticos carga asíncrona
   grab('datos_vacio', modal());
-  // Cerrar con Guardar y reabrir: pestaña inicial otra vez Apariencia, inventario cerrado
-  fireEvent.click(screen.getByText('Guardar')); await waitFor(() => expect(screen.queryByText('Configuración')).toBeNull());
+  // Cerrar (X) y reabrir: pestaña inicial otra vez Apariencia, inventario cerrado
+  fireEvent.click(screen.getByRole('button', { name: 'Cerrar' })); await waitFor(() => expect(screen.queryByText('Configuración')).toBeNull());
   out.cerrar_guardar = 'ok';
   await openSettings(); grab('reabierto', modal());
   fireEvent.click(tabBtn('Equipo')); grab('reabierto_equipo_inventario_cerrado', modal());
