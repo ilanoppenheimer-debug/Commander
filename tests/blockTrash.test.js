@@ -190,3 +190,17 @@ describe('UI', () => {
     expect(await db.trash.count()).toBe(0);
   });
 });
+
+describe('Bloques: los borradores se ven (si no, un bloque restaurado de la Papelera quedaría invisible)', () => {
+  it('grupo "Borradores" con el bloque restaurado; sin borradores no aparece el grupo', async () => {
+    const { BlocksTab } = await import('../src/components/blocks/BlocksTab.jsx');
+    render(h(ConfirmProvider, null, h(BlocksTab)));
+    await screen.findByText('Bloques activos');
+    expect(screen.queryByText('Borradores')).toBeNull();
+    cleanup();
+    await db.blocks.put(BLOCK); await trashBlock('b1'); await restoreTrashItem((await getTrash())[0].id);
+    render(h(ConfirmProvider, null, h(BlocksTab)));
+    expect(await screen.findByText('Borradores')).toBeTruthy();
+    expect(screen.getByText(BLOCK.name)).toBeTruthy();
+  });
+});

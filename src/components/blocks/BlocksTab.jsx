@@ -23,7 +23,7 @@ export const BlocksTab = () => {
   }, [refresh]);
 
   const grouped = useMemo(() => {
-    const result = { active: [], paused: [], completed: [], archived: [] };
+    const result = { active: [], draft: [], paused: [], completed: [], archived: [] };
     for (const block of blocks) {
       const logged = sessionCounts.get(block.id) || 0;
       if (block.status === 'archived') {
@@ -32,6 +32,8 @@ export const BlocksTab = () => {
         result.archived.push(block);
       } else if (block.status === 'completed') {
         result.completed.push(block);
+      } else if (block.status === 'draft') {
+        result.draft.push(block);
       } else if (block.status === 'paused') {
         result.paused.push(block);
       } else if (block.status === 'active') {
@@ -113,6 +115,7 @@ export const BlocksTab = () => {
         </button>
       </section>
 
+      {renderGroup('Borradores', grouped.draft)}
       {renderGroup('Pausados', grouped.paused)}
       {renderCollapsibleGroup('Completados', grouped.completed, completedOpen, setCompletedOpen)}
       {renderCollapsibleGroup('Archivados', grouped.archived, archivedOpen, setArchivedOpen, true)}
