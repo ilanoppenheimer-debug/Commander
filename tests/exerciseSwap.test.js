@@ -225,3 +225,49 @@ describe('al guardar la sesión no queda la copia del plan descartado', () => {
     expect(JSON.stringify(saved)).not.toContain('Controla la bajada'); // ni la nota del Coach del original ni su plan viajan al historial
   });
 });
+
+describe('store: base de inicio por ejercicio y implemento de la ficha', () => {
+  const sets = (w) => [0, 1, 2].map((i) => ({ id: `imp-set-1796699977341-${i}`, type: 'normal', weight: w, reps: '5', rpe: '7', completed: false, notes: '', planned: { weight: `PC+${w}`, reps: '5', rpeText: '7' } }));
+  const routineDL = () => ({ id: 'r-dl', name: 'DL', isImported: true, exercises: [
+    { id: 'imp-ex-1', name: 'Dominadas', equipment: 'bodyweight', tag: null, restSeconds: 120, sets: sets('12.5') },
+    { id: 'imp-ex-2', name: 'Peso Muerto', equipment: 'barbell', tag: null, restSeconds: 180, sets: [{ ...sets('140')[0], type: 'top', weight: '140', planned: { weight: '140', reps: '5', rpeText: '8' }, rpe: '8' }] },
+  ] });
+  const fresh = async () => { const m = await import('../src/stores/sessionStore.js'); m.cancelPendingSessionPersist(); m.useSessionStore.setState({ session: null }); return m.useSessionStore; };
+
+  it('los ids de serie del import se repiten entre ejercicios: la base se guarda por ejercicio y no se pisan', async () => {
+    const store = await fresh(); store.getState().startSession(routineDL());
+    const b = store.getState().session.baselines;
+    expect(Object.keys(b).sort()).toEqual(['imp-ex-1', 'imp-ex-2']);
+    expect(b['imp-ex-1']['imp-set-1796699977341-0']).toEqual({ weight: '12.5', reps: '5', rpe: '7' });
+    expect(b['imp-ex-2']['imp-set-1796699977341-0']).toEqual({ weight: '140', reps: '5', rpe: '8' });
+  });
+  it('cambiar Dominadas (con Peso Muerto después y ids de serie repetidos) vacía los valores del plan en TODAS las series', async () => {
+    const store = await fresh(); store.getState().startSession(routineDL());
+    store.getState().swapExercise('imp-ex-1', 'Remo Mancuerna', 'dumbbell');
+    const [remo, pm] = store.getState().session.exercises;
+    for (const s of remo.sets) expect([s.weight, s.reps, s.rpe]).toEqual(['', '', '']);
+    expect([pm.sets[0].weight, pm.sets[0].reps, pm.sets[0].rpe]).toEqual(['140', '5', '8']);   // el otro ejercicio, intacto
+  });
+  it('una sesión iniciada antes (base plana por id de serie) no rompe: se usa lo que el plan deriva', async () => {
+    const store = await fresh(); store.getState().startSession(routineDL());
+    store.setState({ session: { ...store.getState().session, baselines: { 'imp-set-1796699977341-0': { weight: '999', reps: '9', rpe: '9' } } } });
+    store.getState().swapExercise('imp-ex-1', 'Remo Mancuerna', 'dumbbell');
+    for (const s of store.getState().session.exercises[0].sets) expect([s.weight, s.reps, s.rpe]).toEqual(['', '', '']);
+  });
+  it('implemento: si el selector manda uno que la variante NO ofrece (el "último usado" mal guardado: peso corporal), se usa el de la ficha', async () => {
+    const store = await fresh(); store.getState().startSession(routineDL());
+    store.getState().swapExercise('imp-ex-1', 'Remo Mancuerna', 'bodyweight');
+    expect(store.getState().session.exercises[0].equipment).toBe('dumbbell');
+  });
+  it('implemento: uno que la variante sí ofrece se respeta; sin implemento elegido sale de la ficha; ejercicio fuera de la tabla conserva lo elegido', async () => {
+    let store = await fresh(); store.getState().startSession(routineDL());
+    store.getState().swapExercise('imp-ex-1', 'Press Banca', 'smith');
+    expect(store.getState().session.exercises[0].equipment).toBe('smith');
+    store = await fresh(); store.getState().startSession(routineDL());
+    store.getState().swapExercise('imp-ex-1', 'Remo Mancuerna');
+    expect(store.getState().session.exercises[0].equipment).toBe('dumbbell');
+    store = await fresh(); store.getState().startSession(routineDL());
+    store.getState().swapExercise('imp-ex-1', 'Ejercicio Inventado Propio', 'cable');
+    expect(store.getState().session.exercises[0].equipment).toBe('cable');
+  });
+});

@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { setSetting, deleteSetting } from '../db/repository';
 import { SET_TYPES } from '../constants/gymConstants';
 import { getExerciseMeta } from '../constants/exerciseMetadata';
+import { getFamilyEntry } from '../constants/exerciseFamilies';
 import { swapExercise as swapExerciseData } from '../utils/exerciseSwap';
 import { clearRestTimerStorage } from '../utils/restTimerStorage';
 import { stopBackground } from '../features/restBackground';
@@ -78,9 +79,10 @@ export const useSessionStore = create((set, get) => ({
       phaseEnabledExIds: routine?.exercises?.map(e => e.id) ?? [],
     };
     // Lo que las series traen escrito al iniciar (peso/reps/RPE del import o de la última actualización de la plantilla): permite saber,
-    // al cambiar un ejercicio, qué casillas el atleta no tocó.
-    session.baselines = Object.fromEntries(session.exercises.flatMap((e) => (Array.isArray(e?.sets) ? e.sets : [])
-      .filter((st) => st?.id != null).map((st) => [st.id, { weight: st.weight ?? '', reps: st.reps ?? '', rpe: st.rpe ?? '' }])));
+    // al cambiar un ejercicio, qué casillas el atleta no tocó. Por EJERCICIO y luego por serie: los ids de serie del import
+    // (`imp-set-<ms>-<n°>`) se repiten entre ejercicios, así que una tabla plana por id de serie se pisaba.
+    session.baselines = Object.fromEntries(session.exercises.filter((e) => e?.id != null).map((e) => [e.id, Object.fromEntries(
+      (Array.isArray(e.sets) ? e.sets : []).filter((st) => st?.id != null).map((st) => [st.id, { weight: st.weight ?? '', reps: st.reps ?? '', rpe: st.rpe ?? '' }]))]));
     set({ session, volumeHintNonce: get().volumeHintNonce + 1, lastDeleted: null });
     persistToDb(session);
   },
@@ -127,8 +129,12 @@ export const useSessionStore = create((set, get) => ({
     const s = get().session;
     if (!s) return;
     const meta = getExerciseMeta(newName) || {};
-    const eq = equipment !== undefined ? (equipment || null) : (meta.equipment || null);
-    const next = { ...s, exercises: s.exercises.map(e => e.id === exId ? swapExerciseData(e, newName, { equipment: eq, tag: meta.defaultTag || null, baselines: s.baselines }) : e) };
+    let eq = equipment !== undefined ? (equipment || null) : (meta.equipment || null);
+    // El implemento sale de la ficha de la variante. Si el elegido (p. ej. el "último usado" del historial) no es uno de los que la variante
+    // ofrece —quedó así por el cambio de ejercicio de antes de arreglarlo: Remo Mancuerna guardado como peso corporal—, se usa el primero que ofrece.
+    const offered = getFamilyEntry(newName)?.equipment;
+    if (Array.isArray(offered) && offered.length && !offered.includes(eq)) eq = offered[0];
+    const next = { ...s, exercises: s.exercises.map(e => e.id === exId ? swapExerciseData(e, newName, { equipment: eq, tag: meta.defaultTag || null, baselines: s.baselines?.[exId] }) : e) };
     set({ session: next });
     persistToDb(next);
   },
