@@ -61,7 +61,7 @@ describe('acción "Corregir implemento"', () => {
     const next = plan.ops[0].patch.exercises;
     expect(next.map((e) => e.equipment)).toEqual(['dumbbell', 'barbell']);
     expect(next[0].sets).toEqual(s.history[0].exercises[0].sets);
-    expect(plan.confirm.items).toEqual(['«Remo Mancuerna»: bodyweight → dumbbell']);
+    expect(plan.confirm.items).toEqual(['«Remo Mancuerna»: peso corporal → mancuerna']);
   });
   it('runAction: backup previo, corrige, y Deshacer devuelve el implemento guardado', async () => {
     await db.history.add(ses('h1', [['Remo Mancuerna', 'bodyweight']]));

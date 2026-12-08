@@ -11,6 +11,7 @@ import { stripRuntimeFields } from '../runtimeFields';
 import { planRoutineDedupe } from '../routineDedupe';
 import { routinesReferencingBlock } from '../trash';
 import { getFamilyEntry } from '../../constants/exerciseFamilies';
+import { EQUIPMENT_LABEL_ES } from '../exerciseVariant';
 
 // Huella del hallazgo: si cambia lo que muestra (conteos, nombres, fechas), un descarte anterior deja de valer.
 export const fingerprint = (f) => stableId('fp', [JSON.stringify([f.what, f.why ?? null, f.evidence ?? null, f.lines ?? null, (f.where?.refs ?? []).map((r) => [r.id, r.label])])]);
@@ -140,7 +141,7 @@ const PLANNERS = {
     const exercises = arr(s.exercises).map((ex) => {
       const offered = ex?.equipment ? getFamilyEntry(ex.name)?.equipment : null;
       if (!(Array.isArray(offered) && offered.length === 1 && offered[0] !== ex.equipment)) return ex;
-      fixes.push(`«${ex.name}»: ${ex.equipment} → ${offered[0]}`);
+      fixes.push(`«${ex.name}»: ${EQUIPMENT_LABEL_ES[ex.equipment] || ex.equipment} → ${EQUIPMENT_LABEL_ES[offered[0]] || offered[0]}`);
       return { ...ex, equipment: offered[0] };
     });
     if (!fixes.length) return null;
