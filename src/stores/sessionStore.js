@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { setSetting, deleteSetting } from '../db/repository';
 import { SET_TYPES } from '../constants/gymConstants';
 import { getExerciseMeta } from '../constants/exerciseMetadata';
-import { getFamilyEntry } from '../constants/exerciseFamilies';
+import { fitImplement } from '../utils/exerciseVariant';
 import { swapExercise as swapExerciseData } from '../utils/exerciseSwap';
 import { clearRestTimerStorage } from '../utils/restTimerStorage';
 import { stopBackground } from '../features/restBackground';
@@ -132,8 +132,7 @@ export const useSessionStore = create((set, get) => ({
     let eq = equipment !== undefined ? (equipment || null) : (meta.equipment || null);
     // El implemento sale de la ficha de la variante. Si el elegido (p. ej. el "último usado" del historial) no es uno de los que la variante
     // ofrece —quedó así por el cambio de ejercicio de antes de arreglarlo: Remo Mancuerna guardado como peso corporal—, se usa el primero que ofrece.
-    const offered = getFamilyEntry(newName)?.equipment;
-    if (Array.isArray(offered) && offered.length && !offered.includes(eq)) eq = offered[0];
+    eq = fitImplement(newName, eq); // la misma regla que usa el selector al agregar (defaultImplement)
     const next = { ...s, exercises: s.exercises.map(e => e.id === exId ? swapExerciseData(e, newName, { equipment: eq, tag: meta.defaultTag || null, baselines: s.baselines?.[exId] }) : e) };
     set({ session: next });
     persistToDb(next);

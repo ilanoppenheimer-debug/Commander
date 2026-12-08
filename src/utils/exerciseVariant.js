@@ -141,10 +141,17 @@ const usedImplements = (name, history) => {
 };
 
 // Implement a variant starts with when it is added to a session:
-//   last one used on that variant -> first one the families table offers -> the exercise's own
+//   last one used on that variant (only if the variant offers it) -> first one the families table offers -> the exercise's own
 //   metadata (custom exercises) -> null ("sin definir"). Never a guess.
+// Un implemento que la variante de la tabla no ofrece (p. ej. Remo Mancuerna guardado como peso corporal) no es válido: se usa el primero
+// que ofrece. Una variante que no ofrece ninguno ("sin definir") o que no está en la tabla deja pasar lo que venga.
+export const fitImplement = (name, equipment) => {
+  const offered = getFamilyEntry(name)?.equipment;
+  return Array.isArray(offered) && offered.length && !offered.includes(equipment) ? offered[0] : equipment;
+};
+
 export const defaultImplement = (name, history) => {
-  const last = usedImplements(name, history)[0];
+  const last = usedImplements(name, history).find((eq) => fitImplement(name, eq) === eq); // el último usado QUE la variante ofrece
   if (last) return last;
   const entry = getFamilyEntry(name);
   // A variant of the table: what it offers decides ("sin definir" when it offers nothing, e.g.
