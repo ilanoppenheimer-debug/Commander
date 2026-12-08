@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   variantLabel, EQUIPMENT_LABEL_ES, makeSessionLabeler, createVariantIndex, matchesVariant,
   makeVariantMatcher, equipmentMatches, resolveHistoryEquipment, isTimeMeasured,
-  defaultImplement, offeredImplements,
+  defaultImplement, offeredImplements, fitImplement,
 } from '../src/utils/exerciseVariant.js';
 import { canonicalExerciseName } from '../src/constants/exerciseFamilies.js';
 import { setMeta, setMeasurementFor, ex, session } from './fixtures/builders.js';
@@ -273,5 +273,30 @@ describe('defaultImplement / offeredImplements — implemento al agregar un ejer
   it('un ejercicio propio ofrece con qué se usó', () => {
     const h = [session('2026-02-01T12:00:00Z', [ex('Mi Ejercicio', 'dumbbell')])];
     expect(offeredImplements('Mi Ejercicio', h)).toEqual(['dumbbell']);
+  });
+});
+
+describe('defaultImplement / fitImplement — un implemento que la variante no ofrece no es válido', () => {
+  const hist = (...pairs) => pairs.map(([d, eq]) => session(`2026-01-${d}T12:00:00Z`, [ex('Remo Mancuerna', eq)]));
+  it('fitImplement: lo que la variante ofrece pasa; lo que no, se cambia por el primero que ofrece; sin lista (o fuera de la tabla) pasa lo que venga', () => {
+    expect(fitImplement('Remo Mancuerna', 'dumbbell')).toBe('dumbbell');
+    expect(fitImplement('Remo Mancuerna', 'bodyweight')).toBe('dumbbell');
+    expect(fitImplement('Remo Mancuerna', null)).toBe('dumbbell');
+    expect(fitImplement('Curl de Bíceps', 'cable')).toBe('cable');
+    expect(fitImplement('Tibial Anterior', 'band')).toBe('band');            // no ofrece ninguno: no se toca
+    expect(fitImplement('Ejercicio Inventado', 'cable')).toBe('cable');      // fuera de la tabla
+  });
+  it('el "último usado" mal guardado (Remo Mancuerna como peso corporal) se ignora: sale el de la ficha', () => {
+    expect(defaultImplement('Remo Mancuerna', hist(['05', 'dumbbell'], ['12', 'bodyweight']))).toBe('dumbbell');
+    expect(defaultImplement('Remo Mancuerna', hist(['12', 'bodyweight']))).toBe('dumbbell');
+  });
+  it('entre varios usados, el más reciente que la variante SÍ ofrece', () => {
+    expect(defaultImplement('Curl de Bíceps', [
+      session('2026-01-05T12:00:00Z', [ex('Curl de Bíceps', 'dumbbell')]),
+      session('2026-01-12T12:00:00Z', [ex('Curl de Bíceps', 'machine')]),   // no lo ofrece
+    ])).toBe('dumbbell');
+  });
+  it('una variante que no ofrece ninguno conserva el último usado', () => {
+    expect(defaultImplement('Tibial Anterior', [session('2026-01-12T12:00:00Z', [ex('Tibial Anterior', 'band')])])).toBe('band');
   });
 });

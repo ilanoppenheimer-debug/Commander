@@ -65,6 +65,15 @@ export const UpdateRoutineModal = ({ open, onClose, routine, session, onUpdated,
                       </div>
                     </div>
                   )}
+                  {change.type === 'replace_exercise' && (
+                    <div>
+                      <span className="text-amber-400 font-bold">↔ Reemplazar ejercicio:</span>{' '}
+                      <span className="text-slate-200">{change.from} → {change.to} (reemplaza)</span>
+                      <div className="text-[10px] text-slate-500 mt-1">
+                        {change.sets.length} {change.sets.length === 1 ? 'set' : 'sets'} de esta sesión, sin el plan del original
+                      </div>
+                    </div>
+                  )}
                   {change.type === 'add_set' && (
                     <div>
                       <span className="text-emerald-400 font-bold">+ Set:</span>{' '}

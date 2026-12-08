@@ -181,6 +181,8 @@ export const generateSessionReport = (session, { blocks = [], allSessions = [], 
     const supersetTag = ex.supersetId ? ` [superset ${supersetLetters.get(ex.supersetId)}]` : '';
     lines.push('');
     lines.push(`## ${reportName(ex)}${tag ? ` [${tag}]` : ''}${supersetTag}`);
+    // Un ejercicio que reemplazó a otro en la sesión: se dice cuál, y el plan del original no se compara ni se muestra.
+    if (ex.replacedFrom?.name) lines.push(`  Sustituye a: ${ex.replacedFrom.name}`);
 
     // A reps/RPE plan means nothing for a timed exercise (its sets carry seconds, not reps).
     const planLine = getMeasurement(ex.name) === 'time' ? null : formatPlanLine(blockCtx);

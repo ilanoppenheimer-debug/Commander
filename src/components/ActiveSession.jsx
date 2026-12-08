@@ -315,6 +315,7 @@ export const FinishMissionModal = ({
                       {updateChanges.map((c, i) => (
                         <li key={i} className="bg-slate-900 border border-slate-800 rounded px-2 py-1">
                           {c.type === 'add_exercise' && <><span className="text-emerald-400 font-bold">+ Ejercicio</span> {c.exercise.name} · {c.sets.length} set(s)</>}
+                          {c.type === 'replace_exercise' && <><span className="text-amber-400 font-bold">↔ Ejercicio</span> {c.from} → {c.to} (reemplaza) · {c.sets.length} set(s)</>}
                           {c.type === 'add_set' && <><span className="text-emerald-400 font-bold">+ Set</span> {c.exerciseName} · {formatWeight(c.set.weight, barUnit)} × {formatReps(c.set.reps)}</>}
                           {c.type === 'update_set' && <>{c.exerciseName} · set {c.setIndex + 1}: <span className="text-red-400 line-through">{formatWeight(c.before.weight, barUnit)} × {formatReps(c.before.reps)}</span> → <span className="text-emerald-400">{formatWeight(c.after.weight, barUnit)} × {formatReps(c.after.reps)}</span></>}
                         </li>
@@ -414,6 +415,7 @@ export default function ActiveSession({
   const session          = useSessionStore(s => s.session);
   const storeAddEx       = useSessionStore(s => s.addExercise);
   const storeUpdateEx    = useSessionStore(s => s.updateExercise);
+  const storeSwapEx      = useSessionStore(s => s.swapExercise);
   const storeRemoveEx    = useSessionStore(s => s.removeExercise);
   const storeMoveEx      = useSessionStore(s => s.moveExercise);
   const storeAddSet      = useSessionStore(s => s.addSet);
@@ -639,7 +641,7 @@ export default function ActiveSession({
   // chosen by the selector (defaultImplement).
   const handleSelectExercise = (exName, equipment) => {
     if (editingExId !== null) {
-      storeUpdateEx(editingExId, { name: exName });
+      storeSwapEx(editingExId, exName, equipment); // el plan del ejercicio original no pasa al nuevo
     } else {
       const alreadyPresent = exercises.some(e => sameExercise(e.name, exName));
       if (alreadyPresent) {

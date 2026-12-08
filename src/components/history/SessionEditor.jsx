@@ -2,6 +2,7 @@ import React, { useState, useReducer, useRef, useCallback } from 'react';
 import { AlertTriangle, X, Plus, Trash2, Repeat, ChevronDown, ChevronUp, Check, Save } from 'lucide-react';
 import Modal from '../ui/Modal';
 import { saveSession } from '../../db/repository';
+import { swapExercise, dropSwapPlan } from '../../utils/exerciseSwap';
 import { createBackup, downloadBackupAsFile } from '../../services/backupService';
 import { isSignedIn, performDriveBackup } from '../../services/googleDriveService';
 import { userMessage } from '../../services/driveErrors';
@@ -36,19 +37,14 @@ function sessReducer(state, action) {
     case 'SWAP_EXERCISE': {
       // Identity change, not a data edit: name/equipment/tag come from the exercise
       // being swapped IN (they're properties of the real movement, not the logged
-      // record). Everything else — sets, id, finishedAt, supersetId, exerciseNotes —
-      // survives untouched via spread. No fusion if this creates a same-name
+      // record), and the original's Coach plan is dropped (utils/exerciseSwap.js). The logged
+      // sets, id, finishedAt, supersetId and exerciseNotes survive. No fusion if this creates a same-name
       // duplicate elsewhere in the session: two entries is what actually happened.
-      const meta = getExerciseMeta(action.newName);
+      const meta = getExerciseMeta(action.newName) || {};
       return {
         ...state,
         exercises: state.exercises.map(ex =>
-          ex.id !== action.exId ? ex : {
-            ...ex,
-            name: action.newName,
-            equipment: meta.equipment ?? null,
-            tag: meta.defaultTag || null,
-          }
+          ex.id !== action.exId ? ex : swapExercise(ex, action.newName, { equipment: meta.equipment ?? null, tag: meta.defaultTag || null })
         ),
       };
     }
@@ -123,8 +119,8 @@ export default function SessionEditor({ session, barUnit = 'kg', onSaved, onCanc
         }
       }
       if (!backedUp) await downloadBackupAsFile();
-      await saveSession({ ...state, updatedAt: new Date().toISOString() });
-      onSaved?.(state, { driveNote });
+      await saveSession({ ...state, exercises: state.exercises.map(dropSwapPlan), updatedAt: new Date().toISOString() });
+      onSaved?.({ ...state, exercises: state.exercises.map(dropSwapPlan) }, { driveNote });
     } catch (e) {
       console.error('Save failed', e);
     } finally {

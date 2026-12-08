@@ -1,6 +1,6 @@
 // Campos que SOLO tienen sentido dentro de la sesión que los generó y no deben viajar de una sesión a una
 // plantilla ni de una plantilla a la sesión siguiente:
-//   ejercicio: finishedAt (cuándo lo cerraste), exerciseNotes (la nota del atleta de esa sesión)
+//   ejercicio: finishedAt (cuándo lo cerraste), exerciseNotes (la nota del atleta de esa sesión), replacedFrom (de qué ejercicio es sustituto)
 //   set:       completed, seconds (resultado de un hold), companionValue, rpe (el RPE que registraste)
 // NO se tocan los campos del Coach: notes / decisionAdaptativa del ejercicio, y planned / plannedRpe /
 // targetSeconds / restSeconds / type del set. `notes` del ejercicio es la nota_ejercicio del import; la nota del
@@ -14,7 +14,7 @@ export const stripRuntimeFields = (exercises, { keepRpe = false } = {}) => {
   return exercises.map((ex) => {
     if (!ex || typeof ex !== 'object') return ex;
     // eslint-disable-next-line no-unused-vars
-    const { finishedAt, exerciseNotes, ...rest } = ex;
+    const { finishedAt, exerciseNotes, replacedFrom, ...rest } = ex;
     return {
       ...rest,
       sets: Array.isArray(ex.sets) ? ex.sets.map((s) => stripSet(s, keepRpe)) : ex.sets,
