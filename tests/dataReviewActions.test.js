@@ -351,7 +351,7 @@ describe('orden de plantillas anterior (routinesDedupeV1)', () => {
 
 describe('contrato', () => {
   it('toda acción tiene tipo, texto de confirmación y botón; ningún detector con acción pierde su aviso', () => {
-    expect(DETECTORS.length).toBe(17);
+    expect(DETECTORS.length).toBe(18);
     expect(A.UNDO_KEY).toBe('reviewUndoV1'); expect(A.DISMISSED_KEY).toBe('reviewDismissedV1');
   });
 });

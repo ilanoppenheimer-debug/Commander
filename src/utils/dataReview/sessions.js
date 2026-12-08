@@ -1,5 +1,7 @@
 // Detectores sobre la tabla `history` (sesiones). Puros y de solo lectura: reciben la foto y devuelven hallazgos.
 import { sameExercise } from '../exerciseName';
+import { getFamilyEntry } from '../../constants/exerciseFamilies';
+import { EQUIPMENT_LABEL_ES } from '../exerciseVariant';
 import {
   THRESHOLDS, arr, num, ms, norm, finding, sessionHasData, dataSetCount, isTimeExercise, isBodyweightLike,
   dayOf, whenLabel, sessionLabel, sessionRef, sessionId, minutesText,
@@ -249,6 +251,37 @@ export const planFromOtherExercise = {
           key: [sessionId(s), String(ex.id)],
         }));
       }
+    }
+    return out;
+  },
+};
+
+// ── 17. Implemento que la variante no ofrece ───────────────────────────────────────────────────────────
+// Una variante que ofrece UN solo implemento lo lleva en el nombre (Remo Mancuerna → mancuerna, Sentadilla Hack → máquina): guardada con otro
+// (p. ej. Remo Mancuerna como peso corporal tras el cambio de ejercicio de antes del arreglo) queda como otra variante y no se ve en su
+// historial. Las variantes con varios implementos no se miran: ahí otro implemento puede ser legítimo. Un hallazgo por sesión.
+const eqName = (e) => EQUIPMENT_LABEL_ES[e] || e;
+export const implementNotOffered = {
+  id: 'implement-not-offered',
+  title: 'Implemento que la variante no ofrece',
+  hint: 'Se corrige al de la ficha.',
+  run({ history }) {
+    const out = [];
+    for (const s of arr(history)) {
+      if (!s) continue;
+      const bad = arr(s.exercises).filter((ex) => {
+        const offered = ex?.equipment ? getFamilyEntry(ex.name)?.equipment : null;
+        return Array.isArray(offered) && offered.length === 1 && offered[0] !== ex.equipment;
+      });
+      if (!bad.length) continue;
+      const lines = bad.map((ex) => `«${ex.name}»: ${eqName(ex.equipment)} → ${eqName(getFamilyEntry(ex.name).equipment[0])}`);
+      out.push(finding('implement-not-offered', {
+        what: `${sessionLabel(s)}: ${lines.length === 1 ? lines[0] : `${lines.length} ejercicios con otro implemento`}`,
+        where: { kind: 'session', label: `Historial · ${sessionLabel(s)}`, refs: [sessionRef(s)] },
+        evidence: { ejercicios: bad.map((ex) => ({ nombre: ex.name, guardado: ex.equipment, ficha: getFamilyEntry(ex.name).equipment[0] })) },
+        lines: lines.length > 1 ? lines : null,
+        key: [sessionId(s), 'implemento'],
+      }));
     }
     return out;
   },

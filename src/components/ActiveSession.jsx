@@ -36,7 +36,7 @@ import ToggleSwitch from "./ui/ToggleSwitch";
 import Modal from "./ui/Modal";
 import ExerciseHistoryModal from "./modals/ExerciseHistoryModal";
 import ExerciseSelectorModal from "./modals/ExerciseSelectorModal";
-import { EQUIPMENT_TYPES } from "../constants/gymConstants";
+import ImplementSelect from "./session/ImplementSelect";
 import { getExerciseDetails } from "../features/exerciseMeta.jsx";
 import { pruneUnperformedExercises, countUnsavedSets } from "../utils/sessionCompletion";
 import { getTopHistoricalSet, getLastLoggedSet } from "../utils/strengthMath";
@@ -950,37 +950,7 @@ export default function ActiveSession({
                         {ex.name || "Ejercicio Desconocido"}
                       </button>
                       <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                        <div className="relative">
-                          <select
-                            value={ex.equipment || ""}
-                            onChange={(e) => storeUpdateEx(ex.id, { equipment: e.target.value || null })}
-                            className={`appearance-none bg-slate-800 text-[10px] font-bold uppercase tracking-wider px-2 py-1 pr-6 rounded border focus:outline-none focus:border-accent-500 cursor-pointer ${ex.equipment ? 'text-slate-300 border-slate-600' : 'text-amber-300 border-amber-500/60'}`}
-                          >
-                            <option value="">Sin definir</option>
-                            {(() => {
-                              // "Esta variante": the implements the variant offers (families table, or what it
-                              // was used with); the rest of the implements go under "Otro".
-                              const mine = offeredImplements(ex.name, history);
-                              const first = EQUIPMENT_TYPES.filter(eq => mine.includes(eq.id));
-                              const rest = EQUIPMENT_TYPES.filter(eq => !mine.includes(eq.id));
-                              return (
-                                <>
-                                  {first.length > 0 && (
-                                    <optgroup label="Esta variante">
-                                      {first.map((eq) => <option key={eq.id} value={eq.id}>{eq.label}</option>)}
-                                    </optgroup>
-                                  )}
-                                  {rest.length > 0 && (
-                                    <optgroup label={first.length > 0 ? "Otro" : "Implemento"}>
-                                      {rest.map((eq) => <option key={eq.id} value={eq.id}>{eq.label}</option>)}
-                                    </optgroup>
-                                  )}
-                                </>
-                              );
-                            })()}
-                          </select>
-                          <ChevronDown size={10} className="absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                        </div>
+                        <ImplementSelect name={ex.name} value={ex.equipment} history={history} onChange={(eq) => storeUpdateEx(ex.id, { equipment: eq })} />
 
                         {/* Rest timer badge */}
                         {isInSuperset && !isLastInSupersetGroup(ex, exercises) ? (

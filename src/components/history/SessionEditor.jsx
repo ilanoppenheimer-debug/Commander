@@ -1,6 +1,7 @@
 import React, { useState, useReducer, useRef, useCallback } from 'react';
 import { AlertTriangle, X, Plus, Trash2, Repeat, ChevronDown, ChevronUp, Check, Save } from 'lucide-react';
 import Modal from '../ui/Modal';
+import ImplementSelect from '../session/ImplementSelect';
 import { saveSession } from '../../db/repository';
 import { swapExercise, dropSwapPlan } from '../../utils/exerciseSwap';
 import { createBackup, downloadBackupAsFile } from '../../services/backupService';
@@ -34,6 +35,8 @@ function sessReducer(state, action) {
     }
     case 'REMOVE_EXERCISE':
       return { ...state, exercises: state.exercises.filter(ex => ex.id !== action.exId) };
+    case 'SET_EQUIPMENT':
+      return { ...state, exercises: state.exercises.map(ex => ex.id !== action.exId ? ex : { ...ex, equipment: action.equipment }) };
     case 'SWAP_EXERCISE': {
       // Identity change, not a data edit: name/equipment/tag come from the exercise
       // being swapped IN (they're properties of the real movement, not the logged
@@ -173,7 +176,10 @@ export default function SessionEditor({ session, barUnit = 'kg', onSaved, onCanc
           {state.exercises.map((ex, exIdx) => (
             <div key={ex.id} className="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden">
               <div className="flex items-center justify-between px-3 py-2.5 bg-slate-800 border-b border-slate-700/60">
-                <span className="font-bold text-white text-sm">{ex.name}</span>
+                <div className="min-w-0 flex flex-col gap-1">
+                  <span className="font-bold text-white text-sm">{ex.name}</span>
+                  <ImplementSelect name={ex.name} value={ex.equipment} history={history} ariaLabel="Implemento" onChange={(equipment) => dispatch({ type: 'SET_EQUIPMENT', exId: ex.id, equipment })} />
+                </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <button
                     onClick={() => setSwappingExId(ex.id)}
