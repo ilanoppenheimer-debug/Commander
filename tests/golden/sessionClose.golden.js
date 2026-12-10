@@ -5,6 +5,7 @@
 // sha256 del snapshot), secuencia de escrituras, Drive, sesión abierta, rechazos y HTML del banner/encabezado (huella). Datos sintéticos.
 // Rotación de respaldos por tipo (7 de cierre de sesión + 7 previos a un cambio): cambia SOLO la secuencia de escrituras: 6 escenarios pierden un
 // 'backups:delete' (ya no se saca el respaldo previo más viejo porque el total no cuenta) y 'reintento_actualizar_plantilla' gana dos (el grupo 'pre' se llena antes).
+// PR de textos (voseo y plurales): cambian SOLO el encabezado («1 sesión» en vez de «1 sesiones»), el diálogo de bloques y el aviso de volumen (texto, misma estructura).
 export default {
  "libre_guardar": {
   "history": [
@@ -89,7 +90,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "libre_plantilla_nueva": {
@@ -212,7 +213,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "libre_plantilla_conflicto_actualizar": {
@@ -349,7 +350,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "plantilla_sin_actualizar": {
@@ -472,7 +473,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "plantilla_actualizar": {
@@ -609,7 +610,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "poda_series": {
@@ -687,7 +688,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "superset_poda": {
@@ -803,7 +804,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "descartar_con_series": {
@@ -925,7 +926,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "duracion_descartar": {
@@ -1010,7 +1011,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "duracion_corregir": {
@@ -1096,7 +1097,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "bloques": {
@@ -1220,7 +1221,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión finalizada — 1 ejercicio sin tag, no cuentan para la atribución al bloque",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "bloques_varios": {
@@ -1346,7 +1347,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "bloques_sin_untagged": {
@@ -1444,10 +1445,10 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
- "dialogo_bloques": "No pude leer los bloques activosSi guardás ahora, esta sesión no se asigna a ningún bloque.Guardar sin bloqueVolver",
+ "dialogo_bloques": "No pude leer los bloques activosSi guardas ahora, no se asigna a ningún bloque.Guardar sin bloqueVolver",
  "bloques_falla_guardar_sin_bloque": {
   "history": [
    {
@@ -1541,7 +1542,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "bloques_falla_volver": {
@@ -1745,7 +1746,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "origen_en_papelera": {
@@ -1872,7 +1873,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "drive_firmado": {
@@ -1959,7 +1960,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "falla_history": {
@@ -2600,7 +2601,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": [
    "fallo inyectado en routines.update #1"
   ]
@@ -2689,7 +2690,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
  "reintento_plantilla_nueva": {
@@ -2826,7 +2827,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": [
    "fallo inyectado en routines.create #1"
   ]
@@ -2994,7 +2995,7 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": [
    "fallo inyectado en routines.update #2"
   ]
@@ -3134,14 +3135,14 @@ export default {
   "modalAbierto": false,
   "aviso": "Misión Finalizada Exitosamente",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
-  "header": "sha256:80c9749c4526e97a33e9ba5f53a8d0521e39ccd575fa0a13f87b0a7d29b6bcb8:2074",
+  "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": [
    "fallo inyectado en routines.update #1"
   ]
  },
  "aviso_volumen": {
   "alIniciar": [
-   "sha256:7ff9e846c88e91d91c484bb272eb6439bec84deab8d67caf4a988e3e3e2af08e:624"
+   "sha256:98e61d41eefe3c83d7c1e5b0b728b757cecc610d5bb4c52f95899afc8c3eb704:624"
   ],
   "alRecargar": "no aparece"
  }

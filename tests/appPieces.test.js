@@ -47,7 +47,7 @@ describe('AppHeader', () => {
     expect(screen.getByText(/2 sesiones · Última: /)).toBeTruthy();
     cleanup();
     render(h(AppHeader, { ...base, history: [{}] }));
-    expect(screen.getByText('1 sesiones · Última: —')).toBeTruthy();
+    expect(screen.getByText('1 sesión · Última: —')).toBeTruthy();
   });
   it('entrenando: muestra "Sesión activa" en vez del resumen', () => {
     render(h(AppHeader, { ...base, isTraining: true, history: [{ completedAt: '2026-11-25T10:00:00Z' }] }));

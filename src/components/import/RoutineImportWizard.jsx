@@ -10,6 +10,7 @@ import { TagPicker } from '../blocks/TagPicker';
 import { getAllBlocks, getSessionCountsByBlock, upsertBlockFromCoach, previewBlockCloseByCoachId } from '../../db/blocks';
 import { db } from '../../db/database';
 import { localDateStr } from '../../utils/localDate';
+import { plural } from '../../utils/plural';
 
 const MEASUREMENT_OPTIONS = ['reps', 'time'];
 const MEASUREMENT_LABELS = { reps: 'Reps', time: 'Tiempo' };
@@ -340,7 +341,7 @@ function StepPreview({
     const override = overrides[exName];
     if (override) return { label: override, color: 'text-emerald-400', bg: 'bg-emerald-900/20 border-emerald-500/30' };
     const m = mappings[exName];
-    if (m?.family) return { label: 'familia · elegí variante', color: 'text-amber-400', bg: 'bg-amber-900/20 border-amber-500/30' };
+    if (m?.family) return { label: 'familia · elige variante', color: 'text-amber-400', bg: 'bg-amber-900/20 border-amber-500/30' };
     if (!m || m.type === 'none') return { label: 'Nuevo', color: 'text-amber-400', bg: 'bg-amber-900/20 border-amber-500/30' };
     if (m.type === 'exact') return { label: '✓ ' + m.exerciseName, color: 'text-emerald-400', bg: 'bg-emerald-900/20 border-emerald-500/30' };
     if (m.type === 'probable') return { label: '≈ probable · ' + m.exerciseName, color: 'text-sky-300', bg: 'bg-sky-900/30 border-sky-500/40' };
@@ -396,7 +397,7 @@ function StepPreview({
               <ul className="list-disc list-inside text-orange-100/90">
                 {closePreview.templates.map((t) => <li key={t._id ?? t.id}>{t.name}</li>)}
               </ul>
-              <div className="text-[10px] text-slate-400">Podés desarchivarlas desde Plantillas.</div>
+              <div className="text-[10px] text-slate-400">Puedes desarchivarlas en Plantillas.</div>
             </div>
           )}
           {existingBlock && (
@@ -459,7 +460,7 @@ function StepPreview({
                 </div>
                 <div className={`text-[11px] ${isConflict ? 'text-amber-200' : 'text-sky-200'}`}>
                   {isConflict
-                    ? `Ya configurado como "${currentLabel}", pero esta rutina trae "${notice.rawSample}" (${detectedLabel}). No se autoconfigura — elegí abajo.`
+                    ? `Ya configurado como "${currentLabel}", pero esta rutina trae "${notice.rawSample}" (${detectedLabel}). Elige abajo.`
                     : `Detectamos "${notice.rawSample}" — se va a configurar como medición por ${detectedLabel}.`}
                 </div>
                 {resolved && (
@@ -527,7 +528,7 @@ function StepPreview({
                   </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0 ml-2">
-                  <span className="text-[10px] text-slate-500">{Array.isArray(ex.sets) ? ex.sets.length : 0} series</span>
+                  <span className="text-[10px] text-slate-500">{plural(Array.isArray(ex.sets) ? ex.sets.length : 0, 'serie')}</span>
                   {hasFuzzyEx && <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" title="Sugerencia de mapeo" />}
                   <ChevronDown size={12} className={`text-slate-500 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                 </div>
@@ -579,7 +580,7 @@ function StepPreview({
 
                   {m?.type === 'fuzzy' && !overrides[ex.name] && (
                     <div className="space-y-1">
-                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wide">{m.family ? `Familia ${m.family} — elegí variante:` : 'Sugerencias (ninguna elegida):'}</p>
+                      <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wide">{m.family ? `Familia ${m.family} — elige variante:` : 'Sugerencias (ninguna elegida):'}</p>
                       <div className="space-y-1">
                         {(m.family ? m.candidates : m.candidates.slice(0, 4)).map(c => (
                           <button

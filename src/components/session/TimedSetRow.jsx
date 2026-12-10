@@ -254,7 +254,7 @@ export const TimedSetRow = ({
       // tiempo confirmado espera la respuesta; sin tiempo previo arranca en el mismo toque, como siempre.
       if (hasRealValue(set?.seconds) && !(await confirm({
         title: '¿Reiniciar el timer?',
-        message: 'Ya hay un tiempo confirmado para este set. Si reiniciás, se reemplaza.',
+        message: 'Ya hay un tiempo guardado en esta serie. Si reinicias, se reemplaza.',
         confirmLabel: 'Reiniciar timer',
       }))) {
         return; // cancelar no toca nada — seconds, phase y storage quedan exactamente como estaban

@@ -4,7 +4,7 @@
 // Los 4 estados placas_sumar_* / vuelve_a_placas_sumar se regeneraron en el PR #141 a propósito: el total de «Sumar» ahora va
 // en la unidad de Ajustes (kg grande, lb chico) en vez de lb fijo. Los otros 26 estados son los capturados desde main.
 export default {
- "sin_datos_mis1rm": "sha256:c2568abf6f1f35e729f1b5d0bf09153f4452a4a96db89279f2515856875bf1d9:2753",
+ "sin_datos_mis1rm": "sha256:c16ad8607546ffb876cf281626ca9f30ed266cbf76c43a23d363a04499b4bf19:2720",
  "sin_datos_calculadora_vacia": "sha256:8c8debc79126db6e19595b3ee9eb267c38a829b71d04d3c8a9919834d0923a52:2929",
  "sin_datos_modo_edicion": "sha256:7e15a642eeffd19629f17da7d67f5b270949f916e8fbb6aa773d5b7019239ea2:3646",
  "placas_cargar_inicial": "sha256:fa64e430d1f2900fe5c222f663e543667ee1e7eefed35d7825bde8594ff68ca0:4818",
@@ -17,7 +17,7 @@ export default {
  "placas_sumar_con_discos": "sha256:2984f161e858f52d648b1978edb9aa171fa2d9826993cb5e2105d6516777a606:8715",
  "placas_sumar_quitar_ultimo": "sha256:9322d944f9010641c0676b36c4f5c889ff12c92a260b5b132e63357b138783e6:8181",
  "vuelve_a_placas_sumar": "sha256:9c5b476e74d9f6b7483fa506c252960720514d1ea9b204fb1fdad5f547e66b42:7586",
- "vuelve_a_fuerza_mis1rm_reiniciado": "sha256:c2568abf6f1f35e729f1b5d0bf09153f4452a4a96db89279f2515856875bf1d9:2753",
+ "vuelve_a_fuerza_mis1rm_reiniciado": "sha256:c16ad8607546ffb876cf281626ca9f30ed266cbf76c43a23d363a04499b4bf19:2720",
  "con_datos_mis1rm_default": "sha256:0eedf4579e21f0fff42630083234d1025468780136706e3a8b46d9044a265756:6731",
  "con_datos_modo_edicion": "sha256:a65ad2aa0450959f1cc30dae5eb97e4d1444682b22a37b69887f81396dc29593:9282",
  "con_datos_edicion_agrego_jalon": "sha256:8393157181563ec8a94d0268c0c9e74dd13fda5f6fe79fb878c5dcab112a4023:9348",

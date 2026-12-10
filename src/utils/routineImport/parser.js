@@ -41,6 +41,7 @@ import { TAG_OPTIONS } from '../../constants/blockTemplates';
 import { getMeasurement, getExerciseMeta, matchFamily } from '../../constants/exerciseMetadata';
 import { getFamilyEntry } from '../../constants/exerciseFamilies';
 import { normalizeExerciseName } from '../exerciseName';
+import { plural } from '../plural';
 import { isMaxPlan, isMaxTimePlan } from '../timedPlan';
 
 const VALID_EQUIPMENT = ['barbell', 'smith', 'dumbbell', 'cable', 'machine', 'kettlebell', 'bodyweight', 'landmine', 'band', 'other'];
@@ -407,7 +408,7 @@ const parseExerciseBlock = ({ name, content }, idx, warnings) => {
         else if (s.type !== 'amrap') other++; // an AMRAP set with "máx" is exactly the expected case: no warning
       }
       if (converted > 0) {
-        warnings.push(`"máx" en "${name}" se importó como AMRAP (${converted} set${converted > 1 ? 's' : ''}). Si es un ejercicio de tiempo, marcá su medición como "Tiempo" y volvé a importar`);
+        warnings.push(`"máx" en "${name}" se importó como AMRAP (${plural(converted, 'serie')}). Si es un ejercicio de tiempo, marca su medición como "Tiempo" y vuelve a importar`);
       }
       if (other > 0) {
         warnings.push(`Reps no parseables: "máx" en "${name}" (set que no es normal) — queda sin reps`);

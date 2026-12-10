@@ -495,11 +495,11 @@ describe('App monta y navega', () => {
     const { db } = await import('../src/db/database.js');
     await db.routines.add(tplRow('r-torso', 'TORSO'));
     await openFinish({ ...oldActiveSession(), routineId: 'r-torso', name: 'TORSO', exercises: [ex('a', 'Sentadilla', [false, false]), ex('b', 'Peso muerto', [false])] });
-    await waitFor(() => expect(screen.getByText(/Esta sesión no tiene series registradas/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Sin series registradas/)).toBeTruthy());
     expect(screen.queryByRole('button', { name: /Guardar en Historial/i })).toBeNull();
     expect(screen.getByRole('button', { name: /Descartar Sesión/i })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Volver a entrenar/i }));
-    await waitFor(() => expect(screen.queryByText(/Esta sesión no tiene series registradas/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/Sin series registradas/)).toBeNull());
     expect(screen.getByText('Sesión activa')).toBeTruthy(); // Volver: la sesión sigue abierta
     expect(await db.history.count()).toBe(0);
     expect((await db.routines.toArray())[0].lastPerformed ?? null).toBeNull();
@@ -592,7 +592,7 @@ describe('App monta y navega', () => {
     await waitFor(() => expect(screen.getByText('legs')).toBeTruthy());
     fireEvent.click(document.querySelector('main .relative.shrink-0 > button'));
     fireEvent.click(await screen.findByText('Desarchivar'));
-    await waitFor(() => expect(screen.getByText(/Ya hay una plantilla activa llamada "LEGS"/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Ya hay una plantilla activa «LEGS»/)).toBeTruthy());
     expect((await db.routines.toArray()).find((r) => r.routineId === 'r-old').archived).toBe(true);
   });
   it('Mis plantillas: "Nueva" no repite el nombre de una activa ("Nueva Plantilla", "Nueva Plantilla 2")', async () => {

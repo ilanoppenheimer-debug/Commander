@@ -89,7 +89,7 @@ it('el HTML de la pestaña Rutinas (plantillas, menú, editar, clonar, archivar,
   fireEvent.click(within(main()).getByText(/Archivadas \(3\)/)); grab('archivadas_con_la_nueva', main());
   // desarchivar con nombre repetido de una activa (TORSO está activa y archivada)
   openMenu('TORSO'); out.filas_archivadas = rows().map((x) => x.querySelector('.truncate')?.textContent).join('|');
-  fireEvent.click(within(row('TORSO')).getByText('Desarchivar')); await screen.findByText(/Ya hay una plantilla activa llamada "TORSO"/); grab('desarchivar_repetido_toast', toast());
+  fireEvent.click(within(row('TORSO')).getByText('Desarchivar')); await screen.findByText(/Ya hay una plantilla activa «TORSO»/); grab('desarchivar_repetido_toast', toast());
   // desarchivar OK
   openMenu('DL VIEJA'); fireEvent.click(within(row('DL VIEJA')).getByText('Desarchivar')); await screen.findByText('Plantilla restaurada.'); await until(() => !has('DL VIEJA')); grab('desarchivar_ok_lista', main());
   // borrar → Papelera

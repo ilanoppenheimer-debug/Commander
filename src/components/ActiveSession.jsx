@@ -52,6 +52,7 @@ import { planRoutineUpdate } from "../utils/routineUpdate";
 import { db } from "../db/database";
 import { useRoutines } from "../db/hooks";
 import { findActiveByName } from "../utils/routineNaming";
+import { plural } from "../utils/plural";
 
 // Same small local const pattern TimedSetRow.jsx already uses for its own TAG_*
 // duplication — kept local rather than a new shared module for two three-entry maps.
@@ -283,14 +284,14 @@ export const FinishMissionModal = ({
           {isEmpty && (
             <div className="flex items-start gap-2 bg-amber-950/30 border border-amber-700/40 rounded-xl p-3 text-amber-300 text-sm">
               <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-              <span>Esta sesión no tiene series registradas. No se guarda en el historial: podés descartarla o volver a entrenar.</span>
+              <span>Sin series registradas: no se guarda. Descártala o sigue entrenando.</span>
             </div>
           )}
 
           {!isEmpty && unsaved > 0 && (
             <div className="flex items-start gap-2 bg-amber-950/30 border border-amber-700/40 rounded-xl p-3 text-amber-300 text-sm" data-testid="unsaved-sets-warning">
               <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-              <span>{unsaved} {unsaved === 1 ? 'serie sin marcar o vacía no se guardará' : 'series sin marcar o vacías no se guardarán'}. Podés volver a entrenar para completarlas.</span>
+              <span>{unsaved} {unsaved === 1 ? 'serie sin marcar o vacía no se guardará' : 'series sin marcar o vacías no se guardarán'}.</span>
             </div>
           )}
 
@@ -314,8 +315,8 @@ export const FinishMissionModal = ({
                     <ul className="text-[11px] text-slate-300 space-y-0.5 max-h-40 overflow-y-auto">
                       {updateChanges.map((c, i) => (
                         <li key={i} className="bg-slate-900 border border-slate-800 rounded px-2 py-1">
-                          {c.type === 'add_exercise' && <><span className="text-emerald-400 font-bold">+ Ejercicio</span> {c.exercise.name} · {c.sets.length} set(s)</>}
-                          {c.type === 'replace_exercise' && <><span className="text-amber-400 font-bold">↔ Ejercicio</span> {c.from} → {c.to} (reemplaza) · {c.sets.length} set(s)</>}
+                          {c.type === 'add_exercise' && <><span className="text-emerald-400 font-bold">+ Ejercicio</span> {c.exercise.name} · {plural(c.sets.length, 'serie')}</>}
+                          {c.type === 'replace_exercise' && <><span className="text-amber-400 font-bold">↔ Ejercicio</span> {c.from} → {c.to} (reemplaza) · {plural(c.sets.length, 'serie')}</>}
                           {c.type === 'add_set' && <><span className="text-emerald-400 font-bold">+ Set</span> {c.exerciseName} · {formatWeight(c.set.weight, barUnit)} × {formatReps(c.set.reps)}</>}
                           {c.type === 'update_set' && <>{c.exerciseName} · set {c.setIndex + 1}: <span className="text-red-400 line-through">{formatWeight(c.before.weight, barUnit)} × {formatReps(c.before.reps)}</span> → <span className="text-emerald-400">{formatWeight(c.after.weight, barUnit)} × {formatReps(c.after.reps)}</span></>}
                         </li>

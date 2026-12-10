@@ -11,6 +11,7 @@ import { getMeasurement, getCompanion } from '../../constants/exerciseMetadata';
 import { formatSetSummary } from '../../utils/formatters';
 import { EQUIPMENT_LABEL_ES } from '../../utils/exerciseVariant';
 import { fmtDateTime, fmtNumber } from '../../utils/dateFormat';
+import { plural } from '../../utils/plural';
 
 function formatSet(s, barUnit = 'kg') {
   const type = s.type && s.type !== 'normal' ? s.type.toUpperCase() : '';
@@ -236,7 +237,7 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
 
                 {vol > 0 && (
                   <div className="px-4 py-2 bg-slate-900/40 text-[10px] text-slate-500">
-                    Volumen: <span className="text-slate-400 font-mono">{fmtNumber(vol)}</span> kg-rep en {sets.length} series
+                    Volumen: <span className="text-slate-400 font-mono">{fmtNumber(vol)}</span> kg-rep en {plural(sets.length, 'serie')}
                   </div>
                 )}
               </div>
@@ -263,7 +264,7 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
           {confirmDelete ? (
             <div className="space-y-2">
               <p className="text-sm text-red-300 text-center font-bold">
-                ¿Borrar esta sesión? Va a la Papelera 30 días: podés restaurarla desde Ajustes › Datos.
+                ¿Borrar esta sesión? Va a la Papelera 30 días.
               </p>
               <div className="flex gap-2">
                 <button onClick={() => setConfirmDelete(false)} className="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm rounded-xl transition">Cancelar</button>

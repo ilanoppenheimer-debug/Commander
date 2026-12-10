@@ -105,7 +105,7 @@ describe('HistoryTab · modo y Tendencias', () => {
 
   it('Tendencias: sin sesiones avisa; con sesiones lista ejercicio y tocarlo avisa nombre y equipo', () => {
     const { rerender } = mount(base({ historyMode: 'stats', history: [] }));
-    expect(screen.getByText(/Necesitás más sesiones/)).toBeTruthy();
+    expect(screen.getByText(/Faltan sesiones para ver tendencias/)).toBeTruthy();
     const p = base({ historyMode: 'stats' });
     rerender(h(HistoryTab, p));
     expect(screen.queryByPlaceholderText('Buscar sesión...')).toBeNull();

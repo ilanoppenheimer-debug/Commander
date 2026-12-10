@@ -110,7 +110,7 @@ export default function CoachContextModal({ onClose }) {
 
         <div className="p-4 border-t border-slate-800 shrink-0 space-y-2">
           <p className="text-[10px] text-slate-500 text-center">
-            {view === 'times' ? 'Reporte bajo demanda para planificar la duración de las sesiones.' : 'Copiá este texto y pegalo en tu Claude Project como contexto antes de pedir la próxima rutina.'}
+            {view === 'times' ? 'Reporte bajo demanda para planificar la duración de las sesiones.' : 'Copia y pega esto en tu Claude Project antes de pedir la próxima rutina.'}
           </p>
           <button
             onClick={handleCopy}

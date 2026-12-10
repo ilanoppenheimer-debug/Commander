@@ -5,6 +5,7 @@ import { formatRelativeTime } from '../../utils/dateFormat';
 import { getSessionTypeBreakdown } from '../../utils/routineImport/contextGenerator';
 import { countSessionSets } from '../../utils/sessionStats';
 import TemplatesAccordion from './TemplatesAccordion';
+import { plural } from '../../utils/plural';
 
 // Pestaña "Rutinas" (cuando no hay sesión en curso): bloque activo, ciclo con el Coach, Entrenamiento Libre, última sesión,
 // sesiones por tipo, plantillas y backup. Sin estado propio: todo el estado de UI (acordeón, filtro, menú, edición de nombre)
@@ -72,7 +73,7 @@ export default function RoutinesTab({
           <ClipboardList size={24} className="text-sky-400 shrink-0" />
           <div className="flex-1 min-w-0">
             <div className="text-sm font-bold text-white">Contexto para el Coach</div>
-            <div className="text-[11px] text-slate-500">Generá el pedido de la próxima rutina</div>
+            <div className="text-[11px] text-slate-500">Pide la próxima rutina</div>
           </div>
           <ChevronRight size={18} className="text-slate-600 shrink-0" />
         </button>
@@ -89,7 +90,7 @@ export default function RoutinesTab({
           <FileText size={24} className="text-emerald-400 shrink-0" />
           <div className="flex-1 min-w-0">
             <div className="text-sm font-bold text-white">Importar rutina del Coach</div>
-            <div className="text-[11px] text-slate-500">Pegá lo que te mandó y arrancá</div>
+            <div className="text-[11px] text-slate-500">Pega la rutina y empieza</div>
           </div>
           <ChevronRight size={18} className="text-slate-600 shrink-0" />
         </button>
@@ -112,7 +113,7 @@ export default function RoutinesTab({
         const metaParts = [
           formatRelativeTime(last.completedAt),
           last.durationSec > 0 ? `${Math.round(last.durationSec / 60)} min` : null,
-          setsCount > 0 ? `${setsCount} series` : null,
+          setsCount > 0 ? plural(setsCount, 'serie') : null,
         ].filter(Boolean);
         return (
           <div className="bg-slate-900/40 border border-slate-800 rounded-lg px-4 py-3">

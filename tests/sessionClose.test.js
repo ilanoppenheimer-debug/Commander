@@ -287,7 +287,7 @@ it('17 el aviso de volumen sale al iniciar una sesión y no al recargar', async 
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
   const textos = [];
   fireEvent.click(screen.getByText('Entrenamiento Libre'));
-  await screen.findByText(/Subí el volumen multimedia/); textos.push(grab(screen.getByText(/Subí el volumen multimedia/).closest('div.fixed')));
+  await screen.findByText(/Sube el volumen multimedia/); textos.push(grab(screen.getByText(/Sube el volumen multimedia/).closest('div.fixed')));
   await new Promise((r) => setTimeout(r, 300));
   cleanup(); // "recargar": el store de la sesión se vuelve a hidratar desde la base
   const sm = await import('../src/stores/sessionStore.js'); sm.cancelPendingSessionPersist();
@@ -296,7 +296,7 @@ it('17 el aviso de volumen sale al iniciar una sesión y no al recargar', async 
   render(React.createElement(App));
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
   await new Promise((r) => setTimeout(r, 300));
-  out.aviso_volumen = { alIniciar: textos, alRecargar: screen.queryByText(/Subí el volumen multimedia/) ? 'aparece' : 'no aparece' };
+  out.aviso_volumen = { alIniciar: textos, alRecargar: screen.queryByText(/Sube el volumen multimedia/) ? 'aparece' : 'no aparece' };
   vi.useRealTimers();
 });
 

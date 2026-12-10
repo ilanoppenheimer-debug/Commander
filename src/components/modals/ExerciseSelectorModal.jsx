@@ -8,6 +8,7 @@ import { getExerciseDetails, getGroupDetails } from "../../features/exerciseMeta
 import Modal from "../ui/Modal";
 import CreateExerciseModal from "./CreateExerciseModal";
 import { toggleFavorite, isFavorite, saveExerciseMeta, getExerciseMeta, resolveFamily, resolveMuscleGroup } from "../../constants/exerciseMetadata";
+import { plural } from '../../utils/plural';
 
 const TABS = [
   { id: 'recent',    label: 'Recientes' },
@@ -329,7 +330,7 @@ const ExerciseSelectorModal = ({
           </div>
 
           <div className="shrink-0 px-4 py-2 border-t border-slate-800/50 text-center">
-            <span className="text-[10px] text-slate-600">{filteredExercises.length} ejercicios · tap largo para editar</span>
+            <span className="text-[10px] text-slate-600">{plural(filteredExercises.length, 'ejercicio')} · tap largo para editar</span>
           </div>
         </div>
       </Modal>

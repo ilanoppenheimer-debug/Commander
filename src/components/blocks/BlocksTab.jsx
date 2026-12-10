@@ -99,7 +99,7 @@ export const BlocksTab = () => {
         <h3 className="text-[10px] uppercase tracking-widest text-slate-500 font-bold mb-2">Bloques activos</h3>
         {grouped.active.length === 0 ? (
           <div className="bg-slate-900/30 border border-slate-800 rounded-xl p-4 text-center">
-            <p className="text-sm text-slate-500 mb-1">No tenés bloques activos</p>
+            <p className="text-sm text-slate-500 mb-1">Sin bloques activos</p>
             <p className="text-[10px] text-slate-600">Los bloques controlan parámetros de entrenamiento por tipo de ejercicio</p>
           </div>
         ) : (
