@@ -122,7 +122,7 @@ describe('8. valores fuera de rango', () => {
 describe('9. historyId repetido o ausente', () => {
   it('dos filas con el mismo historyId y una sin id; las ids únicas no se marcan', () => {
     const f = run(historyIdProblems, { history: [ses('h1', 'A', '2026-11-27T22:00:00Z', legs()), ses('h1', 'A', '2026-11-27T22:00:00Z', legs()), ses(undefined, 'B', '2026-11-28T22:00:00Z', legs()), ses('h2', 'C', '2026-11-29T22:00:00Z', legs())] });
-    expect(f.map((x) => x.what)).toEqual(['B · 28-11-2026: sin historyId', '«h1» está en 2 sesiones']);
+    expect(f.map((x) => x.what)).toEqual(['B · 28-11-2026: sin id de sesión', '«h1» está en 2 sesiones']);
     expect(f[1].where.refs).toHaveLength(2);
   });
 });
@@ -195,7 +195,7 @@ describe('4/7. bloques', () => {
       ses('a', 'A', '2026-11-27T22:00:00Z', legs(), { blockIds: ['b1', 'blk-viejo'] }), ses('b', 'B', '2026-11-28T22:00:00Z', legs(), { blockIds: ['blk-viejo'] }),
       ses('c', 'C', '2026-11-29T22:00:00Z', legs(), { blockIds: 'blk-x' }), ses('d', 'D', '2026-11-30T22:00:00Z', legs()), ses('e', 'E', '2026-11-30T22:00:00Z', legs(), { blockIds: [] }),
     ] });
-    expect(f.map((x) => x.what)).toEqual(['El bloque blk-viejo ya no existe y figura en 2 sesiones', 'C · 29-11-2026: blockIds mal formado']);
+    expect(f.map((x) => x.what)).toEqual(['El bloque blk-viejo ya no existe y figura en 2 sesiones', 'C · 29-11-2026: bloques mal formados']);
     expect(f[0].where.refs).toHaveLength(2);
   });
   it('7: un bloque repetido dentro del mismo blockIds cuenta UNA sesión, no dos', () => {

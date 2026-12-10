@@ -75,7 +75,7 @@ function StepUpload({ onParsed }) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold text-white mb-1">Importar Historial de Strong</h2>
+        <h2 className="text-xl font-bold text-white mb-1">Importar historial de Strong</h2>
         <p className="text-sm text-slate-400">
           Sube el CSV exportado de Strong. Se importan tus sesiones, se detectan tus rutinas habituales y se mapean los ejercicios al catálogo.
         </p>
@@ -415,12 +415,12 @@ function StepConfirm({ sessionCount, selectedRoutines, routineCandidates, custom
         {driveConnected ? (
           <div className="flex items-center gap-3 bg-emerald-950/30 border border-emerald-700/40 rounded-xl p-3 text-emerald-400 text-xs">
             <Check size={16} />
-            Se creará un backup automático en Google Drive antes de importar.
+            Se creará un respaldo automático en Google Drive antes de importar.
           </div>
         ) : (
           <div className="flex items-start gap-3 bg-amber-950/30 border border-amber-700/40 rounded-xl p-3 text-amber-400 text-xs">
             <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-            Google Drive no está conectado. Se hará backup local solamente.
+            Google Drive no está conectado. Se hará un respaldo local solamente.
           </div>
         )}
       </div>
@@ -662,7 +662,7 @@ export default function StrongImportWizard({ onClose, onGoToHistory }) {
             <div className="mt-4 bg-emerald-950/30 border border-emerald-700/40 rounded-xl p-4 text-sm text-emerald-300">
               <Check size={16} className="inline mr-2" />
               <strong>{parseResult.workoutCount}</strong> sesiones encontradas,
-              &nbsp;<strong>{parseResult.setCount}</strong> sets en total.
+              &nbsp;<strong>{parseResult.setCount}</strong> series en total.
             </div>
           )}
 

@@ -101,7 +101,7 @@ export const SetRow = ({ set, setIndex, onToggleCompleted, onTapField, onCycleTy
       <button
         onClick={onCycleType}
         className="flex items-center justify-center h-full rounded-lg active:scale-95 transition-colors"
-        aria-label="Cambiar tipo de set"
+        aria-label="Cambiar tipo de serie"
       >
         {tagLabel
           ? <span className={`px-1.5 py-0.5 rounded border text-[9px] font-black uppercase tracking-wider ${tagStyle}`}>{tagLabel}</span>
@@ -140,7 +140,7 @@ export const SetRow = ({ set, setIndex, onToggleCompleted, onTapField, onCycleTy
       <button
         onClick={() => setShowNoteModal(true)}
         className={`flex items-center justify-center w-7 h-full rounded-lg active:scale-90 transition-colors ${hasNote ? 'text-amber-400' : 'text-slate-600 hover:text-slate-400'}`}
-        aria-label="Nota del set"
+        aria-label="Nota de la serie"
       >
         <StickyNote size={13} />
       </button>
@@ -149,7 +149,7 @@ export const SetRow = ({ set, setIndex, onToggleCompleted, onTapField, onCycleTy
       <button
         onClick={onDelete}
         className="flex items-center justify-center w-8 h-full text-slate-600 hover:text-red-400 active:scale-90 transition-colors"
-        aria-label="Eliminar serie"
+        aria-label="Borrar serie"
       >
         <XIcon size={15} />
       </button>
@@ -159,7 +159,7 @@ export const SetRow = ({ set, setIndex, onToggleCompleted, onTapField, onCycleTy
           open={showNoteModal}
           onClose={() => setShowNoteModal(false)}
           initialText={set?.notes || ''}
-          title={`Nota — Set ${setIndex}`}
+          title={`Nota — Serie ${setIndex}`}
           onSave={(text) => onSaveNote?.(text)}
         />
       )}

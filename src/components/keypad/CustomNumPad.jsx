@@ -129,7 +129,7 @@ export const CustomNumPad = ({
   const tagLabel = set?.type && set.type !== 'normal' ? set.type.toUpperCase() : null;
   const prevText = prevSet
     ? `Anterior: ${formatNumber(prevSet.weight)} × ${prevSet.reps || '?'}${prevSet.rpe ? ` @ ${prevSet.rpe}` : ''}`
-    : 'Primer set';
+    : 'Primera serie';
 
   return createPortal(
     <>
@@ -157,7 +157,7 @@ export const CustomNumPad = ({
         <div className="px-4 py-2 border-b border-slate-800 flex items-center gap-2">
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 leading-none">
-              <span className="text-[9px] uppercase tracking-widest font-black text-accent-500">SET {setIndex}</span>
+              <span className="text-[9px] uppercase tracking-widest font-black text-accent-500">SERIE {setIndex}</span>
               {tagLabel && <span className="text-[9px] text-slate-500 uppercase">· {tagLabel}</span>}
             </div>
             <div className="text-sm font-bold text-slate-200 truncate mt-0.5">
@@ -192,7 +192,7 @@ export const CustomNumPad = ({
             />
           </>
         ) : (
-          <div className="p-8 text-center text-slate-600 text-sm">Sin datos del set</div>
+          <div className="p-8 text-center text-slate-600 text-sm">Sin datos de la serie</div>
         )}
       </div>
     </>,

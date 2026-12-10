@@ -41,7 +41,7 @@ export default function HistoryTab({
         <h2 className="text-xl font-bold text-white uppercase tracking-wider flex items-center gap-2"><Clock className="text-sky-500"/> Historial</h2>
         <div className="flex items-center gap-2">
           <span className="text-xs text-slate-500 font-mono">{plural(history.length, 'sesión')}</span>
-          <button onClick={onDownload} className="p-1.5 text-sky-400 hover:bg-slate-800 rounded transition" title="Descargar backup (JSON)"><Download size={14}/></button>
+          <button onClick={onDownload} className="p-1.5 text-sky-400 hover:bg-slate-800 rounded transition" title="Descargar respaldo (JSON)"><Download size={14}/></button>
         </div>
       </div>
 

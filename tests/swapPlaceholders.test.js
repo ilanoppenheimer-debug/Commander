@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Caso real (sesión DL del 4-dic) por el MISMO camino que el teléfono: plantilla importada con el parser y el conversor (ids de serie
-// `imp-set-<ms>-<n°>` que se REPITEN entre ejercicios), "Iniciar rutina" desde la UI, tocar el nombre "Dominadas" y elegir Remo Mancuerna.
+// `imp-set-<ms>-<n°>` que se REPITEN entre ejercicios), "Iniciar plantilla" desde la UI, tocar el nombre "Dominadas" y elegir Remo Mancuerna.
 // Los 12.5 × 5 @7 eran VALORES (blanco), no placeholders (gris cursiva). Después del cambio: sin valores del plan en NINGUNA serie, implemento
 // de la ficha (Mancuerna, aunque el historial tenga el Remo mal guardado como peso corporal), placeholders del último Remo y, al guardar,
 // ninguna serie a medias en el reporte.
@@ -48,16 +48,16 @@ const start = async ({ historia }) => {
   if (historia) await db.history.add(remoSession(historia));
   render(React.createElement(App));
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
-  if (!screen.queryAllByTitle('Iniciar rutina').length) fireEvent.click(await screen.findByText(/Mis plantillas/));   // el acordeón de plantillas arranca plegado
-  fireEvent.click((await screen.findAllByTitle('Iniciar rutina'))[0]);
-  await screen.findAllByTitle('Cambiar Ejercicio');
+  if (!screen.queryAllByTitle('Iniciar plantilla').length) fireEvent.click(await screen.findByText(/Mis plantillas/));   // el acordeón de plantillas arranca plegado
+  fireEvent.click((await screen.findAllByTitle('Iniciar plantilla'))[0]);
+  await screen.findAllByTitle('Cambiar ejercicio');
 };
 // Celdas de las series: valores reales (texto blanco) y placeholders (gris cursiva).
 const reales = () => [...document.querySelectorAll('span.text-slate-100')].map((e) => e.textContent.trim());
 const grises = () => [...document.querySelectorAll('span.italic')].map((e) => e.textContent.trim()).filter((t) => /^[\d.,@]+$/.test(t));
-const nombres = () => screen.getAllByTitle('Cambiar Ejercicio').map((e) => e.textContent.trim());
+const nombres = () => screen.getAllByTitle('Cambiar ejercicio').map((e) => e.textContent.trim());
 const cambiar = async (de, a) => {
-  fireEvent.click(screen.getAllByTitle('Cambiar Ejercicio').find((e) => e.textContent.trim() === de));   // tocar el nombre, como en el teléfono
+  fireEvent.click(screen.getAllByTitle('Cambiar ejercicio').find((e) => e.textContent.trim() === de));   // tocar el nombre, como en el teléfono
   fireEvent.change(await screen.findByPlaceholderText('Buscar ejercicio...'), { target: { value: a } });
   fireEvent.click(await screen.findByText(a, { selector: 'span, div, p, button' }));
   await waitFor(() => expect(nombres()).toContain(a));
@@ -111,7 +111,7 @@ describe('Dominadas → Remo Mancuerna con la UI real y una plantilla importada'
     const checks = screen.getAllByLabelText('Completar');
     fireEvent.click(checks[0]); fireEvent.click(checks[1]);    // dos series del Remo, sin valores
     fireEvent.click(screen.getAllByLabelText('Completar').at(-1)); // Peso Muerto: 140 × 5
-    fireEvent.click(await screen.findByRole('button', { name: /Finalizar Misión/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Finalizar sesión/i }));
     fireEvent.click(await screen.findByRole('button', { name: /Guardar en Historial/i }));
     await waitFor(async () => expect(await db.history.count()).toBe(1));
     const row = (await db.history.toArray())[0];

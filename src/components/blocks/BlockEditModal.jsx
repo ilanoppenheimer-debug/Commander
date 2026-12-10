@@ -209,7 +209,7 @@ export const BlockEditModal = ({ block, sessionsLogged = 0, onClose, onUpdated }
               }}
               className="w-full py-2 bg-red-900/30 hover:bg-red-900/50 text-red-300 font-bold text-sm rounded-xl border border-red-700/40 transition"
             >
-              {sessionsLogged > 0 ? 'Archivar' : 'Eliminar'}
+              {sessionsLogged > 0 ? 'Archivar' : 'Borrar'}
             </button>
           </div>
         </div>

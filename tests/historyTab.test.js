@@ -29,7 +29,7 @@ describe('HistoryTab · Sesiones', () => {
     const p = base(); mount(p);
     expect(screen.getByText('2 sesiones')).toBeTruthy();
     expect(screen.getByText('Mostrando 2 de 2 sesiones')).toBeTruthy();
-    fireEvent.click(screen.getByTitle('Descargar backup (JSON)'));
+    fireEvent.click(screen.getByTitle('Descargar respaldo (JSON)'));
     expect(p.onDownload).toHaveBeenCalledTimes(1);
   });
 

@@ -12,9 +12,9 @@ import { plural } from '../../utils/plural';
 const PAGE = 50;
 const GOES_TO_HISTORY = new Set(['session', 'exercise']);
 const FAIL = {
-  gone: 'Ya no aplica. Vuelve a revisar.', 'backup-failed': 'El backup falló: no cambié nada.', 'write-failed': 'No pude aplicar el cambio. No cambió nada.',
-  'download-failed': 'No pude descargar el backup: no cambié nada.', 'active-session': 'Hay una sesión en curso: termínala primero.',
-  'backup-not-downloaded': 'No pude descargar el backup: no cambié nada.', 'verification-failed': 'La verificación falló: no cambié nada.',
+  gone: 'Ya no aplica. Vuelve a revisar.', 'backup-failed': 'El respaldo falló: no cambié nada.', 'write-failed': 'No pude aplicar el cambio. No cambió nada.',
+  'download-failed': 'No pude descargar el respaldo: no cambié nada.', 'active-session': 'Hay una sesión en curso: termínala primero.',
+  'backup-not-downloaded': 'No pude descargar el respaldo: no cambié nada.', 'verification-failed': 'La verificación falló: no cambié nada.',
 };
 
 export default function DataReviewPanel({ showNotify, onGoToHistory, detectors }) {

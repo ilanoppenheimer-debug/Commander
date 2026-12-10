@@ -22,7 +22,7 @@ export const TimedHoldOverlay = ({
   const objExtra = [
     adjust ? `(${adjust > 0 ? '+' : '−'}${Math.abs(adjust) % 60 === 0 ? `${Math.abs(adjust) / 60} min` : Math.abs(adjust)})` : null,
   ].filter(Boolean).join(' ');
-  const objSource = targetSource === 'history' ? 'último registro' : targetSource === 'default' ? 'por defecto' : null;
+  const objSource = targetSource === 'history' ? 'última sesión' : targetSource === 'default' ? 'por defecto' : null;
   const longStep = adjustStep >= 60;
   const stepText = longStep ? `${adjustStep / 60} minuto${adjustStep >= 120 ? 's' : ''}` : `${adjustStep} segundos`;
   const stepShort = longStep ? `${adjustStep / 60} min` : adjustStep;
@@ -56,7 +56,7 @@ export const TimedHoldOverlay = ({
     >
       <div className="flex items-start justify-between gap-2 px-3.5 pt-3.5">
         <div className="min-w-0 text-xs font-bold leading-snug text-slate-400">
-          Set {setIndex}
+          Serie {setIndex}
           <span className="block truncate text-[15px] text-white">{exerciseName}</span>
         </div>
         <button

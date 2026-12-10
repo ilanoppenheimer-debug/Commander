@@ -121,7 +121,7 @@ export default function CoachContextModal({ onClose }) {
                 : 'bg-accent-600 hover:bg-accent-500 text-black disabled:opacity-40'
             }`}
           >
-            {copied ? <><Check size={16} /> Copiado!</> : <><Copy size={16} /> Copiar todo</>}
+            {copied ? <><Check size={16} /> ¡Copiado!</> : <><Copy size={16} /> Copiar todo</>}
           </button>
         </div>
       </div>

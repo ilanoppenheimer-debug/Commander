@@ -37,7 +37,7 @@ it('el HTML del modal de Ajustes (4 pestañas e interacciones) es idéntico al d
   fireEvent.change(bw, { target: { value: '15' } }); grab('equipo_barra_15', modal()); out.equipo_barra_value = bw.value;
   fireEvent.click(screen.getByRole('button', { name: 'LB' })); grab('equipo_unidad_lb', modal());
   fireEvent.click(screen.getByRole('button', { name: 'KG' }));
-  fireEvent.click(screen.getByText('Inventario de Discos')); grab('equipo_inventario_abierto', modal());
+  fireEvent.click(screen.getByText('Inventario de discos')); grab('equipo_inventario_abierto', modal());
   fireEvent.click(screen.getAllByText('+2')[0]); fireEvent.click(screen.getAllByText('+2')[0]); fireEvent.click(screen.getAllByText('+2')[3]);
   grab('equipo_mas_dos', modal());
   fireEvent.click(screen.getAllByText('-2')[0]); fireEvent.click(screen.getAllByText('-2')[0]); fireEvent.click(screen.getAllByText('-2')[0]); fireEvent.click(screen.getAllByText('-2')[0]);

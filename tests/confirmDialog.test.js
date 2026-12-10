@@ -125,7 +125,7 @@ describe('sitios que usaban window.confirm', () => {
   it('BlockEditModal "Eliminar": pide confirmación roja y, al cancelar, no borra', async () => {
     await db.blocks.put(B);
     render(h(ConfirmProvider, null, h(BlockEditModal, { block: B, sessionsLogged: 0, onClose: () => {}, onUpdated: () => {} })));
-    fireEvent.click(await screen.findByRole('button', { name: 'Eliminar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar' }));
     const d = await dialogo();
     expect(within(d).getByText('¿Mover el bloque a la Papelera?')).toBeTruthy();
     expect(within(d).getByRole('button', { name: 'Mover a la Papelera' }).className).toMatch(/bg-red-600/);

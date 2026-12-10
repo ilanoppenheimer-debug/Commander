@@ -155,7 +155,7 @@ export default function RoutinesTab({
       />
 
       <div className="flex justify-center pt-4">
-        <button onClick={onDownload} className="text-xs text-slate-500 flex items-center gap-2 hover:text-white transition"><Download size={14} /> Backup Database (JSON)</button>
+        <button onClick={onDownload} className="text-xs text-slate-500 flex items-center gap-2 hover:text-white transition"><Download size={14} /> Respaldo completo (JSON)</button>
       </div>
     </div>
   );

@@ -36,7 +36,7 @@ const loadGIS = () => {
 // usuario (el navegador solo permite abrir el popup poco después de un gesto; cargar el script ahí podría gastar ese margen).
 export const preloadGoogleAuth = () => { if (CLIENT_ID) loadGIS().catch(() => {}); };
 
-// ── Estado y último error (visibles en Ajustes → Backups) ────────────────────
+// ── Estado y último error (visibles en Ajustes → Datos) ────────────────────
 export const recordDriveFailure = async (e, where) => {
   const code = e?.code || 'unknown';
   const message = e instanceof DriveError ? e.message : `No se pudo completar la acción con Drive${e?.message ? ` (${e.message})` : ''}.`;
@@ -125,7 +125,7 @@ const fetchEmail = async (accessToken) => {
 
 // Marca de "intento en curso": si la página se recarga o el navegador la descarta mientras está abierta la ventana de Google (en
 // Android pasa), la promesa se pierde sin error ni mensaje. La marca queda en la base y recoverInterruptedSignIn() la convierte
-// en un mensaje al volver a Ajustes → Backups.
+// en un mensaje al volver a Ajustes → Datos.
 const PENDING_KEY = 'driveSignInPending';
 let _signIn = null;
 

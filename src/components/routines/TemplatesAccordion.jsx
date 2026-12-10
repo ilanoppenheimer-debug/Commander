@@ -61,7 +61,7 @@ export default function TemplatesAccordion({
                       <button
                         onClick={() => onStartRoutine(routine)}
                         className="w-10 h-10 shrink-0 rounded-full bg-accent-600 flex items-center justify-center text-black hover:bg-accent-500 active:scale-95 transition shadow-md"
-                        title="Iniciar rutina"
+                        title="Iniciar plantilla"
                       >
                         <Play fill="currentColor" size={15} className="ml-0.5" />
                       </button>
@@ -83,7 +83,7 @@ export default function TemplatesAccordion({
                             className="text-sm font-bold text-slate-100 truncate cursor-pointer hover:text-accent-400 transition-colors"
                             onClick={(e) => onStartEditName(e, routine)}
                           >
-                            {routine.name || 'Plantilla Sin Nombre'}
+                            {routine.name || 'Plantilla sin nombre'}
                           </div>
                         )}
                         <div className="text-[10px] text-slate-500 mt-0.5">
@@ -148,7 +148,7 @@ export default function TemplatesAccordion({
                 <div className="text-center py-12 space-y-4">
                   <p className="text-slate-500 text-sm font-medium">Sin plantillas guardadas.</p>
                   <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-sm mx-auto">
-                    <button onClick={() => onOpenImport()} className="flex-1 px-4 py-3 bg-slate-800 border border-slate-600 text-slate-300 text-xs font-bold rounded-xl hover:bg-slate-700 transition flex items-center justify-center gap-2"><FileText size={14}/> Importar rutina v4</button>
+                    <button onClick={() => onOpenImport()} className="flex-1 px-4 py-3 bg-slate-800 border border-slate-600 text-slate-300 text-xs font-bold rounded-xl hover:bg-slate-700 transition flex items-center justify-center gap-2"><FileText size={14}/> Importar rutina del Coach</button>
                     <button onClick={onCreateRoutine} className="flex-1 px-4 py-3 bg-accent-600 text-black text-xs font-bold rounded-xl hover:bg-accent-500 transition flex items-center justify-center gap-2"><Plus size={14}/> Crear manual</button>
                   </div>
                 </div>

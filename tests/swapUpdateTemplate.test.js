@@ -40,7 +40,7 @@ const seed = async () => {
 const abrirCierre = async () => {
   render(React.createElement(App));
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
-  fireEvent.click(await screen.findByRole('button', { name: /Finalizar Misión/i }));
+  fireEvent.click(await screen.findByRole('button', { name: /Finalizar sesión/i }));
   await waitFor(() => expect(screen.getByTestId('finish-origin')).toBeTruthy());
 };
 

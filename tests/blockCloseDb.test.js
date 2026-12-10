@@ -63,7 +63,7 @@ describe('completeBlock: cierra y archiva las plantillas del bloque', () => {
     await seed();
     const antes = await state();
     ctl.failBackup = true;
-    await expect(completeBlock('b3')).rejects.toThrow(/Backup pre-cierre/);
+    await expect(completeBlock('b3')).rejects.toThrow(/Respaldo previo al cierre/);
     expect(await state()).toEqual(antes);
     expect((await db.blocks.get('b3')).status).toBe('active');
   });
@@ -136,7 +136,7 @@ describe('import con `cierra:` (upsertBlockFromCoach)', () => {
   it('si falla el backup PRE-IMPORT no se escribe nada (como antes)', async () => {
     await seed();
     ctl.failTag = 'pre-block-import';
-    await expect(upsertBlockFromCoach({ coachId: '4A', name: 'x', closesCoachId: '3A' })).rejects.toThrow(/Backup pre-import/);
+    await expect(upsertBlockFromCoach({ coachId: '4A', name: 'x', closesCoachId: '3A' })).rejects.toThrow(/Respaldo previo a la importación/);
     expect((await db.blocks.get('b3')).status).toBe('active');
     expect(await db.blocks.count()).toBe(1);
   });

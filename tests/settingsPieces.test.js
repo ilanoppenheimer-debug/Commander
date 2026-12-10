@@ -61,7 +61,7 @@ describe('EquipmentTab', () => {
   it('el encabezado del inventario llama a setPlateInventoryExpanded con un updater que invierte', () => {
     const p = base();
     render(h(EquipmentTab, p));
-    fireEvent.click(screen.getByText('Inventario de Discos'));
+    fireEvent.click(screen.getByText('Inventario de discos'));
     const fn = p.setPlateInventoryExpanded.mock.calls[0][0];
     expect(apply(fn, false)).toBe(true);
     expect(apply(fn, true)).toBe(false);
@@ -158,8 +158,8 @@ describe('SettingsModal', () => {
   it('abre en Apariencia y las 4 pestañas muestran su contenido, una a la vez', () => {
     render(h(SettingsModal, base()));
     expect(screen.getByText('Color de acento')).toBeTruthy();
-    tab('Equipo'); expect(screen.getByText('La Barra')).toBeTruthy(); expect(screen.queryByText('Color de acento')).toBeNull();
-    tab('Teclado'); expect(screen.getByText(/Teclado Custom/)).toBeTruthy(); expect(screen.queryByText('La Barra')).toBeNull();
+    tab('Equipo'); expect(screen.getByText('La barra')).toBeTruthy(); expect(screen.queryByText('Color de acento')).toBeNull();
+    tab('Teclado'); expect(screen.getByText(/Teclado Custom/)).toBeTruthy(); expect(screen.queryByText('La barra')).toBeNull();
     tab('Datos'); expect(dataBackupProps.last).toBeTruthy(); expect(screen.queryByText(/Teclado Custom/)).toBeNull();
     tab('Apariencia'); expect(screen.getByText('Color de acento')).toBeTruthy();
   });
@@ -181,7 +181,7 @@ describe('SettingsModal', () => {
 
   it('el inventario expandido sobrevive al cambio de pestaña y se reinicia al reabrir', () => {
     const { unmount } = render(h(SettingsModal, base()));
-    tab('Equipo'); fireEvent.click(screen.getByText('Inventario de Discos'));
+    tab('Equipo'); fireEvent.click(screen.getByText('Inventario de discos'));
     expect(screen.getByText('Kilos')).toBeTruthy();
     tab('Teclado'); tab('Equipo');
     expect(screen.getByText('Kilos')).toBeTruthy();

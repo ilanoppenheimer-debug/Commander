@@ -385,7 +385,7 @@ const parseExerciseBlock = ({ name, content }, idx, warnings) => {
   // Table of sets — look for | Set | header
   const tableMatch = content.match(/\| Set \|[\s\S]*?\n\|[-|\s]+\n([\s\S]*?)(?=\n## |\n# |$)/);
   if (!tableMatch) {
-    warnings.push(`Ejercicio "${name}" sin tabla de sets, se omite`);
+    warnings.push(`Ejercicio "${name}" sin tabla de series, se omite`);
     return null;
   }
 
@@ -411,7 +411,7 @@ const parseExerciseBlock = ({ name, content }, idx, warnings) => {
         warnings.push(`"máx" en "${name}" se importó como AMRAP (${plural(converted, 'serie')}). Si es un ejercicio de tiempo, marca su medición como "Tiempo" y vuelve a importar`);
       }
       if (other > 0) {
-        warnings.push(`Reps no parseables: "máx" en "${name}" (set que no es normal) — queda sin reps`);
+        warnings.push(`Reps no parseables: "máx" en "${name}" (serie que no es normal) — queda sin reps`);
       }
     }
   }

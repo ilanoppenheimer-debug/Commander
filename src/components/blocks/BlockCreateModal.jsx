@@ -84,7 +84,7 @@ export const BlockCreateModal = ({ open, onClose, onCreated }) => {
       <div className="fixed inset-x-4 top-[5vh] bottom-[5vh] z-[59] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl flex flex-col max-w-lg mx-auto">
         {/* Header */}
         <div className="p-4 border-b border-slate-800 flex items-center justify-between shrink-0">
-          <h2 className="font-bold text-white text-base">Nuevo Bloque</h2>
+          <h2 className="font-bold text-white text-base">Nuevo bloque</h2>
           <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition">
             <X size={18} />
           </button>

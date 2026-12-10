@@ -336,7 +336,7 @@ export default function CreateExerciseModal({ existingName, allExerciseNames = [
                 <div>"{renamePreview.newName}" ya existe — su historial se une al de "{renamePreview.oldName}" bajo un solo nombre.</div>
                 {renamePreview.mergedMetaPreview && (
                   <div className="pt-1 text-amber-300/90">
-                    Tag: {renamePreview.mergedMetaPreview.defaultTag ? TAG_LABELS[renamePreview.mergedMetaPreview.defaultTag] : '—'}
+                    Tipo: {renamePreview.mergedMetaPreview.defaultTag ? TAG_LABELS[renamePreview.mergedMetaPreview.defaultTag] : '—'}
                     {' · '}Equipo: {renamePreview.mergedMetaPreview.equipment || '—'}
                     {' · '}Favorito: {renamePreview.mergedMetaPreview.favorite ? 'sí' : 'no'}
                   </div>
@@ -374,7 +374,7 @@ export default function CreateExerciseModal({ existingName, allExerciseNames = [
     <Modal isOpen onClose={onClose} size="md" align="center">
       <div className="bg-slate-900 w-full max-h-[90vh] rounded-2xl border border-slate-700 shadow-2xl flex flex-col">
         <div className="p-4 border-b border-slate-800 flex items-center justify-between shrink-0">
-          <h2 className="font-bold text-white text-base">{isEdit ? `Editar: ${existingName}` : 'Nuevo Ejercicio'}</h2>
+          <h2 className="font-bold text-white text-base">{isEdit ? `Editar: ${existingName}` : 'Nuevo ejercicio'}</h2>
           <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition"><X size={18} /></button>
         </div>
 

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Regresión del fallo intermitente de CI en app.smoke ("Unable to find role button /Finalizar Misión/"): el debounce de
+// Regresión del fallo intermitente de CI en app.smoke ("Unable to find role button /Finalizar sesión/"): el debounce de
 // 500 ms de sessionStore vive en un temporizador de módulo. Un test que termina con una escritura pendiente (p. ej. el
 // borrado de finishSession) la dispara DURANTE el test siguiente y le borra la sesión activa recién guardada.
 // tests/setup.js descarta la pendiente al terminar cada test; el segundo test depende de eso.

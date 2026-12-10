@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// PR "detalle de sesión": formato es-CL de 24 h (dateFormat), nombre único de "Guardar como rutina" (nextTemplateName)
+// PR "detalle de sesión": formato es-CL de 24 h (dateFormat), nombre único de "Guardar como plantilla" (nextTemplateName)
 // y guarda de doble toque / fallo del guardado en el detalle.
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
@@ -59,7 +59,7 @@ describe('nextTemplateName', () => {
   });
 });
 
-describe('Guardar como rutina en el detalle', () => {
+describe('Guardar como plantilla en el detalle', () => {
   let SessionDetailModal, db, repo;
   beforeAll(async () => {
     SessionDetailModal = (await import('../src/components/history/SessionDetailModal.jsx')).default;
@@ -82,7 +82,7 @@ describe('Guardar como rutina en el detalle', () => {
     const real = repo.saveRoutine;
     const spy = vi.spyOn(repo, 'saveRoutine').mockImplementation(async (r) => { await gate; return real(r); });
     const props = await open();
-    const btn = screen.getByTitle('Guardar como rutina');
+    const btn = screen.getByTitle('Guardar como plantilla');
     fireEvent.click(btn);
     await waitFor(() => expect(btn.disabled).toBe(true));
     fireEvent.click(btn); fireEvent.click(btn);
@@ -94,7 +94,7 @@ describe('Guardar como rutina en el detalle', () => {
 
   it('dos toques en el mismo ciclo (antes de que React redibuje y deshabilite el botón) crean una sola plantilla: la guarda de reentrada', async () => {
     const props = await open();
-    const btn = screen.getByTitle('Guardar como rutina');
+    const btn = screen.getByTitle('Guardar como plantilla');
     await act(async () => { btn.click(); btn.click(); }); // dentro de un mismo act el botón sigue habilitado para el segundo click
     await waitFor(() => expect(props.onGoToRoutines).toHaveBeenCalled());
     await new Promise((r) => setTimeout(r, 100));
@@ -105,7 +105,7 @@ describe('Guardar como rutina en el detalle', () => {
   it('el nombre se calcula con la lista de la base al tocar (no con la del modal), aunque se haya creado otra después de abrir', async () => {
     const props = await open();
     await db.routines.add({ routineId: 'r-x', id: 'r-x', name: 'LEGS (Plantilla)', exercises: [], lastPerformed: null });
-    fireEvent.click(screen.getByTitle('Guardar como rutina'));
+    fireEvent.click(screen.getByTitle('Guardar como plantilla'));
     await waitFor(() => expect(props.onGoToRoutines).toHaveBeenCalled());
     expect(props.onGoToRoutines).toHaveBeenCalledWith('LEGS (Plantilla 2)');
     expect((await db.routines.toArray()).map((r) => r.name).sort()).toEqual(['LEGS (Plantilla 2)', 'LEGS (Plantilla)']);
@@ -117,7 +117,7 @@ describe('Guardar como rutina en el detalle', () => {
     let fail = true;
     vi.spyOn(repo, 'saveRoutine').mockImplementation(async (r) => { if (fail) throw new Error('disco lleno'); return real(r); });
     const props = await open();
-    const btn = screen.getByTitle('Guardar como rutina');
+    const btn = screen.getByTitle('Guardar como plantilla');
     fireEvent.click(btn);
     await waitFor(() => expect(btn.disabled).toBe(false));
     expect(props.onGoToRoutines).not.toHaveBeenCalled();

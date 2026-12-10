@@ -119,7 +119,7 @@ export default function PreSessionModal({ routine, onStart, onCancel, customExer
                   <div className="grid px-2 pt-1 pb-0 text-[9px] uppercase tracking-widest text-slate-600 font-bold"
                     style={{ gridTemplateColumns: '36px 52px 1fr 1fr 52px 32px' }}>
                     <div />
-                    <div className="text-center">Tag</div>
+                    <div className="text-center">Tipo</div>
                     <div className="text-center">KG</div>
                     <div className="text-center">REPS</div>
                     <div className="text-center">RPE</div>

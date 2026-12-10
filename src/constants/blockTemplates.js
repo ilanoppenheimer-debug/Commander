@@ -3,11 +3,11 @@ export const BLOCK_TYPES = ['peaking', 'accumulation', 'intensification', 'hyper
 export const TAG_OPTIONS = ['main_lift', 'secondary', 'accessory', 'isolation', 'conditioning'];
 
 export const TAG_LABELS = {
-  main_lift:    'Main Lift',
-  secondary:    'Secondary',
-  accessory:    'Accessory',
-  isolation:    'Isolation',
-  conditioning: 'Conditioning',
+  main_lift:    'Principal',
+  secondary:    'Secundario',
+  accessory:    'Accesorio',
+  isolation:    'Aislamiento',
+  conditioning: 'Acondicionamiento',
 };
 
 export const TAG_DESCRIPTIONS = {

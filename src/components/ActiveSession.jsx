@@ -60,7 +60,7 @@ const MEASUREMENT_OPTIONS = ['reps', 'time'];
 const MEASUREMENT_LABELS = { reps: 'Reps', time: 'Tiempo' };
 const MEASUREMENT_DESCRIPTIONS = {
   reps: 'Se cuentan repeticiones',
-  time: 'Se cronometra la duración del set',
+  time: 'Se cronometra la duración de la serie',
 };
 const COMPANION_OPTIONS = ['difficulty', 'hr'];
 const COMPANION_LABELS = { difficulty: 'Dificultad', hr: 'Frecuencia cardíaca' };
@@ -272,7 +272,7 @@ export const FinishMissionModal = ({
         {/* Sticky header */}
         <div className="p-4 border-b border-slate-800 flex justify-between items-center shrink-0">
           <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <Target className="text-accent-500" size={20} /> Misión Completada
+            <Target className="text-accent-500" size={20} /> Sesión completada
           </h2>
           <button onClick={onCancel} className="p-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition">
             <X size={22} />
@@ -317,8 +317,8 @@ export const FinishMissionModal = ({
                         <li key={i} className="bg-slate-900 border border-slate-800 rounded px-2 py-1">
                           {c.type === 'add_exercise' && <><span className="text-emerald-400 font-bold">+ Ejercicio</span> {c.exercise.name} · {plural(c.sets.length, 'serie')}</>}
                           {c.type === 'replace_exercise' && <><span className="text-amber-400 font-bold">↔ Ejercicio</span> {c.from} → {c.to} (reemplaza) · {plural(c.sets.length, 'serie')}</>}
-                          {c.type === 'add_set' && <><span className="text-emerald-400 font-bold">+ Set</span> {c.exerciseName} · {formatWeight(c.set.weight, barUnit)} × {formatReps(c.set.reps)}</>}
-                          {c.type === 'update_set' && <>{c.exerciseName} · set {c.setIndex + 1}: <span className="text-red-400 line-through">{formatWeight(c.before.weight, barUnit)} × {formatReps(c.before.reps)}</span> → <span className="text-emerald-400">{formatWeight(c.after.weight, barUnit)} × {formatReps(c.after.reps)}</span></>}
+                          {c.type === 'add_set' && <><span className="text-emerald-400 font-bold">+ Serie</span> {c.exerciseName} · {formatWeight(c.set.weight, barUnit)} × {formatReps(c.set.reps)}</>}
+                          {c.type === 'update_set' && <>{c.exerciseName} · serie {c.setIndex + 1}: <span className="text-red-400 line-through">{formatWeight(c.before.weight, barUnit)} × {formatReps(c.before.reps)}</span> → <span className="text-emerald-400">{formatWeight(c.after.weight, barUnit)} × {formatReps(c.after.reps)}</span></>}
                         </li>
                       ))}
                     </ul>
@@ -335,7 +335,7 @@ export const FinishMissionModal = ({
               )}
               <div ref={nameRef}>
                 <InputGroup
-                  label="Nombre del Registro"
+                  label="Nombre de la sesión"
                   value={name}
                   onChange={setName}
                   placeholder="Ej: Empuje Pesado"
@@ -779,7 +779,7 @@ export default function ActiveSession({
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-base font-bold text-white uppercase tracking-wider leading-none truncate">
-                {session.name || "Misión"}
+                {session.name || "Sesión"}
               </h2>
               <SessionTimer startTime={session?.startTime} />
               {activeBlocks.length > 0 && (
@@ -946,9 +946,9 @@ export default function ActiveSession({
                       <button
                         onClick={() => { setEditingExId(ex.id); setShowExSelector(true); }}
                         className="block w-full text-left font-bold text-white text-lg leading-tight line-clamp-2 hover:text-accent-500 transition-colors"
-                        title="Cambiar Ejercicio"
+                        title="Cambiar ejercicio"
                       >
-                        {ex.name || "Ejercicio Desconocido"}
+                        {ex.name || "Ejercicio desconocido"}
                       </button>
                       <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                         <ImplementSelect name={ex.name} value={ex.equipment} history={history} onChange={(eq) => storeUpdateEx(ex.id, { equipment: eq })} />
@@ -994,7 +994,7 @@ export default function ActiveSession({
                                 >
                                   <BlockColorDot color={isImplicit ? '#475569' : (block?.color || '#64748b')} size={6} />
                                   <span className={isImplicit ? 'text-slate-600 italic' : 'text-slate-500'}>
-                                    {tag ? TAG_LABELS[tag] : 'accessory?'}
+                                    {tag ? TAG_LABELS[tag] : 'Sin tipo'}
                                   </span>
                                 </button>
                                 {tagPickerExId === ex.id && (
@@ -1089,7 +1089,7 @@ export default function ActiveSession({
                           <button
                             onClick={() => toggleObjEx(ex.id)}
                             aria-expanded={openObjExIds.has(ex.id)}
-                            aria-label="Objetivo por set"
+                            aria-label="Objetivo por serie"
                             className="relative flex items-center gap-1 text-[10px] font-bold text-sky-400 bg-sky-900/20 px-2 py-1 rounded border border-sky-500/30 before:absolute before:content-[''] before:-inset-x-1 before:-inset-y-2"
                           >
                             Objetivo {openObjExIds.has(ex.id) ? '▾' : '▸'}
@@ -1238,7 +1238,7 @@ export default function ActiveSession({
           onClick={() => setShowFinishModal(true)}
           className="w-full py-3 bg-accent-600 text-black rounded-lg font-bold text-sm uppercase shadow-lg shadow-accent-900/20 hover:bg-accent-500 transition"
         >
-          Finalizar Misión
+          Finalizar sesión
         </button>
       </div>
 

@@ -58,7 +58,7 @@ export function parseStrongCSV(csvText) {
   // Validate all expected headers are present
   const missing = EXPECTED_HEADERS.filter(h => !headerFields.includes(h));
   if (missing.length > 0) {
-    throw new Error(`Headers no reconocidos o faltantes: ${missing.join(', ')}. ¿Es un CSV de Strong?`);
+    throw new Error(`Encabezados no reconocidos o faltantes: ${missing.join(', ')}. ¿Es un CSV de Strong?`);
   }
 
   // Build index map so order doesn't matter

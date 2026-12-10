@@ -84,7 +84,7 @@ const changeEverything = async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Equipo' }));
   fireEvent.change(settings().querySelector('input[type=number]'), { target: { value: '15' } });
   fireEvent.click(screen.getByRole('button', { name: 'LB' }));
-  fireEvent.click(screen.getByText('Inventario de Discos')); fireEvent.click(screen.getAllByText('+2')[0]);
+  fireEvent.click(screen.getByText('Inventario de discos')); fireEvent.click(screen.getAllByText('+2')[0]);
   fireEvent.click(screen.getByRole('button', { name: 'Apariencia' }));
   fireEvent.click(settings().querySelector('button.w-10.h-10.rounded-full:not(.scale-110)'));
   fireEvent.click([...settings().querySelectorAll('button[type=button]')].find((b) => b.className.includes('inline-flex')));

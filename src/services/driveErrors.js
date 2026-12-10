@@ -20,7 +20,7 @@ export const DRIVE_MESSAGES = {
   no_response: 'No recibimos respuesta de Google. Inténtalo de nuevo.',
   save_failed: 'Google te conectó, pero no pude guardar la sesión en tu teléfono. Inténtalo de nuevo.',
   no_client_id: 'Falta configurar el acceso a Google Drive en esta versión de la app.',
-  not_connected: 'Drive no está conectado. Conéctalo en Ajustes → Backups.',
+  not_connected: 'Drive no está conectado. Conéctalo en Ajustes → Datos.',
   auth_expired: 'Tu sesión de Drive venció. Toca Reconectar.',
   forbidden: 'Drive rechazó el permiso para esta acción.',
   quota: 'Tu Drive no tiene espacio disponible.',

@@ -46,7 +46,7 @@ export async function importToDexie(normalizedSessions, selectedRoutines, option
       logger.info('Pre-import local backup downloaded', { backupFilename });
     }
   } catch (err) {
-    throw new Error(`Backup pre-import falló: ${err.message}. Import abortado para proteger tus datos.`);
+    throw new Error(`Respaldo previo a la importación falló: ${err.message}. Importación abortada para proteger tus datos.`);
   }
 
   // ── Step 2: idempotence check ────────────────────────────────────────────

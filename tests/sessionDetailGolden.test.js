@@ -58,20 +58,20 @@ it('botones del detalle con una plantilla guardada', async () => {
   out.botones_con_plantillas = iconBtns();
 });
 
-it('Guardar como rutina: lo que se escribe, a dónde navega y cuántas filas quedan', async () => {
+it('Guardar como plantilla: lo que se escribe, a dónde navega y cuántas filas quedan', async () => {
   const props = await open();
-  fireEvent.click(screen.getByTitle('Guardar como rutina'));
+  fireEvent.click(screen.getByTitle('Guardar como plantilla'));
   await waitFor(() => expect(props.onGoToRoutines).toHaveBeenCalled());
   out.guardar_navega = props.onGoToRoutines.mock.calls;
   out.guardar_cierra = props.onClose.mock.calls.length;
   out.guardar_filas = norm(await db.routines.toArray());
 });
 
-it('Guardar como rutina con el mismo nombre ya existente, y doble toque', async () => {
+it('Guardar como plantilla con el mismo nombre ya existente, y doble toque', async () => {
   await db.routines.add({ routineId: 'r-1', id: 'r-1', name: 'LEGS (Plantilla)', exercises: [], lastPerformed: null });
   const props = await open();
-  fireEvent.click(screen.getByTitle('Guardar como rutina'));
-  fireEvent.click(screen.getByTitle('Guardar como rutina'));
+  fireEvent.click(screen.getByTitle('Guardar como plantilla'));
+  fireEvent.click(screen.getByTitle('Guardar como plantilla'));
   await waitFor(() => expect(props.onGoToRoutines).toHaveBeenCalled());
   await new Promise((r) => setTimeout(r, 200));
   out.colision_doble_toque = { nombres: (await db.routines.toArray()).map((r) => r.name).sort(), navega: props.onGoToRoutines.mock.calls.map((c) => c[0]) };

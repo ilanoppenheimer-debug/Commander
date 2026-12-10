@@ -29,7 +29,7 @@ export const Exercise1RMCard = ({ exercise, barUnit, editMode = false, selected 
         </div>
         <div className="flex items-center gap-1.5 mt-0.5">
           <span className="text-[10px] text-slate-500">
-            {exercise.sampleSize} {exercise.sampleSize === 1 ? 'set' : 'sets'}
+            {exercise.sampleSize} {exercise.sampleSize === 1 ? 'serie' : 'series'}
           </span>
           <span className={`text-[10px] font-bold ${
             exercise.sampleSize < 3 ? 'text-amber-400' :
