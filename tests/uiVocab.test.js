@@ -3,6 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
+import { TAG_LABELS } from '../src/constants/blockTemplates.js';
 
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.(js|jsx)$/.test(e.name) ? [path.join(d, e.name)] : []));
 // Exportados (0 diff), dato guardado (chips de nota) y catálogos de ejercicios / tipos de serie.
@@ -59,5 +60,8 @@ describe('vocabulario de UI', () => {
     for (const t of ['2 series', 'Nota de la serie', 'Sesión completada', 'Sin tipo', 'Descargar respaldo', 'Ajustes → Datos', 'Nueva plantilla', 'Reset', 'setIndex']) {
       expect([SET, MISION, TAG, BACKUP, AJUSTES].some((re) => re.test(t)), t).toBe(false);
     }
+  });
+  it('tipos de ejercicio en español en pantalla; los valores guardados (los que van al reporte) no cambian', () => {
+    expect(TAG_LABELS).toEqual({ main_lift: 'Principal', secondary: 'Secundario', accessory: 'Accesorio', isolation: 'Aislamiento', conditioning: 'Acondicionamiento' });
   });
 });
