@@ -212,7 +212,7 @@ function AppMain() {
     // Desarchivar vuelve a la lista activa: no puede quedar repetida con otra activa.
     if (routine.archived) {
       const dup = findActiveByName(routine.name, safeRoutines, routine);
-      if (dup) { showNotify(`Ya hay una plantilla activa llamada "${dup.name}". Renombrá una antes de restaurarla.`, "error"); return; }
+      if (dup) { showNotify(`Ya hay una plantilla activa «${dup.name}». Renómbrala para restaurar.`, "error"); return; }
     }
     // eslint-disable-next-line no-unused-vars
     const { archivedByBlockId, archivedAt, ...rest } = routine; // restaurar borra el rastro del cierre de bloque
@@ -424,7 +424,7 @@ function AppMain() {
             <div className="flex flex-col items-center text-center gap-4">
               <div className="p-3 bg-red-900/20 rounded-full text-red-500"><AlertTriangle size={32} /></div>
               <h3 className="text-lg font-bold text-white">¿Eliminar Plantilla?</h3>
-              <p className="text-sm text-slate-400">Va a la Papelera 30 días: podés restaurarla desde Ajustes › Datos.</p>
+              <p className="text-sm text-slate-400">Va a la Papelera 30 días.</p>
               <div className="flex gap-2 w-full mt-2">
                 <button onClick={() => setRoutineToDelete(null)} className="flex-1 py-2 rounded bg-slate-800 text-slate-300 font-bold text-sm">Cancelar</button>
                 <button onClick={confirmDeleteRoutine} className="flex-1 py-2 rounded bg-red-600 text-white font-bold text-sm shadow-lg shadow-red-900/20">Confirmar</button>

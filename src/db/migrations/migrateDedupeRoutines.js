@@ -92,7 +92,7 @@ export const applyRoutineDedupe = async () => {
   const got = recheck.summary.before;
   if (!recheck.noop || got.rows !== expected.rows || got.active !== expected.active || got.archived !== expected.archived) {
     logger.error('migrateDedupeRoutines: post-check failed', { noop: recheck.noop, expected, got });
-    return { ok: false, reason: 'post-check-failed', hint: 'Restaurá el backup descargado.' };
+    return { ok: false, reason: 'post-check-failed', hint: 'Restaura el respaldo descargado.' };
   }
   logger.info('migrateDedupeRoutines applied', plan.summary);
   return { ok: true, ran: true, summary: summarizeRoutineDedupe(plan) };

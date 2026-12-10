@@ -4,6 +4,7 @@ import { reviewWithActions, runAction, undoChange, getRecentChanges, dismissFind
 import { useConfirm } from '../ui/ConfirmDialog';
 import { buildReviewReport } from '../../utils/dataReview/registry';
 import { fmtDateTime } from '../../utils/dateFormat';
+import { plural } from '../../utils/plural';
 
 // Ajustes → Datos → "Revisar datos": muestra lo sospechoso, agrupado por detector con su conteo. Revisar solo LEE. Un hallazgo
 // puede traer una acción (con confirmación, backup previo y Deshacer en "Cambios recientes") y siempre se puede descartar.
@@ -118,7 +119,7 @@ export default function DataReviewPanel({ showNotify, onGoToHistory, detectors }
               <p className="text-xs text-slate-200 font-bold" data-testid="review-summary">
                 {result.total} {result.total === 1 ? 'hallazgo' : 'hallazgos'} en {result.groups.length} {result.groups.length === 1 ? 'grupo' : 'grupos'}
                 <span className="ml-2 font-normal text-[10px] text-slate-500">
-                  {result.revisar > 0 ? `${result.revisar} por revisar` : ''}{result.revisar > 0 && result.aviso > 0 ? ' · ' : ''}{result.aviso > 0 ? `${result.aviso} avisos` : ''}
+                  {result.revisar > 0 ? `${result.revisar} por revisar` : ''}{result.revisar > 0 && result.aviso > 0 ? ' · ' : ''}{result.aviso > 0 ? plural(result.aviso, 'aviso') : ''}
                 </span>
               </p>
             )}

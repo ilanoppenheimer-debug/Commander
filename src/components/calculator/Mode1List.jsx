@@ -232,8 +232,8 @@ export const Mode1List = ({ history, barUnit, onCalcRequest }) => {
       ) : visibleTracked.length === 0 ? (
         <div className="text-center py-12 text-slate-500 text-sm">
           {!Array.isArray(history) || history.length === 0
-            ? 'Aún no tenés sesiones registradas. Hacé al menos una para ver tus 1RM estimados.'
-            : 'Ningún ejercicio seleccionado todavía. Tocá "Editar" para sumar.'}
+            ? 'Registra una sesión para ver tus 1RM estimados.'
+            : 'Sin ejercicios elegidos. Toca «Editar» para agregar.'}
         </div>
       ) : (
         <div className="space-y-2">

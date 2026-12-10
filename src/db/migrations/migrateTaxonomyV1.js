@@ -88,7 +88,7 @@ export const applyTaxonomyMigration = async ({ backupDownloaded } = {}) => {
   const totalsOk = Object.keys(expected).every(k => Math.abs(expected[k] - got[k]) < 1e-6);
   if (!recheck.noop || !totalsOk) {
     logger.error('migrateTaxonomyV1: post-check failed', { noop: recheck.noop, totalsOk });
-    return { ok: false, reason: 'post-check-failed', hint: 'Restaurá el backup descargado.' };
+    return { ok: false, reason: 'post-check-failed', hint: 'Restaura el respaldo descargado.' };
   }
   logger.info('migrateTaxonomyV1 applied', { sessionsRemoved: removedPk.length, appearances: plan.history.changes.length });
   return { ok: true, ran: true, summary: summarizePlan(plan) };

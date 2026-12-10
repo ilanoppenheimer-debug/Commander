@@ -61,7 +61,7 @@ export const UpdateRoutineModal = ({ open, onClose, routine, session, onUpdated,
                       <span className="text-emerald-400 font-bold">+ Agregar ejercicio:</span>{' '}
                       <span className="text-slate-200">{change.exercise.name}</span>
                       <div className="text-[10px] text-slate-500 mt-1">
-                        {change.sets.length} sets nuevos
+                        {change.sets.length === 1 ? '1 serie nueva' : `${change.sets.length} series nuevas`}
                       </div>
                     </div>
                   )}

@@ -299,8 +299,8 @@ export default function CreateExerciseModal({ existingName, allExerciseNames = [
 
   const RENAME_ERROR_MESSAGES = {
     'not-custom': 'Este ejercicio es del catálogo — todavía no se puede renombrar.',
-    'active-session-conflict': 'Hay una sesión activa que usa este ejercicio. Terminala o descartala antes de renombrar.',
-    'backup-failed': 'El backup previo falló, así que no se tocó nada. Probá de nuevo.',
+    'active-session-conflict': 'Hay una sesión activa con este ejercicio. Termínala o descártala antes.',
+    'backup-failed': 'No se pudo respaldar: no se cambió nada. Inténtalo de nuevo.',
     'empty-name': 'El nombre no puede quedar vacío.',
     'same-name': null,
   };

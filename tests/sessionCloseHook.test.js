@@ -101,7 +101,7 @@ describe('useVolumeHint', () => {
     expect(showNotify).not.toHaveBeenCalled();
     act(() => store.setState({ volumeHintNonce: 1 }));
     expect(showNotify).toHaveBeenCalledTimes(1);
-    expect(showNotify).toHaveBeenCalledWith('🔊 Subí el volumen multimedia: la alarma usa ese canal', 'info', 5000);
+    expect(showNotify).toHaveBeenCalledWith('🔊 Sube el volumen multimedia: la alarma usa ese canal', 'info', 5000);
     act(() => store.setState({ volumeHintNonce: 2 }));
     expect(showNotify).toHaveBeenCalledTimes(2);
   });

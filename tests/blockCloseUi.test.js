@@ -36,7 +36,7 @@ describe('cierre manual (BlockEditModal)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Completar bloque/i }));
     const dialog = await screen.findByTestId('confirm-dialog');
     expect(screen.queryByText('Guardando...')).toBeNull(); // el modal de atrás no queda en "Guardando…" mientras se decide
-    expect(within(dialog).getByTestId('confirm-message').textContent).toMatch(/Se archivarán 2 plantillas/);
+    expect(within(dialog).getByTestId('confirm-message').textContent).toMatch(/Se archivan 2 plantillas/);
     const items = within(dialog).getByTestId('confirm-items').textContent;
     expect(items).toMatch(/PULL/); expect(items).toMatch(/LEGS/); expect(items).not.toMatch(/MÍA/);
     expect(native).not.toHaveBeenCalled();

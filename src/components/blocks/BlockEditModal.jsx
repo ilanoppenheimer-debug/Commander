@@ -6,6 +6,7 @@ import { upsertBlock, activateBlock, pauseBlock, resumeBlock, completeBlock, pre
 import { BlockColorDot } from './BlockColorDot';
 import { BlockReportModal } from './BlockReportModal';
 import { useConfirm } from '../ui/ConfirmDialog';
+import { plural } from '../../utils/plural';
 
 export const BlockEditModal = ({ block, sessionsLogged = 0, onClose, onUpdated }) => {
   const confirm = useConfirm();
@@ -59,7 +60,7 @@ export const BlockEditModal = ({ block, sessionsLogged = 0, onClose, onUpdated }
       if (templates.length > 0) {
         const ok = await confirm({
           title: '¿Completar el bloque?',
-          message: `Se archivarán ${templates.length} plantilla${templates.length !== 1 ? 's' : ''}. Podés desarchivarlas desde Plantillas.`,
+          message: `Se archivan ${plural(templates.length, 'plantilla')}. Puedes desarchivarlas.`,
           items: templates.map((t) => t.name),
           confirmLabel: 'Completar y archivar',
         });

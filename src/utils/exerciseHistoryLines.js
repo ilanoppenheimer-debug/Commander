@@ -215,6 +215,6 @@ export const sendExerciseToCoach = async (exName, history, equipment = null) => 
 
 export const SEND_TO_COACH_MESSAGES = {
   empty: ['No hay registros para enviar', 'info'],
-  copied: ['Historial copiado: pegalo en el Coach', 'success'],
+  copied: ['Historial copiado: pégalo en el Coach', 'success'],
   failed: ['No se pudo compartir ni copiar', 'error'],
 };

@@ -6,6 +6,7 @@ import { buildDisplayNameIndex } from '../../utils/exerciseName';
 import { trendEntries, REFERENCE_LABEL } from '../../utils/trendData';
 import { getSessionFase } from '../../utils/sessionFase';
 import { filterAndSortHistory } from '../../utils/historyFilter';
+import { plural } from '../../utils/plural';
 
 // Pestaña "Historial": modo Sesiones (búsqueda, filtros, lista) y modo Tendencias. Sin estado propio: el modo, los filtros y
 // las sesiones abiertas viven en App (sobreviven al cambio de pestaña); los modales de detalle, editor y tendencia también
@@ -39,7 +40,7 @@ export default function HistoryTab({
       <div className="flex items-center justify-between border-b border-slate-800 pb-2">
         <h2 className="text-xl font-bold text-white uppercase tracking-wider flex items-center gap-2"><Clock className="text-sky-500"/> Historial</h2>
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500 font-mono">{history.length} sesiones</span>
+          <span className="text-xs text-slate-500 font-mono">{plural(history.length, 'sesión')}</span>
           <button onClick={onDownload} className="p-1.5 text-sky-400 hover:bg-slate-800 rounded transition" title="Descargar backup (JSON)"><Download size={14}/></button>
         </div>
       </div>
@@ -96,7 +97,7 @@ export default function HistoryTab({
               </select>
             </div>
             <div className="flex items-center justify-between text-[11px] text-slate-500">
-              <span>Mostrando {filtered.length} de {history.length} sesiones</span>
+              <span>Mostrando {filtered.length} de {plural(history.length, 'sesión')}</span>
               {hasFilters && (
                 <button
                   onClick={() => { setHistorySearch(''); setHistoryExFilter(''); setHistoryPeriod('all'); setHistorySort('newest'); }}
@@ -112,7 +113,7 @@ export default function HistoryTab({
             history.length === 0 ? (
               <div className="md:max-w-md md:mx-auto text-center py-16 space-y-4">
                 <p className="text-slate-500 text-sm">Sin sesiones registradas.</p>
-                <p className="text-slate-600 text-xs">Importá tu historial de Strong o iniciá una sesión nueva.</p>
+                <p className="text-slate-600 text-xs">Importa tu historial de Strong o inicia una sesión.</p>
                 <div className="flex gap-3 justify-center">
                   <button onClick={() => { onOpenSettings(); }} className="px-4 py-2 bg-slate-800 border border-slate-600 text-slate-300 text-sm font-bold rounded-xl hover:bg-slate-700 transition">Importar Strong</button>
                   <button onClick={() => { onStartTraining(); }} className="px-4 py-2 bg-accent-600 text-black text-sm font-bold rounded-xl hover:bg-accent-500 transition">Empezar a entrenar</button>
@@ -142,7 +143,7 @@ export default function HistoryTab({
       ) : (
         history.length === 0 ? (
           <div className="md:max-w-md md:mx-auto text-center py-16 text-slate-500 text-sm">
-            Necesitás más sesiones para ver tendencias. Volvé después de algunas semanas.
+            Faltan sesiones para ver tendencias.
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -162,7 +163,7 @@ export default function HistoryTab({
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-[10px] text-purple-400 font-bold bg-purple-900/20 border border-purple-500/20 px-2 py-1 rounded-lg">{count} sesiones</span>
+                      <span className="text-[10px] text-purple-400 font-bold bg-purple-900/20 border border-purple-500/20 px-2 py-1 rounded-lg">{plural(count, 'sesión')}</span>
                       <ChevronLeft size={16} className="text-slate-500 rotate-180 group-hover:text-purple-400" />
                     </div>
                   </div>

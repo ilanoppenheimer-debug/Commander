@@ -517,7 +517,7 @@ const AdvancedTimer = () => {
             )}
           </div>
           <div className="px-4 pb-8">
-            <div className="text-center text-xs font-bold opacity-70 mb-3">Tocá en cualquier parte para apagar</div>
+            <div className="text-center text-xs font-bold opacity-70 mb-3">Toca para apagar</div>
             <button
               onClick={(e) => { e.stopPropagation(); dismissAlert(); }}
               className="h-20 w-full rounded-2xl bg-black text-amber-400 text-2xl font-black shadow-xl active:scale-[0.98] transition"

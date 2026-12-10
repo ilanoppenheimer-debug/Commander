@@ -6,7 +6,7 @@ import { useSessionStore } from '../stores/sessionStore';
 export function useVolumeHint(showNotify) {
   const volumeHintNonce = useSessionStore(s => s.volumeHintNonce);
   useEffect(() => {
-    if (volumeHintNonce > 0) showNotify('🔊 Subí el volumen multimedia: la alarma usa ese canal', 'info', 5000);
+    if (volumeHintNonce > 0) showNotify('🔊 Sube el volumen multimedia: la alarma usa ese canal', 'info', 5000);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [volumeHintNonce]);
 }

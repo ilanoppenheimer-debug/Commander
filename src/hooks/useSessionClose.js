@@ -120,7 +120,7 @@ export function useSessionClose({
       // No se guarda en silencio sin bloque: esa sesión no se podría reasignar después. Volver deja la sesión abierta, sin escribir datos.
       const seguir = await confirm({
         title: 'No pude leer los bloques activos',
-        message: 'Si guardás ahora, esta sesión no se asigna a ningún bloque.',
+        message: 'Si guardas ahora, no se asigna a ningún bloque.',
         confirmLabel: 'Guardar sin bloque',
         cancelLabel: 'Volver',
       });

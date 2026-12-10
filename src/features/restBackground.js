@@ -115,7 +115,7 @@ const setMetadata = (snap, done) => {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: done ? `¡FIN! · ${snap.name || 'Descanso terminado'}` : (snap.name ? `Descanso · ${snap.name}` : 'Descanso'),
       artist: done ? (snap.next ? `Sigue: ${snap.next}` : 'Descanso terminado') : 'Iron Commander',
-      album: done ? 'Tocá APAGAR en la notificación o abrí la app' : 'Timer de descanso',
+      album: done ? 'Toca APAGAR o abre la app' : 'Timer de descanso',
       artwork,
     });
   } catch { /* metadata is cosmetic */ }

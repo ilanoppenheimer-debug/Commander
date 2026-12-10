@@ -31,7 +31,7 @@ export const Exercise1RMDetail = ({ exerciseName, equipment = null, label, histo
 
       {data.current1RM === null ? (
         <div className="bg-slate-900/50 rounded-xl p-6 text-center text-slate-500 text-sm">
-          No hay sets predictivos en este período. Probá con un timeframe más amplio.
+          Sin series predictivas en este período. Prueba con uno más amplio.
         </div>
       ) : (
         <>

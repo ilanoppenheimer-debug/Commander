@@ -14,6 +14,7 @@ import { DEFAULT_EXERCISE_DB } from '../../constants/gymConstants';
 import { SELECTOR_TABLE_NAMES } from '../../constants/exerciseFamilies';
 import { isSignedIn } from '../../services/googleDriveService';
 import { fmtDate } from '../../utils/dateFormat';
+import { plural } from '../../utils/plural';
 
 const EQUIPMENT_OPTIONS = [
   { id: 'barbell', label: 'Barra' },
@@ -76,8 +77,7 @@ function StepUpload({ onParsed }) {
       <div>
         <h2 className="text-xl font-bold text-white mb-1">Importar Historial de Strong</h2>
         <p className="text-sm text-slate-400">
-          Subí el CSV exportado desde Strong app. Vamos a importar todas tus sesiones,
-          detectar tus rutinas habituales, y mapear ejercicios al catálogo en español.
+          Sube el CSV exportado de Strong. Se importan tus sesiones, se detectan tus rutinas habituales y se mapean los ejercicios al catálogo.
         </p>
       </div>
 
@@ -99,8 +99,8 @@ function StepUpload({ onParsed }) {
           <>
             <Upload size={40} className="text-slate-500" />
             <div className="text-center">
-              <p className="text-slate-300 font-bold">Arrastrá tu CSV aquí</p>
-              <p className="text-slate-500 text-sm mt-1">o hacé click para seleccionar</p>
+              <p className="text-slate-300 font-bold">Arrastra tu CSV aquí</p>
+              <p className="text-slate-500 text-sm mt-1">o toca para elegir</p>
             </div>
             <p className="text-[10px] text-slate-600 uppercase tracking-widest">Solo archivos .csv de Strong</p>
           </>
@@ -151,7 +151,7 @@ function StepMapping({ unknowns, customMappings, setCustomMappings }) {
       {!allDecided && (
         <div className="flex items-center gap-2 text-amber-400 text-xs bg-amber-900/20 border border-amber-700/40 rounded-lg px-3 py-2">
           <AlertTriangle size={14} />
-          Hay {unknowns.filter(u => !customMappings[u.exerciseRaw]).length} ejercicio(s) sin decisión
+          {(() => { const n = unknowns.filter(u => !customMappings[u.exerciseRaw]).length; return `${plural(n, 'ejercicio')} sin decisión`; })()}
         </div>
       )}
 
@@ -263,7 +263,7 @@ function StepRoutines({ routineCandidates, selectedRoutines, setSelectedRoutines
       <div>
         <h2 className="text-xl font-bold text-white mb-1">Rutinas detectadas</h2>
         <p className="text-sm text-slate-400">
-          Detectamos tus rutinas más repetidas. Marcá cuáles querés convertir en plantillas.
+          Marca las rutinas que quieres convertir en plantillas.
         </p>
       </div>
 
@@ -348,7 +348,7 @@ function StepConfirm({ sessionCount, selectedRoutines, routineCandidates, custom
     <div className="space-y-5">
       <div>
         <h2 className="text-xl font-bold text-white mb-1">Confirmar importación</h2>
-        <p className="text-sm text-slate-400">Revisá el resumen antes de proceder.</p>
+        <p className="text-sm text-slate-400">Revisa el resumen.</p>
       </div>
 
       <div className="space-y-3">
@@ -393,7 +393,7 @@ function StepConfirm({ sessionCount, selectedRoutines, routineCandidates, custom
           <div className="bg-amber-950/30 border border-amber-700/40 rounded-xl p-4 space-y-3">
             <div className="flex items-start gap-2 text-amber-300 text-sm">
               <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-              <span>Detecté {existingCount} sesiones ya importadas de Strong.</span>
+              <span>{existingCount === 1 ? '1 sesión ya importada' : `${existingCount} sesiones ya importadas`} de Strong.</span>
             </div>
             <div className="flex gap-2">
               <button

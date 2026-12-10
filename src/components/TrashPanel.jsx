@@ -55,7 +55,7 @@ export default function TrashPanel({ showNotify }) {
           <button onClick={empty} className={`${btn} bg-red-900/30 hover:bg-red-900/50 text-red-300 border border-red-700/40`}>Vaciar papelera</button>
         )}
       </div>
-      <p className="text-[11px] text-slate-500">Lo que borras (sesiones, plantillas y bloques) se guarda acá {TRASH_DAYS} días y después se elimina. Mientras tanto no cuenta en el historial, el 1RM ni el CONTEXTO.</p>
+      <p className="text-[11px] text-slate-500">Lo que borras (sesiones, plantillas y bloques) queda aquí {TRASH_DAYS} días y después se elimina. Mientras tanto no cuenta en el historial, el 1RM ni el CONTEXTO.</p>
       {list.length === 0 ? (
         <p className="text-sm text-slate-600 text-center py-2" data-testid="trash-empty">La papelera está vacía.</p>
       ) : (
