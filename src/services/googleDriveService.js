@@ -1,6 +1,6 @@
 import { getSetting, setSetting, deleteSetting } from '../db/repository';
 import { logger } from './logger';
-import { DriveError, DRIVE_MESSAGES, driveErrorFromGis, driveErrorFromHttp } from './driveErrors';
+import { DriveError, DRIVE_MESSAGES, DRIVE_HINTS, driveErrorFromGis, driveErrorFromHttp } from './driveErrors';
 
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 const SCOPE = 'https://www.googleapis.com/auth/drive.file';
@@ -41,7 +41,7 @@ export const recordDriveFailure = async (e, where) => {
   const code = e?.code || 'unknown';
   const message = e instanceof DriveError ? e.message : `No se pudo completar la acción con Drive${e?.message ? ` (${e.message})` : ''}.`;
   logger.warn('Drive: falló', { where, code, status: e?.status ?? null, detail: e?.detail ?? e?.message ?? null });
-  try { await setSetting('driveLastError', { at: new Date().toISOString(), code, message, where }); } catch { /* el registro nunca lanza */ }
+  try { await setSetting('driveLastError', { at: new Date().toISOString(), code, message, ...(DRIVE_HINTS[code] ? { hint: DRIVE_HINTS[code] } : {}), where }); } catch { /* el registro nunca lanza */ }
 };
 const clearDriveFailure = () => deleteSetting('driveLastError').catch(() => {});
 

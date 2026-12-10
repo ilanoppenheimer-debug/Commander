@@ -104,7 +104,7 @@ export const UpdateRoutineModal = ({ open, onClose, routine, session, onUpdated,
               <div className="bg-amber-500/10 border border-amber-500/40 rounded-lg p-3 text-xs text-amber-300 flex gap-2">
                 <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
                 <div>
-                  Respaldo automático antes de aplicar. Solo cambian peso y reps; el RPE, los descansos y las notas del Coach no se tocan.
+                  Respaldo automático antes de aplicar. Solo cambian peso y reps.
                   Los ejercicios y sets que no están en esta sesión se mantienen.
                 </div>
               </div>

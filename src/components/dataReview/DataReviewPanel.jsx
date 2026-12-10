@@ -12,9 +12,9 @@ import { plural } from '../../utils/plural';
 const PAGE = 50;
 const GOES_TO_HISTORY = new Set(['session', 'exercise']);
 const FAIL = {
-  gone: 'Ya no aplica. Vuelve a revisar.', 'backup-failed': 'El respaldo falló: no cambié nada.', 'write-failed': 'No pude aplicar el cambio. No cambió nada.',
-  'download-failed': 'No pude descargar el respaldo: no cambié nada.', 'active-session': 'Hay una sesión en curso: termínala primero.',
-  'backup-not-downloaded': 'No pude descargar el respaldo: no cambié nada.', 'verification-failed': 'La verificación falló: no cambié nada.',
+  gone: 'Ya no aplica. Vuelve a revisar.', 'backup-failed': 'No se pudo respaldar: no se cambió nada.', 'write-failed': 'No se pudo aplicar: no se cambió nada.',
+  'download-failed': 'No se pudo descargar el respaldo: no se cambió nada.', 'active-session': 'Hay una sesión en curso: termínala primero.',
+  'backup-not-downloaded': 'No se pudo descargar el respaldo: no se cambió nada.', 'verification-failed': 'Falló la verificación: no se cambió nada.',
 };
 
 export default function DataReviewPanel({ showNotify, onGoToHistory, detectors }) {
@@ -70,7 +70,7 @@ export default function DataReviewPanel({ showNotify, onGoToHistory, detectors }
       await navigator.clipboard.writeText(buildReviewReport(result, { when: fmtDateTime(at) }));
       showNotify?.('Reporte copiado', 'success');
     } catch {
-      showNotify?.('No pude copiar el reporte', 'error');
+      showNotify?.('No se pudo copiar el reporte', 'error');
     }
   };
 
@@ -107,13 +107,13 @@ export default function DataReviewPanel({ showNotify, onGoToHistory, detectors }
           </div>
         )}
 
-        {phase === 'error' && <p className="text-[11px] text-red-400">No pude revisar los datos: {error}</p>}
+        {phase === 'error' && <p className="text-[11px] text-red-400">No se pudo revisar: {error}</p>}
 
         {result && (
           <>
             {result.groups.length === 0 ? (
               <div className="flex items-center gap-2 text-xs text-emerald-300 bg-emerald-950/30 border border-emerald-700/40 rounded-lg px-3 py-2">
-                <CheckCircle2 size={14} /> No encontré nada que revisar.
+                <CheckCircle2 size={14} /> No hay nada que revisar.
               </div>
             ) : (
               <p className="text-xs text-slate-200 font-bold" data-testid="review-summary">
@@ -145,7 +145,7 @@ export default function DataReviewPanel({ showNotify, onGoToHistory, detectors }
                     </button>
                     {isOpen && (
                       <div className="px-3 pb-3 space-y-2">
-                        {g.error && <p className="text-[11px] text-red-400">No pude revisar este grupo: {g.error}</p>}
+                        {g.error && <p className="text-[11px] text-red-400">No se pudo revisar este grupo: {g.error}</p>}
                         {g.hint && <p className="text-[10px] text-slate-500">{g.hint}</p>}
                         {toHistory && onGoToHistory && (
                           <button onClick={() => onGoToHistory()} className="text-[11px] font-bold text-accent-400 hover:text-accent-300 flex items-center gap-1.5 transition">

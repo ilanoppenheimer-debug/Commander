@@ -152,7 +152,7 @@ describe('sitios que usaban window.confirm', () => {
     render(h(ConfirmProvider, null, h(BlocksTab)));
     fireEvent.click(await screen.findByTitle('Clonar bloque'));
     const d = await dialogo();
-    expect(within(d).getByTestId('confirm-message').textContent).toMatch(/"Bloque X"/);
+    expect(within(d).getByTestId('confirm-message').textContent).toMatch(/«Bloque X»/);
     fireEvent.click(within(d).getByRole('button', { name: 'Crear bloque' }));
     await waitFor(async () => expect(await db.blocks.count()).toBe(2));
   });
@@ -207,7 +207,7 @@ describe('sitios que usaban window.confirm', () => {
     fireEvent.click(await screen.findByTitle('Restaurar'));
     const d = await dialogo();
     expect(within(d).getByText('¿Restaurar este respaldo?')).toBeTruthy();
-    expect(within(d).getByTestId('confirm-message').textContent).toMatch(/reemplazará tus datos actuales/);
+    expect(within(d).getByTestId('confirm-message').textContent).toMatch(/Reemplaza tus datos por el respaldo/);
     expect(within(d).getByRole('button', { name: 'Restaurar' }).className).toMatch(/bg-red-600/);
     fireEvent.click(within(d).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(screen.queryByTestId('confirm-dialog')).toBeNull());

@@ -87,7 +87,7 @@ export default function RoutineImportWizard({ onClose, onSaved, onStartSession, 
           );
           if (dup) {
             parseWarnings.push(
-              `Ya existe una sesión ${result.routine.sessionNum} de este bloque (${dup.name || 'sin nombre'}, ${localDateStr(dup.completedAt)}) — ¿el número es correcto?`
+              `Ya existe la sesión ${result.routine.sessionNum} de este bloque (${dup.name || 'sin nombre'}, ${localDateStr(dup.completedAt)}). ¿Es correcto el número?`
             );
           }
         }
@@ -460,8 +460,8 @@ function StepPreview({
                 </div>
                 <div className={`text-[11px] ${isConflict ? 'text-amber-200' : 'text-sky-200'}`}>
                   {isConflict
-                    ? `Ya configurado como "${currentLabel}", pero esta rutina trae "${notice.rawSample}" (${detectedLabel}). Elige abajo.`
-                    : `Detectamos "${notice.rawSample}" — se va a configurar como medición por ${detectedLabel}.`}
+                    ? `Ya está como «${currentLabel}», pero la rutina trae «${notice.rawSample}» (${detectedLabel}). Elige abajo.`
+                    : `Se configura como medición por ${detectedLabel}.`}
                 </div>
                 {resolved && (
                   <div className="text-[11px] font-bold text-emerald-300">

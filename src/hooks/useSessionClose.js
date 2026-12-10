@@ -64,11 +64,11 @@ export function useSessionClose({
     storeFinish();
     if (untaggedCount > 0) {
       showNotify(
-        `Sesión finalizada — ${untaggedCount} ejercicio${untaggedCount !== 1 ? 's' : ''} sin tipo, no cuentan para la atribución al bloque`,
+        `Sesión guardada · ${untaggedCount} sin tipo: no cuentan para el bloque`,
         "info"
       );
     } else {
-      showNotify("Sesión finalizada", "success");
+      showNotify("Sesión guardada", "success");
     }
     setClosedSession?.(completedSession); // la sesión recién guardada: el banner "¿Enviar el reporte al Coach?" abre su reporte
     setShowPostSessionBanner(true);
@@ -102,7 +102,7 @@ export function useSessionClose({
     // (el modal ya no ofrece guardar; esta es la red de seguridad).
     const safeFinalExercises = pruneUnperformedExercises(allExercises);
     if (safeFinalExercises.length === 0) {
-      showNotify("Esta sesión no tiene series registradas: no se guardó", "info");
+      showNotify("Sin series: no se guardó", "info");
       return;
     }
 
@@ -119,7 +119,7 @@ export function useSessionClose({
     if (blocksReadFailed) {
       // No se guarda en silencio sin bloque: esa sesión no se podría reasignar después. Volver deja la sesión abierta, sin escribir datos.
       const seguir = await confirm({
-        title: 'No pude leer los bloques activos',
+        title: 'No se pudieron leer los bloques activos',
         message: 'Si guardas ahora, no se asigna a ningún bloque.',
         confirmLabel: 'Guardar sin bloque',
         cancelLabel: 'Volver',

@@ -50,7 +50,7 @@ describe('inicio de sesión', () => {
 
   it('error de OAuth en el callback (access_denied): rechaza con mensaje claro y deja el último error', async () => {
     await fresh(); gis((cfg) => cfg.callback({ error: 'access_denied' }));
-    await expect(svc.signInToGoogle()).rejects.toMatchObject({ name: 'DriveError', code: 'access_denied', message: 'No diste permiso a Iron Cmdr para usar tu Drive.' });
+    await expect(svc.signInToGoogle()).rejects.toMatchObject({ name: 'DriveError', code: 'access_denied', message: 'Sin permiso para usar tu Drive.' });
     expect(await lastError()).toMatchObject({ code: 'access_denied', where: 'signin' });
     expect((await svc.getDriveStatus()).state).toBe('disconnected');
   });
@@ -76,7 +76,7 @@ describe('inicio de sesión', () => {
     const p = svc.signInToGoogle(); const settled = p.catch((e) => e);
     await vi.advanceTimersByTimeAsync(svc.POPUP_TIMEOUT_MS + 10);
     vi.useRealTimers();
-    expect(await settled).toMatchObject({ code: 'no_response', message: 'No recibimos respuesta de Google. Inténtalo de nuevo.' });
+    expect(await settled).toMatchObject({ code: 'no_response', message: 'Google no respondió. Inténtalo de nuevo.' });
   });
 
   it('cada intento usa su propio cliente y su propio callback: el segundo funciona aunque el primero haya fallado sin terminar', async () => {

@@ -149,7 +149,7 @@ export default function HistoryTab({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
             {(() => {
               const entries = trendEntries(history);
-              if (entries.length === 0) return <div className="col-span-full text-center py-10 text-slate-500 text-sm">Todavía no hay ejercicios con barra, mancuerna, multipower, landmine, máquina o polea. El peso corporal y los ejercicios por tiempo no tienen Progreso 1RM por ahora.</div>;
+              if (entries.length === 0) return <div className="col-span-full text-center py-10 text-slate-500 text-sm">Sin 1RM aún. Solo cuentan ejercicios con carga (no peso corporal ni por tiempo).</div>;
               return entries.map((entry) => {
                 const { name, label, kind, count } = entry;
                 const details = getExerciseDetails(name);

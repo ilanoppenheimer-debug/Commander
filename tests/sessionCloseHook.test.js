@@ -39,7 +39,7 @@ describe('useSessionClose', () => {
   it('sesión sin series completadas: aviso y nada se escribe (red de seguridad que la interfaz ya no deja alcanzar)', async () => {
     const p = props(); const c = use(p);
     await c.handleFinishMission('LEGS', [ex([st('a', '100', '5', false)])], false);
-    expect(p.showNotify).toHaveBeenCalledWith('Esta sesión no tiene series registradas: no se guardó', 'info');
+    expect(p.showNotify).toHaveBeenCalledWith('Sin series: no se guardó', 'info');
     expect(await db.history.count()).toBe(0); expect(await db.backups.count()).toBe(0); expect(p.storeFinish).not.toHaveBeenCalled();
     await c.handleFinishMission('LEGS', 'no es una lista', false); // entrada inválida: igual que vacía
     expect(await db.history.count()).toBe(0);

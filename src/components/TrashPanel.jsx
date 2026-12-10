@@ -1,3 +1,4 @@
+import { plural } from '../utils/plural.js';
 import React from 'react';
 import { Trash2, RotateCcw, Clock, FileText, ClipboardList, Layers } from 'lucide-react';
 import { useTrash } from '../db/hooks';
@@ -27,7 +28,7 @@ export default function TrashPanel({ showNotify }) {
   const remove = async (it) => {
     const ok = await confirm({
       title: '¿Eliminar para siempre?',
-      message: `"${it.name || 'Sin nombre'}" se elimina de verdad y no se puede recuperar.`,
+      message: `"${it.name || 'Sin nombre'}" se elimina para siempre.`,
       confirmLabel: 'Eliminar para siempre', danger: true,
     });
     if (!ok) return;
@@ -38,7 +39,7 @@ export default function TrashPanel({ showNotify }) {
   const empty = async () => {
     const ok = await confirm({
       title: '¿Vaciar la papelera?',
-      message: `Se eliminan para siempre ${list.length} elemento${list.length !== 1 ? 's' : ''}. No se puede deshacer.`,
+      message: `Se eliminan ${plural(list.length, 'elemento')} para siempre.`,
       items: list.map((it) => it.name || 'Sin nombre'),
       confirmLabel: 'Vaciar papelera', danger: true,
     });
@@ -55,7 +56,7 @@ export default function TrashPanel({ showNotify }) {
           <button onClick={empty} className={`${btn} bg-red-900/30 hover:bg-red-900/50 text-red-300 border border-red-700/40`}>Vaciar papelera</button>
         )}
       </div>
-      <p className="text-[11px] text-slate-500">Lo que borras (sesiones, plantillas y bloques) queda aquí {TRASH_DAYS} días y después se elimina. Mientras tanto no cuenta en el historial, el 1RM ni el CONTEXTO.</p>
+      <p className="text-[11px] text-slate-500">Lo que borras queda aquí {TRASH_DAYS} días. No cuenta en el historial, el 1RM ni el CONTEXTO.</p>
       {list.length === 0 ? (
         <p className="text-sm text-slate-600 text-center py-2" data-testid="trash-empty">La papelera está vacía.</p>
       ) : (

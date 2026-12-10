@@ -48,7 +48,7 @@ export const BlocksTab = () => {
   const handleClone = async (block) => {
     if (!(await confirm({
       title: '¿Crear un bloque nuevo?',
-      message: `Se crea a partir de "${block.name}", como borrador, con sus mismos parámetros y sin sesiones. El original no se modifica.`,
+      message: `«${block.name}»: crea un borrador con los mismos parámetros. El original no cambia.`,
       confirmLabel: 'Crear bloque',
     }))) return;
     const cloned = await cloneBlock(block.id);
@@ -100,7 +100,6 @@ export const BlocksTab = () => {
         {grouped.active.length === 0 ? (
           <div className="bg-slate-900/30 border border-slate-800 rounded-xl p-4 text-center">
             <p className="text-sm text-slate-500 mb-1">Sin bloques activos</p>
-            <p className="text-[10px] text-slate-600">Los bloques controlan parámetros de entrenamiento por tipo de ejercicio</p>
           </div>
         ) : (
           <div className="space-y-2">

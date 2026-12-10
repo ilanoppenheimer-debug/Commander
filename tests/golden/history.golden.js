@@ -5,7 +5,7 @@
 export default {
  "vacio_sesiones": "sha256:4b1ff6ed22aca57939fabf3c0213be3fbeff674085723e779a1590aceb1072bb:3805",
  "vacio_tendencias": "sha256:83fb0ae41733c457ebfb6e292db5c4fa30163abf276c0af91e4c4aea9738804b:1763",
- "vacio_importar_strong_abre_ajustes": "sha256:5f75ae9331ed67492116f2a2aac7813c12263c305f8c62ec9845fb16debbfbaf:6297",
+ "vacio_importar_strong_abre_ajustes": "sha256:b123c0617781362c5fac5a82624ec02f829c2e298ad797aa610ddfc7a4344da6:6259",
  "vacio_empezar_inicia_sesion": "ok",
  "vacio_empezar_header": "sha256:1be91014b95748701c2764eaad867e49e1b11bbe4cafe733d9bbd82da5844213:2135",
  "lista_inicial": "sha256:4c2ffbc86dc7b42e19f519146e514c44e255da3e17f3b751a3cd8010943563b8:8684",
@@ -39,14 +39,14 @@ export default {
  "compartir_reporte": "sha256:06a2dc2fe4f3e58a1472b78272b187cb70c8f1afe3a1ff4946f92d7d33da20a0:574",
  "detalle_tras_cerrar_compartir": "(no está)",
  "detalle_reabierto": "ok",
- "editor_sesion": "sha256:df8ec230c589d33b91aeb993b4221a8b78d736a4ea6efc644f0153ff11acdb14:11863",
+ "editor_sesion": "sha256:c96782cad96e9a620ce29f0c01f8303ae3f4cb510c4446e4ad849b7d2ca0d8a8:11857",
  "editor_cancelado_lista": "sha256:4c2ffbc86dc7b42e19f519146e514c44e255da3e17f3b751a3cd8010943563b8:8684",
- "editor_desde_menu": "sha256:df8ec230c589d33b91aeb993b4221a8b78d736a4ea6efc644f0153ff11acdb14:11863",
+ "editor_desde_menu": "sha256:c96782cad96e9a620ce29f0c01f8303ae3f4cb510c4446e4ad849b7d2ca0d8a8:11857",
  "borrar_desde_menu_abre_detalle": "sha256:fca0f7ebbf0088057c163b64e2df11e39dfd6fafbdee640d8195c353d801931e:8404",
  "borrar_confirmacion": "sha256:ca052ddf40c42407e9ccecfafa1a099022697111c826dc54ad4d9d4264a70daf:6242",
  "borrar_cancelado": "sha256:fca0f7ebbf0088057c163b64e2df11e39dfd6fafbdee640d8195c353d801931e:8404",
  "lista_tras_borrar": "sha256:0b638de8be493ddcbae576d7413e660816854e4bb6cc10e7b2c086d407897507:7554",
  "trash_count": "1",
  "history_count": "4",
- "papelera_con_sesion_borrada": "sha256:bf163e15a69bfbccf501b2619c0d52df68f927f1223793d4baec861d769441c3:3211"
+ "papelera_con_sesion_borrada": "sha256:c73921b7f12eed95b2a92d6e5a19fe8d018bc47055b79822e25096d3d05ea7bd:3142"
 };

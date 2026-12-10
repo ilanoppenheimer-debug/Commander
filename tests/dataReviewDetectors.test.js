@@ -280,6 +280,6 @@ describe('registro y ejecución', () => {
     expect(text.split('\n')[0]).toBe('=== REVISAR DATOS · 03-12-2026 ===');
     expect(text).toContain('## Sesiones posiblemente duplicadas (1)');
     expect(text).toMatch(/- \[Revisar\] LEGS · 27-11-2026: 2 copias idénticas con segundos de diferencia → Historial · LEGS · 27-11-2026/);
-    expect(buildReviewReport(runDetectors({}))).toBe('=== REVISAR DATOS ===\nNo encontré nada que revisar.');
+    expect(buildReviewReport(runDetectors({}))).toBe('=== REVISAR DATOS ===\nNo hay nada que revisar.');
   });
 });

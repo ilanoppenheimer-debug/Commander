@@ -304,7 +304,7 @@ export const FinishMissionModal = ({
                 label={`Actualizar plantilla ${origin.name}`}
               />
               <p className="text-[9px] text-slate-500 mt-2 ml-1">
-                Solo cambian peso y reps de lo que completaste; el RPE, los descansos y las notas del Coach no se tocan.
+                Solo cambian peso y reps de lo completado.
               </p>
               <div className="mt-2 space-y-1" data-testid="update-diff">
                 {updateChanges.length === 0 ? (
@@ -362,7 +362,7 @@ export const FinishMissionModal = ({
                 )}
                 {mergeTarget && (
                   <div className="mt-3 text-[11px] text-emerald-200 bg-emerald-950/30 border border-emerald-700/40 rounded-lg px-3 py-2 flex items-center justify-between gap-2" data-testid="merge-note">
-                    <span>Se actualizará la plantilla <b>{mergeTarget.name}</b> (solo peso y reps).</span>
+                    <span>Se actualiza <b>{mergeTarget.name}</b> (peso y reps).</span>
                     <button onClick={() => setMergeInto(null)} className="text-slate-300 underline">Cambiar</button>
                   </div>
                 )}
@@ -957,7 +957,7 @@ export default function ActiveSession({
                         {isInSuperset && !isLastInSupersetGroup(ex, exercises) ? (
                           <span
                             className="flex items-center gap-1 text-[10px] text-slate-600 bg-slate-900/60 px-2 py-1 rounded border border-slate-800 font-mono italic"
-                            title="En un superset el descanso corre al terminar el último ejercicio de la ronda"
+                            title="El descanso corre al final de la ronda"
                           >
                             <Timer size={10} /> descanso al final del superset
                           </span>

@@ -88,7 +88,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -211,7 +211,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -348,7 +348,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -471,7 +471,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -608,7 +608,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -686,7 +686,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -802,7 +802,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -924,7 +924,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -1009,7 +1009,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -1095,7 +1095,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -1219,7 +1219,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada — 1 ejercicio sin tipo, no cuentan para la atribución al bloque",
+  "aviso": "Sesión guardada · 1 sin tipo: no cuentan para el bloque",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -1345,7 +1345,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -1443,12 +1443,12 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
  },
- "dialogo_bloques": "No pude leer los bloques activosSi guardas ahora, no se asigna a ningún bloque.Guardar sin bloqueVolver",
+ "dialogo_bloques": "No se pudieron leer los bloques activosSi guardas ahora, no se asigna a ningún bloque.Guardar sin bloqueVolver",
  "bloques_falla_guardar_sin_bloque": {
   "history": [
    {
@@ -1540,7 +1540,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -1744,7 +1744,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -1871,7 +1871,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -1958,7 +1958,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -2599,7 +2599,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": [
@@ -2688,7 +2688,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": []
@@ -2825,7 +2825,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": [
@@ -2993,7 +2993,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": [
@@ -3133,7 +3133,7 @@ export default {
   ],
   "sesionAbierta": false,
   "modalAbierto": false,
-  "aviso": "Sesión finalizada",
+  "aviso": "Sesión guardada",
   "banner": "sha256:2d18d355ae477bef6990149317d7b5ebdbb2c6e1bbb23d112e1993f0bdca798e:997",
   "header": "sha256:78965709d368f682b0ec9c4ce030a8b205faea76577b8a964115d231947c7568:2072",
   "rechazos": [

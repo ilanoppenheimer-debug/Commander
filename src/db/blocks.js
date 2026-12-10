@@ -156,7 +156,7 @@ export const upsertBlockFromCoach = async (blockMeta) => {
       block: existing,
       closed: null,
       archived: [],
-      warnings: [`El bloque "${existing.name}" está cerrado. Esta rutina no se va a atribuir a ningún bloque.`],
+      warnings: [`El bloque «${existing.name}» está cerrado: la rutina no se atribuye a ningún bloque.`],
     };
   }
 
@@ -230,7 +230,7 @@ export const upsertBlockFromCoach = async (blockMeta) => {
         warnings.push(`Bloque "${toClose.name}" ya estaba completado`);
       }
     } else {
-      warnings.push(`Bloque "${blockMeta.closesCoachId}" no encontrado — puede haberse creado manualmente sin coachId`);
+      warnings.push(`Bloque «${blockMeta.closesCoachId}» no encontrado.`);
     }
   }
 
