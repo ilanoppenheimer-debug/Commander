@@ -38,13 +38,13 @@ function DriveStatusLines({ status }) {
       {state !== 'disconnected' && (
         <p className={`text-[10px] ${needsAttention ? 'text-amber-400' : 'text-slate-500'}`}>
           {lastUploadAt
-            ? `Último respaldo fuera del teléfono: ${fmtDateTime(lastUploadAt)} (${daysSinceUpload === 0 ? 'hoy' : daysSinceUpload === 1 ? 'hace 1 día' : `hace ${daysSinceUpload} días`})`
+            ? `Último en Drive: ${fmtDateTime(lastUploadAt)} (${daysSinceUpload === 0 ? 'hoy' : daysSinceUpload === 1 ? 'hace 1 día' : `hace ${daysSinceUpload} días`})`
             : 'Aún no hay respaldos en Drive.'}
-          {state === 'expired' ? ' Los respaldos automáticos están en pausa hasta que reconectes.' : ''}
+          {state === 'expired' ? ' Respaldos automáticos en pausa: reconecta.' : ''}
         </p>
       )}
       {lastError && (
-        <p className="text-[10px] text-red-400">Último error de Drive ({fmtDateTime(lastError.at)} · {lastError.code}): {lastError.message}</p>
+        <p className="text-[10px] text-red-400">Último error de Drive ({fmtDateTime(lastError.at)} · {lastError.code}): {lastError.message}{lastError.hint ? ` ${lastError.hint}` : ''}</p>
       )}
     </>
   );
@@ -148,7 +148,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
       const backup = await downloadBackupFromDrive(fileId);
       const before = await createBackup();
       await restoreFromBackup(backup);
-      showNotify?.('Datos restaurados. Recarga la página para ver los cambios.', 'success');
+      showNotify?.('Listo. Recarga la app.', 'success');
     } catch (e) {
       showNotify?.('Error restaurando: ' + (e instanceof DriveError ? e.message : String(e)), 'error');
     } finally {
@@ -175,7 +175,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
       if (!v.valid) throw new Error(v.error);
       await createBackup(); // pre-restore safety backup
       await restoreFromBackup(backup);
-      showNotify?.('Datos restaurados. Recarga la página.', 'success');
+      showNotify?.('Listo. Recarga la app.', 'success');
     } catch (e) {
       showNotify?.('Error: ' + String(e), 'error');
     } finally {
@@ -189,7 +189,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
     try {
       await downloadBackupAsFile(); // safety backup first
       await clearAllData();
-      showNotify?.('App reseteada. Recarga la página.', 'success');
+      showNotify?.('Listo. Recarga la app.', 'success');
     } catch (e) {
       showNotify?.('Error: ' + String(e), 'error');
     }
@@ -199,7 +199,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
   const handleRestoreAutoBackup = async (backup) => {
     const confirmed = await confirm({
       title: '¿Restaurar este respaldo?',
-      message: `Esto reemplazará tus datos actuales con el respaldo del ${fmtDateTime(backup.createdAt)}.\nSe creará un respaldo de seguridad antes de continuar.`,
+      message: `Reemplaza tus datos por el respaldo del ${fmtDateTime(backup.createdAt)}. Antes se guarda un respaldo de seguridad.`,
       confirmLabel: 'Restaurar',
       danger: true,
     });
@@ -207,7 +207,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
     setRestoringAuto(backup.id);
     try {
       await restoreFromAutoBackup(backup.id);
-      showNotify?.('Datos restaurados. Recarga la página para ver los cambios.', 'success');
+      showNotify?.('Listo. Recarga la app.', 'success');
       await loadStatus();
     } catch (e) {
       showNotify?.('Error restaurando: ' + String(e), 'error');
@@ -296,7 +296,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
               </button>
 
               {driveListError && (
-                <p className="text-[11px] text-red-400">No pude leer tus respaldos de Drive: {driveListError}</p>
+                <p className="text-[11px] text-red-400">No se pudieron leer tus respaldos de Drive: {driveListError}</p>
               )}
 
               {driveBackups.length > 0 && (

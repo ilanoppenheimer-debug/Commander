@@ -118,7 +118,7 @@ export default function SessionEditor({ session, barUnit = 'kg', onSaved, onCanc
           await performDriveBackup(backup);
           backedUp = true;
         } catch (e) {
-          driveNote = `No se subió a Drive: ${userMessage(e)} El respaldo quedó descargado en tu teléfono.`;
+          driveNote = `No se subió a Drive: ${userMessage(e)} Respaldo descargado en tu teléfono.`;
         }
       }
       if (!backedUp) await downloadBackupAsFile();
@@ -156,7 +156,7 @@ export default function SessionEditor({ session, barUnit = 'kg', onSaved, onCanc
         {/* Warning banner */}
         <div className="bg-amber-950/40 border-b border-amber-700/40 px-4 py-2 flex items-center gap-2 text-amber-300 text-xs shrink-0">
           <AlertTriangle size={14} className="shrink-0" />
-          <span>Editando sesión histórica del {session.completedAt ? fmtDate(session.completedAt) : '—'}. Los cambios alteran tu historial.</span>
+          <span>Editas una sesión guardada ({session.completedAt ? fmtDate(session.completedAt) : '—'}). Los cambios son permanentes.</span>
         </div>
 
         {/* Header */}

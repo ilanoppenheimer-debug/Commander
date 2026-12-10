@@ -43,10 +43,10 @@ export const runDetectors = (snapshot, detectors = DETECTORS) => {
 // Texto para copiar (y pegar al Coach o a quien ayude a calibrar): una línea por hallazgo.
 export const buildReviewReport = (result, { when = '' } = {}) => {
   const lines = [`=== REVISAR DATOS${when ? ` · ${when}` : ''} ===`];
-  if (!result.groups.length) lines.push('No encontré nada que revisar.');
+  if (!result.groups.length) lines.push('No hay nada que revisar.');
   for (const g of result.groups) {
     lines.push('', `## ${g.title} (${g.findings.length})`);
-    if (g.error) lines.push(`- No pude revisar este grupo: ${g.error}`);
+    if (g.error) lines.push(`- No se pudo revisar este grupo: ${g.error}`);
     for (const f of g.findings) {
       lines.push(`- [${f.severity === 'revisar' ? 'Revisar' : 'Aviso'}] ${f.what}${f.why ? ` (${f.why})` : ''} → ${f.where.label}`);
       for (const l of f.lines || []) lines.push(`    · ${l}`);

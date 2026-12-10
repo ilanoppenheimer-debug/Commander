@@ -102,7 +102,6 @@ function StepUpload({ onParsed }) {
               <p className="text-slate-300 font-bold">Arrastra tu CSV aquí</p>
               <p className="text-slate-500 text-sm mt-1">o toca para elegir</p>
             </div>
-            <p className="text-[10px] text-slate-600 uppercase tracking-widest">Solo archivos .csv de Strong</p>
           </>
         )}
         <input
@@ -252,7 +251,7 @@ function StepRoutines({ routineCandidates, selectedRoutines, setSelectedRoutines
         <h2 className="text-xl font-bold text-white mb-1">Rutinas detectadas</h2>
         <div className="text-center py-12 text-slate-500">
           <LayoutGrid size={48} className="mx-auto mb-3 opacity-30" />
-          <p>No se encontraron rutinas con suficientes repeticiones (mínimo 5 sesiones).</p>
+          <p>Sin rutinas repetidas (mínimo 5 sesiones).</p>
         </div>
       </div>
     );

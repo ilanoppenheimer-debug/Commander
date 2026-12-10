@@ -26,8 +26,10 @@ const VOSEO_PRESENTE = /(?<![\wÁ-úñ])(tenés|podés|querés|sabés|hacés|ped
 const IMPERATIVO_VOSEO = /(?<![\wÁ-úñ])(generá|renombrá|escribí|tocá|elegí|mirá|dejá|hacé|revisá|guardá|descargá|restaurá|esperá|intentá|probá|seleccioná|agregá|cerrá|volvé|conectá|reconectá|activá|pegá|copiá|ingresá|completá|marcá|cambiá|borrá|eliminá|creá|abrí|subí|bajá|confirmá|cancelá|ordená|buscá|usá|poné|sacá|mandá|enviá|importá|exportá|cargá|pedí|decime|avisame|fijate|acordate|tomá|andá|pasá|salí|entrá|empezá|terminá|armá|editá|anotá|arrastrá|necesitá|iniciá|aprendé|escuchá|apretá|presioná|seguí|tené|sé|podé|querí|terminala|descartala|pegalo|guardalo|dejalo|hacelo|probalo|revisalo)(?![\wÁ-úñ])/i;
 // Plural con paréntesis: «serie(s)», «ejercicio(s)», «sesión(es)».
 const PLURAL_PARENTESIS = /[A-Za-zÁ-úñ]{3,}\((s|es)\)/;
+// Voz impersonal y corta («No se pudo…»): sin primera persona del verbo («No pude…», «No cambié nada», «Detectamos…»).
+const PRIMERA_PERSONA = /(?<![\wÁ-úñ])(no pude|pude|cambié|encontré|detectamos|no recibimos|no encontramos)(?![\wÁ-úñ])/i;
 // Legítimos que el patrón puede confundir (ninguno hoy).
-const LEGIT = [];
+const LEGIT = ['Cambié variante por equipo'];   // chip de nota: se guarda como dato y viaja al reporte (no se toca)
 
 const scan = (re) => {
   const bad = [];
@@ -44,11 +46,12 @@ describe('textos de UI: tuteo y plurales', () => {
   it('sin voseo en el presente (tenés, podés, guardás…) ni «acá»', () => { expect(scan(VOSEO_PRESENTE)).toEqual([]); });
   it('sin imperativos voseados (Generá, Tocá, Pegá, Terminala…)', () => { expect(scan(IMPERATIVO_VOSEO)).toEqual([]); });
   it('sin «(s)» / «(es)» para el plural: se usa plural()', () => { expect(scan(PLURAL_PARENTESIS)).toEqual([]); });
+  it('voz impersonal: sin «No pude…», «No cambié nada», «Detectamos…»', () => { expect(scan(PRIMERA_PERSONA)).toEqual([]); });
   it('la guarda funciona: detecta voseo, imperativos y paréntesis en ejemplos', () => {
-    for (const t of ['Si guardás ahora', 'No tenés bloques', 'Hacé click', 'Tocá aquí', 'Pegalo acá', 'Terminala antes', '2 set(s)', 'ejercicio(s) sin decisión']) {
-      expect(VOSEO_PRESENTE.test(t) || IMPERATIVO_VOSEO.test(t) || PLURAL_PARENTESIS.test(t), t).toBe(true);
+    for (const t of ['Si guardás ahora', 'No tenés bloques', 'Hacé click', 'Tocá aquí', 'Pegalo acá', 'Terminala antes', 'No pude leer', 'No cambié nada', '2 set(s)', 'ejercicio(s) sin decisión']) {
+      expect(VOSEO_PRESENTE.test(t) || IMPERATIVO_VOSEO.test(t) || PLURAL_PARENTESIS.test(t) || PRIMERA_PERSONA.test(t), t).toBe(true);
     }
-    for (const t of ['Si guardas ahora', 'No tienes bloques', 'Haz clic', 'Toca aquí', 'Pégalo aquí', 'Termínala antes', '2 series', 'Se archivará la plantilla', 'Cambié la variante']) {
+    for (const t of ['Si guardas ahora', 'No tienes bloques', 'Haz clic', 'Toca aquí', 'Pégalo aquí', 'Termínala antes', '2 series', 'Se archivará la plantilla', 'No se pudo leer', 'No se cambió nada']) {
       expect(VOSEO_PRESENTE.test(t) || IMPERATIVO_VOSEO.test(t) || PLURAL_PARENTESIS.test(t), t).toBe(false);
     }
   });

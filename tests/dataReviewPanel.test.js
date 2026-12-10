@@ -86,10 +86,10 @@ describe('Revisar datos (pantalla)', () => {
     expect(within(group('empty-sessions')).queryByText(/Ver más/)).toBeNull();
   });
 
-  it('sin nada raro: "No encontré nada que revisar."', async () => {
+  it('sin nada raro: "No hay nada que revisar."', async () => {
     await db.history.add({ historyId: 'ok', name: 'LEGS', completedAt: '2026-11-27T22:00:00Z', exercises: legs() });
     mount(); await runIt();
-    expect(await screen.findByText('No encontré nada que revisar.')).toBeTruthy();
+    expect(await screen.findByText('No hay nada que revisar.')).toBeTruthy();
     expect(screen.queryByTestId('review-summary')).toBeNull();
   });
 
@@ -98,7 +98,7 @@ describe('Revisar datos (pantalla)', () => {
     mount({ detectors: [{ id: 'boom', title: 'Detector roto', hint: null, run() { throw new Error('se rompió'); } }, ...DETECTORS] }); await runIt(); await screen.findByTestId('review-summary');
     expect(within(group('boom')).getByText('!')).toBeTruthy();
     fireEvent.click(within(group('boom')).getByRole('button'));
-    expect(within(group('boom')).getByText('No pude revisar este grupo: se rompió')).toBeTruthy();
+    expect(within(group('boom')).getByText('No se pudo revisar este grupo: se rompió')).toBeTruthy();
     expect(group('duplicate-sessions')).toBeTruthy();
   });
 
@@ -124,7 +124,7 @@ describe('Revisar datos (pantalla)', () => {
     expect(text).toContain('- [Revisar] LEGS · 27-11-2026: 2 copias idénticas con segundos de diferencia → Historial · LEGS · 27-11-2026');
     writeText.mockRejectedValueOnce(new Error('denegado'));
     fireEvent.click(screen.getByRole('button', { name: /Copiar reporte/ }));
-    await waitFor(() => expect(showNotify).toHaveBeenCalledWith('No pude copiar el reporte', 'error'));
+    await waitFor(() => expect(showNotify).toHaveBeenCalledWith('No se pudo copiar el reporte', 'error'));
   });
 
   it('en Ajustes → Datos va antes de la Papelera, sin los paneles de limpieza viejos, y "Ir al Historial" usa el onGoToHistory de la pestaña', async () => {

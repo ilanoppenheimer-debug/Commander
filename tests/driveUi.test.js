@@ -62,6 +62,8 @@ describe('Ajustes → Datos → Google Drive', () => {
     expect(await screen.findByText(/Último error de Drive/)).toBeTruthy();
     expect(screen.getByText(/Cerraste o cancelaste la ventana de Google/)).toBeTruthy();
     expect(showNotify.mock.calls[0][0]).not.toMatch(/Error: Error/);
+    expect(showNotify).toHaveBeenCalledWith('Cerraste o cancelaste la ventana de Google.', 'error'); // el aviso va corto
+    expect(screen.getByText(/Cerraste o cancelaste la ventana de Google\. Si viste un error en la ventana \(p\. ej\. origin_mismatch\), anótalo\./)).toBeTruthy(); // el detalle solo en la línea fija
   });
 
   it('popup bloqueado: mensaje claro y el botón vuelve', async () => {
@@ -72,7 +74,7 @@ describe('Ajustes → Datos → Google Drive', () => {
     await waitFor(() => expect(spinning(connectBtn())).toBe(false));
   });
 
-  it('si Google nunca responde, el spinner termina solo con "No recibimos respuesta de Google"', async () => {
+  it('si Google nunca responde, el spinner termina solo con "Google no respondió"', async () => {
     gis(() => {});
     const showNotify = await mountTab();
     const btn = await screen.findByRole('button', { name: /Conectar con Google Drive/ });
@@ -80,7 +82,7 @@ describe('Ajustes → Datos → Google Drive', () => {
     fireEvent.click(btn);
     await vi.advanceTimersByTimeAsync(svc.POPUP_TIMEOUT_MS + 10);
     vi.useRealTimers();
-    await waitFor(() => expect(showNotify).toHaveBeenCalledWith('No recibimos respuesta de Google. Inténtalo de nuevo.', 'error'));
+    await waitFor(() => expect(showNotify).toHaveBeenCalledWith('Google no respondió. Inténtalo de nuevo.', 'error'));
     await waitFor(() => expect(spinning(connectBtn())).toBe(false));
   });
 
@@ -130,14 +132,14 @@ describe('Ajustes → Datos → Google Drive', () => {
   it('último respaldo fuera del teléfono: fecha en 24 h y días', async () => {
     await setToken(); await repo.setSetting('lastBackupDate', new Date(Date.now() - 3 * 86400000).toISOString());
     await mountTab();
-    expect(await screen.findByText(/Último respaldo fuera del teléfono: .*\d{2}:\d{2}:\d{2} \(hace 3 días\)/)).toBeTruthy();
+    expect(await screen.findByText(/Último en Drive: .*\d{2}:\d{2}:\d{2} \(hace 3 días\)/)).toBeTruthy();
   });
 
   it('sesión vencida: lo dice, ofrece Reconectar, avisa que los automáticos están en pausa y no lista backups', async () => {
     await setToken({ expiresAt: Date.now() - 1000 });
     await mountTab();
     await screen.findByText('Drive conectado · sesión vencida');
-    expect(screen.getByText(/Los respaldos automáticos están en pausa hasta que reconectes/)).toBeTruthy();
+    expect(screen.getByText(/Respaldos automáticos en pausa: reconecta/)).toBeTruthy();
     expect(globalThis.fetch).not.toHaveBeenCalledWith(expect.stringContaining('/files?q='), expect.anything());
     gis((cfg) => okToken(cfg, 'nuevo'));
     fireEvent.click(screen.getByRole('button', { name: 'Reconectar' }));
@@ -159,7 +161,7 @@ describe('Ajustes → Datos → Google Drive', () => {
     await setToken(); await repo.setSetting('googleFolderId', 'f1');
     globalThis.fetch = vi.fn(async () => res(401, { error: { message: 'Invalid Credentials' } }));
     await mountTab();
-    expect(await screen.findByText(/No pude leer tus respaldos de Drive: Tu sesión de Drive venció/)).toBeTruthy();
+    expect(await screen.findByText(/No se pudieron leer tus respaldos de Drive: Tu sesión de Drive venció/)).toBeTruthy();
     await screen.findByText('Drive conectado · sesión vencida');
   });
 
@@ -347,7 +349,7 @@ describe('editor de sesiones y Drive', () => {
     globalThis.fetch = vi.fn(async () => res(401, { error: { message: 'Invalid Credentials' } }));
     const onSaved = vi.fn(); await save(onSaved);
     expect(L.download).toBe(1);
-    expect(onSaved.mock.calls[0][1].driveNote).toBe('No se subió a Drive: Tu sesión de Drive venció. Toca Reconectar. El respaldo quedó descargado en tu teléfono.');
+    expect(onSaved.mock.calls[0][1].driveNote).toBe('No se subió a Drive: Tu sesión de Drive venció. Toca Reconectar. Respaldo descargado en tu teléfono.');
     expect((await db.history.toArray())[0].updatedAt).toBeTruthy();
   });
 });

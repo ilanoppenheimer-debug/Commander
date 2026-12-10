@@ -11,21 +11,26 @@ export class DriveError extends Error {
 }
 
 export const DRIVE_MESSAGES = {
-  popup_failed_to_open: 'El navegador bloqueó la ventana de Google. Permite ventanas emergentes para este sitio y vuelve a intentarlo.',
-  popup_closed: 'Cerraste o cancelaste la ventana de Google antes de terminar. Si ahí viste un error (por ejemplo origin_mismatch o acceso bloqueado), anota lo que decía.',
+  popup_failed_to_open: 'Tu navegador bloqueó la ventana de Google. Permite ventanas emergentes e inténtalo de nuevo.',
+  popup_closed: 'Cerraste o cancelaste la ventana de Google.',
   not_completed: 'No se completó la conexión con Google. Inténtalo de nuevo.',
-  access_denied: 'No diste permiso a Iron Cmdr para usar tu Drive.',
-  script_load: 'No se pudo cargar Google. Revisa tu conexión o si un bloqueador de contenido lo está impidiendo.',
+  access_denied: 'Sin permiso para usar tu Drive.',
+  script_load: 'No se pudo cargar Google. Revisa tu conexión o el bloqueador de contenido.',
   script_timeout: 'Google está tardando demasiado en cargar. Inténtalo de nuevo.',
-  no_response: 'No recibimos respuesta de Google. Inténtalo de nuevo.',
-  save_failed: 'Google te conectó, pero no pude guardar la sesión en tu teléfono. Inténtalo de nuevo.',
+  no_response: 'Google no respondió. Inténtalo de nuevo.',
+  save_failed: 'Google te conectó, pero no se pudo guardar la sesión. Inténtalo de nuevo.',
   no_client_id: 'Falta configurar el acceso a Google Drive en esta versión de la app.',
   not_connected: 'Drive no está conectado. Conéctalo en Ajustes → Datos.',
   auth_expired: 'Tu sesión de Drive venció. Toca Reconectar.',
   forbidden: 'Drive rechazó el permiso para esta acción.',
   quota: 'Tu Drive no tiene espacio disponible.',
-  not_found: 'No encontré el archivo o la carpeta en tu Drive.',
-  network: 'No hay conexión con Drive. Revisa tu internet e inténtalo de nuevo.',
+  not_found: 'No se encontró el archivo o la carpeta en tu Drive.',
+  network: 'Sin conexión con Drive. Revisa tu internet.',
+};
+
+// Detalle que solo va en la línea fija «Último error de Drive» (en el aviso emergente sobra).
+export const DRIVE_HINTS = {
+  popup_closed: 'Si viste un error en la ventana (p. ej. origin_mismatch), anótalo.',
 };
 
 // Códigos que Google entrega en callback({ error }) o en error_callback({ type }).
