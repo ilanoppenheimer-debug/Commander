@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Caso real (sesión DL del 4-dic) por el MISMO camino que el teléfono: plantilla importada con el parser y el conversor (ids de serie
-// `imp-set-<ms>-<n°>` que se REPITEN entre ejercicios), "Iniciar plantilla" desde la UI, tocar el nombre "Dominadas" y elegir Remo Mancuerna.
+// `imp-set-<ms>-<n°>` que se REPITEN entre ejercicios), "Iniciar" desde la UI, tocar el nombre "Dominadas" y elegir Remo Mancuerna.
 // Los 12.5 × 5 @7 eran VALORES (blanco), no placeholders (gris cursiva). Después del cambio: sin valores del plan en NINGUNA serie, implemento
 // de la ficha (Mancuerna, aunque el historial tenga el Remo mal guardado como peso corporal), placeholders del último Remo y, al guardar,
 // ninguna serie a medias en el reporte.
@@ -48,8 +48,8 @@ const start = async ({ historia }) => {
   if (historia) await db.history.add(remoSession(historia));
   render(React.createElement(App));
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
-  if (!screen.queryAllByTitle('Iniciar plantilla').length) fireEvent.click(await screen.findByText(/Mis plantillas/));   // el acordeón de plantillas arranca plegado
-  fireEvent.click((await screen.findAllByTitle('Iniciar plantilla'))[0]);
+  if (!screen.queryAllByTitle('Iniciar').length) fireEvent.click(await screen.findByText(/Mis plantillas/));   // el acordeón de plantillas arranca plegado
+  fireEvent.click((await screen.findAllByTitle('Iniciar'))[0]);
   await screen.findAllByTitle('Cambiar ejercicio');
 };
 // Celdas de las series: valores reales (texto blanco) y placeholders (gris cursiva).

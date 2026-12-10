@@ -61,7 +61,7 @@ export default function TemplatesAccordion({
                       <button
                         onClick={() => onStartRoutine(routine)}
                         className="w-10 h-10 shrink-0 rounded-full bg-accent-600 flex items-center justify-center text-black hover:bg-accent-500 active:scale-95 transition shadow-md"
-                        title="Iniciar plantilla"
+                        title="Iniciar"
                       >
                         <Play fill="currentColor" size={15} className="ml-0.5" />
                       </button>

@@ -101,13 +101,13 @@ it('el HTML de la pestaña Rutinas (plantillas, menú, editar, clonar, archivar,
   out.trash_count = String(await db.trash.count()); out.routines_count = String(await db.routines.count());
   // iniciar desde plantilla: con editor previo activado
   const { setSetting } = await import('../src/db/repository.js');
-  fireEvent.click(within(row('TORSO')).getByTitle('Iniciar plantilla'));
+  fireEvent.click(within(row('TORSO')).getByTitle('Iniciar'));
   await screen.findByRole('button', { name: /Finalizar sesión/i }); grab('iniciar_directo_header', document.querySelector('header')); out.iniciar_directo = 'ok';
   await reset();
   await seed(db); await setSetting('showPreSessionPreview', true);
   await mount(); await screen.findByText(/Bloque 3A/);
   fireEvent.click(within(main()).getByText(/Mis plantillas \(2\)/));
-  fireEvent.click(within(row('TORSO')).getByTitle('Iniciar plantilla')); await waitFor(() => expect(portal()).toBeTruthy()); grab('iniciar_con_editor_previo', portal());
+  fireEvent.click(within(row('TORSO')).getByTitle('Iniciar')); await waitFor(() => expect(portal()).toBeTruthy()); grab('iniciar_con_editor_previo', portal());
   fireEvent.keyDown(document, { key: 'Escape' }); await waitFor(() => expect(portal()).toBeNull());
   fireEvent.click(within(main()).getByText('Entrenamiento Libre')); await screen.findByRole('button', { name: /Finalizar sesión/i }); out.libre_inicia = 'ok'; grab('libre_header', document.querySelector('header'));
   expect(Object.keys(out).sort()).toEqual(Object.keys(golden).sort());
