@@ -309,7 +309,7 @@ describe('App monta y navega', () => {
     await mount();
     fireEvent.click(screen.getByText(/Mis plantillas/));
     await waitFor(() => expect(screen.getByText('ACCESORIOS')).toBeTruthy());
-    fireEvent.click(screen.getByTitle('Iniciar plantilla'));
+    fireEvent.click(screen.getByTitle('Iniciar'));
     await waitFor(() => expect(screen.getByText('Sesión activa')).toBeTruthy());
     expect(screen.queryByText(/-\d+\s*min/i)).toBeNull();
     const btn = await screen.findByRole('button', { name: /Finalizar ejercicio/i });

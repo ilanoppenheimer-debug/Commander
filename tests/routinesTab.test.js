@@ -82,7 +82,7 @@ describe('TemplatesAccordion', () => {
 
   it('el play inicia la plantilla; el nombre pasa a edición y guardar llama a onSaveName', () => {
     const p = accBase(); const { rerender } = render(h(TemplatesAccordion, p));
-    fireEvent.click(within(rowOf('PLANTILLA 1')).getByTitle('Iniciar plantilla')); expect(p.onStartRoutine).toHaveBeenCalledWith(p.activeRoutines[0]);
+    fireEvent.click(within(rowOf('PLANTILLA 1')).getByTitle('Iniciar')); expect(p.onStartRoutine).toHaveBeenCalledWith(p.activeRoutines[0]);
     fireEvent.click(screen.getByText('PLANTILLA 2')); expect(p.onStartEditName).toHaveBeenCalledWith(expect.anything(), p.activeRoutines[1]);
     const q = accBase({ editingTemplateId: 2, editingTemplateName: 'X' }); rerender(h(TemplatesAccordion, q));
     const input = screen.getByDisplayValue('X'); fireEvent.change(input, { target: { value: 'Y' } }); expect(q.setEditingTemplateName).toHaveBeenCalledWith('Y');
@@ -126,7 +126,7 @@ describe('RoutinesTab', () => {
     const p = tabBase({ templatesExpanded: false }); render(h(RoutinesTab, p));
     fireEvent.click(screen.getByText('Mis plantillas (2)')); expect(p.setTemplatesExpanded).toHaveBeenCalledTimes(1);
     cleanup(); const q = tabBase({ templatesExpanded: true }); render(h(RoutinesTab, q));
-    fireEvent.click(within(screen.getByText('PLANTILLA 1').closest('div.relative')).getByTitle('Iniciar plantilla'));
+    fireEvent.click(within(screen.getByText('PLANTILLA 1').closest('div.relative')).getByTitle('Iniciar'));
     expect(q.onStartRoutine).toHaveBeenCalledWith(q.activeRoutines[0]);
   });
 });

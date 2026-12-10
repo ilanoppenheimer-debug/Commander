@@ -64,4 +64,9 @@ describe('vocabulario de UI', () => {
   it('tipos de ejercicio en español en pantalla; los valores guardados (los que van al reporte) no cambian', () => {
     expect(TAG_LABELS).toEqual({ main_lift: 'Principal', secondary: 'Secundario', accessory: 'Accesorio', isolation: 'Aislamiento', conditioning: 'Acondicionamiento' });
   });
+  it('el botón de inicio de cada plantilla dice «Iniciar» (el nombre ya está al lado), sin repetir «plantilla»', () => {
+    const src = fs.readFileSync('src/components/routines/TemplatesAccordion.jsx', 'utf8');
+    expect(src).toContain('title="Iniciar"');
+    expect(src).not.toMatch(/title="Iniciar [a-zá-ú]+"/i);
+  });
 });
