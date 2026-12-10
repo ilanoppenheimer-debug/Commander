@@ -44,7 +44,7 @@ export const Exercise1RMDetail = ({ exerciseName, equipment = null, label, histo
               <span className="text-lg text-slate-400 ml-2">{barUnit}</span>
             </div>
             <div className="text-xs text-slate-500 mt-2">
-              Basado en {data.sampleSize} {data.sampleSize === 1 ? 'set' : 'sets'} · {timeframe?.label || 'todo el historial'}
+              Basado en {data.sampleSize} {data.sampleSize === 1 ? 'serie' : 'series'} · {timeframe?.label || 'todo el historial'}
             </div>
           </div>
 

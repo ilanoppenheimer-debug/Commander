@@ -16,7 +16,7 @@ const MEASUREMENT_OPTIONS = ['reps', 'time'];
 const MEASUREMENT_LABELS = { reps: 'Reps', time: 'Tiempo' };
 const MEASUREMENT_DESCRIPTIONS = {
   reps: 'Se cuentan repeticiones',
-  time: 'Se cronometra la duración del set',
+  time: 'Se cronometra la duración de la serie',
 };
 
 // ── Steps: paste → preview → success ─────────────────────────────────────────
@@ -293,7 +293,7 @@ function StepPaste({ text, setText, onParse, processing, warnings }) {
   return (
     <div className="p-4 space-y-4">
       <p className="text-xs text-slate-400">
-        Pegá aquí el output de tu Claude Project (formato Iron Commander v4 con bloque YAML inicial).
+        Pega aquí la rutina de tu Claude Project (formato Iron Commander v4).
       </p>
 
       {warnings.length > 0 && (

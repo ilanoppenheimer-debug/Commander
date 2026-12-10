@@ -25,7 +25,7 @@ export default function EquipmentTab({ inventory, setInventory, barWeight, setBa
   return (
       <div className="space-y-6">
         <section>
-          <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2"><Info size={14} /> La Barra</h3>
+          <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2"><Info size={14} /> La barra</h3>
           <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 flex gap-4">
             <div className="flex-1">
               <label className="text-[10px] uppercase text-slate-400 font-bold">Peso</label>
@@ -48,7 +48,7 @@ export default function EquipmentTab({ inventory, setInventory, barWeight, setBa
               className="w-full flex items-center justify-between p-4"
             >
               <div className="text-left">
-                <div className="text-sm font-bold text-white">Inventario de Discos</div>
+                <div className="text-sm font-bold text-white">Inventario de discos</div>
                 <div className="text-[10px] text-slate-500 mt-0.5">{totalPlateCount} discos configurados</div>
               </div>
               <ChevronDown

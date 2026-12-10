@@ -46,7 +46,7 @@ describe('WorkTab', () => {
     expect(p.setPlatesSubTab).toHaveBeenCalledWith('reverse');
     rerender(h(WorkTab, { ...p, platesSubTab: 'reverse' }));
     expect(screen.queryByText(/Peso Objetivo/)).toBeNull();
-    expect(screen.getByText(/Barra Vacía/)).toBeTruthy();
+    expect(screen.getByText(/Barra vacía/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cargar' }));
     expect(p.setPlatesSubTab).toHaveBeenCalledWith('target');
   });

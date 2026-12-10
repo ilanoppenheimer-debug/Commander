@@ -82,7 +82,7 @@ describe('TemplatesAccordion', () => {
 
   it('el play inicia la plantilla; el nombre pasa a edición y guardar llama a onSaveName', () => {
     const p = accBase(); const { rerender } = render(h(TemplatesAccordion, p));
-    fireEvent.click(within(rowOf('PLANTILLA 1')).getByTitle('Iniciar rutina')); expect(p.onStartRoutine).toHaveBeenCalledWith(p.activeRoutines[0]);
+    fireEvent.click(within(rowOf('PLANTILLA 1')).getByTitle('Iniciar plantilla')); expect(p.onStartRoutine).toHaveBeenCalledWith(p.activeRoutines[0]);
     fireEvent.click(screen.getByText('PLANTILLA 2')); expect(p.onStartEditName).toHaveBeenCalledWith(expect.anything(), p.activeRoutines[1]);
     const q = accBase({ editingTemplateId: 2, editingTemplateName: 'X' }); rerender(h(TemplatesAccordion, q));
     const input = screen.getByDisplayValue('X'); fireEvent.change(input, { target: { value: 'Y' } }); expect(q.setEditingTemplateName).toHaveBeenCalledWith('Y');
@@ -92,7 +92,7 @@ describe('TemplatesAccordion', () => {
   it('estados vacíos: sin activas ofrece Importar y Crear; sin archivadas, el aviso; "Nueva" crea', () => {
     const p = accBase({ activeRoutines: [], archivedRoutines: [] }); const { rerender } = render(h(TemplatesAccordion, p));
     expect(screen.getByText('Sin plantillas guardadas.')).toBeTruthy();
-    fireEvent.click(screen.getByText(/Importar rutina v4/)); expect(p.onOpenImport).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText(/Importar rutina del Coach/)); expect(p.onOpenImport).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByText(/Crear manual/)); fireEvent.click(screen.getByText('Nueva')); expect(p.onCreateRoutine).toHaveBeenCalledTimes(2);
     rerender(h(TemplatesAccordion, { ...p, showArchivedTemplates: true }));
     expect(screen.getByText('Sin plantillas archivadas.')).toBeTruthy(); expect(screen.queryByText('Sin plantillas guardadas.')).toBeNull();
@@ -109,7 +109,7 @@ describe('RoutinesTab', () => {
     fireEvent.click(screen.getByText('Contexto para el Coach')); expect(p.onOpenCoachContext).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByText('Importar rutina del Coach')); expect(p.onOpenImport).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByText('Entrenamiento Libre')); expect(p.onStartFreestyle).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByText(/Backup Database/)); expect(p.onDownload).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText(/Respaldo completo/)); expect(p.onDownload).toHaveBeenCalledTimes(1);
   });
 
   it('con bloque: línea de sesiones/fase/params, tocarla abre el reporte; "Sesiones por tipo" y "Última sesión" derivan del historial', () => {
@@ -126,7 +126,7 @@ describe('RoutinesTab', () => {
     const p = tabBase({ templatesExpanded: false }); render(h(RoutinesTab, p));
     fireEvent.click(screen.getByText('Mis plantillas (2)')); expect(p.setTemplatesExpanded).toHaveBeenCalledTimes(1);
     cleanup(); const q = tabBase({ templatesExpanded: true }); render(h(RoutinesTab, q));
-    fireEvent.click(within(screen.getByText('PLANTILLA 1').closest('div.relative')).getByTitle('Iniciar rutina'));
+    fireEvent.click(within(screen.getByText('PLANTILLA 1').closest('div.relative')).getByTitle('Iniciar plantilla'));
     expect(q.onStartRoutine).toHaveBeenCalledWith(q.activeRoutines[0]);
   });
 });

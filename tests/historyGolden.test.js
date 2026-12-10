@@ -47,7 +47,7 @@ it('el HTML de la pestaña Historial (sesiones, filtros, tendencias, detalle, ed
   mode('Tendencias'); grab('vacio_tendencias', main()); mode('Sesiones');
   fireEvent.click(screen.getByText('Importar Strong')); await screen.findByText('Configuración'); grab('vacio_importar_strong_abre_ajustes', document.querySelector('body > div.fixed'));
   fireEvent.click(screen.getByRole('button', { name: 'Cerrar' })); await waitFor(() => expect(screen.queryByText('Configuración')).toBeNull());
-  fireEvent.click(screen.getByText('Empezar a entrenar')); await screen.findByRole('button', { name: /Finalizar Misión/i });
+  fireEvent.click(screen.getByText('Empezar a entrenar')); await screen.findByRole('button', { name: /Finalizar sesión/i });
   out.vacio_empezar_inicia_sesion = 'ok'; grab('vacio_empezar_header', document.querySelector('header'));
   await reset();
 
@@ -55,8 +55,8 @@ it('el HTML de la pestaña Historial (sesiones, filtros, tendencias, detalle, ed
   await db.history.bulkAdd(hist());
   await mount(); goHist(); await screen.findByText('5 sesiones');
   grab('lista_inicial', main());
-  fireEvent.click(screen.getByTitle('Descargar backup (JSON)')); await screen.findByText('Backup descargado'); grab('exportar_backup_toast', screen.getByText('Backup descargado').closest('div.fixed'));
-  await waitFor(() => expect(screen.queryByText('Backup descargado')).toBeNull(), { timeout: 5000 }).catch(() => {});
+  fireEvent.click(screen.getByTitle('Descargar respaldo (JSON)')); await screen.findByText('Respaldo descargado'); grab('exportar_backup_toast', screen.getByText('Respaldo descargado').closest('div.fixed'));
+  await waitFor(() => expect(screen.queryByText('Respaldo descargado')).toBeNull(), { timeout: 5000 }).catch(() => {});
   const search = main().querySelector('input[type=text]');
   fireEvent.change(search, { target: { value: 'torso' } }); grab('filtro_busqueda_torso', main()); out.filtro_busqueda_value = search.value;
   fireEvent.change(search, { target: { value: 'zzz' } }); grab('filtro_sin_resultados', main());

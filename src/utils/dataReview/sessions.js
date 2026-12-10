@@ -143,7 +143,7 @@ export const historyIdProblems = {
     for (const s of rows) {
       if (!s.historyId) {
         out.push(finding('history-id-problems', {
-          what: `${sessionLabel(s)}: sin historyId`,
+          what: `${sessionLabel(s)}: sin id de sesión`,
           where: { kind: 'session', label: `Historial · ${sessionLabel(s)}`, refs: [{ id: `_id:${s._id}`, label: sessionLabel(s) }] },
           evidence: { tipo: 'sin-id' },
           key: ['sin-id', `_id:${s._id}`],

@@ -330,7 +330,7 @@ const ExerciseSelectorModal = ({
           </div>
 
           <div className="shrink-0 px-4 py-2 border-t border-slate-800/50 text-center">
-            <span className="text-[10px] text-slate-600">{plural(filteredExercises.length, 'ejercicio')} · tap largo para editar</span>
+            <span className="text-[10px] text-slate-600">{plural(filteredExercises.length, 'ejercicio')} · mantén presionado para editar</span>
           </div>
         </div>
       </Modal>

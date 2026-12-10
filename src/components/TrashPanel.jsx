@@ -6,7 +6,7 @@ import { daysLeft, restoredArchivedMessage, TRASH_DAYS } from '../utils/trash';
 import { useConfirm } from './ui/ConfirmDialog';
 import { fmtDate } from '../utils/dateFormat';
 
-// Papelera (Ajustes › Datos): sesiones y plantillas borradas, restaurables durante 30 días. Mientras están acá no
+// Papelera (Ajustes → Datos): sesiones y plantillas borradas, restaurables durante 30 días. Mientras están acá no
 // cuentan en historial, 1RM, CONTEXTO, reportes, conteos de bloque ni series por ejercicio.
 const KIND_LABEL = { routine: 'Plantilla', block: 'Bloque', session: 'Sesión' };
 const btn = 'min-h-[44px] px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95';
@@ -28,7 +28,7 @@ export default function TrashPanel({ showNotify }) {
     const ok = await confirm({
       title: '¿Eliminar para siempre?',
       message: `"${it.name || 'Sin nombre'}" se elimina de verdad y no se puede recuperar.`,
-      confirmLabel: 'Eliminar ahora', danger: true,
+      confirmLabel: 'Eliminar para siempre', danger: true,
     });
     if (!ok) return;
     await deleteTrashItem(it.id);
@@ -74,7 +74,7 @@ export default function TrashPanel({ showNotify }) {
                 </div>
                 <div className="flex gap-2">
                   <button onClick={() => restore(it)} className={`${btn} flex-1 bg-accent-600 hover:bg-accent-500 text-black`}><RotateCcw size={13} /> Restaurar</button>
-                  <button onClick={() => remove(it)} className={`${btn} flex-1 bg-slate-800 hover:bg-slate-700 text-red-300 border border-slate-700`}>Eliminar ahora</button>
+                  <button onClick={() => remove(it)} className={`${btn} flex-1 bg-slate-800 hover:bg-slate-700 text-red-300 border border-slate-700`}>Eliminar para siempre</button>
                 </div>
               </li>
             );

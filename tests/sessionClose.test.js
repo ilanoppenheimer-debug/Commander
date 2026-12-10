@@ -97,15 +97,15 @@ const run = async (name, { seed = async () => {}, active = session(), signedIn =
     await new Promise((r) => setTimeout(r, 400)); // que termine lo del arranque (migraciones con sus backups, auto-backup a Drive)
     wlog.length = 0; L.drive.length = 0; // lo que importa es lo que escribe el cierre, no el arranque
     baseBackups = new Set((await db.backups.toArray()).map((b) => b.id));
-    await screen.findByRole('button', { name: /Finalizar Misión/i });
-    fireEvent.click(screen.getByRole('button', { name: /Finalizar Misión/i }));
-    await screen.findByText('Misión Completada');
+    await screen.findByRole('button', { name: /Finalizar sesión/i });
+    fireEvent.click(screen.getByRole('button', { name: /Finalizar sesión/i }));
+    await screen.findByText('Sesión completada');
     await drive(screen);
     await new Promise((r) => setTimeout(r, settle)); // deja correr lo que no se espera (backups, Drive) y el borrado diferido de activeSession
     const toast = document.querySelector('div.fixed.top-4');
     out[name] = await dump({ baseBackups,
-      sesionAbierta: !!screen.queryByRole('button', { name: /Finalizar Misión/i }),
-      modalAbierto: !!screen.queryByText('Misión Completada'),
+      sesionAbierta: !!screen.queryByRole('button', { name: /Finalizar sesión/i }),
+      modalAbierto: !!screen.queryByText('Sesión completada'),
       aviso: toast ? toast.textContent : null,
       banner: grab(screen.queryByText('¿Enviar el reporte al Coach?')?.closest('div.fixed')),
       header: grab(document.querySelector('header')),
@@ -275,7 +275,7 @@ it('16i reintento después de recargar la app (la sesión se retoma desde la bas
       sm.useSessionStore.setState({ session: null, hydrated: false, volumeHintNonce: 0, lastDeleted: null });
       render(React.createElement(App));
       await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
-      fireEvent.click(await screen.findByRole('button', { name: /Finalizar Misión/i })); await screen.findByText('Misión Completada');
+      fireEvent.click(await screen.findByRole('button', { name: /Finalizar sesión/i })); await screen.findByText('Sesión completada');
       guardar(screen);
     },
   });

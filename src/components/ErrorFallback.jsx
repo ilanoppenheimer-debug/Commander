@@ -44,7 +44,7 @@ export default function ErrorFallback({ error, resetErrorBoundary }) {
           </div>
           <div>
             <h2 className="text-lg font-bold text-white">Algo salió mal</h2>
-            <p className="text-xs text-slate-500">Tus datos están seguros en IndexedDB</p>
+            <p className="text-xs text-slate-500">Tus datos están a salvo</p>
           </div>
         </div>
 

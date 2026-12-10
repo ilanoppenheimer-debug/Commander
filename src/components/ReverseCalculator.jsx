@@ -15,7 +15,7 @@ export default function ReverseCalculator({ barWeight, barUnit }) {
     const barW = parseFloat(barWeight) || 0;
     const totalKg = (sideKg * 2) + toKg(barW, barUnit);
     const totalLb = (sideLb * 2) + toLb(barW, barUnit);
-    // El total grande va en la unidad elegida en Ajustes › Equipo (barUnit); la otra, chica abajo.
+    // El total grande va en la unidad elegida en Ajustes → Equipo (barUnit); la otra, chica abajo.
     const lbFirst = barUnit === 'lb';
     const primaryUnit = lbFirst ? 'lb' : 'kg';
     const secondaryUnit = lbFirst ? 'kg' : 'lb';

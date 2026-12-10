@@ -64,11 +64,11 @@ export function useSessionClose({
     storeFinish();
     if (untaggedCount > 0) {
       showNotify(
-        `Misión finalizada — ${untaggedCount} ejercicio${untaggedCount !== 1 ? 's' : ''} sin tag, no cuentan para la atribución al bloque`,
+        `Sesión finalizada — ${untaggedCount} ejercicio${untaggedCount !== 1 ? 's' : ''} sin tipo, no cuentan para la atribución al bloque`,
         "info"
       );
     } else {
-      showNotify("Misión Finalizada Exitosamente", "success");
+      showNotify("Sesión finalizada", "success");
     }
     setClosedSession?.(completedSession); // la sesión recién guardada: el banner "¿Enviar el reporte al Coach?" abre su reporte
     setShowPostSessionBanner(true);
@@ -78,7 +78,7 @@ export function useSessionClose({
     createAutoBackup('session-completed').catch(() => {});
 
     // Non-blocking Drive backup after session. Con la sesión de Drive vigente sube sola (sin aviso emergente: un fallo queda en la línea
-    // de estado de Ajustes → Backups y en Logs). Con la sesión vencida (el token dura ≈1 h y en web no se renueva en silencio) no puede
+    // de estado de Ajustes → Datos y en Logs). Con la sesión vencida (el token dura ≈1 h y en web no se renueva en silencio) no puede
     // abrir el popup sin un gesto: el banner posterior a la sesión ofrece "Respaldar en Drive" (un toque = gesto del usuario).
     setDriveBackupOffer?.(false);
     (async () => {

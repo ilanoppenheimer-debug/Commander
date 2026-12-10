@@ -610,7 +610,7 @@ const AdvancedTimer = () => {
 
             {mode === 'timer' && (
               <>
-                <div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-2 text-center">Presets</div>
+                <div className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mb-2 text-center">Atajos</div>
                 <div className="grid grid-cols-3 gap-2">
                   {[30, 60, 90, 120, 180, 240].map(secs => (
                     <button

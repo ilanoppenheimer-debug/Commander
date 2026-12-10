@@ -122,7 +122,7 @@ export const SecondsNumPad = ({ open, onClose, initialValue, setIndex, onSave })
 
         <div className="px-4 py-2 border-b border-slate-800 flex items-center gap-2">
           <div className="flex-1 min-w-0">
-            <span className="text-[9px] uppercase tracking-widest font-black text-accent-500">SET {setIndex}</span>
+            <span className="text-[9px] uppercase tracking-widest font-black text-accent-500">SERIE {setIndex}</span>
             <div className="text-sm font-bold text-slate-200">Tiempo</div>
           </div>
           <button onClick={onClose} className="p-2 -mr-1 text-slate-500 hover:text-slate-200 shrink-0">

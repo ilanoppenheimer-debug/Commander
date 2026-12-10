@@ -71,7 +71,7 @@ export const completeBlock = async (id, { ignoreBlockIds = [] } = {}) => {
   const templates = templatesToArchiveOnClose(block, routines, blocks, { ignoreBlockIds });
 
   const backup = await createAutoBackup('pre-block-close');
-  if (!backup.success) throw new Error(`Backup pre-cierre falló: ${backup.error}`);
+  if (!backup.success) throw new Error(`Respaldo previo al cierre falló: ${backup.error}`);
 
   const now = new Date().toISOString();
   const updated = { ...block, status: 'completed', completedAt: now };
@@ -161,7 +161,7 @@ export const upsertBlockFromCoach = async (blockMeta) => {
   }
 
   const backupResult = await createAutoBackup('pre-block-import');
-  if (!backupResult.success) throw new Error(`Backup pre-import falló: ${backupResult.error}`);
+  if (!backupResult.success) throw new Error(`Respaldo previo a la importación falló: ${backupResult.error}`);
 
   const warnings = [];
 

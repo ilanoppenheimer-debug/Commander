@@ -207,7 +207,7 @@ export const listAutoBackups = () =>
 
 export const restoreFromAutoBackup = async (backupId) => {
   const entry = await db.backups.get(backupId);
-  if (!entry) throw new Error('Backup no encontrado');
+  if (!entry) throw new Error('Respaldo no encontrado');
   await createAutoBackup('pre-restore');
   await restoreFromBackup(entry);
 };

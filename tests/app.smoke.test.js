@@ -110,7 +110,7 @@ describe('App monta y navega', () => {
     expect(screen.queryByText(/PROCESANDO INTELIGENCIA/)).toBeNull();
     expect(screen.getAllByText('Sentadilla').length).toBeGreaterThan(0);
 
-    fireEvent.click(screen.getByText('Finalizar Misión'));
+    fireEvent.click(screen.getByText('Finalizar sesión'));
     fireEvent.click(await screen.findByText('Guardar en Historial'));
 
     await waitFor(async () => expect(await db.history.count()).toBe(1), { timeout: 8000 });
@@ -309,7 +309,7 @@ describe('App monta y navega', () => {
     await mount();
     fireEvent.click(screen.getByText(/Mis plantillas/));
     await waitFor(() => expect(screen.getByText('ACCESORIOS')).toBeTruthy());
-    fireEvent.click(screen.getByTitle('Iniciar rutina'));
+    fireEvent.click(screen.getByTitle('Iniciar plantilla'));
     await waitFor(() => expect(screen.getByText('Sesión activa')).toBeTruthy());
     expect(screen.queryByText(/-\d+\s*min/i)).toBeNull();
     const btn = await screen.findByRole('button', { name: /Finalizar ejercicio/i });
@@ -327,7 +327,7 @@ describe('App monta y navega', () => {
     sesion.exercises[0].sets[0] = { ...sesion.exercises[0].sets[0], rpe: '9', seconds: '30', companionValue: '2' };
     await setSetting('activeSession', sesion);
     await mount();
-    fireEvent.click(await screen.findByRole('button', { name: /Finalizar Misión/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Finalizar sesión/i }));
     fireEvent.click(await screen.findByRole('switch').catch(() => screen.getByText(/Guardar como plantilla nueva/)));
     fireEvent.click(await screen.findByRole('button', { name: /Guardar en Historial/i }));
     await waitFor(async () => expect(await db.routines.count()).toBe(1));
@@ -410,7 +410,7 @@ describe('App monta y navega', () => {
     const { setSetting } = await import('../src/db/repository.js');
     await setSetting('activeSession', session);
     await mount();
-    fireEvent.click(await screen.findByRole('button', { name: /Finalizar Misión/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Finalizar sesión/i }));
   };
 
   it('Cierre de una sesión de plantilla: sin campo de nombre y con "Actualizar plantilla <nombre>"; actualiza solo peso y reps', async () => {
@@ -419,15 +419,15 @@ describe('App monta y navega', () => {
     const { setSetting } = await import('../src/db/repository.js');
     await setSetting('activeSession', { ...oldActiveSession(), name: 'TORSO', routineId: 'r-torso' });
     await mount();
-    await screen.findByRole('button', { name: /Finalizar Misión/i });
+    await screen.findByRole('button', { name: /Finalizar sesión/i });
     expect(screen.queryByRole('button', { name: /^Actualizar plantilla$/ })).toBeNull(); // ya no hay botón suelto en la sesión
-    fireEvent.click(screen.getByRole('button', { name: /Finalizar Misión/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Finalizar sesión/i }));
     await waitFor(() => expect(screen.getByTestId('finish-origin')).toBeTruthy());
     // un solo "Actualizar plantilla": el resumen del diff está en el modal
     const diff = screen.getByTestId('update-diff');
     expect(diff.textContent).toMatch(/Cambios en la plantilla \(1\)/);
-    expect(diff.textContent).toMatch(/Sentadilla · set 1/);
-    expect(screen.queryByText('Nombre del Registro')).toBeNull();
+    expect(diff.textContent).toMatch(/Sentadilla · serie 1/);
+    expect(screen.queryByText('Nombre de la sesión')).toBeNull();
     expect(screen.queryByText(/Guardar como plantilla nueva/)).toBeNull();
     fireEvent.click(screen.getByText('Actualizar plantilla TORSO'));
     fireEvent.click(screen.getByRole('button', { name: /Guardar en Historial/i }));
@@ -529,7 +529,7 @@ describe('App monta y navega', () => {
     await db.routines.add(tplRow('r-arch', 'VIEJA', { archived: true }));
     await openFinish({ ...oldActiveSession(), name: 'VIEJA', routineId: 'r-arch' });
     await waitFor(() => expect(screen.getByTestId('finish-origin-gone')).toBeTruthy());
-    expect(screen.getByText('Nombre del Registro')).toBeTruthy();
+    expect(screen.getByText('Nombre de la sesión')).toBeTruthy();
     expect(screen.getByText(/Guardar como plantilla nueva/)).toBeTruthy();
     expect(screen.queryByTestId('finish-origin')).toBeNull();
   });

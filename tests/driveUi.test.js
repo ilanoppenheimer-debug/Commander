@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Drive en la interfaz: Ajustes → Backups (estado, spinner que siempre termina, último error fijo, lista con error), el banner
+// Drive en la interfaz: Ajustes → Datos (estado, spinner que siempre termina, último error fijo, lista con error), el banner
 // posterior a la sesión ("Respaldar en Drive"), el cierre de sesión, el editor de sesiones y el backup automático.
 // GIS y fetch son dobles (no hay OAuth real).
 import 'fake-indexeddb/auto';
@@ -51,7 +51,7 @@ const mountTab = async (showNotify = vi.fn()) => {
 const connectBtn = () => screen.getByRole('button', { name: /Conectar con Google Drive/ });
 const spinning = (btn) => !!btn.querySelector('.animate-spin');
 
-describe('Ajustes → Backups → Google Drive', () => {
+describe('Ajustes → Datos → Google Drive', () => {
   it('popup cerrado: el spinner termina, sale el mensaje y queda fijo el último error bajo el botón', async () => {
     gis((cfg) => cfg.error_callback({ type: 'popup_closed' }));
     const showNotify = await mountTab();
@@ -150,7 +150,7 @@ describe('Ajustes → Backups → Google Drive', () => {
     globalThis.fetch = vi.fn(async (u) => (String(u).includes('/upload/') ? res(200, { id: 'a1', name: 'n' }) : res(200, { files: [] })));
     const showNotify = await mountTab();
     fireEvent.click(await screen.findByRole('button', { name: /Respaldar ahora/ }));
-    await waitFor(() => expect(showNotify).toHaveBeenCalledWith('Backup subido a Drive', 'success'));
+    await waitFor(() => expect(showNotify).toHaveBeenCalledWith('Respaldo subido a Drive', 'success'));
     expect(init).toHaveBeenCalledTimes(1);
     expect(await repo.getSetting('lastBackupDate')).toBeTruthy();
   });
@@ -159,7 +159,7 @@ describe('Ajustes → Backups → Google Drive', () => {
     await setToken(); await repo.setSetting('googleFolderId', 'f1');
     globalThis.fetch = vi.fn(async () => res(401, { error: { message: 'Invalid Credentials' } }));
     await mountTab();
-    expect(await screen.findByText(/No pude leer tus backups de Drive: Tu sesión de Drive venció/)).toBeTruthy();
+    expect(await screen.findByText(/No pude leer tus respaldos de Drive: Tu sesión de Drive venció/)).toBeTruthy();
     await screen.findByText('Drive conectado · sesión vencida');
   });
 

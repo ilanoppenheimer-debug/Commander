@@ -68,15 +68,15 @@ export const UpdateRoutineModal = ({ open, onClose, routine, session, onUpdated,
                   {change.type === 'replace_exercise' && (
                     <div>
                       <span className="text-amber-400 font-bold">↔ Reemplazar ejercicio:</span>{' '}
-                      <span className="text-slate-200">{change.from} → {change.to} (reemplaza)</span>
+                      <span className="text-slate-200">{change.from} → {change.to}</span>
                       <div className="text-[10px] text-slate-500 mt-1">
-                        {change.sets.length} {change.sets.length === 1 ? 'set' : 'sets'} de esta sesión, sin el plan del original
+                        {change.sets.length} {change.sets.length === 1 ? 'serie' : 'series'} de esta sesión, sin el plan del original
                       </div>
                     </div>
                   )}
                   {change.type === 'add_set' && (
                     <div>
-                      <span className="text-emerald-400 font-bold">+ Set:</span>{' '}
+                      <span className="text-emerald-400 font-bold">+ Serie:</span>{' '}
                       <span className="text-slate-200">{change.exerciseName}</span>
                       <div className="text-[10px] text-slate-400 mt-1">
                         {formatWeight(change.set.weight, barUnit)} × {formatReps(change.set.reps)}
@@ -86,7 +86,7 @@ export const UpdateRoutineModal = ({ open, onClose, routine, session, onUpdated,
                   {change.type === 'update_set' && (
                     <div>
                       <div className="text-slate-200 font-bold mb-1">
-                        {change.exerciseName} · Set {change.setIndex + 1}
+                        {change.exerciseName} · Serie {change.setIndex + 1}
                       </div>
                       <div className="flex flex-col gap-1 text-[11px]">
                         <span className="text-red-400 line-through">
@@ -104,7 +104,7 @@ export const UpdateRoutineModal = ({ open, onClose, routine, session, onUpdated,
               <div className="bg-amber-500/10 border border-amber-500/40 rounded-lg p-3 text-xs text-amber-300 flex gap-2">
                 <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
                 <div>
-                  Backup automático antes de aplicar. Solo cambian peso y reps; el RPE, los descansos y las notas del Coach no se tocan.
+                  Respaldo automático antes de aplicar. Solo cambian peso y reps; el RPE, los descansos y las notas del Coach no se tocan.
                   Los ejercicios y sets que no están en esta sesión se mantienen.
                 </div>
               </div>

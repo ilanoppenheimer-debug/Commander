@@ -161,7 +161,7 @@ describe('UI', () => {
     await db.blocks.put(BLOCK);
     await db.routines.add({ routineId: 'r1', id: 'r1', name: 'Pierna A', blockId: 'b1', exercises: [] });
     const onUpdated = modal(BLOCK);
-    fireEvent.click(await screen.findByRole('button', { name: 'Eliminar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar' }));
     const d = await screen.findByTestId('confirm-dialog');
     expect(within(d).getByText('¿Mover el bloque a la Papelera?')).toBeTruthy();
     expect(d.textContent).toContain('Puedes recuperarlo 30 días');
@@ -174,7 +174,7 @@ describe('UI', () => {
   it('sin plantillas que lo usen, el diálogo no lista nada', async () => {
     await db.blocks.put(BLOCK);
     modal(BLOCK);
-    fireEvent.click(await screen.findByRole('button', { name: 'Eliminar' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar' }));
     const d = await screen.findByTestId('confirm-dialog');
     expect(d.textContent).not.toContain('quedan sin bloque');
   });

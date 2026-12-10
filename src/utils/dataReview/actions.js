@@ -155,7 +155,7 @@ const PLANNERS = {
   // Sin Deshacer: reescribe nombres en historial y plantillas. Descarga un backup y usa la migración de siempre (con su verificación).
   'taxonomy-pending': (f) => ({
     type: 'taxonomy', label: 'Aplicar', noUndo: true,
-    confirm: { title: '¿Aplicar la limpieza de nombres?', message: 'Cambia esto. Pesos y reps no cambian. Descarga un backup y no se puede deshacer: ese backup es tu respaldo.', items: f.lines?.length ? f.lines : null, confirmLabel: 'Aplicar', danger: true },
+    confirm: { title: '¿Aplicar la limpieza de nombres?', message: 'Cambia esto. Pesos y reps no cambian. Descarga un respaldo y no se puede deshacer: ese respaldo es tu copia de seguridad.', items: f.lines?.length ? f.lines : null, confirmLabel: 'Aplicar', danger: true },
     ops: [],
   }),
 };

@@ -59,7 +59,7 @@ export const orphanBlockIds = {
     }
     for (const s of malformed) {
       out.push(finding('orphan-block-ids', {
-        what: `${sessionLabel(s)}: blockIds mal formado`,
+        what: `${sessionLabel(s)}: bloques mal formados`,
         where: { kind: 'session', label: `Historial · ${sessionLabel(s)}`, refs: [sessionRef(s)] },
         key: ['mal-formado', sessionId(s)],
       }));

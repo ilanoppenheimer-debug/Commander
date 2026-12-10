@@ -227,7 +227,7 @@ function AppMain() {
       now: new Date().toISOString(),
     });
     await saveRoutine(newRoutine);
-    showNotify("Plantilla Clonada", "success");
+    showNotify("Plantilla clonada", "success");
   };
 
   const startEditingTemplateName = (e, routine) => {
@@ -252,7 +252,7 @@ function AppMain() {
   const handleDownload = async () => {
     try {
       await downloadBackupAsFile();
-      showNotify("Backup descargado", "success");
+      showNotify("Respaldo descargado", "success");
     } catch (e) {
       showNotify("Error al exportar", "error");
     }
@@ -423,7 +423,7 @@ function AppMain() {
           <div className="bg-slate-900 w-full rounded-xl border border-red-500/50 shadow-2xl p-6">
             <div className="flex flex-col items-center text-center gap-4">
               <div className="p-3 bg-red-900/20 rounded-full text-red-500"><AlertTriangle size={32} /></div>
-              <h3 className="text-lg font-bold text-white">¿Eliminar Plantilla?</h3>
+              <h3 className="text-lg font-bold text-white">¿Borrar plantilla?</h3>
               <p className="text-sm text-slate-400">Va a la Papelera 30 días.</p>
               <div className="flex gap-2 w-full mt-2">
                 <button onClick={() => setRoutineToDelete(null)} className="flex-1 py-2 rounded bg-slate-800 text-slate-300 font-bold text-sm">Cancelar</button>

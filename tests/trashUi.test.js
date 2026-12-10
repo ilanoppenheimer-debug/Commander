@@ -63,19 +63,19 @@ describe('TrashPanel', () => {
     expect((await db.routines.get(id)).archived).toBe(true);
   });
 
-  it('Eliminar ahora: pide confirmación roja; Cancelar no borra, confirmar elimina para siempre', async () => {
+  it('Eliminar para siempre: pide confirmación roja; Cancelar no borra, confirmar elimina para siempre', async () => {
     await trashSession(await db.history.add({ historyId: 'h', name: 'S1', completedAt: '2026-11-01', exercises: ex }));
     const notify = panel();
-    fireEvent.click(await screen.findByRole('button', { name: 'Eliminar ahora' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Eliminar para siempre' }));
     let d = await dialog();
     expect(within(d).getByText('¿Eliminar para siempre?')).toBeTruthy();
-    expect(within(d).getByRole('button', { name: 'Eliminar ahora' }).className).toMatch(/bg-red-600/);
+    expect(within(d).getByRole('button', { name: 'Eliminar para siempre' }).className).toMatch(/bg-red-600/);
     fireEvent.click(within(d).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(screen.queryByTestId('confirm-dialog')).toBeNull());
     expect(await db.trash.count()).toBe(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Eliminar ahora' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Eliminar para siempre' }));
     d = await dialog();
-    fireEvent.click(within(d).getByRole('button', { name: 'Eliminar ahora' }));
+    fireEvent.click(within(d).getByRole('button', { name: 'Eliminar para siempre' }));
     await waitFor(async () => expect(await db.trash.count()).toBe(0));
     expect(await db.history.count()).toBe(0);
     expect(notify).toHaveBeenCalledWith('Eliminado para siempre', 'success');
@@ -99,7 +99,7 @@ describe('TrashPanel', () => {
   it('los botones de la lista miden al menos 44 px de alto (clase min-h-[44px])', async () => {
     await trashSession(await db.history.add({ historyId: 'h', name: 'S', completedAt: '2026-11-01', exercises: ex }));
     panel();
-    for (const b of [await screen.findByRole('button', { name: /Restaurar/ }), screen.getByRole('button', { name: 'Eliminar ahora' }), screen.getByRole('button', { name: 'Vaciar papelera' })]) {
+    for (const b of [await screen.findByRole('button', { name: /Restaurar/ }), screen.getByRole('button', { name: 'Eliminar para siempre' }), screen.getByRole('button', { name: 'Vaciar papelera' })]) {
       expect(b.className).toMatch(/min-h-\[44px\]/);
     }
   });

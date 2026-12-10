@@ -34,8 +34,8 @@ it('el HTML de header, nav, toast, banner y alarma de duración es idéntico al 
   grab('nav_entrenando_en_historial', q('nav'));
   fireEvent.click(screen.getByRole('button', { name: /^Rutinas$/i }));
   // 4) toast con acción: borrar una serie
-  await waitFor(() => expect(screen.getAllByLabelText('Eliminar serie').length).toBeGreaterThan(0));
-  fireEvent.click(screen.getAllByLabelText('Eliminar serie')[0]);
+  await waitFor(() => expect(screen.getAllByLabelText('Borrar serie').length).toBeGreaterThan(0));
+  fireEvent.click(screen.getAllByLabelText('Borrar serie')[0]);
   await waitFor(() => expect(screen.getByText('Serie borrada')).toBeTruthy());
   grab('toast_con_accion', screen.getByText('Serie borrada').closest('div.fixed'));
   fireEvent.click(screen.getByText('Serie borrada')); // tocar el texto lo cierra
@@ -44,7 +44,7 @@ it('el HTML de header, nav, toast, banner y alarma de duración es idéntico al 
   await reset();
   // 5) alarma de duración (sesión abierta hace 14 h) y 6) banner post-sesión
   await setSetting('activeSession', { ...oldActiveSession(), startTime: new Date(Date.now() - 14 * 3600000).toISOString() });
-  await mount(); fireEvent.click(await screen.findByRole('button', { name: /Finalizar Misión/i }));
+  await mount(); fireEvent.click(await screen.findByRole('button', { name: /Finalizar sesión/i }));
   fireEvent.click(await screen.findByRole('button', { name: /Guardar en Historial/i }));
   await screen.findByText('Duración inusual');
   grab('alarma_inicial', screen.getByText('Duración inusual').closest('div.fixed'));

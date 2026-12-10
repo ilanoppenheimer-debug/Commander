@@ -55,7 +55,7 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
     sum + (Array.isArray(ex?.sets) ? ex.sets.reduce((s2, s) => s2 + (s.weight || 0) * (s.reps || 0), 0) : 0), 0
   );
 
-  // Borrar manda la sesión a la Papelera (Ajustes › Datos): se puede restaurar durante 30 días, así que ya no hace
+  // Borrar manda la sesión a la Papelera (Ajustes → Datos): se puede restaurar durante 30 días, así que ya no hace
   // falta el backup previo. Actúa por fila (_id), no por historyId.
   const handleDelete = async () => {
     setDeleting(true);
@@ -99,7 +99,7 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
       onClose();
       onGoToRoutines?.(newRoutine.name);
     } catch (e) {
-      console.error('Guardar como rutina falló', e);
+      console.error('Guardar como plantilla falló', e);
       savingRef.current = false;
       setSavingTemplate(false);
     }
@@ -237,7 +237,7 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
 
                 {vol > 0 && (
                   <div className="px-4 py-2 bg-slate-900/40 text-[10px] text-slate-500">
-                    Volumen: <span className="text-slate-400 font-mono">{fmtNumber(vol)}</span> kg-rep en {plural(sets.length, 'serie')}
+                    Volumen: <span className="text-slate-400 font-mono">{fmtNumber(vol)}</span> kg·rep en {plural(sets.length, 'serie')}
                   </div>
                 )}
               </div>
@@ -253,7 +253,7 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
               </div>
               <div className="text-center">
                 <div className="text-2xl font-black text-white">{fmtNumber(totalVolume)}</div>
-                <div className="text-[10px] text-slate-500 uppercase">Vol. kg-rep</div>
+                <div className="text-[10px] text-slate-500 uppercase">Vol. kg·rep</div>
               </div>
             </div>
           )}
@@ -292,7 +292,7 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
                 <button
                   onClick={handleDuplicateAsTemplate}
                   disabled={savingTemplate}
-                  title="Guardar como rutina"
+                  title="Guardar como plantilla"
                   className="w-11 py-2.5 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-300 rounded-xl transition flex items-center justify-center border border-slate-700"
                 >
                   <Save size={15} />

@@ -451,7 +451,7 @@ export const TimedSetRow = ({
       <button
         onClick={onCycleType}
         className="flex items-center justify-center h-full rounded-lg active:scale-95 transition-colors"
-        aria-label="Cambiar tipo de set"
+        aria-label="Cambiar tipo de serie"
       >
         {tagLabel
           ? <span className={`px-1.5 py-0.5 rounded border text-[9px] font-black uppercase tracking-wider ${tagStyle}`}>{tagLabel}</span>
@@ -463,7 +463,7 @@ export const TimedSetRow = ({
       <button
         onClick={handleDisplayTap}
         className={`h-10 rounded-lg text-sm font-bold tabular-nums flex items-center justify-center transition-colors ${fieldBtnClass}`}
-        aria-label={phase === 'pending' ? 'Confirmar tiempo' : 'Tiempo del set'}
+        aria-label={phase === 'pending' ? 'Confirmar tiempo' : 'Tiempo de la serie'}
       >
         {secondsContent}
       </button>
@@ -493,7 +493,7 @@ export const TimedSetRow = ({
       <button
         onClick={() => setShowNoteModal(true)}
         className={`flex items-center justify-center w-7 h-full rounded-lg active:scale-90 transition-colors ${hasNote ? 'text-amber-400' : 'text-slate-600 hover:text-slate-400'}`}
-        aria-label="Nota del set"
+        aria-label="Nota de la serie"
       >
         <StickyNote size={13} />
       </button>
@@ -502,7 +502,7 @@ export const TimedSetRow = ({
       <button
         onClick={onDelete}
         className="flex items-center justify-center w-8 h-full text-slate-600 hover:text-red-400 active:scale-90 transition-colors"
-        aria-label="Eliminar serie"
+        aria-label="Borrar serie"
       >
         <XIcon size={15} />
       </button>
@@ -533,7 +533,7 @@ export const TimedSetRow = ({
           open={showNoteModal}
           onClose={() => setShowNoteModal(false)}
           initialText={set?.notes || ''}
-          title={`Nota — Set ${setIndex}`}
+          title={`Nota — Serie ${setIndex}`}
           onSave={(text) => onSaveNote?.(text)}
         />
       )}

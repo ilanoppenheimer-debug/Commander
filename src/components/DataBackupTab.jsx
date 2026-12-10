@@ -132,7 +132,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
       const backup = await createBackup();
       await performDriveBackup(backup);
       await loadStatus();
-      showNotify?.('Backup subido a Drive', 'success');
+      showNotify?.('Respaldo subido a Drive', 'success');
     } catch (e) {
       showNotify?.(userMessage(e), 'error');
       loadStatus().catch(() => {});
@@ -296,7 +296,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
               </button>
 
               {driveListError && (
-                <p className="text-[11px] text-red-400">No pude leer tus backups de Drive: {driveListError}</p>
+                <p className="text-[11px] text-red-400">No pude leer tus respaldos de Drive: {driveListError}</p>
               )}
 
               {driveBackups.length > 0 && (
@@ -486,7 +486,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
         <Modal isOpen onClose={() => setShowLogs(false)} size="2xl">
           <div className="bg-slate-900 w-full max-h-[85vh] rounded-t-2xl sm:rounded-2xl border border-slate-700 flex flex-col">
             <div className="p-4 border-b border-slate-800 flex justify-between items-center shrink-0">
-              <h3 className="text-sm font-bold text-white">Logs del Sistema</h3>
+              <h3 className="text-sm font-bold text-white">Logs del sistema</h3>
               <button onClick={() => setShowLogs(false)} className="p-1 text-slate-400 hover:text-white"><X size={18} /></button>
             </div>
             <div className="flex gap-1 p-3 border-b border-slate-800 shrink-0">

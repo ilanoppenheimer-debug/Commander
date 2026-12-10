@@ -52,11 +52,11 @@ describe('estructura general (Contrato §1)', () => {
     expect(r.errors[0]).toMatch(/No se encontraron ejercicios/);
   });
 
-  it('un ejercicio sin tabla de sets se omite con aviso', () => {
+  it('un ejercicio sin tabla de series se omite con aviso', () => {
     const md = routineMd({ exercises: [exBlock({ name: 'Press Banca', bullets: ['equipo: barbell'] }), simpleEx({ name: 'Remo con Barra' })] });
     const r = parse(md);
     expect(r.routine.exercises.map((e) => e.name)).toEqual(['Remo con Barra']);
-    expect(r.warnings.some((w) => /sin tabla de sets/.test(w))).toBe(true);
+    expect(r.warnings.some((w) => /sin tabla de series/.test(w))).toBe(true);
   });
 
   it('el nombre de sesión con separador o palabra de bloque avisa; el día solo, no (§1)', () => {
@@ -208,7 +208,7 @@ describe('reps: máx, AMRAP, tiempo y formatos no parseables (Contrato §4 / §4
   });
 });
 
-describe('RPE y tipo de set (Contrato §4)', () => {
+describe('RPE y tipo de serie (Contrato §4)', () => {
   it('rango de RPE (con -, – o —): el límite inferior queda como RPE planificado, sin RPE real', () => {
     for (const rango of ['7.5-8', '7.5–8', '7.5—8']) {
       const s = oneSet('100', '5', 'normal', rango);
