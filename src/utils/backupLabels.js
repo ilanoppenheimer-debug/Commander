@@ -19,6 +19,7 @@ const REVIEW = {
   'dedupe-rows': 'Antes de ordenar plantillas',
   'trash-sessions': 'Antes de mover sesiones a la Papelera',
   'assign-id': 'Antes de asignar un id',
+  'fix-implement': 'Antes de corregir un implemento',
 };
 const MIGRATION = new Set(['pre-backfill-block2a', 'pre-blocks-migration-v2', 'pre-data-sprint', 'pre-limpieza-bloques', 'pre-muscle-groups-migration', 'pre-notes-fields-migration']);
 

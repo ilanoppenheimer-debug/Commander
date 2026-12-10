@@ -10,6 +10,8 @@ import { normalizeRoutineName } from '../routineNaming';
 import { stripRuntimeFields } from '../runtimeFields';
 import { planRoutineDedupe } from '../routineDedupe';
 import { routinesReferencingBlock } from '../trash';
+import { getFamilyEntry } from '../../constants/exerciseFamilies';
+import { EQUIPMENT_LABEL_ES } from '../exerciseVariant';
 
 // Huella del hallazgo: si cambia lo que muestra (conteos, nombres, fechas), un descarte anterior deja de valer.
 export const fingerprint = (f) => stableId('fp', [JSON.stringify([f.what, f.why ?? null, f.evidence ?? null, f.lines ?? null, (f.where?.refs ?? []).map((r) => [r.id, r.label])])]);
@@ -127,6 +129,26 @@ const PLANNERS = {
       type: 'assign-id', label: 'Asignar id',
       confirm: { title: '¿Asignar un id a la sesión?', message: `${q(s.name)}. No cambia nada más.`, confirmLabel: 'Asignar' },
       ops: [{ op: 'patch', table: 'history', key: s._id, patch: { historyId: `hist-${now ?? Date.now()}-${s._id}` } }],
+    };
+  },
+
+  // Corrige el implemento de las variantes de UN solo implemento al de la ficha (solo ese campo; series y datos intactos).
+  'implement-not-offered': (f, { history }) => {
+    const rows = resolveSessions(f, history);
+    if (!rows || rows.length !== 1) return null;
+    const s = rows[0];
+    const fixes = [];
+    const exercises = arr(s.exercises).map((ex) => {
+      const offered = ex?.equipment ? getFamilyEntry(ex.name)?.equipment : null;
+      if (!(Array.isArray(offered) && offered.length === 1 && offered[0] !== ex.equipment)) return ex;
+      fixes.push(`«${ex.name}»: ${EQUIPMENT_LABEL_ES[ex.equipment] || ex.equipment} → ${EQUIPMENT_LABEL_ES[offered[0]] || offered[0]}`);
+      return { ...ex, equipment: offered[0] };
+    });
+    if (!fixes.length) return null;
+    return {
+      type: 'fix-implement', label: 'Corregir implemento',
+      confirm: { title: '¿Corregir el implemento?', message: 'Solo cambia el implemento; series y pesos quedan igual.', items: fixes, confirmLabel: 'Corregir' },
+      ops: [{ op: 'patch', table: 'history', key: s._id, patch: { exercises } }],
     };
   },
 

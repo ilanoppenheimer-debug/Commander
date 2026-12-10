@@ -231,9 +231,9 @@ describe('registro y ejecución', () => {
     routines: [{ _id: 1, routineId: 'r1', name: 'PULL', archived: false, exercises: [] }, { _id: 2, routineId: 'r2', name: 'pull', archived: false, exercises: [] }],
     blocks: [{ id: 'b1', name: 'Borrador', status: 'draft' }], customNames: ['Sin uso'],
   });
-  it('17 detectores, con id, título y texto sin repetirse y sin voseo', () => {
-    expect(DETECTORS).toHaveLength(17);
-    expect(new Set(DETECTORS.map((d) => d.id)).size).toBe(17); expect(new Set(DETECTORS.map((d) => d.title)).size).toBe(17);
+  it('18 detectores, con id, título y texto sin repetirse y sin voseo', () => {
+    expect(DETECTORS).toHaveLength(18);
+    expect(new Set(DETECTORS.map((d) => d.id)).size).toBe(18); expect(new Set(DETECTORS.map((d) => d.title)).size).toBe(18);
     const texts = DETECTORS.flatMap((d) => [d.title, d.hint].filter(Boolean));
     for (const t of texts) expect(t).not.toMatch(/\b(revisá|mirá|tenés|podés|hacé|elegí|tocá|fijate|mandá)\b/i);
   });
