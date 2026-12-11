@@ -1,3 +1,4 @@
+// Referencia: docs/IRON_COMMANDER_VOCABULARIO_UI.md (v1.1): tuteo, voz impersonal y plurales reales.
 // Guarda de textos de UI (español de Chile, tuteo): ningún texto de `src/` usa voseo ni «(s)» para el plural.
 // Mira solo cadenas y texto JSX (no comentarios ni nombres de variables). Si un texto legítimo se marca por error, se agrega a LEGIT.
 import { describe, it, expect } from 'vitest';

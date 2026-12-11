@@ -1,3 +1,4 @@
+// Referencia: docs/IRON_COMMANDER_VOCABULARIO_UI.md (v1.1). Esta guarda hace cumplir sus términos en `src/`.
 // Guarda de vocabulario de UI: un solo término por concepto (serie, tipo, respaldo, sesión). Mira cadenas y texto JSX de `src/`
 // (no comentarios). Quedan fuera los textos que viajan en exportaciones o se guardan como dato, y la jerga de gym en inglés.
 import { describe, it, expect } from 'vitest';
