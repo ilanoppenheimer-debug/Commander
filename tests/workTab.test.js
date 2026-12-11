@@ -40,12 +40,12 @@ describe('WorkTab', () => {
   it('Placas: Cargar muestra la calculadora de discos y Sumar la inversa; cada botón llama a setPlatesSubTab', () => {
     const p = base({ workSubTab: 'plates', platesSubTab: 'target' });
     const { rerender } = mount(p);
-    expect(screen.getByText(/Peso Objetivo/)).toBeTruthy();
+    expect(screen.getByText(/Peso objetivo/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cargar' }).className).toContain('bg-slate-700');
     fireEvent.click(screen.getByRole('button', { name: 'Sumar' }));
     expect(p.setPlatesSubTab).toHaveBeenCalledWith('reverse');
     rerender(h(WorkTab, { ...p, platesSubTab: 'reverse' }));
-    expect(screen.queryByText(/Peso Objetivo/)).toBeNull();
+    expect(screen.queryByText(/Peso objetivo/)).toBeNull();
     expect(screen.getByText(/Barra vacía/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Cargar' }));
     expect(p.setPlatesSubTab).toHaveBeenCalledWith('target');
@@ -60,7 +60,7 @@ describe('WorkTab', () => {
     expect(screen.getByText('Peso (lb)')).toBeTruthy();
     cleanup();
     mount(base({ workSubTab: 'plates', platesSubTab: 'reverse', barWeight: 15 }));
-    expect(screen.getByText('Peso Total').parentElement.children[1].textContent).toBe('15 kg'); // la barra de 15 kg llega a Sumar (total grande en la unidad de Ajustes)
+    expect(screen.getByText('Peso total').parentElement.children[1].textContent).toBe('15 kg'); // la barra de 15 kg llega a Sumar (total grande en la unidad de Ajustes)
   });
 
   it('un error dentro de Mis 1RM / Calculadora lo atrapa su ErrorBoundary y deja las sub-pestañas', () => {

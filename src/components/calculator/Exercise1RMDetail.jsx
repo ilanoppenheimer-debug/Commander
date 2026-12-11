@@ -50,7 +50,7 @@ export const Exercise1RMDetail = ({ exerciseName, equipment = null, label, histo
 
           <div>
             <div className="text-[10px] uppercase tracking-widest text-slate-500 mb-2 px-1">
-              Sets que generaron este 1RM
+              Series que generaron este 1RM
             </div>
             <div className="space-y-2">
               {data.topSets.map((set, idx) => (

@@ -10,6 +10,16 @@ export const TAG_LABELS = {
   conditioning: 'Acondicionamiento',
 };
 
+// Estado del bloque en pantalla (el valor guardado sigue en inglés: draft/active/paused/completed/archived).
+export const BLOCK_STATUS_LABELS = {
+  draft:     'Borrador',
+  active:    'Activo',
+  paused:    'Pausado',
+  completed: 'Completado',
+  archived:  'Archivado',
+};
+export const blockStatusLabel = (status) => BLOCK_STATUS_LABELS[status] ?? '—';
+
 export const TAG_DESCRIPTIONS = {
   main_lift:    'Lift principal: sentadilla, banca, peso muerto, press militar',
   secondary:    'Variantes pesadas: front squat, banca pausa, deadlift déficit',

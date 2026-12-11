@@ -328,7 +328,7 @@ describe('editor de sesiones y Drive', () => {
   const save = async (onSaved) => {
     await db.history.add(session);
     render(h(SessionEditor, { session: { ...session }, onSaved, onCancel: () => {}, customExercises: [], addCustomExercise: () => {}, removeCustomExercise: () => {}, history: [] }));
-    fireEvent.click(await screen.findByRole('button', { name: /Guardar Cambios/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Guardar cambios/ }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
   };
 

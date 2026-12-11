@@ -266,7 +266,7 @@ export default function SessionEditor({ session, barUnit = 'kg', onSaved, onCanc
                 disabled={saving}
                 className="flex-1 py-2.5 bg-accent-600 hover:bg-accent-500 disabled:opacity-50 text-black font-bold text-sm rounded-xl transition flex items-center justify-center gap-2"
               >
-                {saving ? 'Guardando...' : <><Save size={14} /> Guardar Cambios</>}
+                {saving ? 'Guardando...' : <><Save size={14} /> Guardar cambios</>}
               </button>
             </div>
           )}

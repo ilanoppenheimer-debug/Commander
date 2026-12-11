@@ -2,25 +2,12 @@
 // (no comentarios). Quedan fuera los textos que viajan en exportaciones o se guardan como dato, y la jerga de gym en inglés.
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
-import path from 'path';
+import { walk, scanFiles, textsOf, noComments as noCommentsLine } from './helpers/uiScan.js';
 import { TAG_LABELS } from '../src/constants/blockTemplates.js';
 
-const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.(js|jsx)$/.test(e.name) ? [path.join(d, e.name)] : []));
 // Exportados (0 diff), dato guardado (chips de nota) y catálogos de ejercicios / tipos de serie.
-const EXCLUIDOS = /exerciseDictionary|taxonomy|exerciseFamilies|sessionExport|blockReport|contextGenerator|exerciseExport|exerciseTimeReport|exerciseHistoryLines|NoteModal|SessionExportModal|gymConstants|migrations?[\\/]|[\\/]services[\\/]strongImporter[\\/]/;
+const EXCLUIDOS = /exerciseDictionary|taxonomy|exerciseFamilies|exerciseMatching|sessionExport|blockReport|contextGenerator|exerciseExport|exerciseTimeReport|exerciseHistoryLines|NoteModal|SessionExportModal|gymConstants|migrations?[\\/]|[\\/]services[\\/]strongImporter[\\/]/;
 const FILES = walk('src').filter((f) => !EXCLUIDOS.test(f));
-
-const noComments = (l) => l.replace(/\{\/\*.*?\*\/\}/g, '').replace(/\/\*.*?\*\//g, '').replace(/(?<![:'"`\\])\/\/.*$/, '');
-const textsOf = (line) => {
-  const out = [];
-  for (const m of line.matchAll(/(['"`])((?:\\.|(?!\1).)*)\1/g)) out.push(m[2].replace(/\$\{[^}]*\}/g, ' '));
-  const jsx = [];
-  for (const m of line.matchAll(/>([^<>{}]*[A-Za-zÁ-úñ][^<>{}]*)</g)) jsx.push(m[1]);
-  for (const m of line.matchAll(/\}([^<>{}]*[A-Za-zÁ-úñ][^<>{}]*)</g)) jsx.push(m[1]);
-  for (const m of line.matchAll(/>([^<>{}]*[A-Za-zÁ-úñ][^<>{}]*)\{/g)) jsx.push(m[1]);
-  for (const t of jsx) if (!/[=?&|;]|=>/.test(t)) out.push(t);
-  return out;
-};
 
 const W = (s) => `(?<![\\wÁ-úñ-])(?:${s})(?![\\wÁ-úñ-])`;
 const SET = new RegExp(W('sets?'), 'i');                       // «serie», salvo los tipos (top set, back-off set, drop set…)
@@ -33,19 +20,17 @@ const LEGIT = ['top set', 'back-off set', 'drop set', 'warmup set', 'working set
 // Identificadores y nombres de archivo que aparecen entre comillas pero no son texto de UI.
 const ID = /^[\w.\-/:@#]+$/;
 
-const scan = (re) => {
-  const bad = [];
-  for (const f of FILES) {
-    fs.readFileSync(f, 'utf8').split('\n').forEach((raw, i) => {
-      if (/^\s*(\*|\/\/)/.test(raw) || /\b(logger|console)\./.test(raw) || /not in backup/.test(raw)) return;   // comentarios y logs: no son UI
-      for (const t of textsOf(noComments(raw))) {
-        if (!re.test(t) || /=>|\?\.|date: Set/.test(t) || ID.test(t.trim()) || LEGIT.some((l) => t.includes(l))) continue;
-        bad.push(`${f}:${i + 1}: ${t.trim().slice(0, 100)}`);
-      }
-    });
-  }
-  return bad;
-};
+// Mayúsculas de título («Guardar Cambios», «Mis Plantillas»): en la UI solo va mayúscula en la primera palabra (sentence case).
+// Se quitan antes los nombres propios y los nombres por defecto que se guardan como dato (cambiarlos cambia lo que se escribe en
+// la base: decisión aparte).
+const TITLE_CASE = /(?<![\wÁ-úñ])[A-ZÁ-Ú][a-zá-úñ]{2,} [A-ZÁ-Ú][a-zá-úñ]{2,}/;
+const PROPIOS = /Google Drive|Iron Commander|Iron Cmdr|Claude Project|Claude|Strong|Drive|Coach|Epley|Media Session|Toca [A-ZÁ-Ú][a-zá-úñ]+|Top Previo|Entrenamiento Libre|Nueva Plantilla|Sin Nombre|Rutina Sin Nombre|Error Report|Ej: [A-ZÁ-Ú][a-zá-úñ]+ [a-zá-úñ]+ [A-ZÁ-Ú][a-zá-úñ]+/g;
+const sinPropios = (t) => t.replace(PROPIOS, ' ');
+// Valores de datos que no deben llegar crudos a la pantalla: `{x.status}` se pinta con un mapa (blockStatusLabel).
+const RAW_STATUS = /\{[\w.?]*\.(status|state)\}/;
+
+const skipLine = (raw) => /^\s*(\*|\/\/)/.test(raw) || /\b(logger|console)\./.test(raw) || /not in backup/.test(raw);   // comentarios y logs: no son UI
+const scan = (re) => scanFiles(FILES, (t) => re.test(t) && !/=>|\?\.|date: Set/.test(t) && !ID.test(t.trim()) && !LEGIT.some((l) => t.includes(l)), { skipLine });
 
 describe('vocabulario de UI', () => {
   it('«serie», no «set» (los tipos de serie conservan su nombre de gym)', () => { expect(scan(SET)).toEqual([]); });
@@ -53,10 +38,27 @@ describe('vocabulario de UI', () => {
   it('«tipo», no «tag» ni «etiqueta»', () => { expect(scan(TAG)).toEqual([]); });
   it('«respaldo», no «backup»', () => { expect(scan(BACKUP)).toEqual([]); });
   it('«Ajustes → Datos», no «Ajustes → Backups»', () => { expect(scan(AJUSTES)).toEqual([]); });
+  it('mayúscula solo en la primera palabra (sentence case), salvo nombres propios', () => {
+    expect(scanFiles(FILES, (t) => TITLE_CASE.test(sinPropios(t)) && !ID.test(t.trim()) && !/\\n/.test(t), { skipLine })).toEqual([]);
+  });
+  it('ningún estado crudo (`{x.status}`) llega a la pantalla: se muestra con un mapa', () => {
+    const bad = [];
+    for (const f of FILES) fs.readFileSync(f, 'utf8').split('\n').forEach((raw, i) => { if (RAW_STATUS.test(noCommentsLine(raw))) bad.push(`${f}:${i + 1}: ${raw.trim().slice(0, 100)}`); });
+    expect(bad).toEqual([]);
+  });
   it('la guarda funciona: detecta los términos viejos y deja pasar los nuevos', () => {
     for (const t of ['2 sets', 'Nota del set', 'Misión Completada', 'Nombre del Registro', 'Sin tag', 'Descargar backup', 'Ajustes → Backups']) {
       expect([SET, MISION, TAG, BACKUP, AJUSTES].some((re) => re.test(t)), t).toBe(true);
     }
+    expect(TITLE_CASE.test(sinPropios('Guardar Cambios'))).toBe(true);
+    expect(TITLE_CASE.test(sinPropios('Mis Plantillas'))).toBe(true);
+    for (const t of ['Guardar cambios', 'Conectar con Google Drive', 'Importar de Strong', 'Entrenamiento Libre', 'Toca Reconectar']) expect(TITLE_CASE.test(sinPropios(t)), t).toBe(false);
+    expect(RAW_STATUS.test('}`}>{block.status}</span>')).toBe(true);
+    expect(RAW_STATUS.test('}`}>{blockStatusLabel(block.status)}</span>')).toBe(false);
+    // texto JSX en líneas sueltas y atributos: el escáner los ve
+    expect(textsOf('        Pegá aquí el output de tu Claude Project', 'x.jsx')).toContain('Pegá aquí el output de tu Claude Project');
+    expect(textsOf('<button title="Nota del set" aria-label="Cambiar tipo de set">', 'x.jsx')).toEqual(expect.arrayContaining(['Nota del set', 'Cambiar tipo de set']));
+    expect(textsOf('<input placeholder="Ej: Empuje Pesado" />', 'x.jsx')).toContain('Ej: Empuje Pesado');
     for (const t of ['2 series', 'Nota de la serie', 'Sesión completada', 'Sin tipo', 'Descargar respaldo', 'Ajustes → Datos', 'Nueva plantilla', 'Reset', 'setIndex']) {
       expect([SET, MISION, TAG, BACKUP, AJUSTES].some((re) => re.test(t)), t).toBe(false);
     }

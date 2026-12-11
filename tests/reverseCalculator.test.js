@@ -6,7 +6,7 @@ import { render, screen, fireEvent, cleanup, within } from '@testing-library/rea
 import ReverseCalculator from '../src/components/ReverseCalculator.jsx';
 
 afterEach(cleanup);
-const box = () => screen.getByText('Peso Total').parentElement; // [etiqueta, número grande, número chico]
+const box = () => screen.getByText('Peso total').parentElement; // [etiqueta, número grande, número chico]
 const big = () => box().children[1];
 const small = () => box().children[2];
 const addPlate = (label) => fireEvent.click(screen.getAllByRole('button').find((b) => b.textContent.trim() === label));

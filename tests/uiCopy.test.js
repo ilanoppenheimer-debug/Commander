@@ -1,25 +1,10 @@
 // Guarda de textos de UI (español de Chile, tuteo): ningún texto de `src/` usa voseo ni «(s)» para el plural.
 // Mira solo cadenas y texto JSX (no comentarios ni nombres de variables). Si un texto legítimo se marca por error, se agrega a LEGIT.
 import { describe, it, expect } from 'vitest';
-import fs from 'fs';
-import path from 'path';
+import { walk, scanFiles } from './helpers/uiScan.js';
 import { plural, pluralWord } from '../src/utils/plural.js';
 
-const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.(js|jsx)$/.test(e.name) ? [path.join(d, e.name)] : []));
 const FILES = walk('src').filter((f) => !/exerciseDictionary|taxonomy|exerciseFamilies/.test(f));
-
-const noComments = (l) => l.replace(/\{\/\*.*?\*\/\}/g, '').replace(/\/\*.*?\*\//g, '').replace(/(?<![:'"`\\])\/\/.*$/, '');
-// Cadenas entre comillas y texto JSX de una línea.
-const textsOf = (line) => {
-  const out = [];
-  for (const m of line.matchAll(/(['"`])((?:\\.|(?!\1).)*)\1/g)) out.push(m[2].replace(/\$\{[^}]*\}/g, ' '));   // sin las interpolaciones ${…}
-  const jsx = [];
-  for (const m of line.matchAll(/>([^<>{}]*[A-Za-zÁ-úñ][^<>{}]*)</g)) jsx.push(m[1]);
-  for (const m of line.matchAll(/\}([^<>{}]*[A-Za-zÁ-úñ][^<>{}]*)</g)) jsx.push(m[1]);
-  for (const m of line.matchAll(/>([^<>{}]*[A-Za-zÁ-úñ][^<>{}]*)\{/g)) jsx.push(m[1]);
-  for (const t of jsx) if (!/[=?&|;]|=>/.test(t)) out.push(t);   // el JSX con operadores de JS es código, no texto
-  return out;
-};
 
 // Voseo presente («tenés», «podés», «guardás», «elegís»…), pronombres y adverbios rioplatenses, e imperativos voseados con o sin pronombre.
 const VOSEO_PRESENTE = /(?<![\wÁ-úñ])(tenés|podés|querés|sabés|hacés|pedís|elegís|borrás|tocás|guardás|escribís|usás|decís|sentís|empezás|terminás|cerrás|agregás|cambiás|completás|marcás|activás|reiniciás|volvés|salís|importás|exportás|descargás|restaurás|generás|creás|eliminás|abrís|subís|ponés|sacás|mandás|enviás|cargás|armás|editás|anotás|vos|acá|ahorita|che)(?![\wÁ-úñ])/i;
@@ -31,16 +16,7 @@ const PRIMERA_PERSONA = /(?<![\wÁ-úñ])(no pude|pude|cambié|encontré|detecta
 // Legítimos que el patrón puede confundir (ninguno hoy).
 const LEGIT = ['Cambié variante por equipo'];   // chip de nota: se guarda como dato y viaja al reporte (no se toca)
 
-const scan = (re) => {
-  const bad = [];
-  for (const f of FILES) {
-    fs.readFileSync(f, 'utf8').split('\n').forEach((raw, i) => {
-      const line = noComments(raw);
-      for (const t of textsOf(line)) if (re.test(t) && !LEGIT.some((l) => t.includes(l))) bad.push(`${f}:${i + 1}: ${t.trim().slice(0, 100)}`);
-    });
-  }
-  return bad;
-};
+const scan = (re) => scanFiles(FILES, (t) => re.test(t) && !LEGIT.some((l) => t.includes(l)));
 
 describe('textos de UI: tuteo y plurales', () => {
   it('sin voseo en el presente (tenés, podés, guardás…) ni «acá»', () => { expect(scan(VOSEO_PRESENTE)).toEqual([]); });

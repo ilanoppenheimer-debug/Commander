@@ -26,7 +26,7 @@ it('swap en el editor: sin plan del original, replacedFrom con nombre, valores r
   fireEvent.click(await screen.findByTitle('Cambiar ejercicio'));
   fireEvent.change(await screen.findByPlaceholderText('Buscar ejercicio...'), { target: { value: 'Remo Mancuerna' } });
   fireEvent.click(await screen.findByText('Remo Mancuerna', { selector: 'span, div, p, button' }));
-  fireEvent.click(await screen.findByRole('button', { name: /Guardar Cambios/ }));
+  fireEvent.click(await screen.findByRole('button', { name: /Guardar cambios/ }));
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
   const row = await db.history.where('historyId').equals('h-dl').first();
   const ex = row.exercises[0];

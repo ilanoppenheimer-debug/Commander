@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, FileText } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { TAG_OPTIONS, TAG_LABELS, BLOCK_COLOR_PALETTE } from '../../constants/blockTemplates';
+import { TAG_OPTIONS, TAG_LABELS, blockStatusLabel, BLOCK_COLOR_PALETTE } from '../../constants/blockTemplates';
 import { upsertBlock, activateBlock, pauseBlock, resumeBlock, completeBlock, previewBlockClose, smartDeleteBlock, previewBlockDelete } from '../../db/blocks';
 import { BlockColorDot } from './BlockColorDot';
 import { BlockReportModal } from './BlockReportModal';
@@ -102,7 +102,7 @@ export const BlockEditModal = ({ block, sessionsLogged = 0, onClose, onUpdated }
               block.status === 'paused'    ? 'bg-amber-500/20 text-amber-300' :
               block.status === 'completed' ? 'bg-blue-500/20 text-blue-300' :
               'bg-slate-700 text-slate-400'
-            }`}>{block.status}</span>
+            }`}>{blockStatusLabel(block.status)}</span>
             <span className="text-[10px] text-slate-500">
               {sessionsLogged}/{block.sessionsTarget ?? '∞'} sesiones
             </span>

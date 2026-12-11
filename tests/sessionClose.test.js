@@ -162,11 +162,11 @@ it('7 superset: queda de 1 → suelto; el de 3 que pierde uno sigue siendo de 2'
     drive: async (s) => guardar(s),
   });
 });
-it('8 descartar con series', async () => { await run('descartar_con_series', { drive: async (s) => click(s, /Descartar Sesión/) }); });
+it('8 descartar con series', async () => { await run('descartar_con_series', { drive: async (s) => click(s, /Descartar sesión/) }); });
 it('9 sesión vacía: solo se puede descartar', async () => {
   await run('sesion_vacia', {
     active: session({ exercises: [ex('e1', 'Sentadilla', [st('a', 'top', '100', '5', false)])] }),
-    drive: async (s) => { expect(s.queryByRole('button', { name: /Guardar en Historial/ })).toBeNull(); click(s, /Descartar Sesión/); },
+    drive: async (s) => { expect(s.queryByRole('button', { name: /Guardar en Historial/ })).toBeNull(); click(s, /Descartar sesión/); },
   });
 });
 const largo = () => session({ startTime: '2026-11-28T20:00:00.000Z' }); // 16 h
