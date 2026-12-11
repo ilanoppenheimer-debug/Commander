@@ -159,8 +159,8 @@ describe('SettingsModal', () => {
     render(h(SettingsModal, base()));
     expect(screen.getByText('Color de acento')).toBeTruthy();
     tab('Equipo'); expect(screen.getByText('La barra')).toBeTruthy(); expect(screen.queryByText('Color de acento')).toBeNull();
-    tab('Teclado'); expect(screen.getByText(/Teclado Custom/)).toBeTruthy(); expect(screen.queryByText('La barra')).toBeNull();
-    tab('Datos'); expect(dataBackupProps.last).toBeTruthy(); expect(screen.queryByText(/Teclado Custom/)).toBeNull();
+    tab('Teclado'); expect(screen.getByText(/Teclado personalizado/)).toBeTruthy(); expect(screen.queryByText('La barra')).toBeNull();
+    tab('Datos'); expect(dataBackupProps.last).toBeTruthy(); expect(screen.queryByText(/Teclado personalizado/)).toBeNull();
     tab('Apariencia'); expect(screen.getByText('Color de acento')).toBeTruthy();
   });
 

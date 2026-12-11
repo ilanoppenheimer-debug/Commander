@@ -57,7 +57,7 @@ describe('App monta y navega', () => {
     await waitFor(() => expect(screen.getByText('Color de acento')).toBeTruthy());
 
     fireEvent.click(screen.getByRole('button', { name: 'Teclado' }));
-    await waitFor(() => expect(screen.getByText(/Teclado Custom/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Teclado personalizado/)).toBeTruthy());
     expect(screen.queryByText('Color de acento')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Datos' }));

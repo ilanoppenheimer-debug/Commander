@@ -8,7 +8,7 @@ export default function KeypadTab({ globalIncrementOverrides, setGlobalIncrement
       <section className="space-y-4">
         <div>
           <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1 flex items-center gap-2">
-            <Timer size={14} /> Teclado Custom — Incrementos
+            <Timer size={14} /> Teclado personalizado: incrementos
           </h3>
           <p className="text-[10px] text-slate-500 mb-3">
             Botones de ajuste rápido al editar peso. Tap largo sobre un botón ± en el teclado para cambiarlo en el momento.

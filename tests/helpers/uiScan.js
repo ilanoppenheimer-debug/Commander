@@ -30,6 +30,7 @@ export const textsOf = (line, file = '') => {
   for (const m of line.matchAll(/>([^<>{}]*[A-Za-zÁ-úñ][^<>{}]*)</g)) jsx.push(m[1]);
   for (const m of line.matchAll(/\}([^<>{}]*[A-Za-zÁ-úñ][^<>{}]*)</g)) jsx.push(m[1]);
   for (const m of line.matchAll(/>([^<>{}]*[A-Za-zÁ-úñ][^<>{}]*)\{/g)) jsx.push(m[1]);
+  if (file.endsWith('.jsx')) for (const m of line.matchAll(/(?<![=\-])>\s*([^<>{}]*[A-Za-zÁ-úñ][^<>{}]*)$/g)) jsx.push(m[1]);   // texto tras una etiqueta que sigue en la línea siguiente: `<Play /> Iniciar`
   for (const t of jsx) if (!/[=?&|;]|=>/.test(t)) out.push(t);
   if (esTextoJsxSuelto(line, file)) out.push(line.trim());
   return out;
