@@ -17,7 +17,10 @@ const esTextoJsxSuelto = (raw, file) => {
   const t = raw.trim();
   if (t.length < 4 || /^(\*|\/\/|import|export|const|let|var|return|function|if|else|case|default|for|while|await|throw|try|catch)\b/.test(t)) return false;
   if (/=>|\?\./.test(t)) return false;
-  return SOLO_TEXTO.test(t) && /[A-Za-zÁ-úñ]{2,} [A-Za-zÁ-úñ]{2,}/.test(t);   // al menos dos palabras: una frase, no un identificador suelto
+  const interp = /\{[^{}?:=&|]*\}/.test(t);                   // «Serie {n}»: texto con una interpolación simple
+  const sin = t.replace(/\{[^{}?:=&|]*\}/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!SOLO_TEXTO.test(sin)) return false;
+  return /[A-Za-zÁ-úñ]{2,} [A-Za-zÁ-úñ]{2,}/.test(sin) || (interp && /[A-Za-zÁ-úñ]{3,}/.test(sin));   // una frase (≥2 palabras), o una palabra con interpolación
 };
 
 export const textsOf = (line, file = '') => {
