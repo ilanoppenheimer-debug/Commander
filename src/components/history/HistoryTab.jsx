@@ -116,7 +116,7 @@ export default function HistoryTab({
                 <p className="text-slate-600 text-xs">Importa tu historial de Strong o inicia una sesión.</p>
                 <div className="flex gap-3 justify-center">
                   <button onClick={() => { onOpenSettings(); }} className="px-4 py-2 bg-slate-800 border border-slate-600 text-slate-300 text-sm font-bold rounded-xl hover:bg-slate-700 transition">Importar Strong</button>
-                  <button onClick={() => { onStartTraining(); }} className="px-4 py-2 bg-accent-600 text-black text-sm font-bold rounded-xl hover:bg-accent-500 transition">Empezar a entrenar</button>
+                  <button onClick={() => { onStartTraining(); }} className="px-4 py-2 bg-accent-600 text-black text-sm font-bold rounded-xl hover:bg-accent-500 transition">Iniciar</button>
                 </div>
               </div>
             ) : (

@@ -15,6 +15,7 @@ const SET = new RegExp(W('sets?'), 'i');                       // «serie», sal
 const MISION = new RegExp(W('misión|misiones|registro'), 'i');  // «sesión»
 const TAG = new RegExp(W('tags?|etiquetas?'), 'i');             // «tipo»
 const BACKUP = new RegExp(W('backups?|auto-backups?'), 'i');    // «respaldo»
+const INICIAR = new RegExp(W('comenzar|empezar'), 'i');         // un solo verbo para arrancar una sesión: «Iniciar»
 const AJUSTES = /Ajustes\s*(›|>|→)\s*Backups/;                  // la pestaña es «Datos»
 // Jerga de gym en inglés que sí se queda (tipos de serie y nombres propios del catálogo).
 const LEGIT = ['top set', 'back-off set', 'drop set', 'warmup set', 'working set', 'Top Set', 'Back-off set', 'Drop set', 'GIANT SET', 'Iron Commander Backups'];
@@ -22,8 +23,9 @@ const LEGIT = ['top set', 'back-off set', 'drop set', 'warmup set', 'working set
 const ID = /^[a-z][\w.\-/:@#]*$/;   // identificadores en minúscula (claves, rutas, nombres de archivo); «SET» o «Set» en pantalla sí se revisan
 
 // Mayúsculas de título («Guardar Cambios», «Mis Plantillas»): en la UI solo va mayúscula en la primera palabra (sentence case).
-// Se quitan antes los nombres propios y los nombres por defecto que se guardan como dato (cambiarlos cambia lo que se escribe en
-// la base: decisión aparte).
+// Se quitan antes los nombres propios y TRES NOMBRES POR DEFECTO que NO se cambian a propósito: «Entrenamiento Libre», «Nueva Plantilla»
+// y «Sin Nombre». Se guardan como dato (nombre de la sesión o plantilla nueva) y se comparan por nombre normalizado
+// (utils/routineNaming.js: unicidad, dedupe, import, restaurar de la Papelera). Cambiar su forma mezclaría registros viejos y nuevos.
 const TITLE_CASE = /(?<![\wÁ-úñ])[A-ZÁ-Ú][a-zá-úñ]{2,} [A-ZÁ-Ú][a-zá-úñ]{2,}/;
 const PROPIOS = /Google Drive|Iron Commander|Iron Cmdr|Claude Project|Claude|Strong|Drive|Coach|Epley|Media Session|Toca [A-ZÁ-Ú][a-zá-úñ]+|Top Previo|Entrenamiento Libre|Nueva Plantilla|Sin Nombre|Rutina Sin Nombre|Error Report|Ej: [A-ZÁ-Ú][a-zá-úñ]+ [a-zá-úñ]+ [A-ZÁ-Ú][a-zá-úñ]+/g;
 const sinPropios = (t) => t.replace(PROPIOS, ' ');
@@ -38,6 +40,7 @@ describe('vocabulario de UI', () => {
   it('«sesión», no «Misión» ni «Registro»', () => { expect(scan(MISION)).toEqual([]); });
   it('«tipo», no «tag» ni «etiqueta»', () => { expect(scan(TAG)).toEqual([]); });
   it('«respaldo», no «backup»', () => { expect(scan(BACKUP)).toEqual([]); });
+  it('«Iniciar», no «Comenzar» ni «Empezar»', () => { expect(scan(INICIAR)).toEqual([]); });
   it('«Ajustes → Datos», no «Ajustes → Backups»', () => { expect(scan(AJUSTES)).toEqual([]); });
   it('mayúscula solo en la primera palabra (sentence case), salvo nombres propios', () => {
     expect(scanFiles(FILES, (t) => TITLE_CASE.test(sinPropios(t)) && !ID.test(t.trim()) && !/\\n/.test(t), { skipLine })).toEqual([]);
@@ -48,8 +51,8 @@ describe('vocabulario de UI', () => {
     expect(bad).toEqual([]);
   });
   it('la guarda funciona: detecta los términos viejos y deja pasar los nuevos', () => {
-    for (const t of ['2 sets', 'Nota del set', 'Misión Completada', 'Nombre del Registro', 'Sin tag', 'Descargar backup', 'Ajustes → Backups']) {
-      expect([SET, MISION, TAG, BACKUP, AJUSTES].some((re) => re.test(t)), t).toBe(true);
+    for (const t of ['2 sets', 'Nota del set', 'Misión Completada', 'Nombre del Registro', 'Sin tag', 'Descargar backup', 'Ajustes → Backups', 'Comenzar', 'Empezar a entrenar']) {
+      expect([SET, MISION, TAG, BACKUP, AJUSTES, INICIAR].some((re) => re.test(t)), t).toBe(true);
     }
     expect(TITLE_CASE.test(sinPropios('Guardar Cambios'))).toBe(true);
     expect(TITLE_CASE.test(sinPropios('Mis Plantillas'))).toBe(true);
@@ -60,8 +63,8 @@ describe('vocabulario de UI', () => {
     expect(textsOf('        Pegá aquí el output de tu Claude Project', 'x.jsx')).toContain('Pegá aquí el output de tu Claude Project');
     expect(textsOf('<button title="Nota del set" aria-label="Cambiar tipo de set">', 'x.jsx')).toEqual(expect.arrayContaining(['Nota del set', 'Cambiar tipo de set']));
     expect(textsOf('<input placeholder="Ej: Empuje Pesado" />', 'x.jsx')).toContain('Ej: Empuje Pesado');
-    for (const t of ['2 series', 'Nota de la serie', 'Sesión completada', 'Sin tipo', 'Descargar respaldo', 'Ajustes → Datos', 'Nueva plantilla', 'Reset', 'setIndex']) {
-      expect([SET, MISION, TAG, BACKUP, AJUSTES].some((re) => re.test(t)), t).toBe(false);
+    for (const t of ['2 series', 'Nota de la serie', 'Sesión completada', 'Sin tipo', 'Descargar respaldo', 'Ajustes → Datos', 'Nueva plantilla', 'Iniciar', 'Reset', 'setIndex']) {
+      expect([SET, MISION, TAG, BACKUP, AJUSTES, INICIAR].some((re) => re.test(t)), t).toBe(false);
     }
   });
   it('tipos de ejercicio en español en pantalla; los valores guardados (los que van al reporte) no cambian', () => {

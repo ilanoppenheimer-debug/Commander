@@ -201,7 +201,7 @@ export default function PreSessionModal({ routine, onStart, onCancel, customExer
               onClick={() => onStart(draft)}
               className="w-full py-3.5 bg-accent-600 hover:bg-accent-500 text-black font-bold text-sm rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-accent-900/20"
             >
-              <Play size={16} fill="currentColor" /> Comenzar
+              <Play size={16} fill="currentColor" /> Iniciar
             </button>
           </div>
         </div>

@@ -60,14 +60,14 @@ describe('HistoryTab · Sesiones', () => {
     expect(p.setHistoryPeriod).toHaveBeenCalledWith('all'); expect(p.setHistorySort).toHaveBeenCalledWith('newest');
   });
 
-  it('sin resultados y sin sesiones muestran cada uno su aviso; el vacío ofrece Importar Strong y Empezar a entrenar', () => {
+  it('sin resultados y sin sesiones muestran cada uno su aviso; el vacío ofrece Importar Strong y Iniciar', () => {
     const { rerender } = mount(base({ historySearch: 'zzz' }));
     expect(screen.getByText('Sin resultados para los filtros aplicados.')).toBeTruthy();
     const p = base({ history: [] });
     rerender(h(HistoryTab, p));
     expect(screen.getByText('Sin sesiones registradas.')).toBeTruthy();
     fireEvent.click(screen.getByText('Importar Strong')); expect(p.onOpenSettings).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByText('Empezar a entrenar')); expect(p.onStartTraining).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByText('Iniciar')); expect(p.onStartTraining).toHaveBeenCalledTimes(1);
   });
 
   it('tocar una tarjeta abre el detalle; el menú: Ver detalle, Editar y Borrar (que también abre el detalle)', () => {

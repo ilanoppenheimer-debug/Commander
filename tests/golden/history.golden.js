@@ -3,9 +3,9 @@
 // Cada estado es sha256:<hash>:<largo> del HTML (con el atributo value retirado); los estados cortos van literales.
 // Datos sintéticos.
 export default {
- "vacio_sesiones": "sha256:4b1ff6ed22aca57939fabf3c0213be3fbeff674085723e779a1590aceb1072bb:3805",
+ "vacio_sesiones": "sha256:880706b9598026ea207ea9727776db3a6653b8a75ee5e2be1f450c9984c09766:3794",
  "vacio_tendencias": "sha256:83fb0ae41733c457ebfb6e292db5c4fa30163abf276c0af91e4c4aea9738804b:1763",
- "vacio_importar_strong_abre_ajustes": "sha256:b123c0617781362c5fac5a82624ec02f829c2e298ad797aa610ddfc7a4344da6:6259",
+ "vacio_importar_strong_abre_ajustes": "sha256:0e27b2e8343a2b7d2a61445360441877a73fa777ba8c9ba93c41bd8a9ec9a386:6250",
  "vacio_empezar_inicia_sesion": "ok",
  "vacio_empezar_header": "sha256:1be91014b95748701c2764eaad867e49e1b11bbe4cafe733d9bbd82da5844213:2135",
  "lista_inicial": "sha256:4c2ffbc86dc7b42e19f519146e514c44e255da3e17f3b751a3cd8010943563b8:8684",
