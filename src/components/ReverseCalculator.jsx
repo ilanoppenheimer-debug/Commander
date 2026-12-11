@@ -33,7 +33,7 @@ export default function ReverseCalculator({ barWeight, barUnit }) {
         <div className="bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-xl sticky top-0 z-10">
           <div className="flex justify-between items-end">
              <div>
-               <div className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Peso Total</div>
+               <div className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Peso total</div>
                <div className="text-4xl font-black text-white leading-none">{formatNum(primaryTotal)} <span className="text-xl text-blue-500">{primaryUnit}</span></div>
                <div className="text-sm font-bold text-emerald-400 mt-1">{formatNum(secondaryTotal)} {secondaryUnit}</div>
              </div>

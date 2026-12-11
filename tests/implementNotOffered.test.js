@@ -115,7 +115,7 @@ describe('editor del historial: selector de implemento', () => {
   it('cambiarlo y guardar: el implemento queda en la fila y el backup se crea ANTES de escribir', async () => {
     const { select, onSaved } = await open();
     fireEvent.change(select, { target: { value: 'dumbbell' } });
-    fireEvent.click(await screen.findByRole('button', { name: /Guardar Cambios/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Guardar cambios/ }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect(ctl.downloads).toHaveLength(1);
     expect(ctl.seenDuringBackup[0]).toBe('[["bodyweight"]]');          // al respaldar, la fila todavía tenía el implemento viejo
@@ -138,7 +138,7 @@ describe('editor del historial: selector de implemento', () => {
     const selects = await screen.findAllByLabelText('Implemento');
     expect(selects.map((s) => s.value)).toEqual(['bodyweight', 'barbell']);
     fireEvent.change(selects[0], { target: { value: 'dumbbell' } });
-    fireEvent.click(await screen.findByRole('button', { name: /Guardar Cambios/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /Guardar cambios/ }));
     await waitFor(() => expect(onSaved).toHaveBeenCalled());
     expect((await db.history.toArray())[0].exercises.map((e) => e.equipment)).toEqual(['dumbbell', 'barbell']);
   });

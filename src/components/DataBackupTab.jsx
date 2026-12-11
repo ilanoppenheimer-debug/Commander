@@ -1,3 +1,4 @@
+import { APP_VERSION } from '../constants/appVersion';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Cloud, CloudOff, Download, Upload, Trash2, RefreshCw, Database,
@@ -473,6 +474,8 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
         </div>
       </Disclosure>
       </Section>
+
+      <p className="text-[10px] text-slate-600 text-center pt-2" data-testid="app-version">Versión {APP_VERSION}</p>
 
       {showStrongWizard && (
         <StrongImportWizard

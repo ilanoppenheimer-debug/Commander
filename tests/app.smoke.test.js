@@ -57,7 +57,7 @@ describe('App monta y navega', () => {
     await waitFor(() => expect(screen.getByText('Color de acento')).toBeTruthy());
 
     fireEvent.click(screen.getByRole('button', { name: 'Teclado' }));
-    await waitFor(() => expect(screen.getByText(/Teclado Custom/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Teclado personalizado/)).toBeTruthy());
     expect(screen.queryByText('Color de acento')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: 'Datos' }));
@@ -497,7 +497,7 @@ describe('App monta y navega', () => {
     await openFinish({ ...oldActiveSession(), routineId: 'r-torso', name: 'TORSO', exercises: [ex('a', 'Sentadilla', [false, false]), ex('b', 'Peso muerto', [false])] });
     await waitFor(() => expect(screen.getByText(/Sin series registradas/)).toBeTruthy());
     expect(screen.queryByRole('button', { name: /Guardar en Historial/i })).toBeNull();
-    expect(screen.getByRole('button', { name: /Descartar Sesión/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Descartar sesión/i })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Volver a entrenar/i }));
     await waitFor(() => expect(screen.queryByText(/Sin series registradas/)).toBeNull());
     expect(screen.getByText('Sesión activa')).toBeTruthy(); // Volver: la sesión sigue abierta
@@ -505,10 +505,10 @@ describe('App monta y navega', () => {
     expect((await db.routines.toArray())[0].lastPerformed ?? null).toBeNull();
   });
 
-  it('D3: "Descartar Sesión" desde el aviso cierra la sesión sin guardar nada', async () => {
+  it('D3: "Descartar sesión" desde el aviso cierra la sesión sin guardar nada', async () => {
     const { db } = await import('../src/db/database.js');
     await openFinish({ ...oldActiveSession(), exercises: [ex('a', 'Sentadilla', [false])] });
-    fireEvent.click(await screen.findByRole('button', { name: /Descartar Sesión/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Descartar sesión/i }));
     await waitFor(() => expect(screen.getByText('Ciclo con el Coach')).toBeTruthy());
     expect(await db.history.count()).toBe(0);
   });
@@ -558,7 +558,7 @@ describe('App monta y navega', () => {
     await waitFor(() => expect(screen.getByTestId('name-conflict')).toBeTruthy());
     fireEvent.click(screen.getByRole('button', { name: 'Cambiar nombre' }));
     expect(screen.getByRole('button', { name: /Guardar en Historial/i }).disabled).toBe(true);
-    const input = screen.getByPlaceholderText('Ej: Empuje Pesado');
+    const input = screen.getByPlaceholderText('Ej: Empuje pesado');
     fireEvent.change(input, { target: { value: 'DL' } }); // existe pero archivada: permitido
     await waitFor(() => expect(screen.queryByTestId('name-conflict')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: /Guardar en Historial/i }));

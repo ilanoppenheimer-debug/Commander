@@ -338,7 +338,7 @@ export const FinishMissionModal = ({
                   label="Nombre de la sesión"
                   value={name}
                   onChange={setName}
-                  placeholder="Ej: Empuje Pesado"
+                  placeholder="Ej: Empuje pesado"
                 />
               </div>
 
@@ -349,7 +349,7 @@ export const FinishMissionModal = ({
                   label="Guardar como plantilla nueva"
                 />
                 <p className="text-[9px] text-slate-500 mt-2 ml-1">
-                  Aparecerá en "Mis Plantillas" para repetirla otro día.
+                  Aparecerá en "Mis plantillas" para repetirla otro día.
                 </p>
                 {conflict && (
                   <div className="mt-3 text-[11px] text-amber-200 bg-amber-950/40 border border-amber-500/60 rounded-lg px-3 py-2 space-y-2" data-testid="name-conflict">
@@ -386,7 +386,7 @@ export const FinishMissionModal = ({
             onClick={onDiscard}
             className="w-full py-3 bg-red-900/20 hover:bg-red-900/40 text-red-500 font-bold uppercase rounded-xl border border-red-900/50 transition active:scale-95"
           >
-            Descartar Sesión
+            Descartar sesión
           </button>
           <button
             onClick={onCancel}

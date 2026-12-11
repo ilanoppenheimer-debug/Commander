@@ -226,7 +226,7 @@ export default function RoutineImportWizard({ onClose, onSaved, onStartSession, 
         <div className="p-4 border-b border-slate-800 flex items-center justify-between shrink-0">
           <h2 className="font-bold text-white flex items-center gap-2">
             <FileText size={18} className="text-accent-400" />
-            Importar Rutina v4
+            Importar rutina
           </h2>
           <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-white transition">
             <X size={18} />

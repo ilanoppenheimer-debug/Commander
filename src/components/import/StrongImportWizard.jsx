@@ -21,7 +21,7 @@ const EQUIPMENT_OPTIONS = [
   { id: 'dumbbell', label: 'Mancuernas' },
   { id: 'cable', label: 'Polea' },
   { id: 'machine', label: 'Máquina' },
-  { id: 'bodyweight', label: 'Peso Corporal' },
+  { id: 'bodyweight', label: 'Peso corporal' },
   { id: 'landmine', label: 'Landmine' },
   { id: 'band', label: 'Banda elástica' },
   { id: 'cardio', label: 'Cardio' },
@@ -503,7 +503,7 @@ function StepResult({ result, error, progress, total, onGoToHistory, onClose }) 
           <div className="bg-red-950/30 border border-red-700/40 rounded-xl p-4 space-y-2 text-sm">
             <div className="text-red-300 font-bold">{error}</div>
             <div className="text-red-400/70 text-xs">
-              Tus datos previos están intactos. El backup pre-import sigue disponible.
+              Tus datos previos están intactos. El respaldo previo a la importación sigue disponible.
             </div>
           </div>
 
@@ -641,7 +641,7 @@ export default function StrongImportWizard({ onClose, onGoToHistory }) {
         <div className="flex items-center justify-between p-4 border-b border-slate-800 shrink-0">
           <div className="flex items-center gap-3">
             <FileText size={18} className="text-accent-400" />
-            <span className="font-bold text-white text-sm uppercase tracking-wider">Strong Import</span>
+            <span className="font-bold text-white text-sm uppercase tracking-wider">Importar de Strong</span>
           </div>
           <div className="flex items-center gap-4">
             <StepDots current={step} total={totalSteps} />

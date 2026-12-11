@@ -30,7 +30,7 @@ export default function AppearanceTab({ accent, setAccent, showPreSessionPreview
           <div className="flex items-center justify-between">
             <div>
               <div className="text-sm font-bold text-white">Editor antes de iniciar</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Al iniciar una plantilla, abre un editor antes de empezar.</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">Al iniciar una plantilla, abre un editor primero.</div>
             </div>
             <button
               type="button"

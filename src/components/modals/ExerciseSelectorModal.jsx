@@ -219,7 +219,7 @@ const ExerciseSelectorModal = ({
           <div className="shrink-0 border-b border-slate-800">
             <div className="p-4 flex justify-between items-center">
               <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <Dumbbell className="text-accent-500" size={20} /> Seleccionar Ejercicio
+                <Dumbbell className="text-accent-500" size={20} /> Seleccionar ejercicio
               </h2>
               <div className="flex items-center gap-2">
                 <button

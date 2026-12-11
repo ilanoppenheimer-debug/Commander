@@ -102,7 +102,7 @@ export default function TargetCalculator({ barWeight, barUnit, inventory }) {
         <div className="bg-slate-800 p-4 rounded-2xl border border-slate-700 shadow-xl md:grid md:grid-cols-2 md:gap-6">
          <div>
           <div className="flex gap-4 items-end mb-4">
-            <div className="flex-1"><InputGroup label={`Peso Objetivo (${unit})`} type="number" value={targetWeight} onChange={setTargetWeight} /></div>
+            <div className="flex-1"><InputGroup label={`Peso objetivo (${unit})`} type="number" value={targetWeight} onChange={setTargetWeight} /></div>
             <div className="flex bg-slate-900 rounded-lg p-1 h-[54px] items-center">
               {['kg', 'lb'].map((u) => (
                 <button key={u} onClick={() => setUnit(u)} className={`px-3 py-2 h-full rounded-md text-sm font-bold transition-all ${unit === u ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'}`}>{u.toUpperCase()}</button>
@@ -134,7 +134,7 @@ export default function TargetCalculator({ barWeight, barUnit, inventory }) {
           </div>
          </div>
         </div>
-         <div className="text-center text-xs text-slate-500">Peso Real Calculado: {formatNum(totalExact)} {unit}</div>
+         <div className="text-center text-xs text-slate-500">Peso real calculado: {formatNum(totalExact)} {unit}</div>
       </div>
     );
 }
