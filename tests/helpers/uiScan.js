@@ -11,7 +11,7 @@ export const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e
 export const noComments = (l) => l.replace(/\{\/\*.*?\*\/\}/g, '').replace(/\/\*.*?\*\//g, '').replace(/(?<![:'"`\\])\/\/.*$/, '');
 
 // Línea que es solo texto JSX: sin código (llaves, operadores, comillas, punto y coma) y que empieza con letra o signo de apertura.
-const SOLO_TEXTO = /^[A-Za-zÁ-úñ¿¡(«][^<>{}=;"'`\[\]\\|&]*[A-Za-zÁ-úñ.:!?)»…]$/;
+const SOLO_TEXTO = /^[A-Za-zÁ-úñ¿¡(«][^<>{}=;"'`\[\]\\|&]*[A-Za-zÁ-úñ0-9.:!?)»…]$/;
 const esTextoJsxSuelto = (raw, file) => {
   if (!file.endsWith('.jsx')) return false;
   const t = raw.trim();

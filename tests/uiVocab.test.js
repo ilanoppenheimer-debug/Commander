@@ -18,7 +18,7 @@ const AJUSTES = /Ajustes\s*(›|>|→)\s*Backups/;                  // la pesta�
 // Jerga de gym en inglés que sí se queda (tipos de serie y nombres propios del catálogo).
 const LEGIT = ['top set', 'back-off set', 'drop set', 'warmup set', 'working set', 'Top Set', 'Back-off set', 'Drop set', 'GIANT SET', 'Iron Commander Backups'];
 // Identificadores y nombres de archivo que aparecen entre comillas pero no son texto de UI.
-const ID = /^[\w.\-/:@#]+$/;
+const ID = /^[a-z][\w.\-/:@#]*$/;   // identificadores en minúscula (claves, rutas, nombres de archivo); «SET» o «Set» en pantalla sí se revisan
 
 // Mayúsculas de título («Guardar Cambios», «Mis Plantillas»): en la UI solo va mayúscula en la primera palabra (sentence case).
 // Se quitan antes los nombres propios y los nombres por defecto que se guardan como dato (cambiarlos cambia lo que se escribe en
