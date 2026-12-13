@@ -1,5 +1,5 @@
 # Iron Commander — Vocabulario y estilo de textos de UI
-**v1.1 · 11 diciembre 2026** · Decidido por Ilan en la pasada de textos (#157 en adelante). Complementa el Marco Teórico; aplica también a NutriChef salvo que se decida otra cosa.
+**v1.2 · 12 diciembre 2026** · Decidido por Ilan en la pasada de textos (#157 en adelante). Complementa el Marco Teórico; aplica también a NutriChef salvo que se decida otra cosa.
 
 ## Principios
 - **Menos texto.** Aprovechar lo autoexplicativo, resumir, sacar explicaciones que el contexto ya da. El "por qué" solo si no es obvio. La app no explica sus códigos visuales (p. ej. qué significa cada color): se entienden por uso.
@@ -8,6 +8,7 @@
 - **Plurales reales** con `plural(n, uno, varios)`: nunca "(s)" ni "1 avisos".
 - **Sentence case** en títulos y botones: "Importar rutina", no "Importar Rutina". Sin versiones internas en la UI ("v4").
 - **Nunca mostrar valores crudos de datos** (`active`, `main_lift`, `draft`…): siempre pasan por un mapa a su etiqueta en español. El valor guardado no cambia.
+- **Neutral respecto del proveedor del Coach.** La UI nunca nombra a Claude ni a "Claude Project": el Coach puede ser una persona o cualquier IA. Se dice "Coach" o nada ("Copiar" ya implica para quién es). El formato de importación es de Iron Commander, no de un proveedor.
 - **Los textos exportados no cambian** por una pasada de UI (reporte de sesión, CONTEXTO, Enviar al Coach, reporte de bloque, tiempos por ejercicio, `PEDIDO_TEXT`, chips de nota que se guardan en la nota). Son contrato con el Coach.
 
 ## Términos
