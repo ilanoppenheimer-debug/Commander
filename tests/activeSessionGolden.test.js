@@ -109,6 +109,16 @@ describe('completar series y descanso', () => {
   }, 90000);
 });
 
+describe('serie por tiempo dentro de un superset', () => {
+  it('la serie por tiempo que NO es la última del grupo no arranca el descanso; la última, sí', async () => {
+    const a = await bootImport();
+    await a.link(PL); await rec(a, 'timed_superset_encadenado');
+    await a.complete(PL, 0); await rec(a, 'timed_superset_no_ultimo');
+    await a.complete(DO, 0); await rec(a, 'timed_superset_ultimo');
+    a.stop();
+  }, 60000);
+});
+
 describe('back-off que sigue al top y pesos derivados', () => {
   it('el derivado se ve en el teclado sin escribirse, se congela al editarlo y no vuelve al vaciarlo', async () => {
     const a = await bootImport();
@@ -139,21 +149,33 @@ describe('back-off que sigue al top y pesos derivados', () => {
 // muestra como overlay y NO se escribe; CON flag se trata como un placeholder normal y se escribe en el store. Por eso cada paso abre el teclado y se mira
 // el store (qué serie quedó con el peso escrito) y el HTML.
 describe('borrar y deshacer (reindexado del peso derivado editado)', () => {
-  it('borrar una serie antes de la editada, deshacer, y comprobar a quién sigue el flag', async () => {
+  // Serie editada y vaciada con el teclado (peso '' pero CON flag), como punto de partida de cada prueba.
+  const editarYVaciar = async (a, i) => { await a.field(PB, i, 'weight'); await a.backspace(2); await a.type('85'); await a.backspace(2); await a.closeKeypad(); };
+
+  it('borrar una serie ANTES de la editada: el flag se corre a su nueva posición (se ve al abrir el teclado)', async () => {
     const a = await bootImport();
-    await a.field(PB, 2, 'weight'); await a.backspace(2); await a.type('85'); await a.closeKeypad();
+    await editarYVaciar(a, 2); await rec(a, 'borrar_serie_editada_y_vaciada');
     await a.del(PB, 1); await rec(a, 'borrar_serie', { dexie: true });
-    await a.field(PB, 1, 'weight'); await a.backspace(2); await rec(a, 'borrar_serie_abrir_la_editada_vaciada');
-    await a.closeKeypad();
-    await a.undo(); await rec(a, 'deshacer_serie');
+    await a.field(PB, 1, 'weight'); await rec(a, 'borrar_serie_abrir_la_editada_vaciada');
+    a.stop();
+  }, 90000);
+
+  it('deshacer el borrado: el flag vuelve a su posición y la serie restaurada no hereda el de otra', async () => {
+    const a = await bootImport();
+    await editarYVaciar(a, 2);
+    await a.del(PB, 1); await a.undo(); await rec(a, 'deshacer_serie');
     await a.field(PB, 2, 'weight'); await rec(a, 'deshacer_serie_abrir_la_editada_vaciada');
     await a.closeKeypad();
     await a.field(PB, 1, 'weight'); await rec(a, 'deshacer_serie_abrir_la_restaurada');
-    await a.closeKeypad();
-    // borrar la propia serie editada y deshacer: vuelve con su flag
-    await a.field(PB, 2, 'weight'); await a.type('85'); await a.closeKeypad();
-    await a.del(PB, 2); await a.undo();
-    await a.field(PB, 2, 'weight'); await a.backspace(2); await rec(a, 'borrar_y_deshacer_abrir_la_editada');
+    a.stop();
+  }, 90000);
+
+  it('borrar la propia serie editada y deshacer: vuelve con su flag', async () => {
+    const a = await bootImport();
+    await editarYVaciar(a, 2);
+    await a.del(PB, 2); await rec(a, 'borrar_la_editada');
+    await a.undo(); await rec(a, 'borrar_la_editada_y_deshacer');
+    await a.field(PB, 2, 'weight'); await rec(a, 'borrar_y_deshacer_abrir_la_editada');
     await a.closeKeypad();
     await a.del(PB, 2); await rec(a, 'borrar_ultima_serie');
     a.stop();
@@ -161,10 +183,10 @@ describe('borrar y deshacer (reindexado del peso derivado editado)', () => {
 
   it('borrar un ejercicio y deshacer (las ediciones de derivados vuelven)', async () => {
     const a = await bootImport();
-    await a.field(PB, 2, 'weight'); await a.backspace(2); await a.type('85'); await a.closeKeypad();
+    await a.field(PB, 2, 'weight'); await a.backspace(2); await a.type('85'); await a.backspace(2); await a.closeKeypad();
     await a.delEx(PB); await rec(a, 'borrar_ejercicio', { dexie: true });
     await a.undo(); await rec(a, 'deshacer_ejercicio');
-    await a.field(PB, 2, 'weight'); await a.backspace(2); await rec(a, 'deshacer_ejercicio_abrir_la_editada_vaciada');
+    await a.field(PB, 2, 'weight'); await rec(a, 'deshacer_ejercicio_abrir_la_editada_vaciada');
     await a.closeKeypad();
     await a.delEx(KA); await rec(a, 'borrar_ejercicio_de_superset');
     await a.undo(); await rec(a, 'deshacer_ejercicio_de_superset');
