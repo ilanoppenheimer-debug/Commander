@@ -293,7 +293,7 @@ function StepPaste({ text, setText, onParse, processing, warnings }) {
   return (
     <div className="p-4 space-y-4">
       <p className="text-xs text-slate-400">
-        Pega aquí la rutina de tu Claude Project (formato Iron Commander v4).
+        Pega aquí la rutina del Coach.
       </p>
 
       {warnings.length > 0 && (
