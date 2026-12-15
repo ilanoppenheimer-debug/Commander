@@ -82,6 +82,7 @@ export const boot = async ({ routine, history = [], blocks = [], dbRoutines = []
   const events = []; const toasts = []; const calls = []; let vibrations = 0; let lastAction = null; let prevStore = null;
   const onRest = (e) => events.push({ ...e.detail });
   window.addEventListener('iron-cmdr:start-rest-timer', onRest);
+  const prevVibrate = Object.getOwnPropertyDescriptor(navigator, 'vibrate'); // se restaura en stop()
   Object.defineProperty(navigator, 'vibrate', { configurable: true, value: () => { vibrations += 1; return true; } });
   const showNotify = (message, type, opts) => { toasts.push([message, type, opts ? { duration: opts.duration, action: opts.action?.label } : undefined]); lastAction = opts?.action ?? null; };
   const onFinishMission = async (name, exercises, saveAsTemplate) => { calls.push(['finish', name, saveAsTemplate, (exercises || []).length]); };
@@ -167,7 +168,10 @@ export const boot = async ({ routine, history = [], blocks = [], dbRoutines = []
       if (process.env.GOLDEN_RAW) { RAW[key] = { html: clean(container.innerHTML), portals: clean(portals()) }; }
       return rec;
     },
-    stop: () => { unsub(); window.removeEventListener('iron-cmdr:start-rest-timer', onRest); cleanup(); },
+    stop: () => {
+      unsub(); window.removeEventListener('iron-cmdr:start-rest-timer', onRest); cleanup();
+      if (prevVibrate) Object.defineProperty(navigator, 'vibrate', prevVibrate); else delete navigator.vibrate;
+    },
   };
   return a;
 };

@@ -58,6 +58,7 @@ afterEach(async () => {
   cancelPendingSessionPersist(); useSessionStore.setState({ session: null });
 });
 afterAll(() => {
+  vi.useRealTimers();
   writeRaw();
   if (process.env.GOLDEN_DUMP) fs.writeFileSync(process.env.GOLDEN_DUMP, JSON.stringify(out));
 });
