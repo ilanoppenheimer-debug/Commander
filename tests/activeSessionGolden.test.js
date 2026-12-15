@@ -117,6 +117,18 @@ describe('serie por tiempo dentro de un superset', () => {
     await a.complete(DO, 0); await rec(a, 'timed_superset_ultimo');
     a.stop();
   }, 60000);
+
+  it('doble toque en el mismo tick con la serie por tiempo como ÚLTIMA del grupo (usa el snapshot de render)', async () => {
+    const a = await bootImport();
+    await a.move(DO, -1); await a.link(DO); await rec(a, 'timed_ultimo_superset_armado');
+    a.tick();
+    await act(async () => {
+      fireEvent.click(a.within(a.card(DO)).getAllByLabelText(/^(Completar|Desmarcar)$/)[1]);
+      fireEvent.click(a.within(a.card(PL)).getAllByLabelText(/^(Completar|Desmarcar)$/)[0]);
+    });
+    await rec(a, 'timed_ultimo_doble_toque_mismo_tick');
+    a.stop();
+  }, 60000);
 });
 
 describe('back-off que sigue al top y pesos derivados', () => {
