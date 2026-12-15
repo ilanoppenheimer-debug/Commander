@@ -20,12 +20,14 @@ export const fp = (s) => (s && s.length > 40 ? `sha256:${createHash('sha256').up
 // entre pasos (y de la carga de la máquina). Es un componente aparte y no se toca en el refactor: se enmascara su texto.
 const clean = (html) => html.replace(/ value="[^"]*"/g, '').replace(/(<span class="text-\[11px\] text-slate-500 font-mono leading-none shrink-0">)[^<]*(<\/span>)/g, '$1(reloj)$2');
 const wait = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
-const rel = (iso) => (iso ? `+${Math.round((Date.parse(iso) - T0) / 1000)}s` : null);
 
 // ── Compactado de la sesión del store ─────────────────────────────────────────────────────────────────────────────
+// Legible y corto (el repo guarda este golden en un solo archivo bajo el límite de tamaño de tests/): ids sin el milisegundo, campos nulos omitidos,
+// y cada estado guarda solo lo que cambió respecto del anterior de la misma secuencia (el primero lleva la sesión completa).
+const short = (v) => (typeof v === 'string' ? v.replace(/imp-set-\d+-/g, 's').replace(/imp-ex-\d+-/g, 'x').replace(/(session|ss)-\d{10,}/g, '$1') : v);
 const cset = (s) => {
   if (!s) return String(s);
-  const bits = [s.id, s.type || 'normal', `${s.weight ?? ''}×${s.reps ?? ''}`];
+  const bits = [short(s.id), s.type || 'normal', `${s.weight ?? ''}×${s.reps ?? ''}`];
   if (s.rpe !== undefined && s.rpe !== '') bits.push(`@${s.rpe}`);
   bits.push(s.completed ? '✓' : '·');
   if (s.seconds) bits.push(`${s.seconds}s`);
@@ -34,15 +36,32 @@ const cset = (s) => {
   if (s.notes) bits.push(`"${s.notes}"`);
   return bits.join(' ');
 };
+const rel = (iso) => (iso ? `+${Math.round((Date.parse(iso) - T0) / 1000)}s` : undefined);
+const cex = (e) => {
+  const o = { id: short(e.id), name: e.name };
+  const put = (k, v) => { if (v !== null && v !== undefined && v !== '') o[k] = v; };
+  put('eq', e.equipment); put('tag', e.tag); put('ss', short(e.supersetId)); put('rest', e.restSeconds); put('fin', rel(e.finishedAt));
+  put('note', e.exerciseNotes); put('from', e.replacedFrom?.name); put('plan', e.coachPlan?.length);
+  o.sets = (e.sets || []).map(cset);
+  return o;
+};
 export const compact = (session) => (session ? {
-  id: session.id, name: session.name, routineId: session.routineId ?? null, start: rel(session.startTime),
-  phase: session.phaseEnabledExIds ?? null,
-  exercises: (session.exercises || []).map((e) => ({
-    id: e.id, name: e.name, equipment: e.equipment ?? null, tag: e.tag ?? null, ss: e.supersetId ?? null, rest: e.restSeconds ?? null,
-    finished: rel(e.finishedAt), note: e.exerciseNotes || undefined, replacedFrom: e.replacedFrom?.name, coachPlan: e.coachPlan?.length,
-    sets: (e.sets || []).map(cset),
-  })),
+  id: short(session.id), name: session.name, routineId: session.routineId ?? null, start: rel(session.startTime), phase: (session.phaseEnabledExIds ?? []).map(short),
+  exercises: (session.exercises || []).map(cex),
 } : null);
+const diffStore = (prev, cur) => {
+  if (!cur) return null;
+  if (!prev) return cur;
+  const out = {};
+  for (const k of ['id', 'name', 'routineId', 'start']) if (prev[k] !== cur[k]) out[k] = cur[k];
+  if (JSON.stringify(prev.phase) !== JSON.stringify(cur.phase)) out.phase = cur.phase;
+  const pid = prev.exercises.map((e) => e.id); const cid = cur.exercises.map((e) => e.id);
+  if (JSON.stringify(pid) !== JSON.stringify(cid)) out.order = cid;
+  const before = new Map(prev.exercises.map((e) => [e.id, JSON.stringify(e)]));
+  const changed = cur.exercises.filter((e) => before.get(e.id) !== JSON.stringify(e));
+  if (changed.length) out.changed = changed;
+  return out;
+};
 
 // ── Arranque ─────────────────────────────────────────────────────────────────────────────────────────────────────
 // `routine`: lo que recibe startSession. `dbRoutines` / `blocks`: filas de Dexie. `history`: la prop de la vista. `before()`: metadata (localStorage).
@@ -60,7 +79,7 @@ export const boot = async ({ routine, history = [], blocks = [], dbRoutines = []
   useSessionStore.setState({ session: null, lastDeleted: null });
   useSessionStore.getState().startSession(routine);
 
-  const events = []; const toasts = []; const calls = []; let vibrations = 0; let lastAction = null;
+  const events = []; const toasts = []; const calls = []; let vibrations = 0; let lastAction = null; let prevStore = null;
   const onRest = (e) => events.push({ ...e.detail });
   window.addEventListener('iron-cmdr:start-rest-timer', onRest);
   Object.defineProperty(navigator, 'vibrate', { configurable: true, value: () => { vibrations += 1; return true; } });
@@ -128,11 +147,12 @@ export const boot = async ({ routine, history = [], blocks = [], dbRoutines = []
     },
     snap: async (key, { dexie = false } = {}) => {
       await a.quiet();
+      const full = compact(store());
       const rec = {
-        html: fp(clean(container.innerHTML)), portals: fp(clean(portals())), store: compact(store()),
+        html: fp(clean(container.innerHTML)), portals: fp(clean(portals())), store: diffStore(prevStore, full),
         events: events.splice(0), toasts: toasts.splice(0), calls: calls.splice(0), vibrate: vibrations, timers: timerKeys(),
       };
-      vibrations = 0;
+      vibrations = 0; prevStore = full;
       if (!rec.portals) delete rec.portals;
       if (!rec.events.length) delete rec.events;
       if (!rec.toasts.length) delete rec.toasts;
@@ -141,7 +161,7 @@ export const boot = async ({ routine, history = [], blocks = [], dbRoutines = []
       if (dexie) { // el store y Dexie dicen lo mismo (la escritura va con 500 ms de debounce)
         await wait(560);
         const { getSetting } = await import('../../src/db/repository.js');
-        expect(compact(await getSetting('activeSession'))).toEqual(rec.store);
+        expect(compact(await getSetting('activeSession'))).toEqual(full);
         rec.dexie = 'igual al store';
       }
       if (process.env.GOLDEN_RAW) { RAW[key] = { html: clean(container.innerHTML), portals: clean(portals()) }; }
