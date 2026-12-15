@@ -1,5 +1,5 @@
 # Iron Commander — Contrato YAML app ↔ Coach
-**v1.8.6 · 24 noviembre 2026** *(v1.3: 4 oct, una fase = un bloque. v1.4: 5 oct, header y notas de `backoff_pct` / `aplica_a`. v1.5: `backoff_pct` por ejercicio; back-off que sigue al top; identidad de nombres sin mayúsculas ni tildes; "Tiempo" es por ejercicio; 1RM por ventana móvil. v1.6: secciones del CONTEXTO PARA COACH y "Enviar al Coach". v1.7: formato único; dónde se ve cada texto del Coach; rangos de RPE y plan por set; Top sets con último top y 1RM; sufijo "plan". v1.7.1: ejercicios por tiempo. v1.7.2: tipo de set y variantes de `máx s`; unilaterales por tiempo.)*
+**v1.8.7 · 15 diciembre 2026** *(v1.3: 4 oct, una fase = un bloque. v1.4: 5 oct, header y notas de `backoff_pct` / `aplica_a`. v1.5: `backoff_pct` por ejercicio; back-off que sigue al top; identidad de nombres sin mayúsculas ni tildes; "Tiempo" es por ejercicio; 1RM por ventana móvil. v1.6: secciones del CONTEXTO PARA COACH y "Enviar al Coach". v1.7: formato único; dónde se ve cada texto del Coach; rangos de RPE y plan por set; Top sets con último top y 1RM; sufijo "plan". v1.7.1: ejercicios por tiempo. v1.7.2: tipo de set y variantes de `máx s`; unilaterales por tiempo.)*
 
 > **Qué cambió en v1.8 (taxonomía de ejercicios):**
 > - El nombre es la **variante sin implemento**; el implemento va en `equipo` y **separa los números** (§3, Catálogo 8.1). Nombres nuevos: Catálogo 8.4.
@@ -20,6 +20,8 @@
 > **v1.8.5 (23-nov):** precisiones sin cambio de comportamiento, surgidas de los tests del 1RM y del CONTEXTO: volumen con lastre, corte del 50 % y 1RM en «Enviar al Coach» con multipower (§5).
 >
 > **v1.8.6 (24-nov):** landmine cuenta como carga comparable para el 1RM (barra con discos, constante entre gimnasios).
+>
+> **v1.8.7 (15-dic):** el plan del Coach se guarda **por ejercicio**, no por set: borrar, agregar o reordenar series, o armar un superset, ya no lo altera (§4). El reporte lo muestra en una línea **`Plan:`** por ejercicio y **desaparece el sufijo `· plan …`** por set (§5). La línea del bloque pasa a llamarse **`Rango del bloque:`**. Un ejercicio sustituido lleva `Sustituye a: X` y no trae plan. Verificado en producción.
 
 > Documento de referencia única para el formato de rutinas que el Coach entrega y la app importa.
 > Vive en dos lugares: el repo de la app (`docs/`) y el conocimiento del Project del Coach.
@@ -113,7 +115,7 @@ bloque:
 |---|---|
 | **`id` estable** | Es la clave de identidad. Mismo `id` → la app **actualiza** el bloque existente. `id` nuevo → **crea** uno nuevo. Nunca se usa el `nombre` como clave. **Una fase = un bloque = un `id`.** Un cambio de fase abre un bloque nuevo (con `id` nuevo y `cierra`). Dentro de un bloque, todas las rutinas mandan el mismo `id`. Nunca ids derivados del anterior (`2A-T2`). |
 | **`cierra`** | Opcional. Solo en la primera rutina de un bloque nuevo. Marca el bloque anterior como completado. Si el bloque referido no existe, la app avisa y sigue. Un bloque completado o archivado **no se modifica** desde un import. |
-| **`aplica_a` fijo** | Se define una vez al crear el bloque y **no se toca durante su vida**. Los `params` de reps y RPE se muestran como "Plan:" sobre todos los ejercicios cuyo tag esté en `aplica_a` (nunca sobre ejercicios medidos en tiempo). Si los params solo describen a los mains, usar `[main_lift]`. |
+| **`aplica_a` fijo** | Se define una vez al crear el bloque y **no se toca durante su vida**. Los `params` de reps y RPE se muestran como "Rango del bloque:" sobre todos los ejercicios cuyo tag esté en `aplica_a` (nunca sobre ejercicios medidos en tiempo). Si los params solo describen a los mains, usar `[main_lift]`. |
 | **Cambio de fase → bloque nuevo** | Cada fase es un bloque con `id` propio. En la primera rutina del bloque nuevo se manda `cierra: <id anterior>`. El conteo de sesiones empieza de cero en cada bloque. **El 1RM estimado NO se reinicia:** ver §5. |
 | **`fase`** | Texto libre. La app lo guarda tal cual. Siempre texto, nunca un número. |
 | **`params` parciales** | Se pueden mandar solo los params que cambian: la app **mezcla** con los guardados. Un YAML sin `params` no toca los guardados. |
@@ -201,7 +203,7 @@ Opcional, **solo para ejercicios que no están en el Catálogo**:
 ### `tag`
 `main_lift` · `secondary` · `accessory` · `isolation` · `conditioning`
 
-El `tag` conecta un ejercicio con el bloque activo: si está en el `aplica_a` del bloque, ese ejercicio recibe el contexto del bloque en el reporte (`Plan: 3-6 reps, RPE 7.5-8.5`).
+El `tag` conecta un ejercicio con el bloque activo: si está en el `aplica_a` del bloque, ese ejercicio recibe el contexto del bloque en el reporte (`Rango del bloque: 3-6 reps, RPE 7.5-8.5`).
 
 ### `superset`
 
@@ -239,7 +241,7 @@ En la sesión activa todo aparece **plegado**: el atleta lo abre cuando lo neces
 | `nota_ejercicio` | Chip "Coach ▸" del ejercicio |
 | `## Decisión adaptativa` (bajo un ejercicio) | Chip "Coach ▸" del ejercicio, debajo de la nota |
 | `# CALENTAMIENTO` | **No se muestra** |
-| Tabla de sets (plan) | Chip "Objetivo ▸" del ejercicio (resumen por tipo de set, sin warmups) |
+| Tabla de sets (plan) | Chip "Objetivo ▸" del ejercicio (resumen por tipo de set, sin warmups). Sale del plan guardado del ejercicio: no cambia si el atleta borra o agrega series. |
 
 Regla práctica: las reglas de un ejercicio van en `## Decisión adaptativa` de ese ejercicio; las de la sesión (recortes por tiempo, prioridades si falta tiempo) van en `contexto`.
 
@@ -263,7 +265,9 @@ Regla práctica: las reglas de un ejercicio van en `## Decisión adaptativa` de 
 
 Todos los valores sugeridos son **placeholders grises**: no se registran como datos hasta que el atleta los confirma.
 
-**Plan por set.** Al importar, Peso, Reps y RPE de la tabla se guardan además como **plan** del set (rangos incluidos). Si el atleta los cambia, el plan no se pierde. Prioridad del RPE mostrado: valor real > RPE planificado (o límite inferior del rango) > cálculo de la app.
+**Plan por ejercicio.** Al importar, las filas de la tabla (tipo, Peso, Reps y RPE, rangos incluidos, con el texto tal como lo escribiste) se guardan como **plan del ejercicio**. Es una copia fija: si el atleta borra, agrega o reordena series, o arma un superset, el plan no cambia. Es lo que sale en la línea `Plan:` del reporte (§5) y en "Objetivo ▸" (§3b).
+
+Cada set conserva además su valor planificado, que la app usa para el placeholder de RPE, el objetivo de los ejercicios por tiempo y `máx`. Prioridad del RPE mostrado: valor real > RPE planificado (o límite inferior del rango) > cálculo de la app.
 
 **Back-off que sigue al top:** el peso sugerido del back se recalcula cada vez que cambia el peso real del top, hasta que el atleta **escribe un peso en el back o confirma ese set**. Hasta que el top tiene un peso real, el back queda vacío.
 
@@ -273,7 +277,7 @@ Número en kg (`137.5`). En peso corporal: **`PC`** sin lastre y **`PC+10`** (o 
 
 ### Formatos que la app no parsea (pero no rompen)
 
-- **Rangos de RPE** (`7.5–8`, también con `-` o `—`) → el **límite inferior** se muestra como placeholder (`@7.5`) y el rango completo queda en el plan del set.
+- **Rangos de RPE** (`7.5–8`, también con `-` o `—`) → el **límite inferior** se muestra como placeholder (`@7.5`) y el rango completo queda en el plan.
 - **Reps no numéricas** (`intento libre`) → el set se importa, las reps quedan vacías.
 - **`máx` a secas en un ejercicio de repeticiones** → se importa como **AMRAP** (con aviso).
 
@@ -302,17 +306,24 @@ El tiempo va en la columna **Reps**. Es el **objetivo** del set: cuenta regresiv
 
 ```
 ## Sentadilla [main_lift]
-  Plan: 3-6 reps, RPE 7.5-8.5
+  Plan: Top 150×5 @8 · Back 132×5 @7.5–8 (2 series)
+  Rango del bloque: 3-6 reps, RPE 7.5-8.5
   Bloque: Bloque 3A — Intensificación (9 sesiones)
   Real:
     1. TOP     150 kg × 5 @ RPE 8
     2. BACK    132.5 kg × 5 @ RPE 7.5
+    3. BACK    132.5 kg × 5 @ RPE 8
   Volumen: 2412 kg·rep
   1RM est.: 191.5 kg (confianza alta, N=23) — referencia, no máximo del día
   Tiempo: 24 min
 ```
 
 - **Nombre con implemento:** cuando un nombre tiene más de un implemento en el período del reporte, se muestra como **"Curl de Bíceps · barra"**, y sus números (1RM, top sets, último registro) son de ese implemento. Con un solo implemento en el período, sale el nombre a secas. **Si el mismo nombre aparece con dos implementos en una sesión** (ej. Elevaciones Laterales con polea en un superset y con mancuerna en otro), esa sesión siempre los separa: `Elevaciones Laterales · polea` / `· mancuerna`.
+- **`Plan:`** = tu tabla para ese ejercicio, tal como la escribiste, guardada al importar. Un tipo por fila (`W`, `Top`, `Back`, `Normal`, `AMRAP`, `Drop`…); filas idénticas seguidas se juntan como `(N series)`; los warmups salen si estaban en la tabla; una fila sin peso (back calculado por la app) sale como `Back 5 reps @8`. **Describe, no evalúa:** la app no compara lo real con el plan; esa lectura es tuya. Como el plan es del ejercicio, borrar o recrear series en el gym no lo altera.
+  - Un ejercicio **agregado** por el atleta en la sesión no tiene línea `Plan:`.
+  - Un ejercicio **sustituido** lleva `Sustituye a: <ejercicio original>` y tampoco trae plan (el del original no aplica).
+  - **Sesiones anteriores a v1.8.7:** el plan se reconstruye desde los sets que lo conservaron. Si alguna serie con datos se había recreado sin plan, la línea sale como `Plan (parcial):` y puede faltar alguna fila.
+- **`Rango del bloque:`** = los `params` de reps y RPE del bloque (§2), solo en ejercicios con tag en `aplica_a`. Antes de v1.8.7 esta línea se llamaba `Plan:`.
 - **`PC`** en la columna de peso = peso corporal sin carga externa.
 - **`Tiempo`** = minutos **de ese ejercicio**: desde que se cerró el anterior (o el inicio de la sesión) hasta que se cerró este. El primero incluye el calentamiento general.
 - **Supersets:** cada miembro lleva `[superset A]` en el encabezado y el grupo tiene **una sola línea de tiempo**, en el primer miembro: `Tiempo superset A (2 ejercicios): 7 min` (desde el cierre del ejercicio anterior hasta el último cierre del grupo). Las letras se regeneran por orden de aparición en la sesión, no son las del YAML. Si falta algún cierre, la línea se omite.
@@ -324,9 +335,9 @@ El tiempo va en la columna **Reps**. Es el **objetivo** del set: cuenta regresiv
 - **Volumen**: peso × reps, sin warmups. Bodyweight sin lastre y ejercicios por tiempo aportan 0; con lastre (`PC+10`) cuenta solo el lastre (10 × reps). **Con mancuernas y en unilaterales el peso es por mancuerna / por lado**, así que el volumen en kg de esos ejercicios está subestimado (no se multiplica ×2). Para comparar entre ejercicios, usar series, no kg.
 - **`molestia reportada`**: única marca automática. Es señal de seguridad, no evaluación.
 - Un ejercicio sin ningún set con datos **no aparece**.
-- Ejercicios con `medición: tiempo`: tiempo real (ej. `42 s`) más el `compañero` como sufijo, sin línea "Plan:".
+- Ejercicios con `medición: tiempo`: tiempo real (ej. `42 s`) más el `compañero` como sufijo. Llevan tu `Plan:` (ej. `Plan: Normal 38s (3 series)`) pero nunca `Rango del bloque:`.
 - El orden de los ejercicios es el orden de ejecución.
-- **Sufijo `· plan …`:** si lo real se aparta del plan, el set lleva lo planificado al lado: `BACK 92.5 kg × 5 @ RPE 8 · plan 94×5 @8`. Un RPE dentro del rango cuenta como cumplido. Los warmups nunca llevan sufijo. Es descripción, no evaluación. **En tiempos:** `NORMAL 9 min · plan 10min`; con compañero: `25 s · Media · plan 38s`. Un tiempo dentro del rango no lleva sufijo. `máx s` nunca lleva sufijo.
+- **Ya no hay sufijo `· plan …` por set** (hasta v1.8.6 lo había): el plan va una sola vez, en la línea `Plan:` del ejercicio.
 - Las notas del atleta salen como `Nota ejercicio:` / `Nota set N:`.
 
 ### Tiempos por ejercicio (reporte bajo demanda)
@@ -379,8 +390,8 @@ En Ajustes → Datos. Es la **lista viva** de ejercicios: Familia → variante �
 
 El Coach ve **solo el texto del reporte**. Dentro de ese límite, puede y debe señalar **incoherencias que sugieran un error de registro o de cálculo**: volúmenes que no cuadran con peso × reps, ejercicios duplicados, sets vacíos donde debería haber datos, saltos imposibles de carga, un implemento que no corresponde al ejercicio.
 
-No puede detectar bugs de interfaz ni de persistencia. Pero las incoherencias en los datos exportados sí son visibles, y ya han servido para encontrar bugs reales (notas multilínea perdidas, el bloque fantasma `2A-T2`, el "Plan:" sobre isométricos, el back-off fijo sobre el top anterior, la duración de los supersets).
+No puede detectar bugs de interfaz ni de persistencia. Pero las incoherencias en los datos exportados sí son visibles, y ya han servido para encontrar bugs reales (notas multilínea perdidas, el bloque fantasma `2A-T2`, el rango del bloque sobre isométricos, el back-off fijo sobre el top anterior, la duración de los supersets, el sufijo «plan» que se perdía al recrear series).
 
 ---
 
-**Fin del contrato v1.8.6**
+**Fin del contrato v1.8.7**
