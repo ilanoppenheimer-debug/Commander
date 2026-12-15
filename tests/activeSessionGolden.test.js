@@ -25,6 +25,7 @@ const HISTORY = [{ historyId: 'h-1', name: 'TORSO', completedAt: '2026-12-07T15:
 let metaMod;
 const meta = () => { // metadata de ejercicios (localStorage): el boot la limpia y la vuelve a aplicar
   metaMod.saveExerciseMeta(PB, { defaultTag: 'main_lift' });
+  metaMod.saveExerciseMeta('Press Banca con Pausa', { defaultTag: 'main_lift' });
   metaMod.setMeasurement(PL, 'time');
 };
 const E = (name, equipo, rows, extra = []) => exBlock({ name, bullets: [`equipo: ${equipo}`, 'descanso: 120s', ...extra], rows });
@@ -113,10 +114,11 @@ describe('back-off que sigue al top y pesos derivados', () => {
     const a = await bootImport();
     await rec(a, 'backoff_inicial');
     await a.field(PB, 1, 'weight'); await rec(a, 'backoff_teclado_abre_derivado');
-    await a.type('85'); await rec(a, 'backoff_editado');
+    await a.type('85'); await rec(a, 'backoff_escribe_sobre_el_derivado_visible'); // comportamiento actual: el teclado parte de lo visible ('90') y el dígito se agrega ('908')
+    await a.backspace(3); await a.type('85'); await rec(a, 'backoff_editado_85');
     await a.closeKeypad();
     await a.field(PB, 0, 'weight'); await a.backspace(3); await a.type('110'); await a.closeKeypad();
-    await rec(a, 'backoff_sigue_al_top');
+    await rec(a, 'backoff_sigue_al_top'); // la serie editada (85) se queda; la otra sigue al top (99)
     await a.field(PB, 1, 'weight'); await a.backspace(2); await rec(a, 'backoff_editado_vaciado_no_vuelve_derivado');
     await a.closeKeypad();
     await a.field(PB, 2, 'reps'); await rec(a, 'backoff_abrir_otro_campo_no_congela');
@@ -124,35 +126,66 @@ describe('back-off que sigue al top y pesos derivados', () => {
     await a.complete(PB, 2); await rec(a, 'backoff_confirmar_escribe_derivado', { dexie: true });
     a.stop();
   }, 90000);
+
+  it('el flag de «editado» se marca ANTES de escribir en el store (render síncrono dentro de la escritura)', async () => {
+    const a = await bootImport({ syncRender: true });
+    await a.field(PB, 1, 'weight'); await rec(a, 'orden_teclado_abre_derivado');
+    await a.clearField(); await rec(a, 'orden_vaciar_derivado_no_deja_el_overlay');
+    a.stop();
+  }, 60000);
 });
 
+// El flag «editado» (editedDerivedWeightRef, `ejercicio:posición`) decide qué pasa al abrir el teclado en un back-off con peso vacío: SIN flag el derivado se
+// muestra como overlay y NO se escribe; CON flag se trata como un placeholder normal y se escribe en el store. Por eso cada paso abre el teclado y se mira
+// el store (qué serie quedó con el peso escrito) y el HTML.
 describe('borrar y deshacer (reindexado del peso derivado editado)', () => {
   it('borrar una serie antes de la editada, deshacer, y comprobar a quién sigue el flag', async () => {
     const a = await bootImport();
-    await a.field(PB, 2, 'weight'); await a.type('85'); await a.closeKeypad();
+    await a.field(PB, 2, 'weight'); await a.backspace(2); await a.type('85'); await a.closeKeypad();
     await a.del(PB, 1); await rec(a, 'borrar_serie', { dexie: true });
-    await a.field(PB, 1, 'weight'); await a.backspace(2); await rec(a, 'borrar_serie_editada_vaciada_sigue_congelada');
+    await a.field(PB, 1, 'weight'); await a.backspace(2); await rec(a, 'borrar_serie_abrir_la_editada_vaciada');
     await a.closeKeypad();
     await a.undo(); await rec(a, 'deshacer_serie');
-    await a.field(PB, 2, 'weight'); await a.backspace(2); await rec(a, 'deshacer_serie_editada_vaciada_sigue_congelada');
+    await a.field(PB, 2, 'weight'); await rec(a, 'deshacer_serie_abrir_la_editada_vaciada');
     await a.closeKeypad();
-    await a.field(PB, 1, 'weight'); await rec(a, 'deshacer_serie_restaurada_muestra_derivado');
+    await a.field(PB, 1, 'weight'); await rec(a, 'deshacer_serie_abrir_la_restaurada');
     await a.closeKeypad();
     // borrar la propia serie editada y deshacer: vuelve con su flag
+    await a.field(PB, 2, 'weight'); await a.type('85'); await a.closeKeypad();
     await a.del(PB, 2); await a.undo();
-    await a.field(PB, 2, 'weight'); await a.backspace(2); await rec(a, 'borrar_y_deshacer_la_editada');
+    await a.field(PB, 2, 'weight'); await a.backspace(2); await rec(a, 'borrar_y_deshacer_abrir_la_editada');
+    await a.closeKeypad();
+    await a.del(PB, 2); await rec(a, 'borrar_ultima_serie');
     a.stop();
   }, 90000);
 
   it('borrar un ejercicio y deshacer (las ediciones de derivados vuelven)', async () => {
     const a = await bootImport();
-    await a.field(PB, 2, 'weight'); await a.type('85'); await a.closeKeypad();
+    await a.field(PB, 2, 'weight'); await a.backspace(2); await a.type('85'); await a.closeKeypad();
     await a.delEx(PB); await rec(a, 'borrar_ejercicio', { dexie: true });
     await a.undo(); await rec(a, 'deshacer_ejercicio');
-    await a.field(PB, 2, 'weight'); await a.backspace(2); await rec(a, 'deshacer_ejercicio_editada_sigue_congelada');
+    await a.field(PB, 2, 'weight'); await a.backspace(2); await rec(a, 'deshacer_ejercicio_abrir_la_editada_vaciada');
     await a.closeKeypad();
     await a.delEx(KA); await rec(a, 'borrar_ejercicio_de_superset');
     await a.undo(); await rec(a, 'deshacer_ejercicio_de_superset');
+    a.stop();
+  }, 90000);
+
+  it('cambiar ejercicio NO limpia las ediciones de derivados (comportamiento actual, hallazgo para un PR aparte)', async () => {
+    const a = await bootImport();
+    const pick = async (name) => {
+      fireEvent.change(await a.screen.findByPlaceholderText('Buscar ejercicio...'), { target: { value: name } });
+      await a.settle();
+      await a.click((await a.screen.findAllByText(name, { selector: 'span, div, p, button' })).find((e) => !e.closest('[title="Cambiar ejercicio"]')));
+    };
+    await a.field(PB, 2, 'weight'); await a.backspace(2); await a.type('85'); await a.closeKeypad();
+    await a.click(a.screen.getAllByTitle('Cambiar ejercicio').find((b) => b.textContent.trim() === PB)); await pick('Press Banca con Pausa');
+    await rec(a, 'swap_derivados_cambiado');
+    const PBP = 'Press Banca con Pausa';
+    await a.field(PBP, 0, 'weight'); await a.type('120'); await a.closeKeypad();
+    await a.field(PBP, 1, 'weight'); await rec(a, 'swap_serie_1_sin_flag');
+    await a.closeKeypad();
+    await a.field(PBP, 2, 'weight'); await a.backspace(3); await rec(a, 'swap_serie_2_hereda_el_flag_del_original');
     a.stop();
   }, 90000);
 });

@@ -2223,7 +2223,7 @@ export default {
   },
   "vibrate": 0
  },
- "backoff_editado": {
+ "backoff_escribe_sobre_el_derivado_visible": {
   "html": "sha256:c2c84c9066837eb12f169187cffa8801d0344b24bb931b10e911084e831562dd:88940",
   "portals": "sha256:f60961cb7df421eb16348020f59a0fad100096b200f5a9c0b177745cda1c1820:6731",
   "store": {
@@ -2331,8 +2331,116 @@ export default {
   },
   "vibrate": 0
  },
+ "backoff_editado_85": {
+  "html": "sha256:a6b9d09ba85d1b5985512ee7842e2d8e4f72d40bebc9566d27c088de2d9df4c4:88939",
+  "portals": "sha256:e79646f5024f0e3ac82e07a63cd3840fbd304fa1ecb9becc220054ed1a2bc672:6730",
+  "store": {
+   "id": "session-1797260400000",
+   "name": "TORSO",
+   "routineId": "r-torso",
+   "start": "+0s",
+   "phase": [
+    "imp-ex-1797260400000-0",
+    "imp-ex-1797260400000-1",
+    "imp-ex-1797260400000-2",
+    "imp-ex-1797260400000-3",
+    "imp-ex-1797260400000-4",
+    "imp-ex-1797260400000-5"
+   ],
+   "exercises": [
+    {
+     "id": "imp-ex-1797260400000-0",
+     "name": "Press Banca",
+     "equipment": "barbell",
+     "tag": "main_lift",
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 top 100×3 @8 · plan",
+      "imp-set-1797260400000-1 back 85×5 @8 · plan",
+      "imp-set-1797260400000-2 back ×5 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-1",
+     "name": "Extensión Tríceps Katana",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 18.25× · plan",
+      "imp-set-1797260400000-1 normal 18.25× · plan",
+      "imp-set-1797260400000-2 normal 18.25× · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-2",
+     "name": "Curl Bayesiano",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-1 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-2 normal 21.75×10 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-3",
+     "name": "Laterales en Polea",
+     "equipment": "cable",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 5×12 @8 · plan",
+      "imp-set-1797260400000-1 normal 5×12 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-4",
+     "name": "Plancha",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal × · obj36s plan",
+      "imp-set-1797260400000-1 normal × · obj36s plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-5",
+     "name": "Dominadas",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 12.5×5 @7 · plan",
+      "imp-set-1797260400000-1 normal 12.5×5 @7 · plan"
+     ]
+    }
+   ]
+  },
+  "vibrate": 0
+ },
  "backoff_sigue_al_top": {
-  "html": "sha256:33d53f07545bfbada58f102be313d3f89b86e2db6038485b3f7cfe857d58e0e0:88941",
+  "html": "sha256:01b88bd14bec6b16712e0fe0d91f50cb0e5dfa8be02369bfc734944c23ee25e2:88940",
   "store": {
    "id": "session-1797260400000",
    "name": "TORSO",
@@ -2358,7 +2466,7 @@ export default {
      "coachPlan": 3,
      "sets": [
       "imp-set-1797260400000-0 top 110×3 @8 · plan",
-      "imp-set-1797260400000-1 back 908×5 @8 · plan",
+      "imp-set-1797260400000-1 back 85×5 @8 · plan",
       "imp-set-1797260400000-2 back ×5 @8 · plan"
      ]
     },
@@ -2439,8 +2547,8 @@ export default {
   "vibrate": 0
  },
  "backoff_editado_vaciado_no_vuelve_derivado": {
-  "html": "sha256:0e05dfb52ff08b4b54e427a98a8c170e88b518b45f4858d34dc4152515173d5a:88939",
-  "portals": "sha256:39fb557aaf076a87666fa3a4145478a80f388b385f095364b4b32536747daf1c:6729",
+  "html": "sha256:d259c24955855e7168a753c3eccfd08bb479c634c62449b3f4341d87a5f21d30:88968",
+  "portals": "sha256:2de4b85fec52e0ee61ab9599692fb596cfd3dea31ec17612f28d8f5561505d55:6729",
   "store": {
    "id": "session-1797260400000",
    "name": "TORSO",
@@ -2466,7 +2574,7 @@ export default {
      "coachPlan": 3,
      "sets": [
       "imp-set-1797260400000-0 top 110×3 @8 · plan",
-      "imp-set-1797260400000-1 back 9×5 @8 · plan",
+      "imp-set-1797260400000-1 back ×5 @8 · plan",
       "imp-set-1797260400000-2 back ×5 @8 · plan"
      ]
     },
@@ -2547,8 +2655,8 @@ export default {
   "vibrate": 0
  },
  "backoff_abrir_otro_campo_no_congela": {
-  "html": "sha256:0e05dfb52ff08b4b54e427a98a8c170e88b518b45f4858d34dc4152515173d5a:88939",
-  "portals": "sha256:dda57560bde72fa0a1db2b98b3b39de853cddec4aa7eff22a4a6af815f6cb7e1:6755",
+  "html": "sha256:d259c24955855e7168a753c3eccfd08bb479c634c62449b3f4341d87a5f21d30:88968",
+  "portals": "sha256:47237796bc18d015fde298933de239b2b03616f5fe15583160f74a1650198d0f:6754",
   "store": {
    "id": "session-1797260400000",
    "name": "TORSO",
@@ -2574,7 +2682,7 @@ export default {
      "coachPlan": 3,
      "sets": [
       "imp-set-1797260400000-0 top 110×3 @8 · plan",
-      "imp-set-1797260400000-1 back 9×5 @8 · plan",
+      "imp-set-1797260400000-1 back ×5 @8 · plan",
       "imp-set-1797260400000-2 back ×5 @8 · plan"
      ]
     },
@@ -2655,7 +2763,7 @@ export default {
   "vibrate": 0
  },
  "backoff_confirmar_escribe_derivado": {
-  "html": "sha256:299d17797e3e831e12dc2a2a38339d65a6672588af66734d1c6a230b5afbfe40:88902",
+  "html": "sha256:61cd913a312991191b12616aafe7126843654ea89dead1de59cac1a31b74eac7:88931",
   "store": {
    "id": "session-1797260400000",
    "name": "TORSO",
@@ -2681,7 +2789,7 @@ export default {
      "coachPlan": 3,
      "sets": [
       "imp-set-1797260400000-0 top 110×3 @8 · plan",
-      "imp-set-1797260400000-1 back 9×5 @8 · plan",
+      "imp-set-1797260400000-1 back ×5 @8 · plan",
       "imp-set-1797260400000-2 back 100×5 @8 ✓ plan"
      ]
     },
@@ -2769,446 +2877,7 @@ export default {
   "vibrate": 1,
   "dexie": "igual al store"
  },
- "borrar_serie": {
-  "html": "sha256:6a195c3cf500a49056d03936159e98d78f7604bf0bb929a1da6a2b16e92c6a29:85926",
-  "store": {
-   "id": "session-1797260400000",
-   "name": "TORSO",
-   "routineId": "r-torso",
-   "start": "+0s",
-   "phase": [
-    "imp-ex-1797260400000-0",
-    "imp-ex-1797260400000-1",
-    "imp-ex-1797260400000-2",
-    "imp-ex-1797260400000-3",
-    "imp-ex-1797260400000-4",
-    "imp-ex-1797260400000-5"
-   ],
-   "exercises": [
-    {
-     "id": "imp-ex-1797260400000-0",
-     "name": "Press Banca",
-     "equipment": "barbell",
-     "tag": "main_lift",
-     "ss": null,
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 3,
-     "sets": [
-      "imp-set-1797260400000-0 top 100×3 @8 · plan",
-      "imp-set-1797260400000-2 back 908×5 @8 · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-1",
-     "name": "Extensión Tríceps Katana",
-     "equipment": "dumbbell",
-     "tag": null,
-     "ss": "ss-imported-1797260400000-0",
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 3,
-     "sets": [
-      "imp-set-1797260400000-0 normal 18.25× · plan",
-      "imp-set-1797260400000-1 normal 18.25× · plan",
-      "imp-set-1797260400000-2 normal 18.25× · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-2",
-     "name": "Curl Bayesiano",
-     "equipment": "dumbbell",
-     "tag": null,
-     "ss": "ss-imported-1797260400000-0",
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 3,
-     "sets": [
-      "imp-set-1797260400000-0 normal 21.75×10 @8 · plan",
-      "imp-set-1797260400000-1 normal 21.75×10 @8 · plan",
-      "imp-set-1797260400000-2 normal 21.75×10 @8 · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-3",
-     "name": "Laterales en Polea",
-     "equipment": "cable",
-     "tag": null,
-     "ss": "ss-imported-1797260400000-0",
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 2,
-     "sets": [
-      "imp-set-1797260400000-0 normal 5×12 @8 · plan",
-      "imp-set-1797260400000-1 normal 5×12 @8 · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-4",
-     "name": "Plancha",
-     "equipment": "bodyweight",
-     "tag": null,
-     "ss": null,
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 2,
-     "sets": [
-      "imp-set-1797260400000-0 normal × · obj36s plan",
-      "imp-set-1797260400000-1 normal × · obj36s plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-5",
-     "name": "Dominadas",
-     "equipment": "bodyweight",
-     "tag": null,
-     "ss": null,
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 2,
-     "sets": [
-      "imp-set-1797260400000-0 normal 12.5×5 @7 · plan",
-      "imp-set-1797260400000-1 normal 12.5×5 @7 · plan"
-     ]
-    }
-   ]
-  },
-  "toasts": [
-   [
-    "Serie borrada",
-    "info",
-    {
-     "duration": 8000,
-     "action": "Deshacer"
-    }
-   ]
-  ],
-  "vibrate": 0,
-  "dexie": "igual al store"
- },
- "borrar_serie_editada_vaciada_sigue_congelada": {
-  "html": "sha256:30a94f0211f4dbf402e7455c52d0d8856c200bb473a8b1dc04009ca82e6f4c07:85924",
-  "portals": "sha256:dfd46a0d74aa8fd585fead2b5d83aca58edb2b8ba6aed7a2858c19c428aa382f:6729",
-  "store": {
-   "id": "session-1797260400000",
-   "name": "TORSO",
-   "routineId": "r-torso",
-   "start": "+0s",
-   "phase": [
-    "imp-ex-1797260400000-0",
-    "imp-ex-1797260400000-1",
-    "imp-ex-1797260400000-2",
-    "imp-ex-1797260400000-3",
-    "imp-ex-1797260400000-4",
-    "imp-ex-1797260400000-5"
-   ],
-   "exercises": [
-    {
-     "id": "imp-ex-1797260400000-0",
-     "name": "Press Banca",
-     "equipment": "barbell",
-     "tag": "main_lift",
-     "ss": null,
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 3,
-     "sets": [
-      "imp-set-1797260400000-0 top 100×3 @8 · plan",
-      "imp-set-1797260400000-2 back 9×5 @8 · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-1",
-     "name": "Extensión Tríceps Katana",
-     "equipment": "dumbbell",
-     "tag": null,
-     "ss": "ss-imported-1797260400000-0",
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 3,
-     "sets": [
-      "imp-set-1797260400000-0 normal 18.25× · plan",
-      "imp-set-1797260400000-1 normal 18.25× · plan",
-      "imp-set-1797260400000-2 normal 18.25× · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-2",
-     "name": "Curl Bayesiano",
-     "equipment": "dumbbell",
-     "tag": null,
-     "ss": "ss-imported-1797260400000-0",
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 3,
-     "sets": [
-      "imp-set-1797260400000-0 normal 21.75×10 @8 · plan",
-      "imp-set-1797260400000-1 normal 21.75×10 @8 · plan",
-      "imp-set-1797260400000-2 normal 21.75×10 @8 · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-3",
-     "name": "Laterales en Polea",
-     "equipment": "cable",
-     "tag": null,
-     "ss": "ss-imported-1797260400000-0",
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 2,
-     "sets": [
-      "imp-set-1797260400000-0 normal 5×12 @8 · plan",
-      "imp-set-1797260400000-1 normal 5×12 @8 · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-4",
-     "name": "Plancha",
-     "equipment": "bodyweight",
-     "tag": null,
-     "ss": null,
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 2,
-     "sets": [
-      "imp-set-1797260400000-0 normal × · obj36s plan",
-      "imp-set-1797260400000-1 normal × · obj36s plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-5",
-     "name": "Dominadas",
-     "equipment": "bodyweight",
-     "tag": null,
-     "ss": null,
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 2,
-     "sets": [
-      "imp-set-1797260400000-0 normal 12.5×5 @7 · plan",
-      "imp-set-1797260400000-1 normal 12.5×5 @7 · plan"
-     ]
-    }
-   ]
-  },
-  "vibrate": 0
- },
- "deshacer_serie": {
-  "html": "sha256:a27fbf32b259f71bd71cc09794efc94b9468c961c3f57b1c10a7cfd4ca15a61e:88938",
-  "store": {
-   "id": "session-1797260400000",
-   "name": "TORSO",
-   "routineId": "r-torso",
-   "start": "+0s",
-   "phase": [
-    "imp-ex-1797260400000-0",
-    "imp-ex-1797260400000-1",
-    "imp-ex-1797260400000-2",
-    "imp-ex-1797260400000-3",
-    "imp-ex-1797260400000-4",
-    "imp-ex-1797260400000-5"
-   ],
-   "exercises": [
-    {
-     "id": "imp-ex-1797260400000-0",
-     "name": "Press Banca",
-     "equipment": "barbell",
-     "tag": "main_lift",
-     "ss": null,
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 3,
-     "sets": [
-      "imp-set-1797260400000-0 top 100×3 @8 · plan",
-      "imp-set-1797260400000-1 back ×5 @8 · plan",
-      "imp-set-1797260400000-2 back 9×5 @8 · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-1",
-     "name": "Extensión Tríceps Katana",
-     "equipment": "dumbbell",
-     "tag": null,
-     "ss": "ss-imported-1797260400000-0",
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 3,
-     "sets": [
-      "imp-set-1797260400000-0 normal 18.25× · plan",
-      "imp-set-1797260400000-1 normal 18.25× · plan",
-      "imp-set-1797260400000-2 normal 18.25× · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-2",
-     "name": "Curl Bayesiano",
-     "equipment": "dumbbell",
-     "tag": null,
-     "ss": "ss-imported-1797260400000-0",
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 3,
-     "sets": [
-      "imp-set-1797260400000-0 normal 21.75×10 @8 · plan",
-      "imp-set-1797260400000-1 normal 21.75×10 @8 · plan",
-      "imp-set-1797260400000-2 normal 21.75×10 @8 · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-3",
-     "name": "Laterales en Polea",
-     "equipment": "cable",
-     "tag": null,
-     "ss": "ss-imported-1797260400000-0",
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 2,
-     "sets": [
-      "imp-set-1797260400000-0 normal 5×12 @8 · plan",
-      "imp-set-1797260400000-1 normal 5×12 @8 · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-4",
-     "name": "Plancha",
-     "equipment": "bodyweight",
-     "tag": null,
-     "ss": null,
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 2,
-     "sets": [
-      "imp-set-1797260400000-0 normal × · obj36s plan",
-      "imp-set-1797260400000-1 normal × · obj36s plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-5",
-     "name": "Dominadas",
-     "equipment": "bodyweight",
-     "tag": null,
-     "ss": null,
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 2,
-     "sets": [
-      "imp-set-1797260400000-0 normal 12.5×5 @7 · plan",
-      "imp-set-1797260400000-1 normal 12.5×5 @7 · plan"
-     ]
-    }
-   ]
-  },
-  "vibrate": 0
- },
- "deshacer_serie_editada_vaciada_sigue_congelada": {
-  "html": "sha256:438c54ce7266fa5a78d83442edd98e27d089782200fe8041a0c07d8f61fb7d1f:88966",
-  "portals": "sha256:7a82986506ab24e4a3ac93800c217d523878c3c3e687b2ecf1ce8d5a7a06361b:6726",
-  "store": {
-   "id": "session-1797260400000",
-   "name": "TORSO",
-   "routineId": "r-torso",
-   "start": "+0s",
-   "phase": [
-    "imp-ex-1797260400000-0",
-    "imp-ex-1797260400000-1",
-    "imp-ex-1797260400000-2",
-    "imp-ex-1797260400000-3",
-    "imp-ex-1797260400000-4",
-    "imp-ex-1797260400000-5"
-   ],
-   "exercises": [
-    {
-     "id": "imp-ex-1797260400000-0",
-     "name": "Press Banca",
-     "equipment": "barbell",
-     "tag": "main_lift",
-     "ss": null,
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 3,
-     "sets": [
-      "imp-set-1797260400000-0 top 100×3 @8 · plan",
-      "imp-set-1797260400000-1 back ×5 @8 · plan",
-      "imp-set-1797260400000-2 back ×5 @8 · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-1",
-     "name": "Extensión Tríceps Katana",
-     "equipment": "dumbbell",
-     "tag": null,
-     "ss": "ss-imported-1797260400000-0",
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 3,
-     "sets": [
-      "imp-set-1797260400000-0 normal 18.25× · plan",
-      "imp-set-1797260400000-1 normal 18.25× · plan",
-      "imp-set-1797260400000-2 normal 18.25× · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-2",
-     "name": "Curl Bayesiano",
-     "equipment": "dumbbell",
-     "tag": null,
-     "ss": "ss-imported-1797260400000-0",
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 3,
-     "sets": [
-      "imp-set-1797260400000-0 normal 21.75×10 @8 · plan",
-      "imp-set-1797260400000-1 normal 21.75×10 @8 · plan",
-      "imp-set-1797260400000-2 normal 21.75×10 @8 · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-3",
-     "name": "Laterales en Polea",
-     "equipment": "cable",
-     "tag": null,
-     "ss": "ss-imported-1797260400000-0",
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 2,
-     "sets": [
-      "imp-set-1797260400000-0 normal 5×12 @8 · plan",
-      "imp-set-1797260400000-1 normal 5×12 @8 · plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-4",
-     "name": "Plancha",
-     "equipment": "bodyweight",
-     "tag": null,
-     "ss": null,
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 2,
-     "sets": [
-      "imp-set-1797260400000-0 normal × · obj36s plan",
-      "imp-set-1797260400000-1 normal × · obj36s plan"
-     ]
-    },
-    {
-     "id": "imp-ex-1797260400000-5",
-     "name": "Dominadas",
-     "equipment": "bodyweight",
-     "tag": null,
-     "ss": null,
-     "rest": 120,
-     "finished": null,
-     "coachPlan": 2,
-     "sets": [
-      "imp-set-1797260400000-0 normal 12.5×5 @7 · plan",
-      "imp-set-1797260400000-1 normal 12.5×5 @7 · plan"
-     ]
-    }
-   ]
-  },
-  "vibrate": 0
- },
- "deshacer_serie_restaurada_muestra_derivado": {
+ "orden_teclado_abre_derivado": {
   "html": "sha256:438c54ce7266fa5a78d83442edd98e27d089782200fe8041a0c07d8f61fb7d1f:88966",
   "portals": "sha256:191d29eac8b05153e5a4b2acb0b085f5c6361261b09916d5ea940a3f34cf1471:6730",
   "store": {
@@ -3316,9 +2985,9 @@ export default {
   },
   "vibrate": 0
  },
- "borrar_y_deshacer_la_editada": {
+ "orden_vaciar_derivado_no_deja_el_overlay": {
   "html": "sha256:438c54ce7266fa5a78d83442edd98e27d089782200fe8041a0c07d8f61fb7d1f:88966",
-  "portals": "sha256:7a82986506ab24e4a3ac93800c217d523878c3c3e687b2ecf1ce8d5a7a06361b:6726",
+  "portals": "sha256:bc445faeae13759b1a45f71bc0e2e067d60f2b9594659c327006fefc5b2d7507:6729",
   "store": {
    "id": "session-1797260400000",
    "name": "TORSO",
@@ -3346,6 +3015,777 @@ export default {
       "imp-set-1797260400000-0 top 100×3 @8 · plan",
       "imp-set-1797260400000-1 back ×5 @8 · plan",
       "imp-set-1797260400000-2 back ×5 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-1",
+     "name": "Extensión Tríceps Katana",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 18.25× · plan",
+      "imp-set-1797260400000-1 normal 18.25× · plan",
+      "imp-set-1797260400000-2 normal 18.25× · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-2",
+     "name": "Curl Bayesiano",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-1 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-2 normal 21.75×10 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-3",
+     "name": "Laterales en Polea",
+     "equipment": "cable",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 5×12 @8 · plan",
+      "imp-set-1797260400000-1 normal 5×12 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-4",
+     "name": "Plancha",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal × · obj36s plan",
+      "imp-set-1797260400000-1 normal × · obj36s plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-5",
+     "name": "Dominadas",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 12.5×5 @7 · plan",
+      "imp-set-1797260400000-1 normal 12.5×5 @7 · plan"
+     ]
+    }
+   ]
+  },
+  "vibrate": 1
+ },
+ "borrar_serie": {
+  "html": "sha256:5a5b22fd34c8742fa1c195c3651ad84a0334ff0c707dd24f8ccb83eeaeddd621:85925",
+  "store": {
+   "id": "session-1797260400000",
+   "name": "TORSO",
+   "routineId": "r-torso",
+   "start": "+0s",
+   "phase": [
+    "imp-ex-1797260400000-0",
+    "imp-ex-1797260400000-1",
+    "imp-ex-1797260400000-2",
+    "imp-ex-1797260400000-3",
+    "imp-ex-1797260400000-4",
+    "imp-ex-1797260400000-5"
+   ],
+   "exercises": [
+    {
+     "id": "imp-ex-1797260400000-0",
+     "name": "Press Banca",
+     "equipment": "barbell",
+     "tag": "main_lift",
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 top 100×3 @8 · plan",
+      "imp-set-1797260400000-2 back 85×5 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-1",
+     "name": "Extensión Tríceps Katana",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 18.25× · plan",
+      "imp-set-1797260400000-1 normal 18.25× · plan",
+      "imp-set-1797260400000-2 normal 18.25× · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-2",
+     "name": "Curl Bayesiano",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-1 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-2 normal 21.75×10 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-3",
+     "name": "Laterales en Polea",
+     "equipment": "cable",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 5×12 @8 · plan",
+      "imp-set-1797260400000-1 normal 5×12 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-4",
+     "name": "Plancha",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal × · obj36s plan",
+      "imp-set-1797260400000-1 normal × · obj36s plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-5",
+     "name": "Dominadas",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 12.5×5 @7 · plan",
+      "imp-set-1797260400000-1 normal 12.5×5 @7 · plan"
+     ]
+    }
+   ]
+  },
+  "toasts": [
+   [
+    "Serie borrada",
+    "info",
+    {
+     "duration": 8000,
+     "action": "Deshacer"
+    }
+   ]
+  ],
+  "vibrate": 0,
+  "dexie": "igual al store"
+ },
+ "borrar_serie_abrir_la_editada_vaciada": {
+  "html": "sha256:d82782223da39b5b82e3e28748ecd549d5b2881043338c8d90c1a7376a6a828a:85952",
+  "portals": "sha256:bc445faeae13759b1a45f71bc0e2e067d60f2b9594659c327006fefc5b2d7507:6729",
+  "store": {
+   "id": "session-1797260400000",
+   "name": "TORSO",
+   "routineId": "r-torso",
+   "start": "+0s",
+   "phase": [
+    "imp-ex-1797260400000-0",
+    "imp-ex-1797260400000-1",
+    "imp-ex-1797260400000-2",
+    "imp-ex-1797260400000-3",
+    "imp-ex-1797260400000-4",
+    "imp-ex-1797260400000-5"
+   ],
+   "exercises": [
+    {
+     "id": "imp-ex-1797260400000-0",
+     "name": "Press Banca",
+     "equipment": "barbell",
+     "tag": "main_lift",
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 top 100×3 @8 · plan",
+      "imp-set-1797260400000-2 back ×5 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-1",
+     "name": "Extensión Tríceps Katana",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 18.25× · plan",
+      "imp-set-1797260400000-1 normal 18.25× · plan",
+      "imp-set-1797260400000-2 normal 18.25× · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-2",
+     "name": "Curl Bayesiano",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-1 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-2 normal 21.75×10 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-3",
+     "name": "Laterales en Polea",
+     "equipment": "cable",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 5×12 @8 · plan",
+      "imp-set-1797260400000-1 normal 5×12 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-4",
+     "name": "Plancha",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal × · obj36s plan",
+      "imp-set-1797260400000-1 normal × · obj36s plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-5",
+     "name": "Dominadas",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 12.5×5 @7 · plan",
+      "imp-set-1797260400000-1 normal 12.5×5 @7 · plan"
+     ]
+    }
+   ]
+  },
+  "vibrate": 0
+ },
+ "deshacer_serie": {
+  "html": "sha256:438c54ce7266fa5a78d83442edd98e27d089782200fe8041a0c07d8f61fb7d1f:88966",
+  "store": {
+   "id": "session-1797260400000",
+   "name": "TORSO",
+   "routineId": "r-torso",
+   "start": "+0s",
+   "phase": [
+    "imp-ex-1797260400000-0",
+    "imp-ex-1797260400000-1",
+    "imp-ex-1797260400000-2",
+    "imp-ex-1797260400000-3",
+    "imp-ex-1797260400000-4",
+    "imp-ex-1797260400000-5"
+   ],
+   "exercises": [
+    {
+     "id": "imp-ex-1797260400000-0",
+     "name": "Press Banca",
+     "equipment": "barbell",
+     "tag": "main_lift",
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 top 100×3 @8 · plan",
+      "imp-set-1797260400000-1 back ×5 @8 · plan",
+      "imp-set-1797260400000-2 back ×5 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-1",
+     "name": "Extensión Tríceps Katana",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 18.25× · plan",
+      "imp-set-1797260400000-1 normal 18.25× · plan",
+      "imp-set-1797260400000-2 normal 18.25× · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-2",
+     "name": "Curl Bayesiano",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-1 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-2 normal 21.75×10 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-3",
+     "name": "Laterales en Polea",
+     "equipment": "cable",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 5×12 @8 · plan",
+      "imp-set-1797260400000-1 normal 5×12 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-4",
+     "name": "Plancha",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal × · obj36s plan",
+      "imp-set-1797260400000-1 normal × · obj36s plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-5",
+     "name": "Dominadas",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 12.5×5 @7 · plan",
+      "imp-set-1797260400000-1 normal 12.5×5 @7 · plan"
+     ]
+    }
+   ]
+  },
+  "vibrate": 0
+ },
+ "deshacer_serie_abrir_la_editada_vaciada": {
+  "html": "sha256:05b6788723a0ecbe99414c6d399fea3fbe7946265ddf27aca19557cf2ef25754:88939",
+  "portals": "sha256:abd352f8977330a40d9705ab90946cfb9504a7c2ed6223c3a58f6e004bd24507:6727",
+  "store": {
+   "id": "session-1797260400000",
+   "name": "TORSO",
+   "routineId": "r-torso",
+   "start": "+0s",
+   "phase": [
+    "imp-ex-1797260400000-0",
+    "imp-ex-1797260400000-1",
+    "imp-ex-1797260400000-2",
+    "imp-ex-1797260400000-3",
+    "imp-ex-1797260400000-4",
+    "imp-ex-1797260400000-5"
+   ],
+   "exercises": [
+    {
+     "id": "imp-ex-1797260400000-0",
+     "name": "Press Banca",
+     "equipment": "barbell",
+     "tag": "main_lift",
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 top 100×3 @8 · plan",
+      "imp-set-1797260400000-1 back ×5 @8 · plan",
+      "imp-set-1797260400000-2 back 90×5 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-1",
+     "name": "Extensión Tríceps Katana",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 18.25× · plan",
+      "imp-set-1797260400000-1 normal 18.25× · plan",
+      "imp-set-1797260400000-2 normal 18.25× · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-2",
+     "name": "Curl Bayesiano",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-1 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-2 normal 21.75×10 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-3",
+     "name": "Laterales en Polea",
+     "equipment": "cable",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 5×12 @8 · plan",
+      "imp-set-1797260400000-1 normal 5×12 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-4",
+     "name": "Plancha",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal × · obj36s plan",
+      "imp-set-1797260400000-1 normal × · obj36s plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-5",
+     "name": "Dominadas",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 12.5×5 @7 · plan",
+      "imp-set-1797260400000-1 normal 12.5×5 @7 · plan"
+     ]
+    }
+   ]
+  },
+  "vibrate": 0
+ },
+ "deshacer_serie_abrir_la_restaurada": {
+  "html": "sha256:05b6788723a0ecbe99414c6d399fea3fbe7946265ddf27aca19557cf2ef25754:88939",
+  "portals": "sha256:191d29eac8b05153e5a4b2acb0b085f5c6361261b09916d5ea940a3f34cf1471:6730",
+  "store": {
+   "id": "session-1797260400000",
+   "name": "TORSO",
+   "routineId": "r-torso",
+   "start": "+0s",
+   "phase": [
+    "imp-ex-1797260400000-0",
+    "imp-ex-1797260400000-1",
+    "imp-ex-1797260400000-2",
+    "imp-ex-1797260400000-3",
+    "imp-ex-1797260400000-4",
+    "imp-ex-1797260400000-5"
+   ],
+   "exercises": [
+    {
+     "id": "imp-ex-1797260400000-0",
+     "name": "Press Banca",
+     "equipment": "barbell",
+     "tag": "main_lift",
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 top 100×3 @8 · plan",
+      "imp-set-1797260400000-1 back ×5 @8 · plan",
+      "imp-set-1797260400000-2 back 90×5 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-1",
+     "name": "Extensión Tríceps Katana",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 18.25× · plan",
+      "imp-set-1797260400000-1 normal 18.25× · plan",
+      "imp-set-1797260400000-2 normal 18.25× · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-2",
+     "name": "Curl Bayesiano",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-1 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-2 normal 21.75×10 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-3",
+     "name": "Laterales en Polea",
+     "equipment": "cable",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 5×12 @8 · plan",
+      "imp-set-1797260400000-1 normal 5×12 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-4",
+     "name": "Plancha",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal × · obj36s plan",
+      "imp-set-1797260400000-1 normal × · obj36s plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-5",
+     "name": "Dominadas",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 12.5×5 @7 · plan",
+      "imp-set-1797260400000-1 normal 12.5×5 @7 · plan"
+     ]
+    }
+   ]
+  },
+  "vibrate": 0
+ },
+ "borrar_y_deshacer_abrir_la_editada": {
+  "html": "sha256:a27fbf32b259f71bd71cc09794efc94b9468c961c3f57b1c10a7cfd4ca15a61e:88938",
+  "portals": "sha256:6ca93e5b14e6ff56c39c015f01f076c724b2335e61adbbc3517fcf5ec97d9e85:6726",
+  "store": {
+   "id": "session-1797260400000",
+   "name": "TORSO",
+   "routineId": "r-torso",
+   "start": "+0s",
+   "phase": [
+    "imp-ex-1797260400000-0",
+    "imp-ex-1797260400000-1",
+    "imp-ex-1797260400000-2",
+    "imp-ex-1797260400000-3",
+    "imp-ex-1797260400000-4",
+    "imp-ex-1797260400000-5"
+   ],
+   "exercises": [
+    {
+     "id": "imp-ex-1797260400000-0",
+     "name": "Press Banca",
+     "equipment": "barbell",
+     "tag": "main_lift",
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 top 100×3 @8 · plan",
+      "imp-set-1797260400000-1 back ×5 @8 · plan",
+      "imp-set-1797260400000-2 back 9×5 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-1",
+     "name": "Extensión Tríceps Katana",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 18.25× · plan",
+      "imp-set-1797260400000-1 normal 18.25× · plan",
+      "imp-set-1797260400000-2 normal 18.25× · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-2",
+     "name": "Curl Bayesiano",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-1 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-2 normal 21.75×10 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-3",
+     "name": "Laterales en Polea",
+     "equipment": "cable",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 5×12 @8 · plan",
+      "imp-set-1797260400000-1 normal 5×12 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-4",
+     "name": "Plancha",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal × · obj36s plan",
+      "imp-set-1797260400000-1 normal × · obj36s plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-5",
+     "name": "Dominadas",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 12.5×5 @7 · plan",
+      "imp-set-1797260400000-1 normal 12.5×5 @7 · plan"
+     ]
+    }
+   ]
+  },
+  "toasts": [
+   [
+    "Serie borrada",
+    "info",
+    {
+     "duration": 8000,
+     "action": "Deshacer"
+    }
+   ]
+  ],
+  "vibrate": 0
+ },
+ "borrar_ultima_serie": {
+  "html": "sha256:d82782223da39b5b82e3e28748ecd549d5b2881043338c8d90c1a7376a6a828a:85952",
+  "store": {
+   "id": "session-1797260400000",
+   "name": "TORSO",
+   "routineId": "r-torso",
+   "start": "+0s",
+   "phase": [
+    "imp-ex-1797260400000-0",
+    "imp-ex-1797260400000-1",
+    "imp-ex-1797260400000-2",
+    "imp-ex-1797260400000-3",
+    "imp-ex-1797260400000-4",
+    "imp-ex-1797260400000-5"
+   ],
+   "exercises": [
+    {
+     "id": "imp-ex-1797260400000-0",
+     "name": "Press Banca",
+     "equipment": "barbell",
+     "tag": "main_lift",
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 top 100×3 @8 · plan",
+      "imp-set-1797260400000-1 back ×5 @8 · plan"
      ]
     },
     {
@@ -3537,7 +3977,7 @@ export default {
   "dexie": "igual al store"
  },
  "deshacer_ejercicio": {
-  "html": "sha256:14bc3d6ba0caa63275a393505ba1306e1068f64e69ce725276b12961ccc43265:88940",
+  "html": "sha256:f77c3fe6e0731de83417505ad1813e5361a9a0e3c7f856be80f6192dfb3a4cf2:88939",
   "store": {
    "id": "session-1797260400000",
    "name": "TORSO",
@@ -3564,7 +4004,7 @@ export default {
      "sets": [
       "imp-set-1797260400000-0 top 100×3 @8 · plan",
       "imp-set-1797260400000-1 back ×5 @8 · plan",
-      "imp-set-1797260400000-2 back 908×5 @8 · plan"
+      "imp-set-1797260400000-2 back 85×5 @8 · plan"
      ]
     },
     {
@@ -3643,9 +4083,9 @@ export default {
   },
   "vibrate": 0
  },
- "deshacer_ejercicio_editada_sigue_congelada": {
-  "html": "sha256:a27fbf32b259f71bd71cc09794efc94b9468c961c3f57b1c10a7cfd4ca15a61e:88938",
-  "portals": "sha256:6ca93e5b14e6ff56c39c015f01f076c724b2335e61adbbc3517fcf5ec97d9e85:6726",
+ "deshacer_ejercicio_abrir_la_editada_vaciada": {
+  "html": "sha256:438c54ce7266fa5a78d83442edd98e27d089782200fe8041a0c07d8f61fb7d1f:88966",
+  "portals": "sha256:7a82986506ab24e4a3ac93800c217d523878c3c3e687b2ecf1ce8d5a7a06361b:6726",
   "store": {
    "id": "session-1797260400000",
    "name": "TORSO",
@@ -3672,7 +4112,7 @@ export default {
      "sets": [
       "imp-set-1797260400000-0 top 100×3 @8 · plan",
       "imp-set-1797260400000-1 back ×5 @8 · plan",
-      "imp-set-1797260400000-2 back 9×5 @8 · plan"
+      "imp-set-1797260400000-2 back ×5 @8 · plan"
      ]
     },
     {
@@ -3752,7 +4192,7 @@ export default {
   "vibrate": 0
  },
  "borrar_ejercicio_de_superset": {
-  "html": "sha256:656c1f24a2d97f0acfd7b4d1c1c0500934d969065d81196e3b6a86499a0dcd02:73113",
+  "html": "sha256:595c9076e1ccb577435e0123556f007d0ee0c0624c017c47d6b5ea7cc77d3cf7:73141",
   "store": {
    "id": "session-1797260400000",
    "name": "TORSO",
@@ -3778,7 +4218,7 @@ export default {
      "sets": [
       "imp-set-1797260400000-0 top 100×3 @8 · plan",
       "imp-set-1797260400000-1 back ×5 @8 · plan",
-      "imp-set-1797260400000-2 back 9×5 @8 · plan"
+      "imp-set-1797260400000-2 back ×5 @8 · plan"
      ]
     },
     {
@@ -3853,7 +4293,7 @@ export default {
   "vibrate": 0
  },
  "deshacer_ejercicio_de_superset": {
-  "html": "sha256:a27fbf32b259f71bd71cc09794efc94b9468c961c3f57b1c10a7cfd4ca15a61e:88938",
+  "html": "sha256:438c54ce7266fa5a78d83442edd98e27d089782200fe8041a0c07d8f61fb7d1f:88966",
   "store": {
    "id": "session-1797260400000",
    "name": "TORSO",
@@ -3880,7 +4320,330 @@ export default {
      "sets": [
       "imp-set-1797260400000-0 top 100×3 @8 · plan",
       "imp-set-1797260400000-1 back ×5 @8 · plan",
-      "imp-set-1797260400000-2 back 9×5 @8 · plan"
+      "imp-set-1797260400000-2 back ×5 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-1",
+     "name": "Extensión Tríceps Katana",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 18.25× · plan",
+      "imp-set-1797260400000-1 normal 18.25× · plan",
+      "imp-set-1797260400000-2 normal 18.25× · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-2",
+     "name": "Curl Bayesiano",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-1 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-2 normal 21.75×10 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-3",
+     "name": "Laterales en Polea",
+     "equipment": "cable",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 5×12 @8 · plan",
+      "imp-set-1797260400000-1 normal 5×12 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-4",
+     "name": "Plancha",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal × · obj36s plan",
+      "imp-set-1797260400000-1 normal × · obj36s plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-5",
+     "name": "Dominadas",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 12.5×5 @7 · plan",
+      "imp-set-1797260400000-1 normal 12.5×5 @7 · plan"
+     ]
+    }
+   ]
+  },
+  "vibrate": 0
+ },
+ "swap_derivados_cambiado": {
+  "html": "sha256:9d8ca6f37910aa5c4903dad02937c07916e9bd0d32b477e714dcf9427dd55189:88395",
+  "store": {
+   "id": "session-1797260400000",
+   "name": "TORSO",
+   "routineId": "r-torso",
+   "start": "+0s",
+   "phase": [
+    "imp-ex-1797260400000-0",
+    "imp-ex-1797260400000-1",
+    "imp-ex-1797260400000-2",
+    "imp-ex-1797260400000-3",
+    "imp-ex-1797260400000-4",
+    "imp-ex-1797260400000-5"
+   ],
+   "exercises": [
+    {
+     "id": "imp-ex-1797260400000-0",
+     "name": "Press Banca con Pausa",
+     "equipment": "barbell",
+     "tag": "main_lift",
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "replacedFrom": "Press Banca",
+     "sets": [
+      "imp-set-1797260400000-0 top × ·",
+      "imp-set-1797260400000-1 back × ·",
+      "imp-set-1797260400000-2 back 85× ·"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-1",
+     "name": "Extensión Tríceps Katana",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 18.25× · plan",
+      "imp-set-1797260400000-1 normal 18.25× · plan",
+      "imp-set-1797260400000-2 normal 18.25× · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-2",
+     "name": "Curl Bayesiano",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-1 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-2 normal 21.75×10 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-3",
+     "name": "Laterales en Polea",
+     "equipment": "cable",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 5×12 @8 · plan",
+      "imp-set-1797260400000-1 normal 5×12 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-4",
+     "name": "Plancha",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal × · obj36s plan",
+      "imp-set-1797260400000-1 normal × · obj36s plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-5",
+     "name": "Dominadas",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 12.5×5 @7 · plan",
+      "imp-set-1797260400000-1 normal 12.5×5 @7 · plan"
+     ]
+    }
+   ]
+  },
+  "vibrate": 0
+ },
+ "swap_serie_1_sin_flag": {
+  "html": "sha256:f9cce9601792356501bbdc796fb923594ddb5bf7cf0c4129c68327a8e0821239:88412",
+  "portals": "sha256:d4bcee55440ea6ba566b14566a77bbc385f73ecef3ff23092a51bf8cfd2d7c03:6741",
+  "store": {
+   "id": "session-1797260400000",
+   "name": "TORSO",
+   "routineId": "r-torso",
+   "start": "+0s",
+   "phase": [
+    "imp-ex-1797260400000-0",
+    "imp-ex-1797260400000-1",
+    "imp-ex-1797260400000-2",
+    "imp-ex-1797260400000-3",
+    "imp-ex-1797260400000-4",
+    "imp-ex-1797260400000-5"
+   ],
+   "exercises": [
+    {
+     "id": "imp-ex-1797260400000-0",
+     "name": "Press Banca con Pausa",
+     "equipment": "barbell",
+     "tag": "main_lift",
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "replacedFrom": "Press Banca",
+     "sets": [
+      "imp-set-1797260400000-0 top 120× ·",
+      "imp-set-1797260400000-1 back ×5 @7.5 ·",
+      "imp-set-1797260400000-2 back 85× ·"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-1",
+     "name": "Extensión Tríceps Katana",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 18.25× · plan",
+      "imp-set-1797260400000-1 normal 18.25× · plan",
+      "imp-set-1797260400000-2 normal 18.25× · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-2",
+     "name": "Curl Bayesiano",
+     "equipment": "dumbbell",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 3,
+     "sets": [
+      "imp-set-1797260400000-0 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-1 normal 21.75×10 @8 · plan",
+      "imp-set-1797260400000-2 normal 21.75×10 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-3",
+     "name": "Laterales en Polea",
+     "equipment": "cable",
+     "tag": null,
+     "ss": "ss-imported-1797260400000-0",
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 5×12 @8 · plan",
+      "imp-set-1797260400000-1 normal 5×12 @8 · plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-4",
+     "name": "Plancha",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal × · obj36s plan",
+      "imp-set-1797260400000-1 normal × · obj36s plan"
+     ]
+    },
+    {
+     "id": "imp-ex-1797260400000-5",
+     "name": "Dominadas",
+     "equipment": "bodyweight",
+     "tag": null,
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "coachPlan": 2,
+     "sets": [
+      "imp-set-1797260400000-0 normal 12.5×5 @7 · plan",
+      "imp-set-1797260400000-1 normal 12.5×5 @7 · plan"
+     ]
+    }
+   ]
+  },
+  "vibrate": 0
+ },
+ "swap_serie_2_hereda_el_flag_del_original": {
+  "html": "sha256:b2d192de5329c7ea3299eeefff12bb4ecd0c4f03b426565086d7a23cde6c8831:88594",
+  "portals": "sha256:282a362ba461d8fbe5735859b70e82a53489f793a64ca2acb6d3f830451ecf58:6738",
+  "store": {
+   "id": "session-1797260400000",
+   "name": "TORSO",
+   "routineId": "r-torso",
+   "start": "+0s",
+   "phase": [
+    "imp-ex-1797260400000-0",
+    "imp-ex-1797260400000-1",
+    "imp-ex-1797260400000-2",
+    "imp-ex-1797260400000-3",
+    "imp-ex-1797260400000-4",
+    "imp-ex-1797260400000-5"
+   ],
+   "exercises": [
+    {
+     "id": "imp-ex-1797260400000-0",
+     "name": "Press Banca con Pausa",
+     "equipment": "barbell",
+     "tag": "main_lift",
+     "ss": null,
+     "rest": 120,
+     "finished": null,
+     "replacedFrom": "Press Banca",
+     "sets": [
+      "imp-set-1797260400000-0 top 120× ·",
+      "imp-set-1797260400000-1 back ×5 @7.5 ·",
+      "imp-set-1797260400000-2 back × ·"
      ]
     },
     {

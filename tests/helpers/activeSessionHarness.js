@@ -46,7 +46,7 @@ export const compact = (session) => (session ? {
 
 // ── Arranque ─────────────────────────────────────────────────────────────────────────────────────────────────────
 // `routine`: lo que recibe startSession. `dbRoutines` / `blocks`: filas de Dexie. `history`: la prop de la vista. `before()`: metadata (localStorage).
-export const boot = async ({ routine, history = [], blocks = [], dbRoutines = [], before = () => {}, props = {} }) => {
+export const boot = async ({ routine, history = [], blocks = [], dbRoutines = [], before = () => {}, props = {}, syncRender = false }) => {
   const { db } = await import('../../src/db/database.js');
   const { useSessionStore, cancelPendingSessionPersist } = await import('../../src/stores/sessionStore.js');
   const { default: ActiveSession } = await import('../../src/components/ActiveSession.jsx');
@@ -72,6 +72,10 @@ export const boot = async ({ routine, history = [], blocks = [], dbRoutines = []
     barUnit: 'kg', showNotify, globalIncrementOverrides: {}, ...props,
   })));
   const container = rendered.container;
+  // `syncRender`: cada cambio del store renderiza AL INSTANTE (flushSync desde un suscriptor registrado después del de React). En producción React agrupa
+  // los renders hasta que termina el handler; con esto se vuelve visible el ORDEN de lo que un handler hace antes y después de escribir en el store.
+  let unsub = () => {};
+  if (syncRender) { const { flushSync } = await import('react-dom'); unsub = useSessionStore.subscribe(() => flushSync(() => {})); }
   const store = () => useSessionStore.getState().session;
   const settle = (ms = 80) => wait(ms);
   await settle(120); // useRoutines y useActiveBlocks (Dexie) cargan async: las primeras pasadas salen sin plantillas ni bloques
@@ -102,6 +106,8 @@ export const boot = async ({ routine, history = [], blocks = [], dbRoutines = []
     backspace: async (n = 1) => { for (let k = 0; k < n; k++) fireEvent.keyDown(window, { key: 'Backspace' }); await settle(); },
     next: async () => { fireEvent.keyDown(window, { key: 'Tab' }); await settle(); },
     switchTo: async (label) => { fireEvent.click(within(document.body).getAllByText(label, { selector: 'div' }).find((e) => e.closest('button'))?.closest('button')); await settle(); },
+    // vaciar el campo con la pulsación larga del ⌫ (600 ms)
+    clearField: async () => { const bs = screen.getByText('⌫'); fireEvent.pointerDown(bs); await wait(700); fireEvent.pointerUp(bs); await settle(); },
     closeKeypad: async () => { fireEvent.keyDown(window, { key: 'Escape' }); await settle(320); },
     // modales
     text: (t, opts) => screen.getByText(t, opts),
@@ -141,7 +147,7 @@ export const boot = async ({ routine, history = [], blocks = [], dbRoutines = []
       if (process.env.GOLDEN_RAW) { RAW[key] = { html: clean(container.innerHTML), portals: clean(portals()) }; }
       return rec;
     },
-    stop: () => { window.removeEventListener('iron-cmdr:start-rest-timer', onRest); cleanup(); },
+    stop: () => { unsub(); window.removeEventListener('iron-cmdr:start-rest-timer', onRest); cleanup(); },
   };
   return a;
 };
