@@ -1,3 +1,4 @@
+import { planRowsFromSets } from '../coachPlan';
 import { saveRoutine } from '../../db/repository';
 import { normalizeRoutineName } from '../routineNaming';
 import { db } from '../../db/database';
@@ -34,6 +35,7 @@ export const convertImportedToRoutine = async (parsedRoutine, mappings = {}, nam
       decisionAdaptativa: impEx.decisionAdaptativa || null,
       unilateral: !!impEx.unilateral,
       _supersetGroup: impEx.supersetGroup || null, // consumed below, not persisted
+      ...(planRowsFromSets(impEx.sets).length ? { coachPlan: planRowsFromSets(impEx.sets) } : {}), // el plan del Coach, a nivel de ejercicio (inmune a borrar/agregar series)
       sets: (Array.isArray(impEx.sets) ? impEx.sets : []).map((s, si) => {
         // targetSeconds is written ONCE here, from the Coach's prescribed duration
         // (parser.js's _rawReps, e.g. "30s") — it's the objective, never the result.

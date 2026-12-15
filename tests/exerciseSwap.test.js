@@ -111,19 +111,32 @@ describe('volver al original y cambios en cadena', () => {
 describe('reporte de sesión', () => {
   const session = (ex) => ({ historyId: 'h', name: 'DL', completedAt: '2026-12-04T15:00:00Z', exercises: [ex] });
   const done = (ex) => ({ ...ex, sets: ex.sets.map((s, i) => ({ ...s, weight: '50', reps: '10', rpe: '7', completed: true })) });
-  it('con el reemplazo: "Sustituye a: Dominadas" y NINGÚN sufijo "· plan" (en ninguna serie)', () => {
+  it('con el reemplazo: "Sustituye a: Dominadas", sin línea "Plan:" y sin sufijo por serie', () => {
     const swapped = dropSwapPlan(done(swapExercise(dom(), 'Remo Mancuerna', REMO)));
     const t = generateSessionReport(session(swapped));
     expect(t).toContain('## Remo Mancuerna');
     expect(t).toContain('  Sustituye a: Dominadas');
     expect(t).not.toMatch(/· plan/);
+    expect(t).not.toMatch(/^  Plan/m);
     expect(t.indexOf('Sustituye a')).toBeGreaterThan(t.indexOf('## Remo Mancuerna'));
   });
-  it('sin reemplazo no aparece la línea y el sufijo de plan sigue donde corresponde (serie que se desvía)', () => {
+  it('sin reemplazo no aparece "Sustituye a" y el plan del Coach sale como línea del ejercicio (no por serie)', () => {
     const ex = done(dom()); ex.sets[0].reps = '8';
     const out = generateSessionReport(session(ex));
     expect(out).not.toContain('Sustituye a');
-    expect(out).toMatch(/1\. .*· plan PC\+12\.5×5 @7/);
+    expect(out).toMatch(/^  Plan: Normal PC\+12\.5×5 @7 \(2 series\)$/m);
+    expect(out).not.toMatch(/· plan/);
+  });
+  it('con coachPlan: el reemplazo no lo trae, "Sustituye a" sí, y al volver al original el plan vuelve', () => {
+    const CP = [{ type: 'normal', weight: 'PC+12.5', reps: '5', rpeText: '7' }, { type: 'normal', weight: 'PC+12.5', reps: '5', rpeText: '7' }];
+    const orig = { ...dom(), coachPlan: CP };
+    const swapped = swapExercise(orig, 'Remo Mancuerna', REMO);
+    expect(swapped.coachPlan).toBeUndefined();
+    const t = generateSessionReport(session(dropSwapPlan(done(swapped))));
+    expect(t).not.toMatch(/^  Plan/m); expect(t).toContain('Sustituye a: Dominadas');
+    const back = swapExercise(swapped, 'Dominadas', {});
+    expect(back.coachPlan).toEqual(CP);
+    expect(generateSessionReport(session(done(back)))).toMatch(/^  Plan: Normal PC\+12\.5×5 @7 \(2 series\)$/m);
   });
 });
 

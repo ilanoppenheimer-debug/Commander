@@ -126,10 +126,11 @@ describe('molestia reportada: la única marca automática', () => {
 describe('Plan y Bloque (§5)', () => {
   const tagged = (tag, sets) => ex('Sentadilla', 'barbell', { tag, sets });
 
-  it('un ejercicio con tag en aplica_a recibe "Plan:" y "Bloque:"', () => {
+  it('un ejercicio con tag en aplica_a recibe "Rango del bloque:" y "Bloque:" (la línea "Plan:" es del Coach)', () => {
     const l = lines(sesion([tagged('main_lift', [st(150, 5, 8)])]), { blocks: [BLOCK], blockSessionCounts: new Map([['b3A', 9]]) });
     expect(l).toContain('## Sentadilla [main_lift]');
-    expect(l).toContain('  Plan: 3-6 reps, RPE 7.5-8.5');
+    expect(l).toContain('  Rango del bloque: 3-6 reps, RPE 7.5-8.5');
+    expect(l.some((x) => x.startsWith('  Plan'))).toBe(false);
     expect(l).toContain('  Bloque: Bloque 3A — Intensificación (9 sesiones)');
   });
 
@@ -142,57 +143,91 @@ describe('Plan y Bloque (§5)', () => {
 
   it('un tag fuera de aplica_a no recibe plan', () => {
     const r = report(sesion([tagged('accessory', [st(150, 5, 8)])]), { blocks: [BLOCK] });
-    expect(r).not.toContain('Plan:');
+    expect(r).not.toContain('Rango del bloque:');
     expect(r).not.toContain('Bloque:');
   });
 
-  it('un ejercicio medido en tiempo nunca lleva línea "Plan:"', () => {
+  it('un ejercicio medido en tiempo nunca lleva "Rango del bloque:"', () => {
     const r = report(sesion([ex('Plancha', 'bodyweight', { tag: 'main_lift', sets: [{ type: 'normal', seconds: 40, completed: true }] })]), { blocks: [BLOCK] });
-    expect(r).not.toContain('Plan:');
+    expect(r).not.toContain('Rango del bloque:');
   });
 
   it('un bloque completado no aplica', () => {
     const r = report(sesion([tagged('main_lift', [st(150, 5, 8)])]), { blocks: [{ ...BLOCK, status: 'completed' }] });
-    expect(r).not.toContain('Plan:');
+    expect(r).not.toContain('Rango del bloque:');
   });
 });
 
-describe('sufijo "· plan …" (§5)', () => {
-  const real = (set) => report(sesion([ex('Sentadilla', 'barbell', { sets: [set] })]));
+describe('Plan del Coach por ejercicio (§5, v1.8.7)', () => {
+  const P = (type, weight, reps, rpeText) => ({ type, ...(weight ? { weight } : {}), ...(reps ? { reps } : {}), ...(rpeText ? { rpeText } : {}) });
+  const planOf = (r) => r.split('\n').filter((l) => /^  Plan/.test(l));
+  const withPlan = (name, equip, coachPlan, sets, extra = {}) => ex(name, equip, { coachPlan, sets, ...extra });
 
-  it('si lo real se aparta del plan, el set lleva lo planificado al lado', () => {
-    const r = real(st(92.5, 5, 8, { type: 'back', planned: { weight: '94', reps: '5', rpeText: '8' } }));
-    expect(r).toContain('1. BACK    92.5 kg × 5 @ RPE 8 · plan 94×5 @8');
+  it('ya no hay sufijo «· plan …» por serie, se aparte o no de lo planificado', () => {
+    const r = report(sesion([ex('Sentadilla', 'barbell', { sets: [st(92.5, 5, 9.5, { type: 'back', planned: { weight: '94', reps: '5', rpeText: '7.5–8.5' } })] })]));
+    expect(r).not.toContain('· plan');
+    expect(r).toContain('1. BACK    92.5 kg × 5 @ RPE 9.5');
   });
 
-  it('lo cumplido no lleva sufijo; un RPE dentro del rango cuenta como cumplido', () => {
-    expect(real(st(94, 5, 8, { type: 'back', planned: { weight: '94', reps: '5', rpeText: '8' } }))).not.toContain('· plan');
-    expect(real(st(94, 5, 8, { type: 'back', planned: { weight: '94', reps: '5', rpeText: '7.5–8.5' } }))).not.toContain('· plan');
+  it('top + back-off: una línea antes de "Real:", con las filas iguales consecutivas juntas', () => {
+    const r = report(sesion([withPlan('Press Banca', 'barbell', [P('top', '100', '3', '8'), P('back', '94', '5', '8'), P('back', '94', '5', '8')], [st(100, 3, 8, { type: 'top' }), st(95, 5, 8, { type: 'back' })])]));
+    expect(planOf(r)).toEqual(['  Plan: Top 100×3 @8 · Back 94×5 @8 (2 series)']);
+    expect(r.indexOf('  Plan:')).toBeLessThan(r.indexOf('  Real:'));
   });
 
-  it('un RPE fuera del rango sí lleva sufijo', () => {
-    expect(real(st(94, 5, 9.5, { type: 'back', planned: { weight: '94', reps: '5', rpeText: '7.5–8.5' } }))).toContain('· plan 94×5 @7.5–8.5');
+  it('rangos, tiempo, "máx" y peso corporal tal como los escribió el Coach', () => {
+    expect(planOf(report(sesion([withPlan('Press Inclinado', 'dumbbell', [P('normal', '32.5', '8-10', '7–8')], [st(32.5, 10, 8)])])))).toEqual(['  Plan: Normal 32.5×8-10 @7–8']);
+    expect(planOf(report(sesion([withPlan('Plancha', 'bodyweight', [P('normal', '', '36s'), P('normal', '', '36s'), P('normal', '', '36s')], [{ type: 'normal', seconds: 40, completed: true }])])))).toEqual(['  Plan: Normal 36s (3 series)']);
+    expect(planOf(report(sesion([withPlan('Plancha', 'bodyweight', [P('normal', '', 'máx s')], [{ type: 'normal', seconds: 40, completed: true }])])))).toEqual(['  Plan: Normal máx s']);
+    expect(planOf(report(sesion([withPlan('Dominadas', 'bodyweight', [P('normal', 'PC+12.5', '5', '7'), P('normal', 'PC+12.5', '5', '7'), P('normal', 'PC+12.5', '5', '7')], [st(12.5, 5, 7)])])))).toEqual(['  Plan: Normal PC+12.5×5 @7 (3 series)']);
   });
 
-  it('los warmups nunca llevan sufijo', () => {
-    expect(real(st(40, 5, '', { type: 'warmup', planned: { weight: '60', reps: '5' } }))).not.toContain('· plan');
+  it('los calentamientos de la tabla entran en el plan', () => {
+    const r = report(sesion([withPlan('Sentadilla', 'barbell', [P('warmup', '60', '5'), P('top', '150', '5', '8')], [st(150, 5, 8, { type: 'top' })])]));
+    expect(planOf(r)).toEqual(['  Plan: W 60×5 · Top 150×5 @8']);
   });
 
-  it('una sesión vieja sin plan no lleva sufijo', () => {
-    expect(real(st(92.5, 5, 8, { type: 'back' }))).not.toContain('· plan');
+  it('inmune a borrar y recrear series: aunque las series reales no traigan `planned`, el plan sale completo y sin «parcial»', () => {
+    const r = report(sesion([withPlan('Curl Bayesiano', 'dumbbell', [P('normal', '21.75', '10', '8'), P('normal', '21.75', '10', '8'), P('normal', '21.75', '10', '8')], [st(21.75, 10, 8), st(21.25, 10, 8), st(21.5, 10, 8)])]));
+    expect(planOf(r)).toEqual(['  Plan: Normal 21.75×10 @8 (3 series)']);
+    expect(r).not.toContain('parcial');
   });
 
-  it('en tiempos: el tiempo planificado al lado; con compañero va después de él', () => {
-    setMeta('Handstand', { companion: 'difficulty' });
-    const r = report(sesion([ex('Handstand', 'bodyweight', { sets: [{ type: 'normal', seconds: 25, companionValue: '2', completed: true, planned: { reps: '38s' } }] })]));
-    expect(r).toContain('25 s · Media · plan 38s');
+  it('un superset no cambia nada del plan', () => {
+    const a = withPlan('Katana', 'dumbbell', [P('normal', '18.25', '10')], [st(17.5, 12, 8)], { supersetId: 'ss-1' });
+    const b = withPlan('Bayesiano', 'dumbbell', [P('normal', '21.75', '10')], [st(21.25, 10, 8)], { supersetId: 'ss-1' });
+    const r = report(sesion([a, b]));
+    expect(planOf(r)).toEqual(['  Plan: Normal 18.25×10', '  Plan: Normal 21.75×10']);
+    expect(r).toContain('## Katana [superset A]');
   });
 
-  it('un tiempo dentro del rango no lleva sufijo, y "máx s" nunca', () => {
-    const rango = report(sesion([ex('Handstand', 'bodyweight', { sets: [{ type: 'normal', seconds: 35, completed: true, planned: { reps: '30-40s' } }] })]));
-    expect(rango).not.toContain('· plan');
-    const max = report(sesion([ex('Handstand', 'bodyweight', { sets: [{ type: 'normal', seconds: 35, completed: true, planned: { reps: 'máx s' } }] })]));
-    expect(max).not.toContain('· plan');
+  it('sesión vieja sin coachPlan: se deduce de las series con `planned`; «parcial» si alguna serie con datos no lo tiene', () => {
+    const pl = (w) => ({ planned: { weight: w, reps: '10', rpeText: '8' } });
+    const completa = report(sesion([ex('Remo Mancuerna', 'dumbbell', { sets: [st(50, 8, 8, pl('47.5')), st(50, 8, 8, pl('47.5'))] })]));
+    expect(planOf(completa)).toEqual(['  Plan: Normal 47.5×10 @8 (2 series)']);
+    const parcial = report(sesion([ex('Remo Mancuerna', 'dumbbell', { sets: [st(50, 8, 8, pl('47.5')), st(50, 8, 8), st(50, 8, 8)] })]));
+    expect(planOf(parcial)).toEqual(['  Plan (parcial): Normal 47.5×10 @8']);
+  });
+
+  it('sin plan (ejercicio agregado, sesión sin import) o sustituido: ninguna línea de plan', () => {
+    expect(planOf(report(sesion([ex('Sentadilla', 'barbell', { sets: [st(100, 5, 8)] })])))).toEqual([]);
+    const sust = ex('Remo Mancuerna', 'dumbbell', { sets: [st(50, 8, 8, { planned: { weight: '47.5', reps: '10' } })], coachPlan: [P('normal', '47.5', '10')], replacedFrom: { name: 'Dominadas' } });
+    const r = report(sesion([sust]));
+    expect(planOf(r)).toEqual([]);
+    expect(r).toContain('  Sustituye a: Dominadas');
+  });
+
+  it('un ejercicio por tiempo lleva el plan del Coach pero no el rango del bloque', () => {
+    const r = report(sesion([withPlan('Plancha', 'bodyweight', [P('normal', '', '36s')], [{ type: 'normal', seconds: 40, completed: true }], { tag: 'main_lift' })]), { blocks: [BLOCK] });
+    expect(planOf(r)).toEqual(['  Plan: Normal 36s']);
+    expect(r).not.toContain('Rango del bloque:');
+  });
+
+  it('orden: Sustituye a, Plan, Rango del bloque, Bloque, Real', () => {
+    const r = report(sesion([withPlan('Sentadilla', 'barbell', [P('top', '150', '5', '8')], [st(150, 5, 8, { type: 'top' })], { tag: 'main_lift' })]), { blocks: [BLOCK], blockSessionCounts: new Map([['b3A', 9]]) });
+    const idx = ['  Plan: Top 150×5 @8', '  Rango del bloque:', '  Bloque:', '  Real:'].map((t) => r.indexOf(t));
+    expect(idx.every((i) => i > 0)).toBe(true);
+    expect([...idx].sort((a, b) => a - b)).toEqual(idx);
   });
 });
 

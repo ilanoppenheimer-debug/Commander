@@ -241,7 +241,7 @@ export const planFromOtherExercise = {
       if (!rows) continue;
       const tplExs = rows.flatMap((r) => arr(r.exercises)).filter((e) => e && e.id != null);
       for (const ex of arr(s.exercises)) {
-        if (!ex || ex.id == null || ex.replacedFrom || !arr(ex.sets).some((st) => st?.planned)) continue;
+        if (!ex || ex.id == null || ex.replacedFrom || !(arr(ex.sets).some((st) => st?.planned) || arr(ex.coachPlan).length)) continue;
         const same = tplExs.filter((e) => e.id === ex.id);
         if (!same.length || same.some((e) => sameExercise(e.name, ex.name))) continue;
         out.push(finding('plan-other-exercise', {

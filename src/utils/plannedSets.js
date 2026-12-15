@@ -9,9 +9,8 @@ const TYPE_LABELS = { warmup: 'W', top: 'Top', back: 'Back', backoff: 'Back', no
 // set.planned but are not shown there.
 const SUMMARY_TYPES = new Set(['top', 'back', 'backoff', 'normal', 'amrap']);
 const inSummary = (s) => SUMMARY_TYPES.has((s?.type || 'normal').toLowerCase());
-const typeLabel = (t) => TYPE_LABELS[(t || 'normal').toLowerCase()] || (t || 'Normal');
+export const typeLabel = (t) => TYPE_LABELS[(t || 'normal').toLowerCase()] || (t || 'Normal');
 
-const RANGE = /^(\d+(?:\.\d+)?)\s*[-–—]\s*(\d+(?:\.\d+)?)$/;
 const NUM = /^\d+(?:\.\d+)?$/;
 
 // "100×5 @7–8" · "5 reps @8" (no planned weight: the app derives it) · "35s"
@@ -58,45 +57,4 @@ export const prefillFromPlan = (planned) => {
   const r = String(planned.reps ?? '').trim(); if (/^\d+$/.test(r)) out.reps = r;
   const p = String(planned.rpeText ?? '').trim(); if (NUM.test(p)) out.rpe = p;
   return out;
-};
-
-const asNum = (v) => { const n = parseFloat(v); return Number.isFinite(n) ? n : null; };
-
-/**
- * Does the real set depart from its plan? Only comparable pieces count: a numeric planned
- * weight/reps against the real one, an RPE number or range against the real RPE (inside a
- * range = on plan), planned seconds against real seconds. A plan piece that isn't numeric
- * (or a real value that wasn't logged) is never a deviation.
- */
-export const planDeviates = (set) => {
-  const p = set?.planned;
-  if (!p || (set.type || '').toLowerCase() === 'warmup') return false; // no plan suffix for warm-ups
-
-  const pw = NUM.test(p.weight || '') ? parseFloat(p.weight) : null;
-  const rw = asNum(set.weight);
-  if (pw != null && rw != null && Math.abs(pw - rw) > 0.01) return true;
-
-  const rr = asNum(set.reps);
-  if (rr != null && rr > 0) {
-    if (NUM.test(p.reps || '') && parseFloat(p.reps) !== rr) return true;
-    const rm = RANGE.exec(p.reps || '');
-    if (rm && (rr < parseFloat(rm[1]) || rr > parseFloat(rm[2]))) return true;
-  }
-
-  // Time plan ("36s", "10min", "30-40s", "1-2min"): a range is on plan when the real time
-  // falls inside it; a single value allows half a second. "máx" has nothing to compare.
-  const tp = parsePlannedTime(p.reps);
-  const rs = asNum(set.seconds);
-  if (tp && rs != null && rs > 0) {
-    if (tp.isRange ? (rs < tp.lo || rs > tp.hi) : Math.abs(tp.lo - rs) > 0.5) return true;
-  }
-
-  const rrpe = asNum(set.rpe);
-  if (rrpe != null && rrpe > 0 && p.rpeText) {
-    const t = String(p.rpeText).trim();
-    if (NUM.test(t) && Math.abs(parseFloat(t) - rrpe) > 0.01) return true;
-    const m = RANGE.exec(t);
-    if (m && (rrpe < parseFloat(m[1]) || rrpe > parseFloat(m[2]))) return true;
-  }
-  return false;
 };

@@ -2,7 +2,7 @@
 //
 // El ejercicio es una RANURA de la sesión: conserva su id, su lugar en el superset, cuántas series tiene y de qué tipo, el descanso
 // (`restSeconds`) y todo lo que el atleta ya escribió. Lo que NO viaja es lo que describe al ejercicio original:
-//   · el plan del Coach: por serie `planned`, `plannedRpe`, `targetSeconds`; por ejercicio `notes`, `decisionAdaptativa`, `backoffPct`;
+//   · el plan del Coach: por serie `planned`, `plannedRpe`, `targetSeconds`; por ejercicio `coachPlan`, `notes`, `decisionAdaptativa`, `backoffPct`;
 //   · los valores que el import dejó escritos en las casillas (12.5 × 5 @7) mientras la serie no esté marcada y no los hayas cambiado;
 //   · el implemento y la etiqueta (`tag`): vienen del ejercicio nuevo.
 // Los placeholders grises NO se guardan: salen del historial del ejercicio nuevo (ActiveSession.recalculatePlaceholdersForExercise).
@@ -47,7 +47,7 @@ const discardPlan = (ex, baselines) => {
     if (Object.keys(saved).length || Object.keys(cleared).length) sets[s.id ?? ''] = { ...saved, ...(Object.keys(cleared).length ? { cleared } : {}) };
     return next;
   });
-  const plan = { notes: ex.notes ?? '', decisionAdaptativa: ex.decisionAdaptativa ?? null, ...(ex.backoffPct != null ? { backoffPct: ex.backoffPct } : {}), sets };
+  const plan = { notes: ex.notes ?? '', decisionAdaptativa: ex.decisionAdaptativa ?? null, ...(ex.backoffPct != null ? { backoffPct: ex.backoffPct } : {}), ...(Array.isArray(ex.coachPlan) && ex.coachPlan.length ? { coachPlan: ex.coachPlan } : {}), sets };
   return { sets: nextSets, plan };
 };
 
@@ -63,6 +63,7 @@ export const swapExercise = (ex, newName, opts = {}) => {
   const { sets, plan } = discardPlan(ex, opts.baselines);
   const next = { ...ex, name: newName, equipment: opts.equipment ?? null, tag: opts.tag ?? null, sets, notes: '', decisionAdaptativa: null };
   delete next.backoffPct;
+  delete next.coachPlan; // el plan del Coach es del original: el reemplazo no tiene plan (se restaura al volver)
   if (!prev) origin.plan = plan; // el plan que se guarda es el del original; cambiar de nuevo (A→B→C) no lo pisa
   next.replacedFrom = origin;
   return next;
@@ -83,6 +84,7 @@ const restoreOriginal = (ex, prev) => {
     next.notes = plan.notes ?? '';
     next.decisionAdaptativa = plan.decisionAdaptativa ?? null;
     if (plan.backoffPct != null) next.backoffPct = plan.backoffPct;
+    if (Array.isArray(plan.coachPlan) && plan.coachPlan.length) next.coachPlan = plan.coachPlan;
   }
   delete next.replacedFrom;
   return next;
