@@ -41,7 +41,7 @@ beforeEach(async () => {
   await Promise.all(db.tables.map((t) => t.clear()));
   globalThis.fetch = vi.fn(async () => res(200, { files: [] }));
 });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(async () => { vi.useRealTimers(); await new Promise((r) => setTimeout(r, 80)); });   // deja terminar las escrituras que el servicio no espera (la marca del intento, el error): no caen sobre la prueba siguiente
 
 const mountTab = async (showNotify = vi.fn()) => {
   render(h(ConfirmProvider, null, h(DataBackupTab, { showNotify, onGoToHistory: () => {} })));
@@ -93,9 +93,13 @@ describe('Ajustes → Datos → Google Drive', () => {
     const showNotify = await mountTab();
     fireEvent.click(await screen.findByRole('button', { name: /Conectar con Google Drive/ }));
     await waitFor(() => expect(spinning(connectBtn())).toBe(false));
+    // El fallo deja un loadStatus() suelto (handleSignIn no lo espera): se espera a que termine (la línea del último error ya está en pantalla)
+    // antes del segundo intento, para que no se mezcle con él.
+    await screen.findByText(/Último error de Drive/);
     fireEvent.click(connectBtn());
     await screen.findByText('Conectado a Google Drive');
-    expect(showNotify).toHaveBeenLastCalledWith('Conectado a Google Drive', 'success');
+    // El texto de «Conectado» sale de loadStatus(); el aviso, un paso después (await loadStatus() → showNotify): se espera el aviso, no se asume el orden.
+    await waitFor(() => expect(showNotify).toHaveBeenLastCalledWith('Conectado a Google Drive', 'success'));
     expect(screen.queryByRole('button', { name: /Conectar con Google Drive/ })).toBeNull();
     expect(screen.queryByText(/Último error de Drive/)).toBeNull(); // el éxito limpia el error
   });
@@ -232,13 +236,16 @@ describe('banner posterior a la sesión: "Respaldar en Drive"', () => {
   });
 
   it('dos toques en el mismo ciclo abren un solo popup', async () => {
-    const init = gis(() => {}); // queda esperando
+    let popup; const init = gis((cfg) => { popup = cfg; }); // queda esperando
     banner({ driveOffer: true });
     const btn = screen.getByRole('button', { name: 'Respaldar en Drive' });
     await act(async () => { btn.click(); btn.click(); });
     await waitFor(() => expect(init).toHaveBeenCalledTimes(1));
     expect(btn.disabled).toBe(true);
     expect(btn.textContent).toContain('Respaldando…');
+    // El servicio comparte el intento en curso entre pruebas (módulo): se cierra el popup para no dejarlo abierto (120 s) a las pruebas que vengan después.
+    act(() => { popup.error_callback({ type: 'popup_closed' }); });
+    await waitFor(() => expect(btn.disabled).toBe(false));
   });
 });
 
