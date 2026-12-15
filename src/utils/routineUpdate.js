@@ -77,7 +77,7 @@ export const planRoutineUpdate = (routine, session) => {
         rpe: '', notes: '', completed: false, ...(routineSets[i]?.restSeconds != null ? { restSeconds: routineSets[i].restSeconds } : {}),
       }));
       // eslint-disable-next-line no-unused-vars
-      const { backoffPct, exerciseId, unilateral, ...slot } = routineEx; // lo que describe al ejercicio original
+      const { backoffPct, exerciseId, unilateral, coachPlan, ...slot } = routineEx; // lo que describe al ejercicio original
       next[ri] = {
         ...slot, name: sessionEx.name, equipment: sessionEx.equipment ?? null, tag: sessionEx.tag ?? null,
         notes: '', decisionAdaptativa: null, ...(sessionEx.exerciseId != null ? { exerciseId: sessionEx.exerciseId } : {}), sets,

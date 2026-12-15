@@ -9,6 +9,7 @@ import { clearRestTimerStorage } from '../utils/restTimerStorage';
 import { stopBackground } from '../features/restBackground';
 import { releaseAllWakeLocks } from '../utils/wakeLock';
 import { clearAllTimedSetTimers, clearTimedSetTimersForExercise, shiftTimedSetTimersAfterInsertion, shiftTimedSetTimersAfterRemoval } from '../utils/timedSetTimerStorage';
+import { withCoachPlan } from '../utils/coachPlan';
 
 let _debounceTimer = null;
 let _deleteToken = 0;
@@ -73,7 +74,7 @@ export const useSessionStore = create((set, get) => ({
       // En una rutina importada el rpe es el del Coach y se conserva ("Actualizar plantilla" ya no copia el RPE
       // registrado, así que una importada actualizada sigue teniendo el del Coach).
       exercises: routine?.exercises
-        ? stripRuntimeFields(JSON.parse(JSON.stringify(routine.exercises)), { keepRpe: !!routine.isImported })
+        ? stripRuntimeFields(JSON.parse(JSON.stringify(routine.exercises)), { keepRpe: !!routine.isImported }).map(withCoachPlan) // foto del plan si la plantilla es anterior a coachPlan
         : [],
       startTime: new Date().toISOString(),
       phaseEnabledExIds: routine?.exercises?.map(e => e.id) ?? [],

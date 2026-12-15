@@ -1,6 +1,6 @@
 import { formatSetSummary, formatVolume } from './formatters';
 import { computeExercise1RM } from './strengthMath';
-import { formatPlannedSet, planDeviates } from './plannedSets';
+import { exercisePlan, formatCoachPlan } from './coachPlan';
 import { getExerciseMeta, getCompanion, getMeasurement } from '../constants/exerciseMetadata';
 import { localDateStr } from './localDate';
 import { isComparable1RMEquipment } from '../constants/gymConstants';
@@ -58,7 +58,7 @@ const formatPlanLine = (ctx) => {
     ? `RPE ${ctx.rpeMin}-${ctx.rpeMax}`
     : '';
   const parts = [reps, rpe].filter(Boolean).join(', ');
-  return parts ? `  Plan: ${parts}` : null;
+  return parts ? `  Rango del bloque: ${parts}` : null;
 };
 
 // DORMANT: comparación histórica (bajó/progresó), apagada por decisión
@@ -160,9 +160,7 @@ export const generateSessionReport = (session, { blocks = [], allSessions = [], 
 
       const summary = formatSetSummary(s, 'kg', companion);
       const flagsStr = flags.length > 0 ? `   ⚠️ ${flags.join(', ')}` : '';
-      // Plan suffix only when the real set departs from it; old sessions have no plan.
-      const planStr = planDeviates(s) ? ` · plan ${formatPlannedSet(s.planned)}` : '';
-      setLines.push(`    ${si + 1}. ${padType(s.type)} ${summary}${planStr}${flagsStr}`);
+      setLines.push(`    ${si + 1}. ${padType(s.type)} ${summary}${flagsStr}`);
 
       const isWorkSet = s.type !== 'warmup';
 
@@ -184,7 +182,11 @@ export const generateSessionReport = (session, { blocks = [], allSessions = [], 
     // Un ejercicio que reemplazó a otro en la sesión: se dice cuál, y el plan del original no se compara ni se muestra.
     if (ex.replacedFrom?.name) lines.push(`  Sustituye a: ${ex.replacedFrom.name}`);
 
-    // A reps/RPE plan means nothing for a timed exercise (its sets carry seconds, not reps).
+    // Plan del Coach del EJERCICIO (copia de las filas de su tabla; en sesiones viejas, el de las series que conservaron plan, «parcial» si
+    // alguna serie con datos no lo tiene). Ejercicio agregado o sustituido: sin línea. Describe, no evalúa: no se compara con lo real.
+    const coach = exercisePlan(ex, { hasData });
+    if (coach.rows.length) lines.push(`  Plan${coach.partial ? ' (parcial)' : ''}: ${formatCoachPlan(coach.rows)}`);
+    // El rango de reps / RPE del bloque (params del bloque, no del Coach). Para un ejercicio por tiempo no significa nada (sus series llevan segundos).
     const planLine = getMeasurement(ex.name) === 'time' ? null : formatPlanLine(blockCtx);
     if (planLine) lines.push(planLine);
     if (blockCtx) {
