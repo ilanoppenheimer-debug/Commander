@@ -1,20 +1,18 @@
 import React, { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import {
-  Target,
   Info,
   Link as LinkIcon,
   ChevronDown,
   ChevronUp,
   BarChart2,
   Trash2,
-  X,
-  AlertTriangle,
   Check,
   Timer,
   Plus,
   StickyNote,
 } from "lucide-react";
 import { CustomNumPad } from "./keypad/CustomNumPad";
+import { FinishMissionModal } from "./session/FinishMissionModal";
 import { SetRow } from "./session/SetRow";
 import { TimedSetRow } from "./session/TimedSetRow";
 import { NoteModal } from "./session/NoteModal";
@@ -23,24 +21,15 @@ import { BlockCreateModal } from "./blocks/BlockCreateModal";
 import { TagPicker } from "./blocks/TagPicker";
 import { BlockColorDot } from "./blocks/BlockColorDot";
 import { useActiveBlocks } from "../hooks/useActiveBlocks";
-import {
-  findBlockForExercise,
-  calculateBackoffSuggestion,
-  findTopSetInExercise,
-} from "../utils/blocksMath";
+import { findBlockForExercise } from "../utils/blocksMath";
 import { getExerciseMeta, saveExerciseMeta, getMeasurement, getCompanion, setMeasurement, setCompanion, getTimedMode, setTimedMode } from "../constants/exerciseMetadata";
 import { TAG_LABELS } from "../constants/blockTemplates";
 
-import InputGroup from "./ui/InputGroup";
-import ToggleSwitch from "./ui/ToggleSwitch";
-import Modal from "./ui/Modal";
 import ExerciseHistoryModal from "./modals/ExerciseHistoryModal";
 import ExerciseSelectorModal from "./modals/ExerciseSelectorModal";
 import ImplementSelect from "./session/ImplementSelect";
 import { getExerciseDetails } from "../features/exerciseMeta.jsx";
-import { pruneUnperformedExercises, countUnsavedSets } from "../utils/sessionCompletion";
-import { getTopHistoricalSet, getLastLoggedSet } from "../utils/strengthMath";
-import { formatSeconds, formatWeight, formatReps } from "../utils/formatters";
+import { formatSeconds } from "../utils/formatters";
 import { sameExercise, normalizeExerciseName } from "../utils/exerciseName";
 import { hasPlannedSets, summarizePlannedSets } from "../utils/plannedSets";
 import { planAsSets } from "../utils/coachPlan";
@@ -49,11 +38,11 @@ import { currentEquipment, makeVariantMatcher, variantLabel, offeredImplements }
 import { isTimedHoldRunning } from "../utils/timedSetTimerStorage";
 import { isMaxPlan } from "../utils/timedPlan";
 import { useSessionStore } from "../stores/sessionStore";
-import { planRoutineUpdate } from "../utils/routineUpdate";
 import { db } from "../db/database";
 import { useRoutines } from "../db/hooks";
-import { findActiveByName } from "../utils/routineNaming";
-import { plural } from "../utils/plural";
+import { recalculatePlaceholdersForExercise } from "../utils/sessionPlaceholders";
+import { describeNextSet, isLastInSupersetGroup, supersetGroupInfo, getConsistentTargetSeconds } from "../utils/sessionFlow";
+import { editedKey, keysOfExercise, shiftAfterRemoval, shiftAfterInsertion } from "../utils/editedDerivedWeight";
 
 // Same small local const pattern TimedSetRow.jsx already uses for its own TAG_*
 // duplication — kept local rather than a new shared module for two three-entry maps.
@@ -70,342 +59,10 @@ const COMPANION_DESCRIPTIONS = {
   hr: 'Pulsaciones por minuto',
 };
 
-// "Sigue: ..." label for the end-of-rest alert: the next set of this exercise, else the
-// first set of the next exercise in the list, else nothing.
-const describeNextSet = (ex, setIdx, allExercises) => {
-  const list = Array.isArray(allExercises) ? allExercises : [];
-  const setsOf = (e) => (Array.isArray(e?.sets) ? e.sets : []);
-
-  // Superset: rest comes after the round, so what follows is the FIRST exercise of the
-  // group that still has an unfinished set in the next round (a shorter exercise just
-  // skips rounds it has no set for). Out-of-order completion is not modeled.
-  const group = ex?.supersetId ? list.filter(e => e?.supersetId === ex.supersetId) : [];
-  if (group.length > 1) {
-    const rounds = Math.max(...group.map(e => setsOf(e).length));
-    for (let r = setIdx + 1; r < rounds; r++) {
-      const nextEx = group.find(e => setsOf(e)[r] && !setsOf(e)[r].completed);
-      if (nextEx) return `${nextEx.name} · serie ${r + 1}`;
-    }
-    const after = list[list.indexOf(group[group.length - 1]) + 1];
-    return after?.name ? `${after.name} · serie 1` : null;
-  }
-
-  if (setIdx + 1 < setsOf(ex).length) return `${ex.name} · serie ${setIdx + 2}`;
-  const next = list[list.findIndex(e => e?.id === ex?.id) + 1];
-  return next?.name ? `${next.name} · serie 1` : null;
-};
-
-// Pure function — derives an exercise with placeholder fields computed from history + blocks.
-// Never writes to the Zustand store. Returns same reference if nothing changed.
-function recalculatePlaceholdersForExercise(ex, history, activeBlocks) {
-  if (!ex || !Array.isArray(ex.sets) || ex.sets.length === 0) return ex;
-
-  const exMeta = getExerciseMeta(ex.name);
-  const exerciseForCalc = { ...ex, metadata: exMeta };
-  const block = findBlockForExercise(exerciseForCalc, Array.isArray(activeBlocks) ? activeBlocks : []);
-  const equipment = currentEquipment(ex);
-  const topHistorical = getTopHistoricalSet(ex.name, history, { equipment });
-  // Fallback for the first set when getTopHistoricalSet found nothing (bodyweight
-  // exercises never have a weight for isPredictiveSet to accept) — never overrides
-  // topHistorical, and never touches the session-memory (findLastTypedBefore) path
-  // above, which already returns before either of these is ever consulted.
-  const lastLogged = topHistorical ? null : getLastLoggedSet(ex.name, history, { equipment });
-  const topSet = findTopSetInExercise(ex);
-  const hasExplicitTop = ex.sets.some(s => (s?.type || '').toLowerCase() === 'top');
-
-  // Returns the most recent set before `index` that has an actual typed value.
-  const findLastTypedBefore = (index) => {
-    for (let j = index - 1; j >= 0; j--) {
-      const s = ex.sets[j];
-      if (s && (parseFloat(s.weight) > 0 || parseInt(s.reps, 10) > 0)) return s;
-    }
-    return null;
-  };
-
-  // Planned RPE from the imported set (a range like "7.5–8" keeps its lower end as
-  // `plannedRpe`): when the set has no real numeric RPE it IS the RPE placeholder, over
-  // whatever the type's own logic derived (session memory, history, back-off math).
-  // Priority: real value > plannedRpe > calculated/historical. AMRAP is the exception —
-  // its reps/RPE stay empty on purpose.
-  const withPlannedRpe = (s) => {
-    if (!s || (s.type || '').toLowerCase() === 'amrap') return s;
-    if (s.plannedRpe == null || s.plannedRpe === '') return s;
-    if (parseFloat(s.rpe) > 0) return s;
-    const planned = String(s.plannedRpe);
-    if (s.placeholder?.rpe === planned) return s;
-    return { ...s, placeholder: { ...(s.placeholder || {}), rpe: planned } };
-  };
-
-  const newSets = ex.sets.map((set, i) => withPlannedRpe(computeSetPlaceholder(set, i)));
-
-  function computeSetPlaceholder(set, i) {
-    if (!set) return set;
-
-    const type = (set.type || 'normal').toLowerCase();
-
-    // back/backoff is the one type whose placeholder is a CALCULATED number (top ×
-    // backoff_pct), not a copy of a previous/historical set — so the field the app is
-    // responsible for filling is specifically weight. The Coach often sends a back set
-    // with real reps and an intentionally empty weight for the app to compute; gating
-    // on "weight OR reps" would let the typed reps block that calculation forever, which
-    // is exactly the bug this fixes. Every other type keeps the original all-fields
-    // gate — their placeholder is a deliberate copy (session memory / historical top),
-    // so a set with only reps typed (weight still pending) shouldn't get a suggestion
-    // that doesn't reflect that "copy" semantics; that behavior is unchanged.
-    const isBackoffType = type === 'back' || type === 'backoff';
-    const hasTypedValue = isBackoffType
-      ? parseFloat(set.weight) > 0
-      : (parseFloat(set.weight) > 0 || parseInt(set.reps, 10) > 0);
-    if (hasTypedValue) {
-      if (set.placeholder) { const { placeholder: _ph, ...rest } = set; return rest; }
-      return set;
-    }
-
-    // NORMAL: session memory takes priority. If no previous typed set, fall through.
-    if (type === 'normal') {
-      const lastTyped = findLastTypedBefore(i);
-      if (lastTyped) {
-        return { ...set, placeholder: { weight: lastTyped.weight, reps: lastTyped.reps, rpe: lastTyped.rpe } };
-      }
-    }
-
-    // AMRAP: only inherits weight — reps/rpe are the whole point of the set.
-    if (type === 'amrap') {
-      const lastTyped = findLastTypedBefore(i);
-      if (lastTyped && parseFloat(lastTyped.weight) > 0) {
-        return { ...set, placeholder: { weight: lastTyped.weight } };
-      }
-      return set;
-    }
-
-    // No block: first set gets historical placeholder; others get nothing.
-    if (!block) {
-      if (i === 0) {
-        if (topHistorical) return { ...set, placeholder: topHistorical };
-        if (lastLogged) return { ...set, placeholder: lastLogged };
-      }
-      return set;
-    }
-
-    // Block context: TOP sets → historical, back sets → back-off from real typed TOP.
-    const isTop = set === topSet || (!hasExplicitTop && i === 0);
-    if (isTop) {
-      if (topHistorical) return { ...set, placeholder: topHistorical };
-      if (lastLogged) return { ...set, placeholder: lastLogged };
-      return set;
-    }
-
-    const backoffSuggestion = calculateBackoffSuggestion(topSet, null, block, exerciseForCalc);
-    if (!backoffSuggestion) return set;
-    return {
-      ...set,
-      placeholder: {
-        weight:           backoffSuggestion.weight,
-        reps:             backoffSuggestion.reps,
-        rpe:              backoffSuggestion.rpe,
-        sourceBlockColor: backoffSuggestion.sourceBlockColor,
-        // back/backoff weight is CALCULATED from the day's top — it must keep following
-        // the top until the athlete writes a weight in this set or confirms it. Only a
-        // back/backoff set carries this flag; session-memory/historical copies don't.
-        weightDerived:    isBackoffType,
-      },
-    };
-  }
-
-  const changed = newSets.some((s, i) =>
-    JSON.stringify(s?.placeholder) !== JSON.stringify(ex.sets[i]?.placeholder)
-  );
-  return changed ? { ...ex, sets: newSets } : ex;
-}
-
-// The exercise-level "objetivo" chip only makes sense when every set that carries a
-// targetSeconds (Coach-prescribed duration, written once at import) agrees on the same
-// number — a set added by hand has no targetSeconds and doesn't count against the
-// match, but two imported sets with different objectives means there's no single
-// number to show honestly, so the chip is omitted rather than picking one arbitrarily
-// (same principle as History omitting a block label when a session spans more than one).
-function getConsistentTargetSeconds(sets) {
-  if (!Array.isArray(sets)) return null;
-  const values = sets.map(s => s?.targetSeconds).filter(v => v != null && v > 0);
-  if (values.length === 0) return null;
-  return values.every(v => v === values[0]) ? values[0] : null;
-}
-
-// `origin`: la plantilla ACTIVA de la que salió la sesión (o null). `hadOrigin`: la sesión traía un routineId (si
-// `origin` es null pero hadOrigin es true, la plantilla ya no existe o está archivada). `routines`: todas las filas,
-// para la regla de nombres únicos entre plantillas activas.
-export const FinishMissionModal = ({
-  sessionName,
-  onConfirm,
-  onDiscard,
-  onCancel,
-  barUnit,
-  origin = null,
-  hadOrigin = false,
-  routines = [],
-  exercises = [],
-}) => {
-  const [name, setName] = useState(sessionName || "Entrenamiento Libre");
-  const [saveTemplate, setSaveTemplate] = useState(false);   // sesión libre: guardar como plantilla NUEVA
-  const [updateOrigin, setUpdateOrigin] = useState(false);   // sesión de plantilla: actualizarla
-  const [mergeInto, setMergeInto] = useState(null);          // conflicto de nombre resuelto con "Actualizar la existente"
-  const [saving, setSaving] = useState(false);              // Guardar queda deshabilitado mientras guarda (un doble toque no crea dos cierres)
-  const nameRef = useRef(null);
-  // Resumen de lo que haría "Actualizar plantilla" (la misma planRoutineUpdate que escribe los cambios).
-  const updateChanges = useMemo(() => (origin ? planRoutineUpdate(origin, { exercises }).changes : []), [origin, exercises]);
-
-  // Regla: no hay dos plantillas ACTIVAS con el mismo nombre normalizado.
-  const conflict = !origin && saveTemplate && !mergeInto ? findActiveByName(name, routines) : null;
-  const mergeTarget = mergeInto ? routines.find((r) => (r.id ?? r.routineId) === mergeInto) : null;
-  const templateChoice = origin
-    ? (updateOrigin ? { updateRoutineId: origin.id ?? origin.routineId } : false)
-    : mergeTarget ? { updateRoutineId: mergeTarget.id ?? mergeTarget.routineId } : saveTemplate;
-
-  // Sin ninguna serie completada no hay nada que guardar: solo se ofrece Descartar o Volver.
-  const isEmpty = pruneUnperformedExercises(exercises).length === 0;
-  const unsaved = countUnsavedSets(exercises);
-
-  return (
-    <Modal isOpen onClose={onCancel} size="md" align="center">
-      <div
-        className="bg-slate-900 w-full max-h-[90vh] rounded-2xl border border-accent-500/50 shadow-[0_0_50px_rgb(var(--accent-500)/0.2)] flex flex-col"
-      >
-        {/* Sticky header */}
-        <div className="p-4 border-b border-slate-800 flex justify-between items-center shrink-0">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <Target className="text-accent-500" size={20} /> Sesión completada
-          </h2>
-          <button onClick={onCancel} className="p-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded-full transition">
-            <X size={22} />
-          </button>
-        </div>
-
-        {/* Scrollable body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4 min-h-0">
-          {isEmpty && (
-            <div className="flex items-start gap-2 bg-amber-950/30 border border-amber-700/40 rounded-xl p-3 text-amber-300 text-sm">
-              <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-              <span>Sin series registradas: no se guarda. Descártala o sigue entrenando.</span>
-            </div>
-          )}
-
-          {!isEmpty && unsaved > 0 && (
-            <div className="flex items-start gap-2 bg-amber-950/30 border border-amber-700/40 rounded-xl p-3 text-amber-300 text-sm" data-testid="unsaved-sets-warning">
-              <AlertTriangle size={16} className="shrink-0 mt-0.5" />
-              <span>{unsaved} {unsaved === 1 ? 'serie sin marcar o vacía no se guardará' : 'series sin marcar o vacías no se guardarán'}.</span>
-            </div>
-          )}
-
-          {isEmpty ? null : origin ? (
-            <div className="bg-slate-950 p-3 rounded-lg border border-slate-800" data-testid="finish-origin">
-              <p className="text-[11px] text-slate-400 mb-2">Sesión de la plantilla <b className="text-slate-200">{origin.name}</b></p>
-              <ToggleSwitch
-                checked={updateOrigin}
-                onChange={setUpdateOrigin}
-                label={`Actualizar plantilla ${origin.name}`}
-              />
-              <p className="text-[9px] text-slate-500 mt-2 ml-1">
-                Solo cambian peso y reps de lo completado.
-              </p>
-              <div className="mt-2 space-y-1" data-testid="update-diff">
-                {updateChanges.length === 0 ? (
-                  <p className="text-[11px] text-slate-500 ml-1">Sin cambios para aplicar a la plantilla.</p>
-                ) : (
-                  <>
-                    <div className="text-[10px] uppercase tracking-widest text-slate-500 font-bold ml-1">Cambios en la plantilla ({updateChanges.length})</div>
-                    <ul className="text-[11px] text-slate-300 space-y-0.5 max-h-40 overflow-y-auto">
-                      {updateChanges.map((c, i) => (
-                        <li key={i} className="bg-slate-900 border border-slate-800 rounded px-2 py-1">
-                          {c.type === 'add_exercise' && <><span className="text-emerald-400 font-bold">+ Ejercicio</span> {c.exercise.name} · {plural(c.sets.length, 'serie')}</>}
-                          {c.type === 'replace_exercise' && <><span className="text-amber-400 font-bold">↔ Ejercicio</span> {c.from} → {c.to} (reemplaza) · {plural(c.sets.length, 'serie')}</>}
-                          {c.type === 'add_set' && <><span className="text-emerald-400 font-bold">+ Serie</span> {c.exerciseName} · {formatWeight(c.set.weight, barUnit)} × {formatReps(c.set.reps)}</>}
-                          {c.type === 'update_set' && <>{c.exerciseName} · serie {c.setIndex + 1}: <span className="text-red-400 line-through">{formatWeight(c.before.weight, barUnit)} × {formatReps(c.before.reps)}</span> → <span className="text-emerald-400">{formatWeight(c.after.weight, barUnit)} × {formatReps(c.after.reps)}</span></>}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </div>
-            </div>
-          ) : (
-            <>
-              {hadOrigin && (
-                <div className="text-[11px] text-slate-400 bg-slate-950 border border-slate-800 rounded-lg px-3 py-2" data-testid="finish-origin-gone">
-                  La plantilla de origen ya no está activa (se borró o está archivada): esta sesión se guarda como sesión libre.
-                </div>
-              )}
-              <div ref={nameRef}>
-                <InputGroup
-                  label="Nombre de la sesión"
-                  value={name}
-                  onChange={setName}
-                  placeholder="Ej: Empuje pesado"
-                />
-              </div>
-
-              <div className="bg-slate-950 p-3 rounded-lg border border-slate-800">
-                <ToggleSwitch
-                  checked={saveTemplate}
-                  onChange={(v) => { setSaveTemplate(v); if (!v) setMergeInto(null); }}
-                  label="Guardar como plantilla nueva"
-                />
-                <p className="text-[9px] text-slate-500 mt-2 ml-1">
-                  Aparecerá en "Mis plantillas" para repetirla otro día.
-                </p>
-                {conflict && (
-                  <div className="mt-3 text-[11px] text-amber-200 bg-amber-950/40 border border-amber-500/60 rounded-lg px-3 py-2 space-y-2" data-testid="name-conflict">
-                    <div>Ya existe una plantilla activa llamada <b>{conflict.name}</b>.</div>
-                    <div className="flex gap-2">
-                      <button onClick={() => setMergeInto(conflict.id ?? conflict.routineId)} className="flex-1 py-1.5 bg-amber-600 hover:bg-amber-500 text-black font-bold rounded-lg">Actualizar la existente</button>
-                      <button onClick={() => nameRef.current?.querySelector('input')?.focus()} className="flex-1 py-1.5 bg-slate-700 hover:bg-slate-600 text-white font-bold rounded-lg">Cambiar nombre</button>
-                    </div>
-                  </div>
-                )}
-                {mergeTarget && (
-                  <div className="mt-3 text-[11px] text-emerald-200 bg-emerald-950/30 border border-emerald-700/40 rounded-lg px-3 py-2 flex items-center justify-between gap-2" data-testid="merge-note">
-                    <span>Se actualiza <b>{mergeTarget.name}</b> (peso y reps).</span>
-                    <button onClick={() => setMergeInto(null)} className="text-slate-300 underline">Cambiar</button>
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Sticky footer — always visible */}
-        <div className="p-4 border-t border-slate-800 flex flex-col gap-2 shrink-0">
-          {!isEmpty && (
-            <button
-              onClick={async () => { setSaving(true); try { await onConfirm(origin ? sessionName : name, templateChoice); } finally { setSaving(false); } }}
-              disabled={!!conflict || saving}
-              className="w-full py-3 font-bold uppercase rounded-xl transition active:scale-95 disabled:opacity-40 bg-accent-600 hover:bg-accent-500 text-black shadow-lg shadow-accent-900/20"
-            >
-              Guardar en Historial
-            </button>
-          )}
-          <button
-            onClick={onDiscard}
-            className="w-full py-3 bg-red-900/20 hover:bg-red-900/40 text-red-500 font-bold uppercase rounded-xl border border-red-900/50 transition active:scale-95"
-          >
-            Descartar sesión
-          </button>
-          <button
-            onClick={onCancel}
-            className="w-full py-2.5 text-slate-400 font-bold hover:text-white transition text-sm"
-          >
-            Volver a entrenar
-          </button>
-        </div>
-      </div>
-    </Modal>
-  );
-};
-
 export default function ActiveSession({
   onFinishMission,
   onDiscardSession,
   history,
-  athleteProfile,
   customExercises,
   addCustomExercise,
   removeCustomExercise,
@@ -506,7 +163,7 @@ export default function ActiveSession({
   // Derived (back/backoff) weights the athlete has started editing, as `exerciseId:setIndex`.
   // Once edited, clearing the field must NOT bring the derived value back under the cursor.
   const editedDerivedWeightRef = useRef(new Set());
-  const isDerivedWeight = (exId, setIdx, ph) => !!ph?.weightDerived && !editedDerivedWeightRef.current.has(`${exId}:${setIdx}`);
+  const isDerivedWeight = (exId, setIdx, ph) => !!ph?.weightDerived && !editedDerivedWeightRef.current.has(editedKey(exId, setIdx));
 
   const openKeypad = useCallback((exerciseId, setIdx, field, enrichedSet) => {
     // Auto-populate from placeholder when the field is empty
@@ -554,7 +211,7 @@ export default function ActiveSession({
   }, [exercises]);
 
   const updateSetField = useCallback((exId, setIdx, field, value) => {
-    if (field === 'weight') editedDerivedWeightRef.current.add(`${exId}:${setIdx}`);
+    if (field === 'weight') editedDerivedWeightRef.current.add(editedKey(exId, setIdx));
     storeUpdateSet(exId, setIdx, field, value);
   }, [storeUpdateSet]);
 
@@ -562,32 +219,14 @@ export default function ActiveSession({
   // shift its keys too — otherwise the flag ends up on a different set and either freezes a
   // restored back-off weight or un-freezes another one.
   const dropEditedDerived = (exId, idx) => {
-    const cur = editedDerivedWeightRef.current;
-    const prefix = `${exId}:`;
-    const next = new Set();
-    for (const k of cur) {
-      if (!k.startsWith(prefix)) { next.add(k); continue; }
-      const i = Number(k.slice(prefix.length));
-      if (i < idx) next.add(k);
-      else if (i > idx) next.add(`${prefix}${i - 1}`);
-    }
-    editedDerivedWeightRef.current = next;
+    editedDerivedWeightRef.current = shiftAfterRemoval(editedDerivedWeightRef.current, exId, idx);
   };
   const insertEditedDerived = (exId, idx, wasEdited) => {
-    const cur = editedDerivedWeightRef.current;
-    const prefix = `${exId}:`;
-    const next = new Set();
-    for (const k of cur) {
-      if (!k.startsWith(prefix)) { next.add(k); continue; }
-      const i = Number(k.slice(prefix.length));
-      next.add(i >= idx ? `${prefix}${i + 1}` : k);
-    }
-    if (wasEdited) next.add(`${prefix}${idx}`);
-    editedDerivedWeightRef.current = next;
+    editedDerivedWeightRef.current = shiftAfterInsertion(editedDerivedWeightRef.current, exId, idx, wasEdited);
   };
 
   const handleDeleteSet = (ex, i) => {
-    const wasEdited = editedDerivedWeightRef.current.has(`${ex.id}:${i}`);
+    const wasEdited = editedDerivedWeightRef.current.has(editedKey(ex.id, i));
     const rec = storeRemoveSet(ex.id, i);
     if (!rec) return;
     dropEditedDerived(ex.id, i);
@@ -601,8 +240,7 @@ export default function ActiveSession({
   };
 
   const handleDeleteExercise = (ex) => {
-    const prefix = `${ex.id}:`;
-    const stashed = [...editedDerivedWeightRef.current].filter(k => k.startsWith(prefix));
+    const stashed = keysOfExercise(editedDerivedWeightRef.current, ex.id);
     const rec = storeRemoveEx(ex.id);
     if (!rec) return;
     stashed.forEach(k => editedDerivedWeightRef.current.delete(k));
@@ -666,13 +304,6 @@ export default function ActiveSession({
     );
   };
 
-  const isLastInSupersetGroup = useCallback((exercise, allExercises) => {
-    if (!exercise?.supersetId) return true;
-    const group = (Array.isArray(allExercises) ? allExercises : []).filter(e => e?.supersetId === exercise.supersetId);
-    if (group.length <= 1) return true;
-    return group[group.length - 1]?.id === exercise.id;
-  }, []);
-
   const handleCompleteSet = useCallback((ex, setIdx) => {
     const safeSets = Array.isArray(ex.sets) ? ex.sets : [];
     const set = safeSets[setIdx];
@@ -707,7 +338,7 @@ export default function ActiveSession({
         }));
       }
     }
-  }, [storeToggleCompleted, storeUpdateSet, isLastInSupersetGroup, exercises]);
+  }, [storeToggleCompleted, storeUpdateSet, exercises]);
 
   // Timed-set counterpart of handleCompleteSet — same completion + rest-timer trigger,
   // but skips the placeholder-commit block above: that block is hardcoded to
@@ -731,7 +362,7 @@ export default function ActiveSession({
         }));
       }
     }
-  }, [storeToggleCompleted, isLastInSupersetGroup, exercises]);
+  }, [storeToggleCompleted, exercises]);
 
   if (!session) return null;
 
@@ -835,20 +466,10 @@ export default function ActiveSession({
       <div className="space-y-1 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0 lg:items-start">
         {exercisesWithPlaceholders.map((ex, index) => {
           if (!ex) return null;
-          const isSupersetTop    = ex.supersetId != null && exercises[index + 1]?.supersetId === ex.supersetId;
-          const isSupersetBottom = ex.supersetId != null && exercises[index - 1]?.supersetId === ex.supersetId;
-          const isInSuperset     = isSupersetTop || isSupersetBottom;
-          // Compute group size and position for badge/label
-          const groupExercises   = ex.supersetId ? exercises.filter(e => e?.supersetId === ex.supersetId) : [];
-          const groupSize        = groupExercises.length;
-          const groupPos         = ex.supersetId ? groupExercises.findIndex(e => e?.id === ex.id) + 1 : 0;
-          const isGroupFirst     = isSupersetTop && !isSupersetBottom;
-          const isGroupLast      = isSupersetBottom && !isSupersetTop;
+          const {
+            isSupersetTop, isSupersetBottom, isInSuperset, groupSize, groupPos, isGroupFirst, isGroupLast, groupAllFinished, groupLatestFinishedAt,
+          } = supersetGroupInfo(exercises, index);
           const groupBadge       = groupSize === 2 ? 'DUETO' : groupSize === 3 ? 'TRISET' : groupSize >= 4 ? `GIANT SET (${groupSize})` : null;
-          const groupAllFinished = ex.supersetId ? groupExercises.every(e => e.finishedAt) : false;
-          const groupLatestFinishedAt = ex.supersetId
-            ? groupExercises.reduce((max, e) => (e.finishedAt && (!max || e.finishedAt > max)) ? e.finishedAt : max, null)
-            : null;
           const safeSets = Array.isArray(ex.sets) ? ex.sets : [];
           const coachNote     = (ex.notes || '').trim();
           const coachDecision = Array.isArray(ex.decisionAdaptativa) ? ex.decisionAdaptativa.filter(Boolean) : [];
