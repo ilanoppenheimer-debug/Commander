@@ -8,7 +8,7 @@ import { setBackgroundMode } from '../features/restBackground';
 export function useSettingsPersistence({
   isSettingsLoaded,
   barWeight, barUnit, accent, activeModeId, activeTab, historyMode, modes, inventory,
-  showPreSessionPreview, globalIncrementOverrides, restBgMode,
+  showPreSessionPreview, globalIncrementOverrides, restBgMode, newDesign,
 }) {
   useEffect(() => { if (isSettingsLoaded.current) setSetting('barWeight', barWeight); }, [barWeight]);
   useEffect(() => { if (isSettingsLoaded.current) setSetting('barUnit', barUnit); }, [barUnit]);
@@ -21,4 +21,5 @@ export function useSettingsPersistence({
   useEffect(() => { if (isSettingsLoaded.current) setSetting('showPreSessionPreview', showPreSessionPreview); }, [showPreSessionPreview]);
   useEffect(() => { if (isSettingsLoaded.current) setSetting('globalIncrementOverrides', globalIncrementOverrides); }, [globalIncrementOverrides]);
   useEffect(() => { setBackgroundMode(restBgMode); if (isSettingsLoaded.current) setSetting('restBackgroundMode', restBgMode); }, [restBgMode]);
+  useEffect(() => { if (isSettingsLoaded.current) setSetting('newDesign', newDesign); }, [newDesign]);
 }

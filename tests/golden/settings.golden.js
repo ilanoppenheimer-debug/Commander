@@ -3,12 +3,12 @@
 // y el contador de logs normalizados) — el HTML completo pesaba ~220 KB y se regenera con el harness desde main.
 // Los estados cortos (valores de inputs) van literales. Datos sintéticos.
 export default {
- "apariencia_inicial": "sha256:0e27b2e8343a2b7d2a61445360441877a73fa777ba8c9ba93c41bd8a9ec9a386:6250",
- "apariencia_acento_cambiado": "sha256:88f1b848958e3e093bc9e15132275fa9b88fd9395aeea01cd6b583dc0a65cee9:6250",
- "apariencia_editor_apagado": "sha256:d31563c738aceceb0b221d51db61a050c825093c786a812f3cdf032cf2474b11:6251",
- "apariencia_editor_encendido": "sha256:88f1b848958e3e093bc9e15132275fa9b88fd9395aeea01cd6b583dc0a65cee9:6250",
- "apariencia_descanso_ultimo": "sha256:2812404f9c448e45a4d6e1a931a058071462b47e11e95b0231ba755752b85c53:6250",
- "apariencia_descanso_primero": "sha256:88f1b848958e3e093bc9e15132275fa9b88fd9395aeea01cd6b583dc0a65cee9:6250",
+ "apariencia_inicial": "sha256:9754637cb23f281ce9dcf85e7d62af58ca5e82f1be134ad1f245de3c136d8664:6909",
+ "apariencia_acento_cambiado": "sha256:a87e8f41d2565b0559a29682b661477689bd11ff246b8156367960e9d7a16414:6909",
+ "apariencia_editor_apagado": "sha256:29182929c70a464d9b788333befa0d7b21fe7557d24eed4c4148347fd024465e:6910",
+ "apariencia_editor_encendido": "sha256:a87e8f41d2565b0559a29682b661477689bd11ff246b8156367960e9d7a16414:6909",
+ "apariencia_descanso_ultimo": "sha256:e65fb30770c8a72c4017617df82dbb2969194108fdb3b56b4a525e4b6f75ad41:6909",
+ "apariencia_descanso_primero": "sha256:a87e8f41d2565b0559a29682b661477689bd11ff246b8156367960e9d7a16414:6909",
  "equipo_inicial": "sha256:94ff17fed281da7f392e86ccced5d05ff77a9905f70c8bc148ce88e36bcce854:4300",
  "equipo_barra_15": "sha256:94ff17fed281da7f392e86ccced5d05ff77a9905f70c8bc148ce88e36bcce854:4300",
  "equipo_barra_value": "15",
@@ -25,7 +25,7 @@ export default {
  "equipo_tras_volver_inventario_sigue_abierto": "sha256:386553ae412b3bc4ae9091625e69dc27973d0903246f5422efb0f0f6dd8e59ff:20717",
  "datos_vacio": "sha256:f7da84b9b32c4e7366f32443fc16aa097c6ef89773363562f401be37e5c72676:14567",
  "cerrar_guardar": "ok",
- "reabierto": "sha256:88f1b848958e3e093bc9e15132275fa9b88fd9395aeea01cd6b583dc0a65cee9:6250",
+ "reabierto": "sha256:a87e8f41d2565b0559a29682b661477689bd11ff246b8156367960e9d7a16414:6909",
  "reabierto_equipo_inventario_cerrado": "sha256:94ff17fed281da7f392e86ccced5d05ff77a9905f70c8bc148ce88e36bcce854:4300",
  "cerrar_escape": "ok",
  "datos_con_datos": "sha256:f7da84b9b32c4e7366f32443fc16aa097c6ef89773363562f401be37e5c72676:14567"

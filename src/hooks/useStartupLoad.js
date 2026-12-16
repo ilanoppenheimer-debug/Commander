@@ -21,7 +21,7 @@ import { normalizeBackgroundMode } from '../features/restBackground';
 export function useStartupLoad({
   isSettingsLoaded, setIsMigrating,
   setBarWeight, setBarUnit, setAccent, setActiveModeId, setActiveTab, setHistoryMode,
-  setModes, setInventory, setShowPreSessionPreview, setRestBgMode, setGlobalIncrementOverrides,
+  setModes, setInventory, setShowPreSessionPreview, setRestBgMode, setGlobalIncrementOverrides, setNewDesign,
 }) {
   useEffect(() => {
     (async () => {
@@ -39,7 +39,7 @@ export function useStartupLoad({
       purgeExpiredTrash().catch(() => {});
 
       // Load settings from Dexie
-      const keys = ['barWeight','barUnit','accent','activeModeId','activeTab','historyMode','modes','inventory','showPreSessionPreview','restBackgroundMode','globalIncrementOverrides'];
+      const keys = ['barWeight','barUnit','accent','activeModeId','activeTab','historyMode','modes','inventory','showPreSessionPreview','restBackgroundMode','globalIncrementOverrides','newDesign'];
       const values = await Promise.all(keys.map(k => getSetting(k)));
       const s = Object.fromEntries(keys.map((k, i) => [k, values[i]]));
 
@@ -62,6 +62,8 @@ export function useStartupLoad({
       // old values: 'full' = Completo; 'pip', 'off' or nothing = PiP
       setRestBgMode(normalizeBackgroundMode(s.restBackgroundMode));
       if (s.globalIncrementOverrides !== undefined && s.globalIncrementOverrides !== null) setGlobalIncrementOverrides(s.globalIncrementOverrides);
+
+      if (s.newDesign !== undefined && s.newDesign !== null) setNewDesign(s.newDesign === true);
 
       // Hydrate active session from Dexie
       await useSessionStore.getState().hydrateFromDb();
