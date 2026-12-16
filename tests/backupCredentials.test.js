@@ -156,7 +156,7 @@ describe('clasificación de TODAS las claves de settings', () => {
   // Si agregas una clave nueva a settings, este test falla hasta que la clasifiques: o es una preferencia normal (va al respaldo) o es una
   // credencial / estado de conexión de este teléfono (se agrega a backupSecrets.js y NO va al respaldo).
   const NORMALES = new Set(['activeSession', 'showPreSessionPreview', 'restBackgroundMode', 'modes', 'lastBackupDate', 'inventory', 'historyMode',
-    'globalIncrementOverrides', 'barWeight', 'barUnit', 'activeTab', 'activeModeId', 'accent']);
+    'globalIncrementOverrides', 'barWeight', 'barUnit', 'activeTab', 'activeModeId', 'accent', 'newDesign']);
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.(js|jsx)$/.test(e.name) ? [path.join(d, e.name)] : []));
   it('cada clave literal de setSetting/getSetting/deleteSetting está clasificada', () => {
     const found = new Set();

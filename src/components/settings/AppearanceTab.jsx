@@ -2,9 +2,12 @@ import React from 'react';
 import { Sparkles } from 'lucide-react';
 import { ACCENT_PRESETS } from '../../constants/gymConstants';
 import { REST_BG_MODES } from '../../features/restBackground';
+import { useDesignStore } from '../../stores/designStore';
 
 // Pestaña "Apariencia" de Ajustes: sin estado propio; todo llega por props (el estado vive en App).
 export default function AppearanceTab({ accent, setAccent, showPreSessionPreview, setShowPreSessionPreview, restBgMode, setRestBgMode }) {
+  const newDesign = useDesignStore(s => s.newDesign);
+  const setNewDesign = useDesignStore(s => s.setNewDesign);
   return (
       <section>
         <h3 className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
@@ -62,6 +65,24 @@ export default function AppearanceTab({ accent, setAccent, showPreSessionPreview
                 <div key={m.id} className={`text-[10px] ${restBgMode === m.id ? 'text-slate-300' : 'text-slate-500'}`}>{m.hint}</div>
               ))}
             </div>
+          </div>
+        </div>
+        <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 mt-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-sm font-bold text-white">Diseño nuevo · en prueba</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">Puedes volver al actual cuando quieras.</div>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={newDesign}
+              aria-label="Diseño nuevo"
+              onClick={() => setNewDesign(!newDesign)}
+              className={`relative inline-flex h-6 w-11 flex-shrink-0 rounded-full border-2 border-transparent transition-colors ${newDesign ? 'bg-accent-600' : 'bg-slate-700'}`}
+            >
+              <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg transition-transform ${newDesign ? 'translate-x-5' : 'translate-x-0'}`} />
+            </button>
           </div>
         </div>
       </section>

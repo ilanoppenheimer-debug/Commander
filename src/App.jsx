@@ -32,6 +32,8 @@ import SettingsModal from "./components/settings/SettingsModal";
 import Modal from "./components/ui/Modal";
 import HistoryTab from "./components/history/HistoryTab";
 import { useAccentCssVar } from "./hooks/useAccentCssVar";
+import { useNewDesign, useDesignCssVar } from "./hooks/useNewDesign";
+import { useDesignStore } from "./stores/designStore";
 import { useStartupLoad } from "./hooks/useStartupLoad";
 import { useSettingsPersistence } from "./hooks/useSettingsPersistence";
 import { useAutoBackup } from "./hooks/useAutoBackup";
@@ -120,19 +122,22 @@ function AppMain() {
 
   // ── Accent CSS var ─────────────────────────────────────────────────────────
   useAccentCssVar(accent);
+  const newDesign = useNewDesign();
+  const setNewDesign = useDesignStore(s => s.setNewDesign);
+  useDesignCssVar(newDesign);
 
   // ── Migration + initial Dexie load ────────────────────────────────────────
   useStartupLoad({
     isSettingsLoaded, setIsMigrating,
     setBarWeight, setBarUnit, setAccent, setActiveModeId, setActiveTab, setHistoryMode,
-    setModes, setInventory, setShowPreSessionPreview, setRestBgMode, setGlobalIncrementOverrides,
+    setModes, setInventory, setShowPreSessionPreview, setRestBgMode, setGlobalIncrementOverrides, setNewDesign,
   });
 
   // ── Persist settings to Dexie on change (after initial load) ─────────────
   useSettingsPersistence({
     isSettingsLoaded,
     barWeight, barUnit, accent, activeModeId, activeTab, historyMode, modes, inventory,
-    showPreSessionPreview, globalIncrementOverrides, restBgMode,
+    showPreSessionPreview, globalIncrementOverrides, restBgMode, newDesign,
   });
 
   // ── Auto backup check on load ─────────────────────────────────────────────
