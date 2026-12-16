@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import {
   Info,
   Link as LinkIcon,
@@ -20,9 +20,9 @@ import { SessionTimer } from "./session/SessionTimer";
 import { BlockCreateModal } from "./blocks/BlockCreateModal";
 import { TagPicker } from "./blocks/TagPicker";
 import { BlockColorDot } from "./blocks/BlockColorDot";
-import { useActiveBlocks } from "../hooks/useActiveBlocks";
+import { useActiveSession } from "../hooks/useActiveSession";
 import { findBlockForExercise } from "../utils/blocksMath";
-import { getExerciseMeta, saveExerciseMeta, getMeasurement, getCompanion, setMeasurement, setCompanion, getTimedMode, setTimedMode } from "../constants/exerciseMetadata";
+import { getExerciseMeta, getMeasurement, getCompanion, getTimedMode } from "../constants/exerciseMetadata";
 import { TAG_LABELS } from "../constants/blockTemplates";
 
 import ExerciseHistoryModal from "./modals/ExerciseHistoryModal";
@@ -35,14 +35,8 @@ import { hasPlannedSets, summarizePlannedSets } from "../utils/plannedSets";
 import { planAsSets } from "../utils/coachPlan";
 import { lastLoggedSeconds } from "../utils/exerciseHistoryLines";
 import { currentEquipment, makeVariantMatcher, variantLabel, offeredImplements } from "../utils/exerciseVariant";
-import { isTimedHoldRunning } from "../utils/timedSetTimerStorage";
 import { isMaxPlan } from "../utils/timedPlan";
-import { useSessionStore } from "../stores/sessionStore";
-import { db } from "../db/database";
-import { useRoutines } from "../db/hooks";
-import { recalculatePlaceholdersForExercise } from "../utils/sessionPlaceholders";
-import { describeNextSet, isLastInSupersetGroup, supersetGroupInfo, getConsistentTargetSeconds } from "../utils/sessionFlow";
-import { editedKey, keysOfExercise, shiftAfterRemoval, shiftAfterInsertion } from "../utils/editedDerivedWeight";
+import { isLastInSupersetGroup, supersetGroupInfo, getConsistentTargetSeconds } from "../utils/sessionFlow";
 
 // Same small local const pattern TimedSetRow.jsx already uses for its own TAG_*
 // duplication — kept local rather than a new shared module for two three-entry maps.
@@ -70,50 +64,23 @@ export default function ActiveSession({
   showNotify,
   globalIncrementOverrides = {},
 }) {
-  // ── Zustand store ──────────────────────────────────────────────────────────
-  const session          = useSessionStore(s => s.session);
-  const storeAddEx       = useSessionStore(s => s.addExercise);
-  const storeUpdateEx    = useSessionStore(s => s.updateExercise);
-  const storeSwapEx      = useSessionStore(s => s.swapExercise);
-  const storeRemoveEx    = useSessionStore(s => s.removeExercise);
-  const storeMoveEx      = useSessionStore(s => s.moveExercise);
-  const storeAddSet      = useSessionStore(s => s.addSet);
-  const storeUpdateSet   = useSessionStore(s => s.updateSet);
-  const storeRemoveSet         = useSessionStore(s => s.removeSet);
-  const storeUndoDelete        = useSessionStore(s => s.undoLastDelete);
-  const storeToggleCompleted   = useSessionStore(s => s.toggleSetCompleted);
-  const storeCycleType         = useSessionStore(s => s.cycleSetType);
-  const storeFinishEx          = useSessionStore(s => s.finishExercise);
-  const storeFinishGroup       = useSessionStore(s => s.finishSupersetGroup);
-  const storeToggleSS    = useSessionStore(s => s.toggleSuperset);
+  // Toda la lógica vive en el hook (UNA sola instancia: aquí). Esta vista solo pinta.
+  const {
+    session, exercises, exercisesWithPlaceholders, activeBlocks, blockSessionCounts, refreshBlocks,
+    addSet, completeSet, completeTimedSet, deleteSet, deleteExercise,
+    updateSet, cycleSetType, updateExercise, moveExercise, toggleSuperset, finishExercise, finishGroup,
+    setExerciseTag, setExerciseMeasurement, setExerciseCompanion, setExerciseTimedMode,
+    keypad, exerciseSelector, finish,
+  } = useActiveSession({ onFinishMission, onDiscardSession, history, showNotify });
 
-  const exercises        = session?.exercises ?? [];
-
-  // ── Local UI state (ephemeral, not persisted) ─────────────────────────────
-  const [showExSelector,    setShowExSelector]    = useState(false);
-  const [editingExId,       setEditingExId]       = useState(null);
+  // ── Estado de presentación (efímero, no persistido) ───────────────────────
   const [selectedExHistory, setSelectedExHistory] = useState(null);
-  const [showFinishModal,   setShowFinishModal]   = useState(false);
-  // Plantilla de origen de la sesión (la fila de mayor _id si hubiera repetidas): sale de la lista en vivo.
-  const allRoutines = useRoutines();
-  const originRoutine = useMemo(() => {
-    if (!session?.routineId || !Array.isArray(allRoutines)) return null;
-    return allRoutines
-      .filter(r => (r.routineId ?? r.id) === session.routineId)
-      .reduce((best, r) => (!best || r._id > best._id ? r : best), null);
-  }, [allRoutines, session?.routineId]);
-
-  // ── Active blocks ──────────────────────────────────────────────────────────
-  const [blocksRefresh,  setBlocksRefresh]  = useState(0);
-  const { blocks: activeBlocks, sessionCounts: blockSessionCounts } = useActiveBlocks(blocksRefresh);
   const [tagPickerExId,       setTagPickerExId]       = useState(null);
   const [measurementPickerExId, setMeasurementPickerExId] = useState(null);
   const [companionPickerExId,   setCompanionPickerExId]   = useState(null);
   const [showCreateBlockModal, setShowCreateBlockModal] = useState(false);
   // Folded "Objetivo" summaries (the Coach's plan per set). Component state only: every
   // session starts folded, nothing is persisted.
-  // Bumped when the timed-set mode (exerciseMetadata, localStorage) changes, to re-render.
-  const [, setMetaNonce] = useState(0);
   const [openObjExIds, setOpenObjExIds] = useState(() => new Set());
   useEffect(() => { setOpenObjExIds(new Set()); }, [session?.id]);
   const toggleObjEx = (id) => setOpenObjExIds(prev => {
@@ -133,14 +100,6 @@ export default function ActiveSession({
     return next;
   });
 
-  // Placeholder-enriched exercises — derived state, never written back to the store.
-  const exercisesWithPlaceholders = useMemo(
-    () => (Array.isArray(exercises) ? exercises : []).map(
-      ex => recalculatePlaceholdersForExercise(ex, history, activeBlocks)
-    ),
-    [exercises, history, activeBlocks]
-  );
-
   // Exercises that already have logged reps: their measurement is implicit (reps), so the
   // "medición?" prompt is noise. It stays for exercises with no measurement AND no history
   // (or history without reps, e.g. only seconds), where it is genuinely ambiguous.
@@ -154,104 +113,6 @@ export default function ActiveSession({
     }
     return names;
   }, [history]);
-
-  // ── Custom keypad state ────────────────────────────────────────────────────
-  const [keypadState, setKeypadState] = useState({
-    open: false, exerciseId: null, setIndex: -1, activeField: 'weight',
-  });
-
-  // Derived (back/backoff) weights the athlete has started editing, as `exerciseId:setIndex`.
-  // Once edited, clearing the field must NOT bring the derived value back under the cursor.
-  const editedDerivedWeightRef = useRef(new Set());
-  const isDerivedWeight = (exId, setIdx, ph) => !!ph?.weightDerived && !editedDerivedWeightRef.current.has(editedKey(exId, setIdx));
-
-  const openKeypad = useCallback((exerciseId, setIdx, field, enrichedSet) => {
-    // Auto-populate from placeholder when the field is empty
-    if (enrichedSet?.placeholder) {
-      const ph = enrichedSet.placeholder;
-      const fields = ['weight', 'reps', 'rpe'];
-      for (const f of fields) {
-        const isEmpty = enrichedSet[f] === null || enrichedSet[f] === undefined || enrichedSet[f] === '' || enrichedSet[f] === 0;
-        const suggested = ph[f];
-        // A derived weight is never frozen by merely opening the keypad (on any field,
-        // weight included): the keypad shows it as an overlay, and it becomes real data
-        // only when edited or when the set is confirmed (handleCompleteSet).
-        if (f === 'weight' && isDerivedWeight(exerciseId, setIdx, ph)) continue;
-        if (isEmpty && suggested != null && suggested !== '' && parseFloat(suggested) > 0) {
-          storeUpdateSet(exerciseId, setIdx, f, suggested);
-        }
-      }
-    }
-    setKeypadState({ open: true, exerciseId, setIndex: setIdx, activeField: field });
-  }, [storeUpdateSet]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const closeKeypad = useCallback(() => {
-    setKeypadState(prev => ({ ...prev, open: false }));
-  }, []);
-
-  const switchKeypadField = useCallback((field) => {
-    setKeypadState(prev => ({ ...prev, activeField: field }));
-  }, []);
-
-  const advanceKeypad = useCallback(() => {
-    setKeypadState(prev => {
-      const order = ['weight', 'reps', 'rpe'];
-      const curIdx = order.indexOf(prev.activeField);
-      if (curIdx < order.length - 1) {
-        return { ...prev, activeField: order[curIdx + 1] };
-      }
-      // Last field: try next set
-      const ex = exercises.find(e => e.id === prev.exerciseId);
-      const sets = Array.isArray(ex?.sets) ? ex.sets : [];
-      if (prev.setIndex < sets.length - 1) {
-        return { ...prev, setIndex: prev.setIndex + 1, activeField: 'weight' };
-      }
-      return { ...prev, open: false };
-    });
-  }, [exercises]);
-
-  const updateSetField = useCallback((exId, setIdx, field, value) => {
-    if (field === 'weight') editedDerivedWeightRef.current.add(editedKey(exId, setIdx));
-    storeUpdateSet(exId, setIdx, field, value);
-  }, [storeUpdateSet]);
-
-  // editedDerivedWeightRef is keyed by position, so a delete/undo that shifts sets must
-  // shift its keys too — otherwise the flag ends up on a different set and either freezes a
-  // restored back-off weight or un-freezes another one.
-  const dropEditedDerived = (exId, idx) => {
-    editedDerivedWeightRef.current = shiftAfterRemoval(editedDerivedWeightRef.current, exId, idx);
-  };
-  const insertEditedDerived = (exId, idx, wasEdited) => {
-    editedDerivedWeightRef.current = shiftAfterInsertion(editedDerivedWeightRef.current, exId, idx, wasEdited);
-  };
-
-  const handleDeleteSet = (ex, i) => {
-    const wasEdited = editedDerivedWeightRef.current.has(editedKey(ex.id, i));
-    const rec = storeRemoveSet(ex.id, i);
-    if (!rec) return;
-    dropEditedDerived(ex.id, i);
-    showNotify?.('Serie borrada', 'info', {
-      duration: 8000,
-      action: {
-        label: 'Deshacer',
-        onClick: () => { if (storeUndoDelete(rec.token)) insertEditedDerived(ex.id, i, wasEdited); },
-      },
-    });
-  };
-
-  const handleDeleteExercise = (ex) => {
-    const stashed = keysOfExercise(editedDerivedWeightRef.current, ex.id);
-    const rec = storeRemoveEx(ex.id);
-    if (!rec) return;
-    stashed.forEach(k => editedDerivedWeightRef.current.delete(k));
-    showNotify?.(`Ejercicio borrado · ${ex.name}`, 'info', {
-      duration: 8000,
-      action: {
-        label: 'Deshacer',
-        onClick: () => { if (storeUndoDelete(rec.token)) stashed.forEach(k => editedDerivedWeightRef.current.add(k)); },
-      },
-    });
-  };
 
   const getPreviousPerformance = (exName, equipment = null) => {
     const isVariant = makeVariantMatcher(exName, equipment);
@@ -274,105 +135,15 @@ export default function ActiveSession({
     return null;
   };
 
-
-
-
-  // `equipment` = the implement the variant should start with (last used -> first offered -> none),
-  // chosen by the selector (defaultImplement).
-  const handleSelectExercise = (exName, equipment) => {
-    if (editingExId !== null) {
-      storeSwapEx(editingExId, exName, equipment); // el plan del ejercicio original no pasa al nuevo
-    } else {
-      const alreadyPresent = exercises.some(e => sameExercise(e.name, exName));
-      if (alreadyPresent) {
-        showNotify?.(`"${exName}" ya está en la sesión — agregando igualmente`, 'info');
-      }
-      storeAddEx(exName, equipment);
-    }
-    setShowExSelector(false);
-    setEditingExId(null);
-  };
-
-  const handleAddSet = (exId) => {
-    const ex = exercises.find(e => e.id === exId);
-    const safeSets = Array.isArray(ex?.sets) ? ex.sets : [];
-    const lastSet = safeSets.length > 0 ? safeSets[safeSets.length - 1] : null;
-    const isTimed = getMeasurement(ex?.name) === 'time';
-    storeAddSet(exId, isTimed
-      ? { seconds: '', companionValue: '', type: lastSet?.type || 'normal', completed: false, ...(Number(lastSet?.targetSeconds) > 0 ? { targetSeconds: lastSet.targetSeconds } : {}) }
-      : { weight: '', reps: '', rpe: '', type: lastSet?.type || 'normal', completed: false }
-    );
-  };
-
-  const handleCompleteSet = useCallback((ex, setIdx) => {
-    const safeSets = Array.isArray(ex.sets) ? ex.sets : [];
-    const set = safeSets[setIdx];
-    const wasCompleted = set?.completed;
-
-    // When marking complete: commit placeholder values to fields the user left empty.
-    // Placeholder lives only in the display layer (exercisesWithPlaceholders) — this
-    // is the single point where it becomes real store data.
-    // Rule: empty field (null/undefined/''/0) + placeholder has a value → write it.
-    // Already-typed values (e.g. '107.5') are never overwritten.
-    // Bodyweight case: weight placeholder is '' or 0 → skipped; reps/rpe still commit.
-    if (!wasCompleted && set?.placeholder) {
-      const ph = set.placeholder;
-      for (const f of ['weight', 'reps', 'rpe']) {
-        const fieldEmpty = set[f] === null || set[f] === undefined || set[f] === '' || set[f] === 0;
-        const phHasValue = ph[f] !== null && ph[f] !== undefined && ph[f] !== '' && ph[f] !== 0;
-        if (fieldEmpty && phHasValue) {
-          storeUpdateSet(ex.id, setIdx, f, String(ph[f]));
-        }
-      }
-    }
-
-    storeToggleCompleted(ex.id, setIdx);
-
-    if (!wasCompleted) {
-      if (navigator.vibrate) navigator.vibrate(50);
-      // One timer at a time: with a hold running (open or minimized) no rest timer starts.
-      if (isLastInSupersetGroup(ex, exercises) && !isTimedHoldRunning()) {
-        const restSecs = ex.restSeconds ?? 90;
-        window.dispatchEvent(new CustomEvent('iron-cmdr:start-rest-timer', {
-          detail: { seconds: restSecs, exerciseName: ex.name, next: describeNextSet(ex, setIdx, exercises) }
-        }));
-      }
-    }
-  }, [storeToggleCompleted, storeUpdateSet, exercises]);
-
-  // Timed-set counterpart of handleCompleteSet — same completion + rest-timer trigger,
-  // but skips the placeholder-commit block above: that block is hardcoded to
-  // ['weight', 'reps', 'rpe'] (the historical-top-set placeholder system), which doesn't
-  // apply to a timed set's own seconds/companionValue fields. TimedSetRow confirms its
-  // own timer placeholder internally before ever calling onUpdateField, so by the time
-  // this fires there's nothing left to commit.
-  const handleCompleteTimedSet = useCallback((ex, setIdx) => {
-    const safeSets = Array.isArray(ex.sets) ? ex.sets : [];
-    const wasCompleted = safeSets[setIdx]?.completed;
-
-    storeToggleCompleted(ex.id, setIdx);
-
-    if (!wasCompleted) {
-      if (navigator.vibrate) navigator.vibrate(50);
-      // One timer at a time: with a hold running (open or minimized) no rest timer starts.
-      if (isLastInSupersetGroup(ex, exercises) && !isTimedHoldRunning()) {
-        const restSecs = ex.restSeconds ?? 90;
-        window.dispatchEvent(new CustomEvent('iron-cmdr:start-rest-timer', {
-          detail: { seconds: restSecs, exerciseName: ex.name, next: describeNextSet(ex, setIdx, exercises) }
-        }));
-      }
-    }
-  }, [storeToggleCompleted, exercises]);
-
   if (!session) return null;
 
   return (
     <div className="animate-fade-in pb-24 pt-4">
 
-      {showExSelector && (
+      {exerciseSelector.open && (
         <ExerciseSelectorModal
-          onClose={() => setShowExSelector(false)}
-          onSelect={handleSelectExercise}
+          onClose={exerciseSelector.close}
+          onSelect={exerciseSelector.select}
           customExercises={customExercises}
           addCustomExercise={addCustomExercise}
           removeCustomExercise={removeCustomExercise}
@@ -392,16 +163,16 @@ export default function ActiveSession({
         />
       )}
 
-      {showFinishModal && (
+      {finish.open && (
         <FinishMissionModal
           sessionName={session.name}
-          onConfirm={(name, saveAsTemplate) => onFinishMission(name, exercises, saveAsTemplate)}
-          onDiscard={onDiscardSession}
-          onCancel={() => setShowFinishModal(false)}
+          onConfirm={finish.confirm}
+          onDiscard={finish.discard}
+          onCancel={finish.closeModal}
           barUnit={barUnit}
-          origin={originRoutine && !originRoutine.archived ? originRoutine : null}
-          hadOrigin={!!session.routineId}
-          routines={Array.isArray(allRoutines) ? allRoutines : []}
+          origin={finish.origin}
+          hadOrigin={finish.hadOrigin}
+          routines={finish.routines}
           exercises={exercises}
         />
       )}
@@ -524,7 +295,7 @@ export default function ActiveSession({
                     )}
                     <div className="flex items-center gap-0.5">
                       <button
-                        onClick={() => storeMoveEx(index, -1)}
+                        onClick={() => moveExercise(index, -1)}
                         disabled={index === 0}
                         className="p-1.5 rounded text-slate-600 hover:text-accent-400 hover:bg-slate-700 disabled:opacity-30 disabled:hover:text-slate-600 disabled:hover:bg-transparent transition"
                         aria-label="Subir ejercicio"
@@ -532,7 +303,7 @@ export default function ActiveSession({
                         <ChevronUp size={14} />
                       </button>
                       <button
-                        onClick={() => storeMoveEx(index, 1)}
+                        onClick={() => moveExercise(index, 1)}
                         disabled={index === exercises.length - 1}
                         className="p-1.5 rounded text-slate-600 hover:text-accent-400 hover:bg-slate-700 disabled:opacity-30 disabled:hover:text-slate-600 disabled:hover:bg-transparent transition"
                         aria-label="Bajar ejercicio"
@@ -548,7 +319,7 @@ export default function ActiveSession({
                       </button>
                       {index < exercises.length - 1 && (
                         <button
-                          onClick={() => storeToggleSS(index)}
+                          onClick={() => toggleSuperset(index)}
                           className={`p-1.5 rounded transition ${isSupersetTop ? "text-accent-500 bg-accent-900/20" : "text-slate-600 hover:text-accent-500 hover:bg-slate-700"}`}
                           aria-label="Encadenar con el de abajo (superset)"
                         >
@@ -556,7 +327,7 @@ export default function ActiveSession({
                         </button>
                       )}
                       <button
-                        onClick={() => handleDeleteExercise(ex)}
+                        onClick={() => deleteExercise(ex)}
                         className="p-1.5 rounded text-slate-600 hover:text-red-500 hover:bg-slate-700"
                       >
                         <Trash2 size={14} />
@@ -566,14 +337,14 @@ export default function ActiveSession({
                   </div>
                   <div className="min-w-0 mt-1">
                       <button
-                        onClick={() => { setEditingExId(ex.id); setShowExSelector(true); }}
+                        onClick={() => exerciseSelector.openToReplace(ex.id)}
                         className="block w-full text-left font-bold text-white text-lg leading-tight line-clamp-2 hover:text-accent-500 transition-colors"
                         title="Cambiar ejercicio"
                       >
                         {ex.name || "Ejercicio desconocido"}
                       </button>
                       <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                        <ImplementSelect name={ex.name} value={ex.equipment} history={history} onChange={(eq) => storeUpdateEx(ex.id, { equipment: eq })} />
+                        <ImplementSelect name={ex.name} value={ex.equipment} history={history} onChange={(eq) => updateExercise(ex.id, { equipment: eq })} />
 
                         {/* Rest timer badge */}
                         {isInSuperset && !isLastInSupersetGroup(ex, exercises) ? (
@@ -591,7 +362,7 @@ export default function ActiveSession({
                               const cur = ex.restSeconds ?? 90;
                               const idx = presets.indexOf(cur);
                               const next = presets[(idx + 1) % presets.length];
-                              storeUpdateEx(ex.id, { restSeconds: next });
+                              updateExercise(ex.id, { restSeconds: next });
                             }}
                             className="flex items-center gap-1 text-[10px] text-slate-500 bg-slate-900 px-2 py-1 rounded border border-slate-700 hover:border-accent-500/60 hover:text-accent-400 transition font-mono"
                             title="Toca para cambiar descanso"
@@ -623,16 +394,8 @@ export default function ActiveSession({
                                   <TagPicker
                                     value={tag || 'accessory'}
                                     onChange={(newTag) => {
-                                      const meta = getExerciseMeta(ex.name);
-                                      saveExerciseMeta(ex.name, {
-                                        ...meta,
-                                        defaultTag: newTag,
-                                        tagAssignedAt: new Date().toISOString(),
-                                        tagOverride: true,
-                                        tagAssignedBy: 'user-manual',
-                                      });
+                                      setExerciseTag(ex.name, newTag);
                                       setTagPickerExId(null);
-                                      setBlocksRefresh(r => r + 1);
                                     }}
                                     onClose={() => setTagPickerExId(null)}
                                   />
@@ -663,12 +426,11 @@ export default function ActiveSession({
                                   <TagPicker
                                     value={measurement || 'reps'}
                                     onChange={(newMeasurement) => {
-                                      setMeasurement(ex.name, newMeasurement);
+                                      setExerciseMeasurement(ex.name, newMeasurement);
                                       setMeasurementPickerExId(null);
                                       if (newMeasurement === 'time') {
                                         setCompanionPickerExId(ex.id);
                                       }
-                                      setBlocksRefresh(r => r + 1);
                                     }}
                                     onClose={() => setMeasurementPickerExId(null)}
                                     options={MEASUREMENT_OPTIONS}
@@ -681,9 +443,8 @@ export default function ActiveSession({
                                   <TagPicker
                                     value={getCompanion(ex.name) || 'difficulty'}
                                     onChange={(newCompanion) => {
-                                      setCompanion(ex.name, newCompanion);
+                                      setExerciseCompanion(ex.name, newCompanion);
                                       setCompanionPickerExId(null);
-                                      setBlocksRefresh(r => r + 1);
                                     }}
                                     onClose={() => setCompanionPickerExId(null)}
                                     options={COMPANION_OPTIONS}
@@ -775,12 +536,12 @@ export default function ActiveSession({
                           companion={getCompanion(ex.name)}
                           timedMode={isMaxPlan(s.planned?.reps) ? 'stopwatch' : (getTimedMode(ex.name) || (Number(s.targetSeconds) > 0 ? 'timer' : 'stopwatch'))}
                           getHistorySeconds={() => lastLoggedSeconds(history, ex.name, currentEquipment(ex))}
-                          onTimedModeChange={(m) => { setTimedMode(ex.name, m); setMetaNonce(n => n + 1); }}
-                          onToggleCompleted={() => handleCompleteTimedSet(ex, i)}
-                          onUpdateField={(field, value) => storeUpdateSet(ex.id, i, field, value)}
-                          onCycleType={() => storeCycleType(ex.id, i)}
-                          onDelete={() => handleDeleteSet(ex, i)}
-                          onSaveNote={(text) => storeUpdateSet(ex.id, i, 'notes', text)}
+                          onTimedModeChange={(m) => setExerciseTimedMode(ex.name, m)}
+                          onToggleCompleted={() => completeTimedSet(ex, i)}
+                          onUpdateField={(field, value) => updateSet(ex.id, i, field, value)}
+                          onCycleType={() => cycleSetType(ex.id, i)}
+                          onDelete={() => deleteSet(ex, i)}
+                          onSaveNote={(text) => updateSet(ex.id, i, 'notes', text)}
                         />
                       );
                     }
@@ -789,17 +550,17 @@ export default function ActiveSession({
                         key={i}
                         set={s}
                         setIndex={i + 1}
-                        onToggleCompleted={() => handleCompleteSet(ex, i)}
-                        onTapField={(field) => openKeypad(ex.id, i, field, s)}
-                        onCycleType={() => storeCycleType(ex.id, i)}
-                        onDelete={() => handleDeleteSet(ex, i)}
-                        onSaveNote={(text) => storeUpdateSet(ex.id, i, 'notes', text)}
+                        onToggleCompleted={() => completeSet(ex, i)}
+                        onTapField={(field) => keypad.openFor(ex.id, i, field, s)}
+                        onCycleType={() => cycleSetType(ex.id, i)}
+                        onDelete={() => deleteSet(ex, i)}
+                        onSaveNote={(text) => updateSet(ex.id, i, 'notes', text)}
                         barUnit={barUnit}
                       />
                     );
                   })}
                   <button
-                    onClick={() => handleAddSet(ex.id)}
+                    onClick={() => addSet(ex.id)}
                     className="w-full h-10 flex items-center justify-center gap-1 text-slate-500 hover:text-accent-400 hover:bg-slate-900/50 transition-colors text-xs font-bold uppercase tracking-wider"
                   >
                     <Plus size={13} /> Serie
@@ -808,7 +569,7 @@ export default function ActiveSession({
 
                 {!ex.supersetId && (
                   <button
-                    onClick={() => storeFinishEx(ex.id)}
+                    onClick={() => finishExercise(ex.id)}
                     className={`w-full h-9 flex items-center justify-center gap-1.5 border-t transition-colors text-xs font-bold uppercase tracking-wider ${
                       ex.finishedAt
                         ? 'border-emerald-900/40 bg-emerald-900/10 text-emerald-400 hover:bg-emerald-900/20'
@@ -825,7 +586,7 @@ export default function ActiveSession({
                 )}
                 {ex.supersetId && isGroupLast && (
                   <button
-                    onClick={() => storeFinishGroup(ex.supersetId)}
+                    onClick={() => finishGroup(ex.supersetId)}
                     className={`w-full h-9 flex items-center justify-center gap-1.5 border-t transition-colors text-xs font-bold uppercase tracking-wider ${
                       groupAllFinished
                         ? 'border-emerald-900/40 bg-emerald-900/10 text-emerald-400 hover:bg-emerald-900/20'
@@ -851,13 +612,13 @@ export default function ActiveSession({
 
       <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-2">
         <button
-          onClick={() => { setEditingExId(null); setShowExSelector(true); }}
+          onClick={exerciseSelector.openToAdd}
           className="w-full py-3 bg-slate-800 text-slate-300 rounded-lg font-bold text-sm uppercase border border-slate-700 hover:bg-slate-700 transition"
         >
           + Ejercicio
         </button>
         <button
-          onClick={() => setShowFinishModal(true)}
+          onClick={finish.openModal}
           className="w-full py-3 bg-accent-600 text-black rounded-lg font-bold text-sm uppercase shadow-lg shadow-accent-900/20 hover:bg-accent-500 transition"
         >
           Finalizar sesión
@@ -872,7 +633,7 @@ export default function ActiveSession({
           onClose={() => setShowCreateBlockModal(false)}
           onCreated={() => {
             setShowCreateBlockModal(false);
-            setBlocksRefresh(r => r + 1);
+            refreshBlocks();
           }}
         />
       )}
@@ -887,7 +648,7 @@ export default function ActiveSession({
             initialText={noteEx.exerciseNotes || ''}
             title={`Nota — ${noteEx.name}`}
             onSave={(text) => {
-              storeUpdateEx(exerciseNoteFor, { exerciseNotes: text });
+              updateExercise(exerciseNoteFor, { exerciseNotes: text });
               setExerciseNoteFor(null);
             }}
           />
@@ -895,35 +656,24 @@ export default function ActiveSession({
       })()}
 
       {/* Custom Keypad */}
-      {keypadState.open && (() => {
-        const kpEx = exercises.find(e => e.id === keypadState.exerciseId);
-        const kpRawSet = kpEx?.sets?.[keypadState.setIndex];
-        // Keypad edits the RAW set. Overlay the derived weight so it is visible and edits
-        // start from it, without having written it to the store.
-        const kpPh = exercisesWithPlaceholders.find(e => e.id === keypadState.exerciseId)?.sets?.[keypadState.setIndex]?.placeholder;
-        const kpWeightEmpty = !(parseFloat(kpRawSet?.weight) > 0);
-        const kpSet = kpRawSet && isDerivedWeight(keypadState.exerciseId, keypadState.setIndex, kpPh) && kpWeightEmpty ? { ...kpRawSet, weight: kpPh.weight } : kpRawSet;
-        const kpPrev = keypadState.setIndex > 0 ? kpEx?.sets?.[keypadState.setIndex - 1] : null;
-        if (!kpEx || !kpSet) return null;
-        return (
-          <CustomNumPad
-            open={keypadState.open}
-            onClose={closeKeypad}
-            set={kpSet}
-            exerciseName={kpEx.name}
-            equipment={kpEx.equipment ?? null}
-            exerciseMeta={null}
-            globalOverrides={globalIncrementOverrides}
-            activeField={keypadState.activeField}
-            setIndex={keypadState.setIndex + 1}
-            prevSet={kpPrev}
-            onChange={(field, value) => updateSetField(kpEx.id, keypadState.setIndex, field, value)}
-            onSave={closeKeypad}
-            onNext={advanceKeypad}
-            onSwitchField={switchKeypadField}
-          />
-        );
-      })()}
+      {keypad.open && keypad.target && (
+        <CustomNumPad
+          open={keypad.open}
+          onClose={keypad.close}
+          set={keypad.target.set}
+          exerciseName={keypad.target.exercise.name}
+          equipment={keypad.target.exercise.equipment ?? null}
+          exerciseMeta={null}
+          globalOverrides={globalIncrementOverrides}
+          activeField={keypad.activeField}
+          setIndex={keypad.setIndex + 1}
+          prevSet={keypad.target.prevSet}
+          onChange={keypad.change}
+          onSave={keypad.close}
+          onNext={keypad.advance}
+          onSwitchField={keypad.switchField}
+        />
+      )}
     </div>
   );
 }
