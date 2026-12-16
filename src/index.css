@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Barlow Condensed 800, recortada al español (SIL OFL 1.1; ver public/fonts/). Hoy ninguna clase la usa (token `font-cond`). */
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/barlow-condensed-800-es.woff2') format('woff2');
+}
+
 :root {
   --accent-50: 254 243 199;
   --accent-400: 251 191 36;
