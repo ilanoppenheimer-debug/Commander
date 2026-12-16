@@ -1,0 +1,31 @@
+import { formatNumber } from '../keypad/keypadConfig';
+
+// Diseño nuevo: decimales con coma (18,25 · @8,5), como en los mockups. Los datos y el teclado siguen igual.
+export const hasValue = (v) => { const n = parseFloat(v); return !Number.isNaN(n) && n > 0; };
+export const fmtEs = (v) => formatNumber(v).replace('.', ',');
+
+// Valor que se muestra de un campo: el real; si está vacío, el sugerido (placeholder) del set enriquecido; si no, null.
+export const shownValue = (set, field) => {
+  if (hasValue(set?.[field])) return { text: fmtEs(set[field]), suggested: false };
+  const ph = set?.placeholder?.[field];
+  if (!set?.completed && hasValue(ph)) return { text: fmtEs(ph), suggested: true };
+  return null;
+};
+
+// «175 × 1 @7» / «× 10» / «—», para la lista de series y la fila plegada.
+export const setLine = (set) => {
+  const w = shownValue(set, 'weight'); const r = shownValue(set, 'reps'); const rpe = shownValue(set, 'rpe');
+  const head = w ? `${w.text}${r ? ` × ${r.text}` : ''}` : r ? `× ${r.text}` : '—';
+  return `${head}${rpe ? ` @${rpe.text}` : ''}`;
+};
+
+// Insignia del tipo de serie: T (rojo), B (azul), W (gris contorno). Drop y AMRAP no están en el diseño: D / A en gris contorno.
+export const TYPE_BADGE = {
+  top: { label: 'T', cls: 'bg-int-red text-white border-transparent' },
+  back: { label: 'B', cls: 'bg-int-blue text-white border-transparent' },
+  backoff: { label: 'B', cls: 'bg-int-blue text-white border-transparent' },
+  warmup: { label: 'W', cls: 'border-ic-faint text-ic-faint' },
+  drop: { label: 'D', cls: 'border-ic-faint text-ic-faint' },
+  amrap: { label: 'A', cls: 'border-ic-faint text-ic-faint' },
+};
+export const typeBadge = (type) => (type && type !== 'normal' ? (TYPE_BADGE[type] || { label: String(type).toUpperCase().slice(0, 1), cls: 'border-ic-faint text-ic-faint' }) : null);

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 
-const formatElapsed = (sec) => {
+export const formatElapsed = (sec) => {
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
   const s = sec % 60;

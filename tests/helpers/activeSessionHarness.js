@@ -18,7 +18,7 @@ export const T0 = Date.parse('2026-12-14T15:00:00.000Z');
 export const fp = (s) => (s && s.length > 40 ? `sha256:${createHash('sha256').update(s).digest('hex')}:${s.length}` : s);
 // El reloj de la sesión (SessionTimer) cuenta con un setInterval REAL sobre un Date falso: su texto depende de cuántos segundos reales pasaron
 // entre pasos (y de la carga de la máquina). Es un componente aparte y no se toca en el refactor: se enmascara su texto.
-const clean = (html) => html.replace(/ value="[^"]*"/g, '').replace(/(<span class="text-\[11px\] text-slate-500 font-mono leading-none shrink-0">)[^<]*(<\/span>)/g, '$1(reloj)$2');
+const clean = (html) => html.replace(/ value="[^"]*"/g, '').replace(/(<span class="text-\[11px\] text-slate-500 font-mono leading-none shrink-0">)[^<]*(<\/span>)/g, '$1(reloj)$2').replace(/(data-testid="session-clock">)[^<]*(<\/span>)/g, '$1(reloj)$2');
 const wait = (ms) => act(async () => { await new Promise((r) => setTimeout(r, ms)); });
 
 // ── Compactado de la sesión del store ─────────────────────────────────────────────────────────────────────────────
@@ -65,10 +65,11 @@ const diffStore = (prev, cur) => {
 
 // ── Arranque ─────────────────────────────────────────────────────────────────────────────────────────────────────
 // `routine`: lo que recibe startSession. `dbRoutines` / `blocks`: filas de Dexie. `history`: la prop de la vista. `before()`: metadata (localStorage).
-export const boot = async ({ routine, history = [], blocks = [], dbRoutines = [], before = () => {}, props = {}, syncRender = false }) => {
+export const boot = async ({ routine, history = [], blocks = [], dbRoutines = [], before = () => {}, props = {}, syncRender = false, view = 'old' }) => {
   const { db } = await import('../../src/db/database.js');
   const { useSessionStore, cancelPendingSessionPersist } = await import('../../src/stores/sessionStore.js');
-  const { default: ActiveSession } = await import('../../src/components/ActiveSession.jsx');
+  // view 'old' = ActiveSession.jsx (la del golden); view 'new' = ActiveSessionNew.jsx («Diseño nuevo», zona 1).
+  const { default: ActiveSession } = await import(view === 'new' ? '../../src/components/ActiveSessionNew.jsx' : '../../src/components/ActiveSession.jsx');
   const { ConfirmProvider } = await import('../../src/components/ui/ConfirmDialog.jsx');
   cleanup(); cancelPendingSessionPersist();
   await Promise.all(db.tables.map((t) => t.clear()));

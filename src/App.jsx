@@ -20,6 +20,7 @@ import WorkTab from "./components/work/WorkTab";
 import { BlocksTab } from "./components/blocks/BlocksTab";
 import { BlockReportModal } from "./components/blocks/BlockReportModal";
 import ActiveSession from "./components/ActiveSession";
+import ActiveSessionNew from "./components/ActiveSessionNew";
 import ErrorFallback from "./components/ErrorFallback";
 import Toast from "./components/ui/Toast";
 import AppHeader from "./components/layout/AppHeader";
@@ -125,6 +126,7 @@ function AppMain() {
   const newDesign = useNewDesign();
   const setNewDesign = useDesignStore(s => s.setNewDesign);
   useDesignCssVar(newDesign);
+  const ActiveSessionView = newDesign ? ActiveSessionNew : ActiveSession; // «Diseño nuevo»: otra vista sobre el mismo hook (la vieja no se toca)
 
   // ── Migration + initial Dexie load ────────────────────────────────────────
   useStartupLoad({
@@ -295,7 +297,7 @@ function AppMain() {
 
         {isTraining && activeTab === 'routines' && session && (
           <ErrorBoundary FallbackComponent={ErrorFallback}>
-            <ActiveSession
+            <ActiveSessionView
               key={session.id || 'active-session'}
               onFinishMission={handleFinishMission}
               onDiscardSession={() => { storeDiscard(); showNotify("Sesión descartada.", "info"); }}
