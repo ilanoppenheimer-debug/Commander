@@ -42,12 +42,32 @@ describe('vista nueva · plegado y avance', () => {
     a.stop();
   }, 60000);
 
+  it('la elección manual se suelta cuando cambia el ejercicio en curso (la vista vuelve a seguirlo)', async () => {
+    const a = await bootNew();
+    await a.click(screen.getByRole('button', { name: /Remo/ })); expect(title('Remo')).toBeTruthy();
+    const { useSessionStore } = await import('../src/stores/sessionStore.js');
+    await a.act(async () => { useSessionStore.getState().finishExercise('e1'); }); // Sentadilla deja de estar pendiente: el en curso pasa a Dominadas
+    await a.settle();
+    expect(title('Dominadas')).toBeTruthy(); expect(title('Remo')).toBeNull();
+    a.stop();
+  }, 60000);
+
   it('HECHA marca la serie actual, avanza el avance y, al terminar el ejercicio, pasa solo al siguiente', async () => {
     const a = await bootNew();
     expect(hecha()).toBeTruthy();
     await a.clickRole(/^HECHA/); expect(progress()).toBe(1);
     await a.clickRole(/^HECHA/); await a.clickRole(/^HECHA/); expect(progress()).toBe(3);
     expect(title('Dominadas')).toBeTruthy(); expect(title('Sentadilla')).toBeNull();
+    a.stop();
+  }, 60000);
+
+  it('la barra de avance se llena en proporción (hechas / totales) y ✓ de una serie hecha la desmarca', async () => {
+    const a = await bootNew();
+    const fill = () => screen.getByRole('progressbar').firstChild.style.width;
+    expect(fill()).toBe('0%');
+    await a.clickRole(/^HECHA/); expect(fill()).toBe('20%'); // 1 de 5 series
+    await a.click(screen.getByRole('button', { name: 'Desmarcar' }));
+    expect(progress()).toBe(0); expect(fill()).toBe('0%');
     a.stop();
   }, 60000);
 
