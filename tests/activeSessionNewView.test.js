@@ -389,7 +389,8 @@ describe('vista nueva · Z1-D: «Unir el siguiente» y cabecera', () => {
     a = await boot({ routine: routine(), view: 'new' });
     await a.quiet(); expect(screen.queryByTestId('session-block')).toBeNull();
     await a.click(screen.getByRole('button', { name: /Modo libre/ }));
-    expect(document.body.textContent).toMatch(/Nuevo bloque|Crear bloque|Bloque/i);
+    await a.clickText('Crear y activar'); await a.quiet(); // el bloque recién creado aparece en la cabecera y «Modo libre» se va
+    expect(screen.getByTestId('session-block')).toBeTruthy(); expect(screen.queryByText(/Modo libre/)).toBeNull();
     a.stop();
   }, 90000);
 });
