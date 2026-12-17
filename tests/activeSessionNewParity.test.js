@@ -28,6 +28,8 @@ const drivers = {
     del: (name, i) => a.del(name, i),
     addSet: (name) => a.addSet(name),
     finishEx: (name) => a.finishEx(name),
+    delEx: (name) => a.delEx(name),
+    move: (name, dir) => a.move(name, dir),
     openFinish: () => a.clickText('Finalizar sesión', { selector: 'button' }),
   }),
   new: (a) => ({
@@ -35,6 +37,8 @@ const drivers = {
     del: (name, i) => a.click(screen.getAllByLabelText('Borrar serie')[i]),
     addSet: () => a.clickRole('+ Serie'),
     finishEx: () => a.clickRole(/^Finaliz(ar ejercicio|ado)$/),
+    delEx: async () => { await a.clickRole('Más opciones'); await a.clickText('Borrar ejercicio'); }, // el ejercicio abierto (el primero, en curso)
+    move: async (name, dir) => { await a.clickRole('Ordenar'); await a.clickRole(`${dir < 0 ? 'Subir' : 'Bajar'} ${name}`); },
     openFinish: () => a.clickRole('Finalizar'),
   }),
 };
@@ -86,6 +90,16 @@ describe('vista nueva = vista actual (store, eventos de descanso, avisos, llamad
       await a.undo(); await rec('deshacer');
       await d.addSet(PB); await rec('mas_serie');
       await d.finishEx(PB); await rec('finalizar_ejercicio');
+    });
+  }, 120000);
+
+  it('borrar el ejercicio y deshacer; mover un ejercicio de lugar', async () => {
+    await parity(async (a, d, rec) => {
+      await d.delEx(PB); await rec('borrar_ejercicio');
+      await a.undo(); await rec('deshacer_ejercicio');
+    });
+    await parity(async (a, d, rec) => {
+      await d.move(PB, 1); await rec('bajar_press_banca');
     });
   }, 120000);
 

@@ -6,6 +6,7 @@ import { SessionHeaderNew } from './session-new/SessionHeaderNew';
 import { CoachPlanRow } from './session-new/CoachPlanRow';
 import { ExerciseCompactRow } from './session-new/ExerciseCompactRow';
 import { ExerciseCardNew } from './session-new/ExerciseCardNew';
+import { OrderSheet } from './session-new/OrderSheet';
 import { useActiveSession } from '../hooks/useActiveSession';
 import { currentExerciseId, progressCounts } from '../utils/sessionProgress';
 
@@ -30,6 +31,7 @@ export default function ActiveSessionNew({
   // serie/ejercicio, se borró algo, se agregó uno), la elección manual se suelta y la vista vuelve a seguir al en curso.
   const currentId = useMemo(() => currentExerciseId(exercises), [exercises]);
   const [manualId, setManualId] = useState(null);
+  const [orderOpen, setOrderOpen] = useState(false);
   useEffect(() => { setManualId(null); }, [currentId, session?.id]);
   const openId = manualId && exercises.some((e) => e?.id === manualId) ? manualId : currentId;
 
@@ -40,10 +42,13 @@ export default function ActiveSessionNew({
   const actions = {
     ...s,
     editSet: (ex, i, set, field = 'weight') => keypad.openFor(ex.id, i, field, set),
+    replaceExercise: (id) => exerciseSelector.openToReplace(id),
   };
 
   return (
-    <div className="animate-fade-in pt-2 mx-auto w-full max-w-[480px] bg-ic-bg text-ic-text rounded-2xl px-4 pb-6">
+    // De borde a borde con fondo ic-bg (App esconde su cabecera y quita los márgenes del <main> con la vista nueva); la columna va centrada.
+    <div className="animate-fade-in w-full min-h-full bg-ic-bg text-ic-text">
+     <div className="mx-auto w-full max-w-[480px] px-5 pt-3 pb-6">
       {exerciseSelector.open && (
         <ExerciseSelectorModal
           onClose={exerciseSelector.close}
@@ -81,9 +86,11 @@ export default function ActiveSessionNew({
         })}
       </div>
 
-      <div className="mt-3 grid grid-cols-1">
+      <div className="mt-3 grid grid-cols-[2fr_1fr] gap-2">
         <button type="button" onClick={exerciseSelector.openToAdd} className="h-12 rounded-[14px] border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Ejercicio</button>
+        <button type="button" onClick={() => setOrderOpen(true)} className="h-12 rounded-[14px] border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">Ordenar</button>
       </div>
+      {orderOpen && <OrderSheet exercises={exercises} onMove={s.moveExercise} onClose={() => setOrderOpen(false)} />}
 
       {keypad.open && keypad.target && (
         <CustomNumPad
@@ -103,6 +110,7 @@ export default function ActiveSessionNew({
           onSwitchField={keypad.switchField}
         />
       )}
+     </div>
     </div>
   );
 }

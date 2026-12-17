@@ -29,3 +29,6 @@ export const TYPE_BADGE = {
   amrap: { label: 'A', cls: 'border-ic-faint text-ic-faint' },
 };
 export const typeBadge = (type) => (type && type !== 'normal' ? (TYPE_BADGE[type] || { label: String(type).toUpperCase().slice(0, 1), cls: 'border-ic-faint text-ic-faint' }) : null);
+
+// Descanso «m:ss» (5:00, 1:30, 0:30).
+export const clock = (sec) => { const n = Math.max(0, parseInt(sec, 10) || 0); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };

@@ -172,6 +172,7 @@ function AppMain() {
     return map;
   }, [dbAllBlocks]);
   const isTraining      = session !== null;
+  const fullBleedSession = newDesign && isTraining && activeTab === 'routines' && !!session; // la sesión nueva trae su cabecera y va de borde a borde
 
   const tabs = [
     { id: 'routines', label: 'Rutinas',   icon: ClipboardList },
@@ -286,14 +287,18 @@ function AppMain() {
 
       <AdvancedTimer />
 
-      <AppHeader
-        isTraining={isTraining}
-        history={safeHistory}
-        onHome={() => { if (!isTraining) setActiveTab('routines'); }}
-        onOpenSettings={() => setShowSettings(true)}
-      />
+      {!fullBleedSession && (
+        <AppHeader
+          isTraining={isTraining}
+          history={safeHistory}
+          onHome={() => { if (!isTraining) setActiveTab('routines'); }}
+          onOpenSettings={() => setShowSettings(true)}
+        />
+      )}
 
-      <main className="flex-1 overflow-y-auto max-w-md md:max-w-5xl lg:max-w-6xl xl:max-w-[88rem] mx-auto w-full p-4 md:px-6 lg:px-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] relative">
+      <main className={fullBleedSession
+        ? 'flex-1 overflow-y-auto w-full bg-ic-bg pb-[calc(6rem+env(safe-area-inset-bottom,0px))] relative'
+        : 'flex-1 overflow-y-auto max-w-md md:max-w-5xl lg:max-w-6xl xl:max-w-[88rem] mx-auto w-full p-4 md:px-6 lg:px-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] relative'}>
 
         {isTraining && activeTab === 'routines' && session && (
           <ErrorBoundary FallbackComponent={ErrorFallback}>
