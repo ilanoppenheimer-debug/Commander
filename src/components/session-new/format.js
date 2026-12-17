@@ -32,3 +32,10 @@ export const typeBadge = (type) => (type && type !== 'normal' ? (TYPE_BADGE[type
 
 // Descanso «m:ss» (5:00, 1:30, 0:30).
 export const clock = (sec) => { const n = Math.max(0, parseInt(sec, 10) || 0); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
+
+// Peso que se ve de la serie, como número (real; si está vacío, el sugerido de una serie sin hacer). null si no hay.
+export const shownWeight = (set) => {
+  if (hasValue(set?.weight)) return parseFloat(set.weight);
+  if (!set?.completed && hasValue(set?.placeholder?.weight)) return parseFloat(set.placeholder.weight);
+  return null;
+};

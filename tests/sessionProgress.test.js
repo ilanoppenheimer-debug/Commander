@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { firstPendingSetIndex, isExercisePending, progressCounts, currentExerciseId, summarySetIndex } from '../src/utils/sessionProgress';
+import { firstPendingSetIndex, isExercisePending, progressCounts, currentExerciseId, summarySetIndex, groupMembers, groupTurn, groupRoundInfo, turnAfterCompleting } from '../src/utils/sessionProgress';
 
 const S = (completed = false) => ({ completed });
 const ex = (id, sets, extra = {}) => ({ id, name: id, sets: sets.map((c) => (c === null ? null : S(c))), ...extra });
@@ -89,5 +89,32 @@ describe('resumen de la fila plegada', () => {
     expect(summarySetIndex(ex('a', [true, false, false]))).toBe(1);
     expect(summarySetIndex(ex('a', [true, true]))).toBe(1);
     expect(summarySetIndex(ex('a', []))).toBe(-1);
+  });
+});
+
+describe('tarjeta de superset: turno, ronda y quién sigue', () => {
+  const g = (a, b, c) => [ex('A', a, { supersetId: 'g' }), ex('B', b, { supersetId: 'g' }), ex('C', c, { supersetId: 'g' })];
+  it('miembros del grupo en el orden de la lista; sin supersetId no hay grupo', () => {
+    const l = [ex('X', [false]), ...g([false], [false], [false])];
+    expect(groupMembers(l, 'g').map((e) => e.id)).toEqual(['A', 'B', 'C']); expect(groupMembers(l, null)).toEqual([]);
+  });
+  it('turno: A, B, C y vuelve a A; null si no queda nada', () => {
+    expect(groupTurn(g([false, false], [false, false], [false, false])).id).toBe('A');
+    expect(groupTurn(g([true, false], [false, false], [false, false])).id).toBe('B');
+    expect(groupTurn(g([true, false], [true, false], [true, false])).id).toBe('A');
+    expect(groupTurn(g([true], [true], [true]))).toBeNull();
+  });
+  it('ronda N de M: M = el mayor número de series; N = la ronda de la serie que toca (la última al terminar)', () => {
+    expect(groupRoundInfo(g([false, false, false], [false, false, false], [false, false, false]))).toEqual({ round: 1, rounds: 3 });
+    expect(groupRoundInfo(g([true, false, false], [true, false, false], [false, false, false]))).toEqual({ round: 1, rounds: 3 });
+    expect(groupRoundInfo(g([true, false, false], [true, false, false], [true, false, false]))).toEqual({ round: 2, rounds: 3 });
+    expect(groupRoundInfo(g([true, true], [true, true], [true, true]))).toEqual({ round: 2, rounds: 2 });
+    expect(groupRoundInfo(g([true, false], [true], [true, false]))).toEqual({ round: 2, rounds: 2 }); // B con menos series
+  });
+  it('quién sigue tras marcar la serie actual: B tras A; A (ronda siguiente) tras C; ninguno si con esa serie termina el grupo', () => {
+    const m = g([false, false], [false, false], [false, false]);
+    expect(turnAfterCompleting(m, 'A', 0).id).toBe('B');
+    expect(turnAfterCompleting(g([true, false], [true, false], [false, false]), 'C', 0).id).toBe('A');
+    expect(turnAfterCompleting(g([true], [true], [false]), 'C', 0)).toBeNull();
   });
 });

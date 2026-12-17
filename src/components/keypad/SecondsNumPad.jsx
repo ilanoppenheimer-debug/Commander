@@ -35,7 +35,7 @@ const rememberUnit = (unit) => {
  * the toggle every set. Switching units mid-entry clears the draft rather than
  * trying to convert partially-typed digits.
  */
-export const SecondsNumPad = ({ open, onClose, initialValue, setIndex, onSave }) => {
+export const SecondsNumPad = ({ open, onClose, initialValue, setIndex, onSave, heading, title }) => {
   const [shouldRender, setShouldRender] = useState(false);
   const [animateIn,    setAnimateIn]    = useState(false);
   const [draft,        setDraft]        = useState('');
@@ -122,8 +122,8 @@ export const SecondsNumPad = ({ open, onClose, initialValue, setIndex, onSave })
 
         <div className="px-4 py-2 border-b border-slate-800 flex items-center gap-2">
           <div className="flex-1 min-w-0">
-            <span className="text-[9px] uppercase tracking-widest font-black text-accent-500">SERIE {setIndex}</span>
-            <div className="text-sm font-bold text-slate-200">Tiempo</div>
+            <span className="text-[9px] uppercase tracking-widest font-black text-accent-500">{heading ?? `SERIE ${setIndex}`}</span>
+            <div className="text-sm font-bold text-slate-200">{title ?? 'Tiempo'}</div>
           </div>
           <button onClick={onClose} className="p-2 -mr-1 text-slate-500 hover:text-slate-200 shrink-0">
             <X size={18} />

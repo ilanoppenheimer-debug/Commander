@@ -6,9 +6,11 @@ import { SessionHeaderNew } from './session-new/SessionHeaderNew';
 import { CoachPlanRow } from './session-new/CoachPlanRow';
 import { ExerciseCompactRow } from './session-new/ExerciseCompactRow';
 import { ExerciseCardNew } from './session-new/ExerciseCardNew';
+import { SupersetCardNew, groupName } from './session-new/SupersetCardNew';
 import { OrderSheet } from './session-new/OrderSheet';
 import { useActiveSession } from '../hooks/useActiveSession';
-import { currentExerciseId, progressCounts } from '../utils/sessionProgress';
+import { currentExerciseId, progressCounts, groupMembers } from '../utils/sessionProgress';
+import { getMeasurement } from '../constants/exerciseMetadata';
 
 // «Diseño nuevo» · zona 1 · sesión activa. Misma lógica que ActiveSession.jsx (useActiveSession, UNA instancia: aquí), otra vista.
 // Se monta desde App en lugar de ActiveSession cuando el interruptor está encendido; la vista vieja no se toca.
@@ -20,7 +22,9 @@ export default function ActiveSessionNew({
   customExercises,
   addCustomExercise,
   removeCustomExercise,
-  barUnit, // eslint-disable-line no-unused-vars -- lo usan el dibujo de la carga y «Top previo» (Z1-B/C)
+  barUnit,
+  inventory,
+  barWeight,
   showNotify,
   globalIncrementOverrides = {},
 }) {
@@ -32,8 +36,10 @@ export default function ActiveSessionNew({
   const currentId = useMemo(() => currentExerciseId(exercises), [exercises]);
   const [manualId, setManualId] = useState(null);
   const [orderOpen, setOrderOpen] = useState(false);
+  const [soloId, setSoloId] = useState(null); // un miembro de superset abierto como tarjeta suelta (borrar serie, + Serie…)
   useEffect(() => { setManualId(null); }, [currentId, session?.id]);
   const openId = manualId && exercises.some((e) => e?.id === manualId) ? manualId : currentId;
+  useEffect(() => { if (soloId && soloId !== openId) setSoloId(null); }, [openId, soloId]);
 
   if (!session) return null;
   const { done, total } = progressCounts(exercises);
@@ -79,10 +85,26 @@ export default function ActiveSessionNew({
       <div className="mt-3.5 flex flex-col gap-2">
         {exercisesWithPlaceholders.map((ex, index) => {
           if (!ex) return null;
-          if (ex.id === openId) {
-            return <ExerciseCardNew key={ex.id || index} exercise={ex} index={index} count={count} history={history} actions={actions} />;
+          // Superset: el grupo abierto es UNA tarjeta (en el lugar de su primer miembro); cerrado, sus miembros van como filas bajo un rótulo.
+          // Con un ejercicio por tiempo en el grupo, o abierto «suelto» desde la tarjeta, se muestran los miembros de a uno.
+          const members = ex.supersetId ? groupMembers(exercisesWithPlaceholders, ex.supersetId) : [];
+          const inGroup = members.length >= 2;
+          const firstOfGroup = inGroup && members[0].id === ex.id;
+          const openEx = exercisesWithPlaceholders.find((e) => e?.id === openId);
+          const groupOpen = inGroup && openEx?.supersetId === ex.supersetId && soloId !== openId && !members.some((m) => getMeasurement(m.name) === 'time');
+          if (groupOpen) {
+            if (!firstOfGroup) return null;
+            return <SupersetCardNew key={`g-${ex.supersetId}`} members={members} firstIndex={index} history={history} actions={actions} barUnit={barUnit} inventory={inventory} barWeight={barWeight} onSolo={(id) => { setManualId(id); setSoloId(id); }} />;
           }
-          return <ExerciseCompactRow key={ex.id || index} exercise={ex} onOpen={() => setManualId(ex.id)} />;
+          const header = firstOfGroup ? (
+            <div key={`h-${ex.supersetId}`} className="mt-1 flex items-center justify-between text-xs font-bold tracking-[0.14em] text-ic-muted">
+              <span>{groupName(members.length)} <span className="font-medium tracking-normal text-ic-faint">· superset</span></span>
+            </div>
+          ) : null;
+          const row = ex.id === openId
+            ? <ExerciseCardNew key={ex.id || index} exercise={ex} index={index} count={count} history={history} actions={actions} barUnit={barUnit} inventory={inventory} barWeight={barWeight} />
+            : <ExerciseCompactRow key={ex.id || index} exercise={ex} onOpen={() => { setSoloId(null); setManualId(ex.id); }} />;
+          return header ? [header, row] : row;
         })}
       </div>
 
