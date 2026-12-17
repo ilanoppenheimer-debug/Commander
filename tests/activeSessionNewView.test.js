@@ -196,6 +196,16 @@ describe('vista nueva · Z1-B', () => {
     a.stop();
   }, 60000);
 
+  it('con una hoja abierta se avisa a la burbuja del descanso para que no tape la hoja (y al cerrar, se libera)', async () => {
+    const a = await boot({ routine: emptyRoutine(), view: 'new' });
+    const seen = []; const on = (e) => seen.push(e.type); ['iron-cmdr:keypad-opened', 'iron-cmdr:keypad-closed'].forEach((t) => window.addEventListener(t, on));
+    await a.click(screen.getByRole('button', { name: 'Ordenar' })); expect(seen).toEqual(['iron-cmdr:keypad-opened']);
+    fireEvent.keyDown(document, { key: 'Escape' }); await a.settle();
+    expect(seen).toEqual(['iron-cmdr:keypad-opened', 'iron-cmdr:keypad-closed']);
+    ['iron-cmdr:keypad-opened', 'iron-cmdr:keypad-closed'].forEach((t) => window.removeEventListener(t, on));
+    a.stop();
+  }, 60000);
+
   it('Ordenar: sube y baja ejercicios con moveExercise; los extremos no se mueven', async () => {
     const a = await boot({ routine: emptyRoutine(), view: 'new' });
     await a.click(screen.getByRole('button', { name: 'Ordenar' }));
