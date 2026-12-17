@@ -1,0 +1,108 @@
+import React, { useState, useMemo, useEffect } from 'react';
+import { CustomNumPad } from './keypad/CustomNumPad';
+import { FinishMissionModal } from './session/FinishMissionModal';
+import ExerciseSelectorModal from './modals/ExerciseSelectorModal';
+import { SessionHeaderNew } from './session-new/SessionHeaderNew';
+import { CoachPlanRow } from './session-new/CoachPlanRow';
+import { ExerciseCompactRow } from './session-new/ExerciseCompactRow';
+import { ExerciseCardNew } from './session-new/ExerciseCardNew';
+import { useActiveSession } from '../hooks/useActiveSession';
+import { currentExerciseId, progressCounts } from '../utils/sessionProgress';
+
+// «Diseño nuevo» · zona 1 · sesión activa. Misma lógica que ActiveSession.jsx (useActiveSession, UNA instancia: aquí), otra vista.
+// Se monta desde App en lugar de ActiveSession cuando el interruptor está encendido; la vista vieja no se toca.
+// Z1-A: cabecera + avance, plan del Coach, ejercicio en curso abierto (serie actual, HECHA, lista de series), el resto plegado, + Ejercicio.
+export default function ActiveSessionNew({
+  onFinishMission,
+  onDiscardSession,
+  history,
+  customExercises,
+  addCustomExercise,
+  removeCustomExercise,
+  barUnit, // eslint-disable-line no-unused-vars -- lo usan el dibujo de la carga y «Top previo» (Z1-B/C)
+  showNotify,
+  globalIncrementOverrides = {},
+}) {
+  const s = useActiveSession({ onFinishMission, onDiscardSession, history, showNotify });
+  const { session, exercises, exercisesWithPlaceholders, keypad, exerciseSelector, finish } = s;
+
+  // Ejercicio abierto = el que el atleta tocó; si no, el «en curso» (ver utils/sessionProgress). Cuando el en curso cambia (se avanzó de
+  // serie/ejercicio, se borró algo, se agregó uno), la elección manual se suelta y la vista vuelve a seguir al en curso.
+  const currentId = useMemo(() => currentExerciseId(exercises), [exercises]);
+  const [manualId, setManualId] = useState(null);
+  useEffect(() => { setManualId(null); }, [currentId, session?.id]);
+  const openId = manualId && exercises.some((e) => e?.id === manualId) ? manualId : currentId;
+
+  if (!session) return null;
+  const { done, total } = progressCounts(exercises);
+  const count = exercises.length;
+
+  const actions = {
+    ...s,
+    editSet: (ex, i, set, field = 'weight') => keypad.openFor(ex.id, i, field, set),
+  };
+
+  return (
+    <div className="animate-fade-in pt-2 mx-auto w-full max-w-[480px] bg-ic-bg text-ic-text rounded-2xl px-4 pb-6">
+      {exerciseSelector.open && (
+        <ExerciseSelectorModal
+          onClose={exerciseSelector.close}
+          onSelect={exerciseSelector.select}
+          customExercises={customExercises}
+          addCustomExercise={addCustomExercise}
+          removeCustomExercise={removeCustomExercise}
+          history={history}
+        />
+      )}
+      {finish.open && (
+        <FinishMissionModal
+          sessionName={session.name}
+          onConfirm={finish.confirm}
+          onDiscard={finish.discard}
+          onCancel={finish.closeModal}
+          barUnit={barUnit}
+          origin={finish.origin}
+          hadOrigin={finish.hadOrigin}
+          routines={finish.routines}
+          exercises={exercises}
+        />
+      )}
+
+      <SessionHeaderNew name={session.name} startTime={session.startTime} done={done} total={total} onFinish={finish.openModal} />
+      <CoachPlanRow sessionId={session.id} contextNotes={session.contextNotes} closingNotes={session.closingNotes} />
+
+      <div className="mt-3.5 flex flex-col gap-2">
+        {exercisesWithPlaceholders.map((ex, index) => {
+          if (!ex) return null;
+          if (ex.id === openId) {
+            return <ExerciseCardNew key={ex.id || index} exercise={ex} index={index} count={count} history={history} actions={actions} />;
+          }
+          return <ExerciseCompactRow key={ex.id || index} exercise={ex} onOpen={() => setManualId(ex.id)} />;
+        })}
+      </div>
+
+      <div className="mt-3 grid grid-cols-1">
+        <button type="button" onClick={exerciseSelector.openToAdd} className="h-12 rounded-[14px] border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Ejercicio</button>
+      </div>
+
+      {keypad.open && keypad.target && (
+        <CustomNumPad
+          open={keypad.open}
+          onClose={keypad.close}
+          set={keypad.target.set}
+          exerciseName={keypad.target.exercise.name}
+          equipment={keypad.target.exercise.equipment ?? null}
+          exerciseMeta={null}
+          globalOverrides={globalIncrementOverrides}
+          activeField={keypad.activeField}
+          setIndex={keypad.setIndex + 1}
+          prevSet={keypad.target.prevSet}
+          onChange={keypad.change}
+          onSave={keypad.close}
+          onNext={keypad.advance}
+          onSwitchField={keypad.switchField}
+        />
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,102 @@
+// @vitest-environment jsdom
+// PARIDAD de la vista nueva (zona 1) con la vista actual: las MISMAS acciones del atleta, hechas por la UI de cada una, dejan el mismo store, los mismos
+// eventos de descanso, los mismos avisos, las mismas llamadas a finalizar/descartar y la misma vibración. Solo el HTML puede (y debe) diferir.
+// La vista actual está congelada por su golden (tests/activeSessionGolden.test.js); aquí se compara contra ella EN VIVO, estado por estado.
+import 'fake-indexeddb/auto';
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { boot, T0 } from './helpers/activeSessionHarness.js';
+
+const PB = 'Press Banca'; const DO = 'Dominadas'; const KA = 'Extensión Katana'; const BA = 'Curl Bayesiano';
+const BLOCK = { id: 'b1', name: 'Bloque', type: 'intensification', status: 'active', appliesTo: ['main_lift'], color: '#a855f7', sessionsTarget: 12, startedAt: '2026-12-01T00:00:00.000Z', params: { backoffPctOfTop: 0.9, repsRange: [3, 6], rpeRange: [7.5, 8.5] } };
+const HISTORY = [{ historyId: 'h-1', name: 'TORSO', completedAt: '2026-12-07T15:00:00.000Z', exercises: [
+  { id: 'x1', name: PB, equipment: 'barbell', tag: 'main_lift', sets: [{ type: 'top', weight: '95', reps: '3', rpe: '8', completed: true }] },
+] }];
+const st = (id, extra = {}) => ({ id, type: 'normal', weight: '', reps: '', rpe: '', completed: false, ...extra });
+const routine = () => ({ id: null, name: 'TORSO', exercises: [
+  { id: 'e1', name: PB, equipment: 'barbell', restSeconds: 120, sets: [st('s1', { type: 'top', weight: '100', reps: '3' }), st('s2', { type: 'back' }), st('s3', { type: 'back' })] },
+  { id: 'e2', name: DO, equipment: 'bodyweight', restSeconds: 90, sets: [st('s4', { weight: '10', reps: '6' }), st('s5', { weight: '10', reps: '6' })] },
+  { id: 'e3', name: KA, equipment: 'cable', restSeconds: 60, supersetId: 'g1', sets: [st('s6', { weight: '18.25', reps: '10' }), st('s7', { weight: '18.25', reps: '10' })] },
+  { id: 'e4', name: BA, equipment: 'dumbbell', restSeconds: 60, supersetId: 'g1', sets: [st('s8', { weight: '21.75', reps: '10' }), st('s9', { weight: '21.75', reps: '10' })] },
+] });
+const before = async () => { const m = await import('../src/constants/exerciseMetadata.js'); m.saveExerciseMeta(PB, { defaultTag: 'main_lift' }); };
+
+// Acciones equivalentes por vista. En la vista nueva se completa «la serie actual» con HECHA (en orden); en la actual, con el ✓ de la serie.
+const drivers = {
+  old: (a) => ({
+    done: (name, i) => a.complete(name, i),
+    del: (name, i) => a.del(name, i),
+    addSet: (name) => a.addSet(name),
+    finishEx: (name) => a.finishEx(name),
+    openFinish: () => a.clickText('Finalizar sesión', { selector: 'button' }),
+  }),
+  new: (a) => ({
+    done: async () => { await a.clickRole(/^HECHA/); },
+    del: (name, i) => a.click(screen.getAllByLabelText('Borrar serie')[i]),
+    addSet: () => a.clickRole('+ Serie'),
+    finishEx: () => a.clickRole(/^Finaliz(ar ejercicio|ado)$/),
+    openFinish: () => a.clickRole('Finalizar'),
+  }),
+};
+
+const run = async (view, script) => {
+  const a = await boot({ routine: routine(), history: HISTORY, blocks: [BLOCK], before, view });
+  const d = drivers[view](a); const recs = [];
+  const rec = async (k) => { const r = await a.snap(k); delete r.html; delete r.portals; recs.push([k, r]); };
+  await rec('inicio');
+  await script(a, d, rec);
+  a.stop();
+  return recs;
+};
+const parity = async (script) => {
+  const old = await run('old', script); const nw = await run('new', script);
+  expect(nw.map(([k]) => k)).toEqual(old.map(([k]) => k));
+  old.forEach(([k, r], i) => expect(nw[i][1], k).toEqual(r));
+  return nw;
+};
+
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(T0); });
+afterAll(() => { vi.useRealTimers(); });
+afterEach(async () => {
+  const { useSessionStore, cancelPendingSessionPersist } = await import('../src/stores/sessionStore.js');
+  cancelPendingSessionPersist(); useSessionStore.setState({ session: null });
+});
+
+describe('vista nueva = vista actual (store, eventos de descanso, avisos, llamadas, vibración)', () => {
+  it('recorrer la sesión en orden: top + back-offs con placeholders, suelto, y un superset de dos (descanso solo al cerrar la ronda)', async () => {
+    const recs = await parity(async (a, d, rec) => {
+      await d.done(PB, 0); await rec('pb_top');
+      await d.done(PB, 1); await rec('pb_back_1');
+      await d.done(PB, 2); await rec('pb_back_2');
+      await d.done(DO, 0); await rec('dominadas_1');
+      await d.done(DO, 1); await rec('dominadas_2');
+      await d.done(KA, 0); await rec('superset_a_ronda_1_sin_descanso');
+      await d.done(BA, 0); await rec('superset_b_ronda_1_con_descanso');
+      await d.done(KA, 1); await rec('superset_a_ronda_2');
+      await d.done(BA, 1); await rec('superset_b_ronda_2');
+    });
+    // sanidad: el descanso solo salió tras PB, DO y el cierre de cada ronda del superset
+    expect(recs.filter(([, r]) => r.events?.length).map(([k]) => k)).toEqual(['pb_top', 'pb_back_1', 'pb_back_2', 'dominadas_1', 'dominadas_2', 'superset_b_ronda_1_con_descanso', 'superset_b_ronda_2']);
+  }, 120000);
+
+  it('borrar una serie y deshacer; agregar una; finalizar el ejercicio', async () => {
+    await parity(async (a, d, rec) => {
+      await d.done(PB, 0); await rec('pb_top');
+      await d.del(PB, 1); await rec('borrar_serie');
+      await a.undo(); await rec('deshacer');
+      await d.addSet(PB); await rec('mas_serie');
+      await d.finishEx(PB); await rec('finalizar_ejercicio');
+    });
+  }, 120000);
+
+  it('finalizar la sesión (guardar) y descartarla: mismas llamadas', async () => {
+    await parity(async (a, d, rec) => {
+      await d.done(PB, 0); await rec('pb_top');
+      await d.openFinish(); await a.clickText('Guardar en Historial'); await rec('guardar');
+    });
+    await parity(async (a, d, rec) => {
+      await d.done(PB, 0); await rec('pb_top');
+      await d.openFinish(); await a.clickText('Descartar sesión'); await rec('descartar');
+    });
+  }, 120000);
+});

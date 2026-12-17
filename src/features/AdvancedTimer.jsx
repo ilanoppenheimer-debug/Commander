@@ -3,6 +3,7 @@ import { Timer, Pause, Play, RotateCcw, X, BellRing, Square } from 'lucide-react
 import { playTacticalAlarm, playPreAlert, stopAlarm } from '../services/audioService';
 import { useSessionStore } from '../stores/sessionStore';
 import { REST_TIMER_KEY, clearRestTimerStorage } from '../utils/restTimerStorage';
+import { useNewDesign } from '../hooks/useNewDesign';
 import { acquireWakeLock, releaseWakeLock as releaseWakeLockOwner } from '../utils/wakeLock';
 
 const REST_LOCK_OWNER = 'rest-timer';
@@ -35,6 +36,10 @@ function getCornerPos(corner) {
   }
 }
 
+// «Diseño nuevo»: la burbuja se ancla abajo (a la izquierda o a la derecha, la que el atleta eligió) para no tapar la cabecera ni la tarjeta
+// del ejercicio. Apagado, devuelve la esquina tal cual (sin cambios). No toca lo guardado: al apagar el interruptor vuelve a su esquina.
+const dockedCorner = (corner, newDesign) => (newDesign ? `b${corner[1]}` : corner);
+
 function snapToCorner(x, y) {
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -52,6 +57,7 @@ const AdvancedTimer = () => {
   // it rather than inventing a second notion of "active" that could drift from it.
   const hasActiveSession = useSessionStore(state => state.session !== null);
   const hydrated = useSessionStore(state => state.hydrated);
+  const newDesign = useNewDesign();
 
   const [mode,               setMode]               = useState('stopwatch');
   const [initialTimerSeconds,setInitialTimerSeconds] = useState(60);
@@ -409,7 +415,7 @@ const AdvancedTimer = () => {
 
   useEffect(() => {
     const place = () => {
-      const savedCorner = localStorage.getItem(CORNER_KEY) || 'br';
+      const savedCorner = dockedCorner(localStorage.getItem(CORNER_KEY) || 'br', newDesign);
       setCorner(savedCorner);
       const pos = getCornerPos(savedCorner);
       applyPos(pos.x, pos.y, false);
@@ -417,7 +423,7 @@ const AdvancedTimer = () => {
     place();
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
-  }, []);
+  }, [newDesign]);
 
   useEffect(() => {
     const show = () => setKeypadOpen(true);
@@ -454,7 +460,7 @@ const AdvancedTimer = () => {
 
   const handlePointerUp = () => {
     if (draggingRef.current) {
-      const corner = snapToCorner(posRef.current.x, posRef.current.y);
+      const corner = dockedCorner(snapToCorner(posRef.current.x, posRef.current.y), newDesign);
       const pos = getCornerPos(corner);
       applyPos(pos.x, pos.y, true);
       localStorage.setItem(CORNER_KEY, corner);
