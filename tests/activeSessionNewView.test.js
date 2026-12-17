@@ -151,9 +151,9 @@ describe('vista nueva · Z1-B', () => {
     a.stop();
   }, 60000);
 
-  it('la línea gris «Barra · 5:00 · Sin tipo» y su hoja: descanso (stepper), tipo y medición se guardan por el hook', async () => {
+  it('la línea gris «Barra · 5:00» (sin tipo no se escribe) y su hoja: descanso (stepper), tipo y medición se guardan por el hook', async () => {
     const a = await boot({ routine: emptyRoutine(), view: 'new' });
-    await a.click(screen.getByRole('button', { name: /^Barra · 5:00 · Sin tipo/ }));
+    await a.click(screen.getByRole('button', { name: /^Barra · 5:00$/ }));
     await a.click(screen.getByRole('button', { name: 'Menos 30 segundos' }));
     expect((await store()).getState().session.exercises[0].restSeconds).toBe(270);
     expect(screen.getByRole('button', { name: 'Descanso 4:30' })).toBeTruthy();
@@ -381,17 +381,22 @@ describe('vista nueva · Z1-D: «Unir el siguiente» y cabecera', () => {
     expect(screen.queryByRole('button', { name: 'Configuración' })).toBeNull(); a.stop();
   }, 60000);
 
-  it('cabecera: el bloque activo («Bloque 3A · 0/12»); sin bloques, «Modo libre · crear bloque» abre el alta', async () => {
+  it('cabecera: solo el nombre del bloque activo («Bloque 3A», sin conteo); sin bloque no se muestra nada (ni «Modo libre»)', async () => {
     const BLOCK = { id: 'b1', name: 'Bloque 3A', type: 'intensification', status: 'active', appliesTo: ['main_lift'], color: '#a855f7', sessionsTarget: 12, startedAt: '2026-12-01T00:00:00.000Z', params: { backoffPctOfTop: 0.9, repsRange: [3, 6], rpeRange: [7.5, 8.5] } };
     let a = await boot({ routine: routine(), view: 'new', blocks: [BLOCK] });
-    await a.quiet(); expect(screen.getByTestId('session-block').textContent).toBe('Bloque 3A · 0/12');
-    expect(screen.queryByText(/Modo libre/)).toBeNull(); a.stop();
+    await a.quiet(); expect(screen.getByTestId('session-block').textContent).toBe('Bloque 3A'); a.stop();
     a = await boot({ routine: routine(), view: 'new' });
     await a.quiet(); expect(screen.queryByTestId('session-block')).toBeNull();
-    await a.click(screen.getByRole('button', { name: /Modo libre/ }));
-    await a.clickText('Crear y activar'); await a.quiet(); // el bloque recién creado aparece en la cabecera y «Modo libre» se va
-    expect(screen.getByTestId('session-block')).toBeTruthy(); expect(screen.queryByText(/Modo libre/)).toBeNull();
-    a.stop();
+    expect(screen.queryByText(/Modo libre|crear bloque/)).toBeNull(); a.stop();
+  }, 90000);
+
+  it('la línea gris no escribe «Sin tipo» (ni suelta ni en el superset); con tipo, lo muestra', async () => {
+    const m = await import('../src/constants/exerciseMetadata.js');
+    let a = await boot({ routine: mk([free]), view: 'new' });
+    expect(screen.getByRole('button', { name: 'Polea' })).toBeTruthy(); // tarjeta de superset: «Polea», sin «· Sin tipo»
+    expect(document.body.textContent).not.toContain('Sin tipo'); a.stop();
+    a = await boot({ routine: mk([free]), view: 'new', before: () => m.saveExerciseMeta('Extensión Katana', { defaultTag: 'accessory' }) });
+    expect(screen.getByRole('button', { name: 'Polea · Accesorio' })).toBeTruthy(); a.stop();
   }, 90000);
 });
 

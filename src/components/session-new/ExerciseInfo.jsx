@@ -30,7 +30,7 @@ export function ExerciseInfo({ exercise, onOpenSettings, withRest = true }) {
   const eq = currentEquipment(exercise);
   const eqLabel = eq ? (EQUIPMENT_LABEL_ES[eq] || eq) : 'Sin definir';
   const target = getConsistentTargetSeconds(exercise.sets);
-  const line = [eqLabel.charAt(0).toUpperCase() + eqLabel.slice(1), withRest ? clock(exercise.restSeconds ?? 90) : null, tag ? TAG_LABELS[tag] : 'Sin tipo', target != null ? `objetivo ${formatSeconds(target)}` : null].filter(Boolean).join(' · ');
+  const line = [eqLabel.charAt(0).toUpperCase() + eqLabel.slice(1), withRest ? clock(exercise.restSeconds ?? 90) : null, tag ? TAG_LABELS[tag] : null, target != null ? `objetivo ${formatSeconds(target)}` : null].filter(Boolean).join(' · ');
   return (
     <>
       <div className="mt-0.5 flex flex-wrap items-center gap-2">

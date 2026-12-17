@@ -15,7 +15,7 @@ function SessionClock({ startTime }) {
 }
 
 // Cabecera: nombre · reloj · Finalizar, y debajo la barra de avance (series hechas / totales) en volt.
-// `block` = { name, count, target, extra } del bloque activo principal (o null); `onOpenSettings` abre Ajustes (la cabecera vieja de la app se esconde en la sesión).
+// `block` = nombre del bloque activo principal (o null: sin bloque no se muestra nada); `onOpenSettings` abre Ajustes (la cabecera vieja de la app se esconde en la sesión).
 export function SessionHeaderNew({ name, startTime, done, total, onFinish, block = null, onOpenSettings }) {
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
   return (
@@ -23,7 +23,7 @@ export function SessionHeaderNew({ name, startTime, done, total, onFinish, block
       <div className="flex items-center justify-between h-11 gap-2">
         <div className="min-w-0 flex-1">
           <div className="truncate text-[13px] font-semibold tracking-[0.14em] uppercase text-ic-muted">{name || 'Sesión'}</div>
-          {block && <div className="truncate text-[11px] text-ic-faint" data-testid="session-block">{block.name} · {block.count}/{block.target ?? '∞'}{block.extra > 0 ? ` +${block.extra}` : ''}</div>}
+          {block && <div className="truncate text-[11px] text-ic-faint" data-testid="session-block">{block}</div>}
         </div>
         <SessionClock startTime={startTime} />
         {onOpenSettings && (
