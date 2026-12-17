@@ -107,6 +107,25 @@ describe('vista nueva · plegado y avance', () => {
   }, 60000);
 });
 
+describe('vista nueva · cifra grande', () => {
+  it('la cifra de la serie actual va siempre en blanco, también cuando es un valor sugerido (placeholder); HECHA lo registra tal cual', async () => {
+    const BLOCK = { id: 'b1', name: 'Bloque', type: 'intensification', status: 'active', appliesTo: ['main_lift'], color: '#a855f7', sessionsTarget: 12, startedAt: '2026-12-01T00:00:00.000Z', params: { backoffPctOfTop: 0.9, repsRange: [3, 6], rpeRange: [7.5, 8.5] } };
+    const HISTORY = [{ historyId: 'h-1', name: 'TORSO', completedAt: '2026-12-07T15:00:00.000Z', exercises: [{ id: 'x1', name: 'Press Banca', equipment: 'barbell', tag: 'main_lift', sets: [{ type: 'top', weight: '95', reps: '3', rpe: '8', completed: true }] }] }];
+    const r = { id: null, name: 'TORSO', exercises: [{ id: 'e1', name: 'Press Banca', equipment: 'barbell', restSeconds: 120, sets: [st('s1', { type: 'top', weight: '100', reps: '3', completed: true }), st('s2', { type: 'back' })] }] };
+    const a = await boot({ routine: r, history: HISTORY, blocks: [BLOCK], view: 'new', before: async () => { const m = await import('../src/constants/exerciseMetadata.js'); m.saveExerciseMeta('Press Banca', { defaultTag: 'main_lift' }); } });
+    const { useSessionStore } = await import('../src/stores/sessionStore.js');
+    await a.act(async () => { useSessionStore.getState().toggleSetCompleted('e1', 0); }); // startSession limpia `completed`: se marca el top como hecho
+    await a.settle();
+    const big = title('Press Banca').closest('section').querySelector('button span.block');
+    expect(big.textContent).not.toBe('—'); // el sugerido (derivado del top) se ve en grande
+    expect(big.className).toContain('text-ic-text'); expect(big.className).not.toContain('text-ic-muted');
+    const shown = big.textContent.replace(',', '.');
+    await a.clickRole(/^HECHA/);
+    expect(String(useSessionStore.getState().session.exercises[0].sets[1].weight)).toBe(shown); // lo que se veía es lo que se registró
+    a.stop();
+  }, 60000);
+});
+
 describe('corte en App por el interruptor', () => {
   it('apagado monta la vista actual; encendido, la nueva (misma sesión)', async () => {
     const { db } = await import('../src/db/database.js');

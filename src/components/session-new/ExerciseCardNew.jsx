@@ -18,7 +18,7 @@ function CurrentSet({ set, index, onEdit }) {
     <div className="mt-2.5 flex flex-col items-start">
       {badge && <span className={`w-6 h-6 rounded-[5px] border-[1.5px] inline-flex items-center justify-center text-xs font-semibold ${badge.cls}`}>{badge.label}</span>}
       <button type="button" onClick={() => onEdit('weight')} aria-label={`Editar serie ${index}`} className="text-left">
-        <span className={`block font-cond font-extrabold text-[80px] leading-[0.9] ${big?.suggested ? 'text-ic-muted' : 'text-ic-text'}`}>{big ? big.text : '—'}</span>
+        <span className="block font-cond font-extrabold text-[80px] leading-[0.9] text-ic-text">{big ? big.text : '—'}</span>
       </button>
       <button type="button" onClick={() => onEdit(w ? 'reps' : 'rpe')} aria-label={`Editar reps de la serie ${index}`} className="text-left font-cond font-extrabold text-[30px] leading-none">
         {w && <span>× {r ? r.text : '—'}</span>}
