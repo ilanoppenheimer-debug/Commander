@@ -6,6 +6,10 @@ export default {
   ],
   theme: {
     extend: {
+      // Cifras y titulares del diseño nuevo. Todavía ninguna clase `font-cond` la usa.
+      fontFamily: {
+        cond: ["'Barlow Condensed'", "'Arial Narrow'", 'system-ui', 'sans-serif'],
+      },
       colors: {
         // Paleta Grafito del rediseño (Fase 3). Colores fijos: en el diseño nuevo el acento no es elegible.
         // Ninguna clase los usa todavía (Tailwind solo emite lo que se usa), así que el CSS no cambia.
