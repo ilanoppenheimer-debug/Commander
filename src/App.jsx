@@ -311,6 +311,8 @@ function AppMain() {
               addCustomExercise={addCustomExercise}
               removeCustomExercise={removeCustomExercise}
               barUnit={barUnit}
+              inventory={inventory}
+              barWeight={barWeight}
               showNotify={showNotify}
               globalIncrementOverrides={globalIncrementOverrides}
             />

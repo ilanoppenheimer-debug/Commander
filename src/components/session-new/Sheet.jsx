@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
 // Hoja que sube desde abajo (diseño nuevo): fondo oscuro, asa, título en font-cond. Escape o tocar fuera la cierra.
-// z-50: por debajo de los modales compartidos (TagPicker 58-59, NoteModal…), que se abren encima.
+// z-47: por debajo de los modales compartidos (SecondsNumPad 48-49, TagPicker 58-59, NoteModal…), que se abren encima.
 export function Sheet({ title, onClose, children, label }) {
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
@@ -13,7 +13,7 @@ export function Sheet({ title, onClose, children, label }) {
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; window.dispatchEvent(new CustomEvent('iron-cmdr:keypad-closed')); };
   }, [onClose]);
   return createPortal(
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-end justify-center" onClick={onClose}>
+    <div className="fixed inset-0 z-[47] bg-black/60 flex items-end justify-center" onClick={onClose}>
       <div
         role="dialog" aria-label={label || title}
         className="w-full max-w-[480px] max-h-[85vh] overflow-y-auto rounded-t-3xl bg-ic-surface text-ic-text px-5 pt-3"

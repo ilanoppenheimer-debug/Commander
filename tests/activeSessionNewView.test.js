@@ -151,12 +151,12 @@ describe('vista nueva · Z1-B', () => {
     a.stop();
   }, 60000);
 
-  it('la línea gris «Barra · 5:00 · Sin tipo» y su hoja: descanso, tipo y medición se guardan por el hook', async () => {
+  it('la línea gris «Barra · 5:00 · Sin tipo» y su hoja: descanso (stepper), tipo y medición se guardan por el hook', async () => {
     const a = await boot({ routine: emptyRoutine(), view: 'new' });
     await a.click(screen.getByRole('button', { name: /^Barra · 5:00 · Sin tipo/ }));
-    await a.click(screen.getByRole('radio', { name: '2:00' }));
-    expect((await store()).getState().session.exercises[0].restSeconds).toBe(120);
-    expect(screen.getByRole('radio', { name: '2:00' }).getAttribute('aria-checked')).toBe('true');
+    await a.click(screen.getByRole('button', { name: 'Menos 30 segundos' }));
+    expect((await store()).getState().session.exercises[0].restSeconds).toBe(270);
+    expect(screen.getByRole('button', { name: 'Descanso 4:30' })).toBeTruthy();
     await a.click(screen.getByText('Tipo')); await a.clickLast('Principal');
     const m = await import('../src/constants/exerciseMetadata.js');
     expect(m.getExerciseMeta('Sentadilla').defaultTag).toBe('main_lift');
@@ -213,6 +213,161 @@ describe('vista nueva · Z1-B', () => {
     await a.click(screen.getByRole('button', { name: 'Bajar Sentadilla' }));
     expect((await store()).getState().session.exercises.map((e) => e.id)).toEqual(['e2', 'e1']);
     expect(screen.getByRole('button', { name: 'Bajar Sentadilla' }).disabled).toBe(true);
+    a.stop();
+  }, 60000);
+});
+
+describe('vista nueva · stepper del descanso', () => {
+  const r = (rest) => ({ id: null, name: 'LEGS', exercises: [{ id: 'e1', name: 'Sentadilla', equipment: 'barbell', restSeconds: rest, sets: [st('s1', { weight: '100', reps: '3' })] }] });
+  const rest = async () => (await import('../src/stores/sessionStore.js')).useSessionStore.getState().session.exercises[0].restSeconds;
+  const open = async (a) => a.click(screen.getByRole('button', { name: /^Barra · / }));
+  const digits = async (a, t) => { for (const d of t) await a.click(screen.getByRole('button', { name: d })); };
+
+  it('−30 y +30 de a 30 s; el tiempo se muestra en m:ss', async () => {
+    const a = await boot({ routine: r(90), view: 'new' }); await open(a);
+    expect(screen.getByRole('button', { name: 'Descanso 1:30' })).toBeTruthy();
+    await a.click(screen.getByRole('button', { name: 'Más 30 segundos' })); expect(await rest()).toBe(120);
+    await a.click(screen.getByRole('button', { name: 'Menos 30 segundos' })); await a.click(screen.getByRole('button', { name: 'Menos 30 segundos' })); expect(await rest()).toBe(60);
+    a.stop();
+  }, 60000);
+
+  it('piso de 0:15: −30 desde 0:45 deja 0:15 y ahí −30 queda deshabilitado', async () => {
+    const a = await boot({ routine: r(45), view: 'new' }); await open(a);
+    await a.click(screen.getByRole('button', { name: 'Menos 30 segundos' })); expect(await rest()).toBe(15);
+    expect(screen.getByRole('button', { name: 'Menos 30 segundos' }).disabled).toBe(true);
+    a.stop();
+  }, 60000);
+
+  it('techo de 10:00: +30 desde 9:45 deja 10:00 y ahí +30 queda deshabilitado', async () => {
+    const a = await boot({ routine: r(585), view: 'new' }); await open(a);
+    await a.click(screen.getByRole('button', { name: 'Más 30 segundos' })); expect(await rest()).toBe(600);
+    expect(screen.getByRole('button', { name: 'Más 30 segundos' }).disabled).toBe(true);
+    a.stop();
+  }, 60000);
+
+  it('tocar el número abre el teclado de segundos: el valor escrito a mano se guarda (y se ajusta al piso y al techo)', async () => {
+    const a = await boot({ routine: r(90), view: 'new' }); await open(a);
+    const typeRest = async (t) => {
+      await a.click(screen.getByRole('button', { name: /^Descanso \d+:\d\d$/ }));
+      const bs = screen.getByText('⌫'); fireEvent.pointerDown(bs); await a.wait(700); fireEvent.pointerUp(bs); await a.settle(); // pulsación larga: vacía lo que trae (90)
+      await digits(a, t); await a.click(screen.getByRole('button', { name: '✓' }));
+    };
+    await typeRest('75'); expect(await rest()).toBe(75);
+    expect(screen.getByRole('button', { name: 'Descanso 1:15' })).toBeTruthy();
+    await typeRest('5'); expect(await rest()).toBe(15); // por debajo del piso
+    await typeRest('900'); expect(await rest()).toBe(600); // por encima del techo
+    a.stop();
+  }, 90000);
+});
+
+describe('vista nueva · Z1-C: superset como tarjeta única', () => {
+  const sets = (w, rp) => [st(`${w}a`, { weight: w, reps: rp }), st(`${w}b`, { weight: w, reps: rp }), st(`${w}c`, { weight: w, reps: rp })];
+  const grupo = () => ({ id: null, name: 'ACCESORIOS', exercises: [
+    { id: 'e1', name: 'Extensión Katana', equipment: 'cable', restSeconds: 60, supersetId: 'g1', sets: sets('18.25', '10') },
+    { id: 'e2', name: 'Curl Bayesiano', equipment: 'dumbbell', restSeconds: 60, supersetId: 'g1', sets: sets('21.75', '10') },
+    { id: 'e3', name: 'Laterales polea', equipment: 'cable', restSeconds: 90, supersetId: 'g1', sets: sets('7.5', '15') },
+    { id: 'e4', name: 'Press Militar', equipment: 'barbell', restSeconds: 120, sets: [st('p1', { weight: '60', reps: '8' })] },
+  ] });
+  const store = async () => (await import('../src/stores/sessionStore.js')).useSessionStore;
+  const hechaName = () => screen.getByRole('button', { name: /^HECHA/ }).textContent;
+  const ronda = () => document.querySelector('section span.tracking-normal').textContent;
+
+  it('una sola tarjeta «TRÍO · ronda 1 de 3» con el ejercicio que toca, HECHA · SIGUE B, una fila por ejercicio y el descanso del último', async () => {
+    const a = await boot({ routine: grupo(), view: 'new' });
+    expect(document.querySelectorAll('section').length).toBe(1 + 0); // la tarjeta del grupo (Press Militar va en fila plegada)
+    expect(screen.getByRole('heading', { name: 'Extensión Katana' })).toBeTruthy();
+    expect(screen.getByText('TRÍO', { exact: false })).toBeTruthy(); expect(ronda()).toBe('· ronda 1 de 3');
+    expect(hechaName()).toBe('HECHA · SIGUE B');
+    ['Extensión Katana', 'Curl Bayesiano', 'Laterales polea'].forEach((n) => expect(screen.getAllByText(n).length).toBeGreaterThan(0));
+    expect(screen.getByText('Descanso al terminar C · 1:30')).toBeTruthy();
+    a.stop();
+  }, 60000);
+
+  it('HECHA recorre A→B→C→A: el descanso solo sale tras C y la ronda avanza', async () => {
+    const a = await boot({ routine: grupo(), view: 'new' });
+    await a.clickRole(/^HECHA/); expect(screen.getByRole('heading', { name: 'Curl Bayesiano' })).toBeTruthy(); expect(hechaName()).toBe('HECHA · SIGUE C'); expect(a.events.length).toBe(0);
+    await a.clickRole(/^HECHA/); expect(screen.getByRole('heading', { name: 'Laterales polea' })).toBeTruthy(); expect(hechaName()).toBe('HECHA · SIGUE A'); expect(a.events.length).toBe(0);
+    await a.clickRole(/^HECHA/); expect(a.events.length).toBe(1); expect(a.events[0].exerciseName).toBe('Laterales polea');
+    expect(screen.getByRole('heading', { name: 'Extensión Katana' })).toBeTruthy(); expect(ronda()).toBe('· ronda 2 de 3');
+    a.stop();
+  }, 60000);
+
+  it('la última serie del grupo dice solo HECHA; al terminar todo no queda HECHA y el grupo queda en la última ronda', async () => {
+    const a = await boot({ routine: grupo(), view: 'new' });
+    for (let k = 0; k < 8; k++) await a.clickRole(/^HECHA/);
+    expect(hechaName()).toBe('HECHA'); await a.clickRole(/^HECHA/);
+    expect(screen.queryByText('Descanso al terminar C · 1:30')).toBeNull(); // el grupo ya no es el en curso: la vista pasó a Press Militar
+    expect(screen.getByRole('heading', { name: 'Press Militar' })).toBeTruthy();
+    a.stop();
+  }, 90000);
+
+  it('✓ de una serie hecha la desmarca; tocar una serie abre el teclado', async () => {
+    const a = await boot({ routine: grupo(), view: 'new' });
+    await a.clickRole(/^HECHA/);
+    await a.click(screen.getByRole('button', { name: 'Desmarcar' }));
+    expect((await store()).getState().session.exercises[0].sets[0].completed).toBe(false);
+    expect(ronda()).toBe('· ronda 1 de 3');
+    await a.click(screen.getByRole('button', { name: 'Editar Curl Bayesiano serie 2' }));
+    expect(document.querySelector('[data-testid="keypad"], .fixed.bottom-0')).toBeTruthy();
+    a.stop();
+  }, 60000);
+
+  it('tocar el nombre abre ese ejercicio suelto (con borrar serie y + Serie); tocar otra fila del grupo vuelve a la tarjeta del grupo', async () => {
+    const a = await boot({ routine: grupo(), view: 'new' });
+    await a.click(screen.getByRole('button', { name: 'Extensión Katana' }));
+    expect(screen.getAllByLabelText('Borrar serie').length).toBe(3); expect(screen.getByRole('button', { name: '+ Serie' })).toBeTruthy();
+    expect(screen.queryByText('Descanso al terminar C · 1:30')).toBeNull();
+    await a.click(screen.getByRole('button', { name: /Curl Bayesiano/ }));
+    expect(screen.getByText('Descanso al terminar C · 1:30')).toBeTruthy();
+    a.stop();
+  }, 60000);
+
+  it('abierto otro ejercicio, el grupo cerrado va como filas bajo «TRÍO · superset»', async () => {
+    const a = await boot({ routine: grupo(), view: 'new' });
+    await a.click(screen.getByRole('button', { name: /Press Militar/ }));
+    expect(screen.getByText('· superset')).toBeTruthy();
+    ['Extensión Katana', 'Curl Bayesiano', 'Laterales polea'].forEach((n) => expect(screen.getByRole('button', { name: new RegExp(n) })).toBeTruthy());
+    a.stop();
+  }, 60000);
+
+  it('con un ejercicio por tiempo en el grupo, los miembros van de a uno (sin tarjeta de grupo)', async () => {
+    const a = await boot({ routine: grupo(), view: 'new', before: async () => { const m = await import('../src/constants/exerciseMetadata.js'); m.setMeasurement('Laterales polea', 'time'); } });
+    expect(screen.queryByText('Descanso al terminar C · 1:30')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Extensión Katana' })).toBeTruthy();
+    a.stop();
+  }, 60000);
+});
+
+describe('vista nueva · Z1-C: dibujo de la carga', () => {
+  const KG = { 25: 6, 20: 8, 15: 4, 10: 4, 5: 4, 2.5: 4, 2: 2, 1.5: 2, 1.25: 4, 1: 2, 0.5: 2, 0.25: 2 };
+  const r = (equipment, weight) => ({ id: null, name: 'X', exercises: [{ id: 'e1', name: 'Ejercicio', equipment, restSeconds: 90, sets: [st('s1', { weight, reps: '5' })] }] });
+  const plates = () => [...document.querySelectorAll('[data-plate]')].map((n) => Number(n.getAttribute('data-plate')));
+
+  it('barra: los discos por lado salen de plateMath y el inventario de Equipo (175 con barra de 20)', async () => {
+    const a = await boot({ routine: r('barbell', '175'), view: 'new', props: { inventory: { kg: KG, lb: {} }, barWeight: 20 } });
+    expect(plates()).toEqual([25, 25, 25, 2.5]);
+    a.stop();
+  }, 60000);
+
+  it('barra: si el peso no se puede armar con el inventario, sin dibujo; por debajo de la barra, tampoco', async () => {
+    let a = await boot({ routine: r('barbell', '101'), view: 'new', props: { inventory: { kg: { 25: 6, 20: 8 }, lb: {} }, barWeight: 20 } });
+    expect(document.querySelector('[data-testid="load-barbell"]')).toBeNull(); a.stop();
+    a = await boot({ routine: r('barbell', '15'), view: 'new', props: { inventory: { kg: KG, lb: {} }, barWeight: 20 } });
+    expect(document.querySelector('[data-testid="load-barbell"]')).toBeNull(); a.stop();
+  }, 90000);
+
+  it('mancuerna → mancuerna; máquina o polea → pila de placas; peso corporal → sin dibujo', async () => {
+    let a = await boot({ routine: r('dumbbell', '20'), view: 'new', props: { inventory: { kg: KG, lb: {} }, barWeight: 20 } });
+    expect(document.querySelector('[data-testid="load-dumbbell"]')).toBeTruthy(); a.stop();
+    a = await boot({ routine: r('cable', '30'), view: 'new' }); expect(document.querySelector('[data-testid="load-stack"]')).toBeTruthy(); a.stop();
+    a = await boot({ routine: r('machine', '30'), view: 'new' }); expect(document.querySelector('[data-testid="load-stack"]')).toBeTruthy(); a.stop();
+    a = await boot({ routine: r('bodyweight', '10'), view: 'new' });
+    ['load-barbell', 'load-dumbbell', 'load-stack'].forEach((id) => expect(document.querySelector(`[data-testid="${id}"]`)).toBeNull()); a.stop();
+  }, 120000);
+
+  it('el dibujo sigue al peso que se ve (incluido el sugerido): 100 = 25 + 15 por lado', async () => {
+    const a = await boot({ routine: r('barbell', '100'), view: 'new', props: { inventory: { kg: KG, lb: {} }, barWeight: 20 } });
+    expect(plates()).toEqual([25, 15]);
     a.stop();
   }, 60000);
 });
