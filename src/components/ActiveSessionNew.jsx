@@ -8,6 +8,7 @@ import { ExerciseCompactRow } from './session-new/ExerciseCompactRow';
 import { ExerciseCardNew } from './session-new/ExerciseCardNew';
 import { SupersetCardNew, groupName } from './session-new/SupersetCardNew';
 import { OrderSheet } from './session-new/OrderSheet';
+import { SessionMenuSheet } from './session-new/SessionMenuSheet';
 import { useActiveSession } from '../hooks/useActiveSession';
 import { currentExerciseId, progressCounts, groupMembers } from '../utils/sessionProgress';
 import { getMeasurement } from '../constants/exerciseMetadata';
@@ -37,10 +38,9 @@ export default function ActiveSessionNew({
   const currentId = useMemo(() => currentExerciseId(exercises), [exercises]);
   const [manualId, setManualId] = useState(null);
   const [orderOpen, setOrderOpen] = useState(false);
-  const [soloId, setSoloId] = useState(null); // un miembro de superset abierto como tarjeta suelta (borrar serie, + Serie…)
+  const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => { setManualId(null); }, [currentId, session?.id]);
   const openId = manualId && exercises.some((e) => e?.id === manualId) ? manualId : currentId;
-  useEffect(() => { if (soloId && soloId !== openId) setSoloId(null); }, [openId, soloId]);
 
   if (!session) return null;
   const { done, total } = progressCounts(exercises);
@@ -55,7 +55,7 @@ export default function ActiveSessionNew({
   return (
     // De borde a borde con fondo ic-bg (App esconde su cabecera y quita los márgenes del <main> con la vista nueva); la columna va centrada.
     <div className="animate-fade-in w-full min-h-full bg-ic-bg text-ic-text">
-     <div className="mx-auto w-full max-w-[480px] px-5 pt-3 pb-6">
+     <div className="mx-auto w-full max-w-[480px] px-5 pb-6">
       {exerciseSelector.open && (
         <ExerciseSelectorModal
           onClose={exerciseSelector.close}
@@ -81,7 +81,7 @@ export default function ActiveSessionNew({
       )}
 
       <SessionHeaderNew
-        name={session.name} startTime={session.startTime} done={done} total={total} onFinish={finish.openModal} onOpenSettings={onOpenSettings}
+        name={session.name} startTime={session.startTime} done={done} total={total} onFinish={finish.openModal} onMenu={() => setMenuOpen(true)}
         block={activeBlocks.length > 0 ? activeBlocks[0].name : null}
       />
       <CoachPlanRow sessionId={session.id} contextNotes={session.contextNotes} closingNotes={session.closingNotes} />
@@ -90,19 +90,19 @@ export default function ActiveSessionNew({
         {exercisesWithPlaceholders.map((ex, index) => {
           if (!ex) return null;
           // Superset: el grupo abierto es UNA tarjeta (en el lugar de su primer miembro); cerrado, sus miembros van como filas bajo un rótulo.
-          // Con un ejercicio por tiempo en el grupo, o abierto «suelto» desde la tarjeta, se muestran los miembros de a uno.
+          // Con un ejercicio por tiempo en el grupo se muestran los miembros de a uno (hasta el mockup de las series por tiempo).
           const members = ex.supersetId ? groupMembers(exercisesWithPlaceholders, ex.supersetId) : [];
           const inGroup = members.length >= 2;
           const firstOfGroup = inGroup && members[0].id === ex.id;
           const openEx = exercisesWithPlaceholders.find((e) => e?.id === openId);
-          const groupOpen = inGroup && openEx?.supersetId === ex.supersetId && soloId !== openId && !members.some((m) => getMeasurement(m.name) === 'time');
+          const groupOpen = inGroup && openEx?.supersetId === ex.supersetId && !members.some((m) => getMeasurement(m.name) === 'time');
           if (groupOpen) {
             if (!firstOfGroup) return null;
             // «Unir el siguiente»: el ejercicio de justo debajo del ÚLTIMO miembro, si no está ya en otro grupo (toggleSuperset sobre ese miembro: comportamiento actual).
             const lastIdx = Math.max(...members.map((m) => exercises.findIndex((e) => e?.id === m.id)));
             const below = exercises[lastIdx + 1];
             const joinNext = below && !below.supersetId ? () => actions.toggleSuperset(lastIdx) : null;
-            return <SupersetCardNew key={`g-${ex.supersetId}`} members={members} firstIndex={index} history={history} actions={actions} barUnit={barUnit} inventory={inventory} barWeight={barWeight} onSolo={(id) => { setManualId(id); setSoloId(id); }} onJoinNext={joinNext} />;
+            return <SupersetCardNew key={`g-${ex.supersetId}`} members={members} firstIndex={index} history={history} actions={actions} barUnit={barUnit} inventory={inventory} barWeight={barWeight} onJoinNext={joinNext} />;
           }
           const header = firstOfGroup ? (
             <div key={`h-${ex.supersetId}`} className="mt-1 flex items-center justify-between text-xs font-bold tracking-[0.14em] text-ic-muted">
@@ -111,15 +111,18 @@ export default function ActiveSessionNew({
           ) : null;
           const row = ex.id === openId
             ? <ExerciseCardNew key={ex.id || index} exercise={ex} index={index} count={count} history={history} actions={actions} barUnit={barUnit} inventory={inventory} barWeight={barWeight} />
-            : <ExerciseCompactRow key={ex.id || index} exercise={ex} onOpen={() => { setSoloId(null); setManualId(ex.id); }} />;
+            : <ExerciseCompactRow key={ex.id || index} exercise={ex} onOpen={() => setManualId(ex.id)} />;
           return header ? [header, row] : row;
         })}
       </div>
 
-      <div className="mt-3 grid grid-cols-[2fr_1fr] gap-2">
+      <div className="mt-3 grid grid-cols-1">
         <button type="button" onClick={exerciseSelector.openToAdd} className="h-12 rounded-[14px] border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Ejercicio</button>
-        <button type="button" onClick={() => setOrderOpen(true)} className="h-12 rounded-[14px] border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">Ordenar</button>
       </div>
+      {total > 0 && done === total && (
+        <button type="button" onClick={finish.openModal} className="mt-4 h-14 w-full rounded-[28px] bg-volt text-on-volt font-cond font-extrabold text-2xl tracking-[0.08em]">FINALIZAR SESIÓN</button>
+      )}
+      {menuOpen && <SessionMenuSheet onClose={() => setMenuOpen(false)} onOrder={() => setOrderOpen(true)} onSettings={onOpenSettings ? onOpenSettings : null} />}
       {orderOpen && <OrderSheet exercises={exercises} onMove={s.moveExercise} onClose={() => setOrderOpen(false)} />}
 
       {keypad.open && keypad.target && (

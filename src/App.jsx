@@ -276,7 +276,7 @@ function AppMain() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-200 font-sans selection:bg-accent-500 selection:text-slate-900 overflow-hidden flex flex-col relative">
+    <div className={`${fullBleedSession ? 'h-[100dvh]' : 'min-h-screen'} bg-slate-950 text-slate-200 font-sans selection:bg-accent-500 selection:text-slate-900 overflow-hidden flex flex-col relative`}>
 
       {notification && (
         <Toast
@@ -297,7 +297,7 @@ function AppMain() {
       )}
 
       <main className={fullBleedSession
-        ? 'flex-1 overflow-y-auto w-full bg-ic-bg pb-[calc(6rem+env(safe-area-inset-bottom,0px))] relative'
+        ? 'flex-1 min-h-0 overflow-y-auto w-full bg-ic-bg pb-[calc(6rem+env(safe-area-inset-bottom,0px))] relative'
         : 'flex-1 overflow-y-auto max-w-md md:max-w-5xl lg:max-w-6xl xl:max-w-[88rem] mx-auto w-full p-4 md:px-6 lg:px-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] relative'}>
 
         {isTraining && activeTab === 'routines' && session && (

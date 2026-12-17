@@ -3,6 +3,7 @@ import { Link as LinkIcon, Check } from 'lucide-react';
 import { CurrentSet } from './CurrentSet';
 import { LoadDrawing } from './LoadDrawing';
 import { ExerciseInfo, ExerciseSheets } from './ExerciseInfo';
+import { MemberSetsSheet } from './MemberSetsSheet';
 import { shownValue, shownWeight, clock } from './format';
 import { firstPendingSetIndex, groupTurn, groupRoundInfo, turnAfterCompleting } from '../../utils/sessionProgress';
 import { currentEquipment } from '../../utils/exerciseVariant';
@@ -18,11 +19,13 @@ const inline = (set) => {
 
 // Superset en curso como UNA tarjeta: «DUETO / TRÍO · ronda N de M» con cadena y ⋯, el ejercicio que toca (letra, nombre, carga y peso grande),
 // HECHA · SIGUE B, y una fila por ejercicio con sus series en línea (hecha con ✓ —tocarlo la desmarca—, la actual subrayada en volt, las próximas tenues).
+// Tocar la fila de un miembro abre su hoja de series (nombre, series en lista, + Serie): no existe «abrirlo suelto» fuera del grupo.
 // Todo sale de los miembros (enriquecidos con sus sugeridos) y de las reglas de utils/sessionProgress. El descanso sigue siendo el del último del grupo.
 // `onJoinNext` (o null): suma al grupo el ejercicio de justo debajo (toggleSuperset sobre el último miembro); solo si hay uno libre debajo.
-export function SupersetCardNew({ members, firstIndex, history, actions, barUnit, inventory, barWeight, onSolo, onJoinNext = null }) {
+export function SupersetCardNew({ members, firstIndex, history, actions, barUnit, inventory, barWeight, onJoinNext = null }) {
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
+  const [sheetId, setSheetId] = useState(null); // el miembro cuya hoja de series está abierta
   const due = groupTurn(members);
   const target = due || members[members.length - 1];
   const { round, rounds } = groupRoundInfo(members);
@@ -48,9 +51,7 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
 
       <div className="mt-1 flex items-center gap-2">
         <span className="w-[22px] h-[22px] rounded-[5px] bg-ic-line text-ic-text inline-flex items-center justify-center text-[11px] font-bold shrink-0">{LETTERS[members.findIndex((m) => m.id === target.id)]}</span>
-        <h2 className="min-w-0 font-cond font-extrabold text-[30px] leading-none uppercase break-words">
-          <button type="button" onClick={() => onSolo(target.id)} className="text-left uppercase">{target.name || 'Ejercicio'}</button>
-        </h2>
+        <h2 className="min-w-0 font-cond font-extrabold text-[30px] leading-none uppercase break-words">{target.name || 'Ejercicio'}</h2>
       </div>
       <ExerciseInfo exercise={target} onOpenSettings={() => setSettings(true)} withRest={false} />
 
@@ -75,10 +76,11 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
           const isDue = due && m.id === due.id; const mc = firstPendingSetIndex(m);
           return (
             <div key={m.id} className={`mt-1.5 px-2.5 py-2 rounded-xl ${isDue ? 'bg-ic-bg' : ''}`}>
-              <div className={`flex items-center gap-2 text-[13px] font-bold ${isDue ? 'text-ic-text' : 'text-ic-muted'}`}>
+              <button type="button" onClick={() => setSheetId(m.id)} aria-label={`Series de ${m.name}`} className={`w-full min-h-[44px] -my-1 flex items-center gap-2 text-left text-[13px] font-bold ${isDue ? 'text-ic-text' : 'text-ic-muted'}`}>
                 <span className="w-[22px] h-[22px] rounded-[5px] bg-ic-line text-ic-text inline-flex items-center justify-center text-[11px] font-bold">{LETTERS[mi]}</span>
-                {m.name}
-              </div>
+                <span className="flex-1 min-w-0">{m.name}</span>
+                <span aria-hidden="true" className="text-ic-faint text-base">›</span>
+              </button>
               <div className="mt-1 flex flex-wrap items-center gap-x-3.5 gap-y-1 pl-[30px]">
                 {m.sets.map((s, i) => (s ? (
                   <span key={i} className="inline-flex items-center">
@@ -106,6 +108,9 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
         </button>
       </div>
 
+      {sheetId && members.find((m) => m.id === sheetId) && (
+        <MemberSetsSheet member={members.find((m) => m.id === sheetId)} actions={actions} onClose={() => setSheetId(null)} />
+      )}
       <ExerciseSheets exercise={target} history={history} actions={actions} menu={menu} setMenu={setMenu} settings={settings} setSettings={setSettings} onJoinNext={onJoinNext} />
     </section>
   );
