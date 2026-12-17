@@ -98,9 +98,9 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
         })}
       </div>
 
-      <div className="mt-2.5 flex items-center justify-between gap-3">
-        <span className="text-[13px] text-ic-faint">Descanso al terminar {lastLetter} · {clock(last.restSeconds ?? 90)}</span>
-        <button type="button" onClick={() => actions.finishGroup(supersetId)} className="h-11 px-3.5 rounded-xl border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold shrink-0">
+      <div className="mt-2.5 text-[13px] text-ic-faint">Descanso al terminar {lastLetter} · {clock(last.restSeconds ?? 90)}</div>
+      <div className="mt-2 grid grid-cols-1">
+        <button type="button" onClick={() => actions.finishGroup(supersetId)} className="h-11 rounded-xl border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">
           {allFinished ? 'Finalizado' : 'Finalizar superset'}
         </button>
       </div>

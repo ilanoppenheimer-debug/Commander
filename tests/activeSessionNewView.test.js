@@ -352,6 +352,8 @@ describe('vista nueva · Z1-C: dibujo de la carga', () => {
   it('barra: si el peso no se puede armar con el inventario, sin dibujo; por debajo de la barra, tampoco', async () => {
     let a = await boot({ routine: r('barbell', '101'), view: 'new', props: { inventory: { kg: { 25: 6, 20: 8 }, lb: {} }, barWeight: 20 } });
     expect(document.querySelector('[data-testid="load-barbell"]')).toBeNull(); a.stop();
+    a = await boot({ routine: r('barbell', '100'), view: 'new', props: { inventory: { kg: { 25: 2 }, lb: {} }, barWeight: 20 } }); // el inventario de Equipo manda: sin los discos de 15, 100 no se arma
+    expect(document.querySelector('[data-testid="load-barbell"]')).toBeNull(); a.stop();
     a = await boot({ routine: r('barbell', '15'), view: 'new', props: { inventory: { kg: KG, lb: {} }, barWeight: 20 } });
     expect(document.querySelector('[data-testid="load-barbell"]')).toBeNull(); a.stop();
   }, 90000);
@@ -419,6 +421,7 @@ describe('corte en App por el interruptor', () => {
     expect(header()).toBeNull(); expect(screen.queryByText('Iron Cmdr')).toBeNull();
     expect(main().className).not.toMatch(/\bp-4\b|max-w-/); expect(main().className).toContain('bg-ic-bg');
     expect(screen.getByRole('button', { name: /Rutinas/ })).toBeTruthy(); // barra inferior
+    expect([...document.querySelectorAll('[data-plate]')].map((n) => Number(n.getAttribute('data-plate')))).toEqual([20]); // App pasa el inventario y la barra: 60 = 20 + 2×20
     await mount(true, 'history'); // en otra pestaña la cabecera vieja vuelve (ahí está Ajustes)
     await waitFor(() => expect(header()).toBeTruthy());
     expect(main().className).toMatch(/max-w-md/);
