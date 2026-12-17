@@ -29,6 +29,7 @@ const drivers = {
     addSet: (name) => a.addSet(name),
     finishEx: (name) => a.finishEx(name),
     delEx: (name) => a.delEx(name),
+    joinNext: (last) => a.link(last),
     move: (name, dir) => a.move(name, dir),
     openFinish: () => a.clickText('Finalizar sesión', { selector: 'button' }),
   }),
@@ -37,14 +38,15 @@ const drivers = {
     del: (name, i) => a.click(screen.getAllByLabelText('Borrar serie')[i]),
     addSet: () => a.clickRole('+ Serie'),
     finishEx: () => a.clickRole(/^Finaliz(ar ejercicio|ado)$/),
+    joinNext: async (last, group) => { await a.click(screen.getByRole('button', { name: new RegExp(group) })); await a.clickRole('Más opciones'); await a.clickText('Unir el siguiente'); }, // abre el grupo y lo une con el de abajo
     delEx: async () => { await a.clickRole('Más opciones'); await a.clickText('Borrar ejercicio'); }, // el ejercicio abierto (el primero, en curso)
     move: async (name, dir) => { await a.clickRole('Ordenar'); await a.clickRole(`${dir < 0 ? 'Subir' : 'Bajar'} ${name}`); },
     openFinish: () => a.clickRole('Finalizar'),
   }),
 };
 
-const run = async (view, script) => {
-  const a = await boot({ routine: routine(), history: HISTORY, blocks: [BLOCK], before, view });
+const run = async (view, script, mk = routine) => {
+  const a = await boot({ routine: mk(), history: HISTORY, blocks: [BLOCK], before, view });
   const d = drivers[view](a); const recs = [];
   const rec = async (k) => { const r = await a.snap(k); delete r.html; delete r.portals; recs.push([k, r]); };
   await rec('inicio');
@@ -52,8 +54,8 @@ const run = async (view, script) => {
   a.stop();
   return recs;
 };
-const parity = async (script) => {
-  const old = await run('old', script); const nw = await run('new', script);
+const parity = async (script, mk = routine) => {
+  const old = await run('old', script, mk); const nw = await run('new', script, mk);
   expect(nw.map(([k]) => k)).toEqual(old.map(([k]) => k));
   old.forEach(([k, r], i) => expect(nw[i][1], k).toEqual(r));
   return nw;
@@ -101,6 +103,19 @@ describe('vista nueva = vista actual (store, eventos de descanso, avisos, llamad
     await parity(async (a, d, rec) => {
       await d.move(PB, 1); await rec('bajar_press_banca');
     });
+  }, 120000);
+
+  it('armar un trío: «Unir el siguiente» (⋯ del grupo) = encadenar el último miembro con el de abajo; y la ronda siguiente corre igual', async () => {
+    const PLA = 'Curl Martillo';
+    const mk = () => { const r = routine(); r.exercises.push({ id: 'e5', name: PLA, equipment: 'dumbbell', restSeconds: 60, sets: [st('s10', { weight: '12', reps: '10' }), st('s11', { weight: '12', reps: '10' })] }); return r; };
+    const recs = await parity(async (a, d, rec) => {
+      await d.joinNext(BA, KA); await rec('unir_curl_al_dueto');
+      await d.done(KA, 0); await rec('trio_a');
+      await d.done(BA, 0); await rec('trio_b');
+      await d.done(PLA, 0); await rec('trio_c_con_descanso');
+    }, mk);
+    const e = recs.find(([k]) => k === 'trio_c_con_descanso')[1];
+    expect(e.events.length).toBe(1);
   }, 120000);
 
   it('finalizar la sesión (guardar) y descartarla: mismas llamadas', async () => {

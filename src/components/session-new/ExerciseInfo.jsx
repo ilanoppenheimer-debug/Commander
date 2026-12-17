@@ -56,7 +56,7 @@ export function ExerciseInfo({ exercise, onOpenSettings, withRest = true }) {
 }
 
 // ⋯ y sus hojas (menú, implemento/descanso/tipo, nota del ejercicio) de UN ejercicio. El estado de abierto vive en quien dibuja el ⋯.
-export function ExerciseSheets({ exercise, history, actions, menu, setMenu, settings, setSettings }) {
+export function ExerciseSheets({ exercise, history, actions, menu, setMenu, settings, setSettings, onJoinNext }) {
   const [noteOpen, setNoteOpen] = useState(false);
   return (
     <>
@@ -65,6 +65,7 @@ export function ExerciseSheets({ exercise, history, actions, menu, setMenu, sett
           exercise={exercise} onClose={() => setMenu(false)}
           onNote={() => setNoteOpen(true)} onReplace={() => actions.replaceExercise(exercise.id)}
           onSettings={() => setSettings(true)} onDelete={() => actions.deleteExercise(exercise)}
+          onJoinNext={onJoinNext}
         />
       )}
       {settings && <ExerciseSettingsSheet exercise={exercise} history={history} actions={actions} onClose={() => setSettings(false)} />}
