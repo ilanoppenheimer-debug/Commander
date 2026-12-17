@@ -151,9 +151,9 @@ describe('vista nueva · Z1-B', () => {
     a.stop();
   }, 60000);
 
-  it('la línea gris «Barra · 5:00 · Sin tipo» y su hoja: descanso (stepper), tipo y medición se guardan por el hook', async () => {
+  it('la línea gris «Barra · 5:00» (sin tipo no se escribe) y su hoja: descanso (stepper), tipo y medición se guardan por el hook', async () => {
     const a = await boot({ routine: emptyRoutine(), view: 'new' });
-    await a.click(screen.getByRole('button', { name: /^Barra · 5:00 · Sin tipo/ }));
+    await a.click(screen.getByRole('button', { name: /^Barra · 5:00$/ }));
     await a.click(screen.getByRole('button', { name: 'Menos 30 segundos' }));
     expect((await store()).getState().session.exercises[0].restSeconds).toBe(270);
     expect(screen.getByRole('button', { name: 'Descanso 4:30' })).toBeTruthy();
@@ -338,6 +338,68 @@ describe('vista nueva · Z1-C: superset como tarjeta única', () => {
   }, 60000);
 });
 
+describe('vista nueva · Z1-D: «Unir el siguiente» y cabecera', () => {
+  const mk = (extra) => ({ id: null, name: 'ACC', exercises: [
+    { id: 'e1', name: 'Extensión Katana', equipment: 'cable', restSeconds: 60, supersetId: 'g1', sets: [st('a1', { weight: '18.25', reps: '10' })] },
+    { id: 'e2', name: 'Curl Bayesiano', equipment: 'dumbbell', restSeconds: 60, supersetId: 'g1', sets: [st('b1', { weight: '21.75', reps: '10' })] },
+    ...extra,
+  ] });
+  const free = { id: 'e3', name: 'Curl Martillo', equipment: 'dumbbell', restSeconds: 90, sets: [st('c1', { weight: '12', reps: '10' })] };
+  const store = async () => (await import('../src/stores/sessionStore.js')).useSessionStore;
+  const menu = async (a) => a.click(screen.getByRole('button', { name: 'Más opciones' }));
+
+  it('el ⋯ del grupo ofrece «Unir el siguiente» si hay un ejercicio libre justo debajo; lo suma (dueto → trío) con toggleSuperset', async () => {
+    const a = await boot({ routine: mk([free]), view: 'new' });
+    expect(screen.getByText('DUETO', { exact: false })).toBeTruthy();
+    await menu(a); await a.click(screen.getByText('Unir el siguiente'));
+    expect((await store()).getState().session.exercises.map((e) => e.supersetId)).toEqual(['g1', 'g1', 'g1']);
+    expect(screen.getByText('TRÍO', { exact: false })).toBeTruthy();
+    expect(screen.getByText('Descanso al terminar C · 1:30')).toBeTruthy();
+    a.stop();
+  }, 60000);
+
+  it('sin ejercicio debajo, o con uno que ya está en otro grupo, no aparece', async () => {
+    let a = await boot({ routine: mk([]), view: 'new' });
+    await menu(a); expect(screen.queryByText('Unir el siguiente')).toBeNull(); a.stop();
+    const otro = [{ ...free, supersetId: 'g2' }, { id: 'e4', name: 'Remo', equipment: 'cable', restSeconds: 60, supersetId: 'g2', sets: [st('d1', { weight: '30', reps: '10' })] }];
+    a = await boot({ routine: mk(otro), view: 'new' });
+    await menu(a); expect(screen.queryByText('Unir el siguiente')).toBeNull(); a.stop();
+  }, 90000);
+
+  it('la tarjeta suelta (un ejercicio) no lo ofrece: ahí está la cadena de siempre', async () => {
+    const r = mk([free]); r.exercises[0].supersetId = null; r.exercises[1].supersetId = null;
+    const a = await boot({ routine: r, view: 'new' });
+    await menu(a); expect(screen.queryByText('Unir el siguiente')).toBeNull();
+    a.stop();
+  }, 60000);
+
+  it('cabecera: acceso a Ajustes (llama a onOpenSettings; sin la prop no hay botón)', async () => {
+    let called = 0;
+    let a = await boot({ routine: routine(), view: 'new', props: { onOpenSettings: () => { called += 1; } } });
+    await a.click(screen.getByRole('button', { name: 'Configuración' })); expect(called).toBe(1); a.stop();
+    a = await boot({ routine: routine(), view: 'new' });
+    expect(screen.queryByRole('button', { name: 'Configuración' })).toBeNull(); a.stop();
+  }, 60000);
+
+  it('cabecera: solo el nombre del bloque activo («Bloque 3A», sin conteo); sin bloque no se muestra nada (ni «Modo libre»)', async () => {
+    const BLOCK = { id: 'b1', name: 'Bloque 3A', type: 'intensification', status: 'active', appliesTo: ['main_lift'], color: '#a855f7', sessionsTarget: 12, startedAt: '2026-12-01T00:00:00.000Z', params: { backoffPctOfTop: 0.9, repsRange: [3, 6], rpeRange: [7.5, 8.5] } };
+    let a = await boot({ routine: routine(), view: 'new', blocks: [BLOCK] });
+    await a.quiet(); expect(screen.getByTestId('session-block').textContent).toBe('Bloque 3A'); a.stop();
+    a = await boot({ routine: routine(), view: 'new' });
+    await a.quiet(); expect(screen.queryByTestId('session-block')).toBeNull();
+    expect(screen.queryByText(/Modo libre|crear bloque/)).toBeNull(); a.stop();
+  }, 90000);
+
+  it('la línea gris no escribe «Sin tipo» (ni suelta ni en el superset); con tipo, lo muestra', async () => {
+    const m = await import('../src/constants/exerciseMetadata.js');
+    let a = await boot({ routine: mk([free]), view: 'new' });
+    expect(screen.getByRole('button', { name: 'Polea' })).toBeTruthy(); // tarjeta de superset: «Polea», sin «· Sin tipo»
+    expect(document.body.textContent).not.toContain('Sin tipo'); a.stop();
+    a = await boot({ routine: mk([free]), view: 'new', before: () => m.saveExerciseMeta('Extensión Katana', { defaultTag: 'accessory' }) });
+    expect(screen.getByRole('button', { name: 'Polea · Accesorio' })).toBeTruthy(); a.stop();
+  }, 90000);
+});
+
 describe('vista nueva · Z1-C: dibujo de la carga', () => {
   const KG = { 25: 6, 20: 8, 15: 4, 10: 4, 5: 4, 2.5: 4, 2: 2, 1.5: 2, 1.25: 4, 1: 2, 0.5: 2, 0.25: 2 };
   const r = (equipment, weight) => ({ id: null, name: 'X', exercises: [{ id: 'e1', name: 'Ejercicio', equipment, restSeconds: 90, sets: [st('s1', { weight, reps: '5' })] }] });
@@ -422,6 +484,9 @@ describe('corte en App por el interruptor', () => {
     expect(main().className).not.toMatch(/\bp-4\b|max-w-/); expect(main().className).toContain('bg-ic-bg');
     expect(screen.getByRole('button', { name: /Rutinas/ })).toBeTruthy(); // barra inferior
     expect([...document.querySelectorAll('[data-plate]')].map((n) => Number(n.getAttribute('data-plate')))).toEqual([20]); // App pasa el inventario y la barra: 60 = 20 + 2×20
+    fireEvent.click(screen.getByRole('button', { name: 'Configuración' })); await screen.findByText('Configuración', { selector: 'h2' }); // el acceso de la cabecera nueva abre Ajustes
+    cleanup(); await mount(true);
+    await waitFor(() => expect(screen.queryByRole('progressbar')).toBeTruthy(), { timeout: 5000 });
     await mount(true, 'history'); // en otra pestaña la cabecera vieja vuelve (ahí está Ajustes)
     await waitFor(() => expect(header()).toBeTruthy());
     expect(main().className).toMatch(/max-w-md/);

@@ -19,7 +19,8 @@ const inline = (set) => {
 // Superset en curso como UNA tarjeta: «DUETO / TRÍO · ronda N de M» con cadena y ⋯, el ejercicio que toca (letra, nombre, carga y peso grande),
 // HECHA · SIGUE B, y una fila por ejercicio con sus series en línea (hecha con ✓ —tocarlo la desmarca—, la actual subrayada en volt, las próximas tenues).
 // Todo sale de los miembros (enriquecidos con sus sugeridos) y de las reglas de utils/sessionProgress. El descanso sigue siendo el del último del grupo.
-export function SupersetCardNew({ members, firstIndex, history, actions, barUnit, inventory, barWeight, onSolo }) {
+// `onJoinNext` (o null): suma al grupo el ejercicio de justo debajo (toggleSuperset sobre el último miembro); solo si hay uno libre debajo.
+export function SupersetCardNew({ members, firstIndex, history, actions, barUnit, inventory, barWeight, onSolo, onJoinNext = null }) {
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
   const due = groupTurn(members);
@@ -105,7 +106,7 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
         </button>
       </div>
 
-      <ExerciseSheets exercise={target} history={history} actions={actions} menu={menu} setMenu={setMenu} settings={settings} setSettings={setSettings} />
+      <ExerciseSheets exercise={target} history={history} actions={actions} menu={menu} setMenu={setMenu} settings={settings} setSettings={setSettings} onJoinNext={onJoinNext} />
     </section>
   );
 }

@@ -313,6 +313,7 @@ function AppMain() {
               barUnit={barUnit}
               inventory={inventory}
               barWeight={barWeight}
+              onOpenSettings={() => setShowSettings(true)}
               showNotify={showNotify}
               globalIncrementOverrides={globalIncrementOverrides}
             />

@@ -27,9 +27,10 @@ export default function ActiveSessionNew({
   barWeight,
   showNotify,
   globalIncrementOverrides = {},
+  onOpenSettings,
 }) {
   const s = useActiveSession({ onFinishMission, onDiscardSession, history, showNotify });
-  const { session, exercises, exercisesWithPlaceholders, keypad, exerciseSelector, finish } = s;
+  const { session, exercises, exercisesWithPlaceholders, keypad, exerciseSelector, finish, activeBlocks } = s;
 
   // Ejercicio abierto = el que el atleta tocó; si no, el «en curso» (ver utils/sessionProgress). Cuando el en curso cambia (se avanzó de
   // serie/ejercicio, se borró algo, se agregó uno), la elección manual se suelta y la vista vuelve a seguir al en curso.
@@ -79,7 +80,10 @@ export default function ActiveSessionNew({
         />
       )}
 
-      <SessionHeaderNew name={session.name} startTime={session.startTime} done={done} total={total} onFinish={finish.openModal} />
+      <SessionHeaderNew
+        name={session.name} startTime={session.startTime} done={done} total={total} onFinish={finish.openModal} onOpenSettings={onOpenSettings}
+        block={activeBlocks.length > 0 ? activeBlocks[0].name : null}
+      />
       <CoachPlanRow sessionId={session.id} contextNotes={session.contextNotes} closingNotes={session.closingNotes} />
 
       <div className="mt-3.5 flex flex-col gap-2">
@@ -94,7 +98,11 @@ export default function ActiveSessionNew({
           const groupOpen = inGroup && openEx?.supersetId === ex.supersetId && soloId !== openId && !members.some((m) => getMeasurement(m.name) === 'time');
           if (groupOpen) {
             if (!firstOfGroup) return null;
-            return <SupersetCardNew key={`g-${ex.supersetId}`} members={members} firstIndex={index} history={history} actions={actions} barUnit={barUnit} inventory={inventory} barWeight={barWeight} onSolo={(id) => { setManualId(id); setSoloId(id); }} />;
+            // «Unir el siguiente»: el ejercicio de justo debajo del ÚLTIMO miembro, si no está ya en otro grupo (toggleSuperset sobre ese miembro: comportamiento actual).
+            const lastIdx = Math.max(...members.map((m) => exercises.findIndex((e) => e?.id === m.id)));
+            const below = exercises[lastIdx + 1];
+            const joinNext = below && !below.supersetId ? () => actions.toggleSuperset(lastIdx) : null;
+            return <SupersetCardNew key={`g-${ex.supersetId}`} members={members} firstIndex={index} history={history} actions={actions} barUnit={barUnit} inventory={inventory} barWeight={barWeight} onSolo={(id) => { setManualId(id); setSoloId(id); }} onJoinNext={joinNext} />;
           }
           const header = firstOfGroup ? (
             <div key={`h-${ex.supersetId}`} className="mt-1 flex items-center justify-between text-xs font-bold tracking-[0.14em] text-ic-muted">
