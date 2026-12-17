@@ -126,6 +126,97 @@ describe('vista nueva · cifra grande', () => {
   }, 60000);
 });
 
+describe('vista nueva · Z1-B', () => {
+  const emptyRoutine = () => ({ id: null, name: 'LEGS', exercises: [
+    { id: 'e1', name: 'Sentadilla', equipment: 'barbell', restSeconds: 300, notes: 'Controla la bajada', sets: [st('s1', { type: 'top' }), st('s2', { type: 'top', weight: '100', reps: '3' })] },
+    { id: 'e2', name: 'Dominadas', equipment: 'bodyweight', restSeconds: 90, sets: [st('s3', { weight: '10', reps: '6' })] },
+  ] });
+  const store = async () => (await import('../src/stores/sessionStore.js')).useSessionStore;
+
+  it('serie actual vacía: cifra en raya tenue y HECHA deshabilitado; no llama a completeSet (nada cambia, sin descanso)', async () => {
+    const a = await boot({ routine: emptyRoutine(), view: 'new' });
+    const hechaBtn = screen.getByRole('button', { name: /^HECHA/ });
+    expect(hechaBtn.disabled).toBe(true); expect(hechaBtn.className).not.toContain('bg-volt');
+    expect(screen.getByRole('heading', { name: 'Sentadilla' }).closest('section').querySelector('button span.block').className).toContain('text-ic-faint');
+    await a.click(hechaBtn);
+    expect((await store()).getState().session.exercises[0].sets[0].completed).toBe(false);
+    expect(a.events).toEqual([]);
+    a.stop();
+  }, 60000);
+
+  it('con reps (sin peso) o con un valor sugerido, HECHA se habilita', async () => {
+    const r = emptyRoutine(); r.exercises[0].sets[0].reps = '5';
+    const a = await boot({ routine: r, view: 'new' });
+    expect(screen.getByRole('button', { name: /^HECHA/ }).disabled).toBe(false);
+    a.stop();
+  }, 60000);
+
+  it('la línea gris «Barra · 5:00 · Sin tipo» y su hoja: descanso, tipo y medición se guardan por el hook', async () => {
+    const a = await boot({ routine: emptyRoutine(), view: 'new' });
+    await a.click(screen.getByRole('button', { name: /^Barra · 5:00 · Sin tipo/ }));
+    await a.click(screen.getByRole('radio', { name: '2:00' }));
+    expect((await store()).getState().session.exercises[0].restSeconds).toBe(120);
+    expect(screen.getByRole('radio', { name: '2:00' }).getAttribute('aria-checked')).toBe('true');
+    await a.click(screen.getByText('Tipo')); await a.clickLast('Principal');
+    const m = await import('../src/constants/exerciseMetadata.js');
+    expect(m.getExerciseMeta('Sentadilla').defaultTag).toBe('main_lift');
+    await a.click(screen.getByText('Medición')); await a.clickLast('Tiempo');
+    expect(m.getMeasurement('Sentadilla')).toBe('time');
+    a.stop();
+  }, 60000);
+
+  it('chip Coach: despliega la nota del Coach; sin plan por serie no hay chip Objetivo', async () => {
+    const a = await boot({ routine: emptyRoutine(), view: 'new' });
+    expect(screen.queryByRole('button', { name: 'Objetivo por serie' })).toBeNull();
+    await a.click(screen.getByRole('button', { name: 'Texto del Coach' }));
+    expect(screen.getByText('Controla la bajada')).toBeTruthy();
+    a.stop();
+  }, 60000);
+
+  it('⋯: Nota del ejercicio, Reemplazar (abre el selector), Borrar con deshacer', async () => {
+    const a = await boot({ routine: emptyRoutine(), view: 'new' });
+    await a.click(screen.getByRole('button', { name: 'Más opciones' }));
+    ['Nota del ejercicio', 'Reemplazar ejercicio', 'Implemento, descanso y tipo', 'Borrar ejercicio'].forEach((t) => expect(screen.getByText(t)).toBeTruthy());
+    await a.click(screen.getByText('Nota del ejercicio'));
+    fireEvent.change(document.querySelector('textarea'), { target: { value: 'Muñeca molesta' } }); await a.settle();
+    await a.clickText('Guardar');
+    expect((await store()).getState().session.exercises[0].exerciseNotes).toBe('Muñeca molesta');
+    await a.click(screen.getByRole('button', { name: 'Más opciones' })); await a.click(screen.getByText('Reemplazar ejercicio'));
+    expect(screen.getAllByText(/Buscar|Cancelar|Crear/i).length).toBeGreaterThan(0); // el selector compartido se abrió
+    a.stop();
+  }, 60000);
+
+  it('⋯ → Borrar ejercicio lo quita con aviso y Deshacer lo devuelve (misma acción que la vista actual)', async () => {
+    const a = await boot({ routine: emptyRoutine(), view: 'new' });
+    await a.click(screen.getByRole('button', { name: 'Más opciones' })); await a.click(screen.getByText('Borrar ejercicio'));
+    expect((await store()).getState().session.exercises.map((e) => e.id)).toEqual(['e2']);
+    expect(a.toasts.at(-1)[0]).toMatch(/^Ejercicio borrado · Sentadilla/);
+    await a.undo();
+    expect((await store()).getState().session.exercises.map((e) => e.id)).toEqual(['e1', 'e2']);
+    a.stop();
+  }, 60000);
+
+  it('con una hoja abierta se avisa a la burbuja del descanso para que no tape la hoja (y al cerrar, se libera)', async () => {
+    const a = await boot({ routine: emptyRoutine(), view: 'new' });
+    const seen = []; const on = (e) => seen.push(e.type); ['iron-cmdr:keypad-opened', 'iron-cmdr:keypad-closed'].forEach((t) => window.addEventListener(t, on));
+    await a.click(screen.getByRole('button', { name: 'Ordenar' })); expect(seen).toEqual(['iron-cmdr:keypad-opened']);
+    fireEvent.keyDown(document, { key: 'Escape' }); await a.settle();
+    expect(seen).toEqual(['iron-cmdr:keypad-opened', 'iron-cmdr:keypad-closed']);
+    ['iron-cmdr:keypad-opened', 'iron-cmdr:keypad-closed'].forEach((t) => window.removeEventListener(t, on));
+    a.stop();
+  }, 60000);
+
+  it('Ordenar: sube y baja ejercicios con moveExercise; los extremos no se mueven', async () => {
+    const a = await boot({ routine: emptyRoutine(), view: 'new' });
+    await a.click(screen.getByRole('button', { name: 'Ordenar' }));
+    expect(screen.getByRole('button', { name: 'Subir Sentadilla' }).disabled).toBe(true);
+    await a.click(screen.getByRole('button', { name: 'Bajar Sentadilla' }));
+    expect((await store()).getState().session.exercises.map((e) => e.id)).toEqual(['e2', 'e1']);
+    expect(screen.getByRole('button', { name: 'Bajar Sentadilla' }).disabled).toBe(true);
+    a.stop();
+  }, 60000);
+});
+
 describe('corte en App por el interruptor', () => {
   it('apagado monta la vista actual; encendido, la nueva (misma sesión)', async () => {
     const { db } = await import('../src/db/database.js');
@@ -151,4 +242,33 @@ describe('corte en App por el interruptor', () => {
     await waitFor(() => expect(screen.queryByRole('progressbar')).toBeTruthy(), { timeout: 5000 });
     expect(screen.queryByText('Finalizar sesión')).toBeNull();
   }, 60000);
+
+  it('encendido con sesión activa: de borde a borde (sin la cabecera vieja ni márgenes del main); la barra inferior queda; apagado, todo igual', async () => {
+    const { db } = await import('../src/db/database.js');
+    const { setSetting } = await import('../src/db/repository.js');
+    const { useSessionStore } = await import('../src/stores/sessionStore.js');
+    const { useDesignStore } = await import('../src/stores/designStore.js');
+    const { default: App } = await import('../src/App.jsx');
+    const mount = async (flag, tab = 'routines') => {
+      cleanup(); await Promise.all(db.tables.map((t) => t.clear())); localStorage.clear();
+      await setSetting('newDesign', flag); await setSetting('activeTab', tab);
+      useDesignStore.setState({ newDesign: false }); useSessionStore.setState({ session: null, lastDeleted: null });
+      useSessionStore.getState().startSession(routine());
+      render(React.createElement(App));
+      await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
+    };
+    const header = () => document.querySelector('header.sticky');
+    const main = () => document.querySelector('main');
+    await mount(true);
+    await waitFor(() => expect(screen.queryByRole('progressbar')).toBeTruthy(), { timeout: 5000 });
+    expect(header()).toBeNull(); expect(screen.queryByText('Iron Cmdr')).toBeNull();
+    expect(main().className).not.toMatch(/\bp-4\b|max-w-/); expect(main().className).toContain('bg-ic-bg');
+    expect(screen.getByRole('button', { name: /Rutinas/ })).toBeTruthy(); // barra inferior
+    await mount(true, 'history'); // en otra pestaña la cabecera vieja vuelve (ahí está Ajustes)
+    await waitFor(() => expect(header()).toBeTruthy());
+    expect(main().className).toMatch(/max-w-md/);
+    await mount(false);
+    await waitFor(() => expect(screen.queryByText('Finalizar sesión')).toBeTruthy());
+    expect(header()).toBeTruthy(); expect(main().className).toMatch(/max-w-md/); expect(main().className).toMatch(/\bp-4\b/); expect(main().className).not.toContain('bg-ic-bg');
+  }, 90000);
 });
