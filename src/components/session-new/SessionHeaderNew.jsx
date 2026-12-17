@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { Settings } from 'lucide-react';
 import { formatElapsed } from '../session/SessionTimer';
 
 // Reloj de la sesión: solo pantalla (como SessionTimer), con las cifras en font-cond.
@@ -15,19 +14,19 @@ function SessionClock({ startTime }) {
 }
 
 // Cabecera: nombre · reloj · Finalizar, y debajo la barra de avance (series hechas / totales) en volt.
-// `block` = nombre del bloque activo principal (o null: sin bloque no se muestra nada); `onOpenSettings` abre Ajustes (la cabecera vieja de la app se esconde en la sesión).
-export function SessionHeaderNew({ name, startTime, done, total, onFinish, block = null, onOpenSettings }) {
+// `block` = nombre del bloque activo principal (o null: sin bloque no se muestra nada); `onMenu` abre el ⋯ de la sesión (Ordenar ejercicios, Ajustes). Pegada arriba (sticky): no tapa la primera tarjeta porque ocupa su lugar en el flujo.
+export function SessionHeaderNew({ name, startTime, done, total, onFinish, block = null, onMenu }) {
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
   return (
-    <header>
+    <header className="sticky top-0 z-30 bg-ic-bg pt-3 pb-2">
       <div className="flex items-center justify-between h-11 gap-2">
         <div className="min-w-0 flex-1">
           <div className="truncate text-[13px] font-semibold tracking-[0.14em] uppercase text-ic-muted">{name || 'Sesión'}</div>
           {block && <div className="truncate text-[11px] text-ic-faint" data-testid="session-block">{block}</div>}
         </div>
         <SessionClock startTime={startTime} />
-        {onOpenSettings && (
-          <button type="button" onClick={onOpenSettings} aria-label="Configuración" className="h-11 w-11 shrink-0 flex items-center justify-center text-ic-muted"><Settings size={20} /></button>
+        {onMenu && (
+          <button type="button" onClick={onMenu} aria-label="Opciones de la sesión" className="h-11 w-11 shrink-0 flex items-center justify-center text-ic-muted text-[22px] leading-none">⋯</button>
         )}
         <button type="button" onClick={onFinish} className="h-11 px-4 shrink-0 rounded-full border-[1.5px] border-ic-line text-ic-text text-sm font-semibold">Finalizar</button>
       </div>

@@ -1,6 +1,6 @@
 # Fase 3 · Zona 1 — Sesión activa (diseño nuevo)
 
-**v1.1 · 16 diciembre 2026** (aclaraciones tras Z1-A). Fuente: decisiones del rediseño (proyecto de la app, `IRON_COMMANDER_REDISENO.md` v1.5) y mockups validados a ojo en el gym el 14-dic. Las imágenes (`png/`) y el HTML de cada mockup están en esta carpeta; el HTML trae medidas y colores exactos (390 px de ancho = teléfono).
+**v1.2 · 17 diciembre 2026** (lo decidido en Z1-B a Z1-E; ver «Cambios de la v1.2» al final). Fuente: decisiones del rediseño (proyecto de la app, `IRON_COMMANDER_REDISENO.md` v1.5) y mockups validados a ojo en el gym el 14-dic. Las imágenes (`png/`) y el HTML de cada mockup están en esta carpeta; el HTML trae medidas y colores exactos (390 px de ancho = teléfono).
 
 > Los mockups usan números de ejemplo. Donde un mockup y este texto no coincidan, manda este texto.
 
@@ -13,7 +13,8 @@
 - **Menos texto** (`docs/IRON_COMMANDER_VOCABULARIO_UI.md`). Toques ≥ 44 px. Un pulgar, manos sudadas.
 
 ## Pantalla (ver `png/HoySesion.png`, `png/AppSesionCompleta.png`)
-**Cabecera:** nombre de la sesión (gris, mayúsculas espaciadas) · cronómetro de la sesión al centro (`font-cond`) · botón **Finalizar** con contorno (abre el cierre actual). Debajo, **barra de avance** en volt = series hechas / series totales.
+**Cabecera (pegada arriba, sticky):** nombre de la sesión (gris, mayúsculas espaciadas; debajo, en gris tenue, solo el nombre del **bloque activo**, p. ej. «Bloque 3A», y **nada** si no hay bloque) · cronómetro de la sesión (`font-cond`) · **⋯** · botón **Finalizar** con contorno (abre el cierre actual). Debajo, **barra de avance** en volt = series hechas / series totales. Ocupa su lugar en el flujo: no tapa la primera tarjeta al cargar. La cabecera vieja de la app se esconde durante la sesión y la vista va de borde a borde con fondo `ic-bg`; la barra inferior queda.
+- **⋯ de la sesión** (hoja): **Ordenar ejercicios** · **Ajustes**.
 
 **Plan del Coach:** una fila plegada arriba con resumen de una línea (lo que hoy es "Plan del Coach ▸").
 
@@ -21,18 +22,22 @@
 
 **Tarjeta del ejercicio abierto:**
 - Nombre grande (`font-cond`, mayúsculas) · ícono de **cadena** (superset) · **⋯**.
-- Línea gris "Barra · 5:00 · Principal" (implemento · descanso · tipo); tocarla abre lo que hoy editan los pickers. Chips chicos **Coach ▸** y **Objetivo ▸** (mismo contenido que hoy).
+- Línea gris "Barra · 5:00 · Principal" (implemento · descanso · tipo; **sin tipo no se escribe «Sin tipo»**: queda «Barra · 5:00»); tocarla abre la hoja «Implemento, descanso y tipo» (el **descanso es un stepper** −30 / +30 con el tiempo grande al centro, piso 0:15, techo 10:00; tocar el número abre el teclado de segundos). Chips chicos **Coach ▸** y **Objetivo ▸** (mismo contenido que hoy).
 - **Serie actual en grande:** dibujo de la carga a la izquierda + peso enorme (sin peso numérico, la cifra grande son las reps) + `× reps @rpe` + insignia del tipo (T/B/W).
   - Dibujo según implemento: barra/multipower/landmine → discos por lado con los colores reales (25 rojo, 20 azul, 15 amarillo, 10 verde, 5 blanco; los chicos con el color de su par grande), calculados con la lógica de placas existente y el inventario de Equipo. Mancuernas → mancuerna. Máquina/polea → pila de placas. Peso corporal → por ahora sin dibujo (siluetas: después). Si algo no se puede calcular, sin dibujo; nunca inventar.
+- La cifra grande va **siempre en blanco** (sugerida o escrita: HECHA registra lo que se ve). Con la serie vacía (sin peso, reps ni sugerido) es una raya tenue y **HECHA va deshabilitado** (gris, sin volt) hasta que haya datos o un sugerido.
 - **HECHA** (volt, ancho completo): marca la serie actual con sus valores (mismo camino que el ✓ de hoy: `completeSet`, con su descanso y placeholders) y pasa a la siguiente. Si hay que cambiar algo: tocar la serie → teclado → ✓ (guarda y cierra, no completa) → HECHA. Una serie hecha se desmarca tocando su ✓.
 - **Lista de series**, sin círculos por fila: hechas en gris con ✓; la actual resaltada con barra volt a la izquierda; próximas tenues. Cada fila: insignia de tipo (T rojo, B azul; W, D y A en gris contorno), `peso × reps @rpe` (`font-cond`), ícono de nota (blanco si tiene nota; el texto queda escondido y se ve al tocarlo).
 - Pie de la tarjeta: **+ Serie** (contorno punteado) y **Finalizar ejercicio** (contorno).
 
 **Superset en curso (`png/HoySuperset.png`):** una tarjeta "DUETO / TRÍO · ronda N de M" con cadena y ⋯; arriba el ejercicio que toca (letra A/B/C + nombre + peso grande); **HECHA · SIGUE B**; debajo **una fila por ejercicio** con sus series en línea (hecha con ✓, la actual subrayada en volt, próximas tenues). Abajo, "Descanso al terminar C · 1:30". El descanso sigue corriendo solo tras el último del grupo (regla actual).
+- **Tocar la fila de un miembro abre una HOJA** (como el ⋯) con su nombre, sus series en lista (tipo, valores, nota, papelera) y **+ Serie**. La tarjeta del grupo no cambia (encabezado, HECHA · SIGUE y filas quedan donde están). **No existe «abrir suelto»**: un miembro nunca sale del grupo.
+- **⋯ del grupo**: además de lo del ejercicio que toca, **Unir el siguiente** (suma al grupo el ejercicio de justo debajo del último miembro; solo si está libre).
+- Un grupo con un ejercicio **por tiempo** muestra sus miembros de a uno hasta el mockup de las series por tiempo.
 
 "+ Agregar al superset" del mockup **no** va en la zona 1 (superset como unidad, Fase 4).
 
-**Pie de la sesión:** **+ Ejercicio** (agrega al final, como hoy) y **Ordenar**.
+**Pie de la sesión:** solo **+ Ejercicio** (agrega al final, como hoy). **Ordenar** está en el ⋯ de la cabecera. Cuando **todas las series están hechas (avance 100 %)** aparece al final de la lista **FINALIZAR SESIÓN**, grande y en volt (mismo cierre que Finalizar de arriba); antes no se muestra.
 
 **⋯ del ejercicio (`png/HoyMenu.png`, hoja que sube):** **Nota del ejercicio** (el mockup dice "de la sesión": error del mockup) · Reemplazar ejercicio · Implemento, descanso y tipo · **Borrar ejercicio** (rojo). Sin "Mover" (va en Ordenar).
 
@@ -51,7 +56,17 @@ Cabecera, avance, plan del Coach, plegado, tarjeta abierta, serie actual con dib
 ## Decisiones tomadas para la zona 1
 - Solo Barlow Condensed 800 (los 600 del mockup salen en 800); no se aloja otro peso.
 - Mientras el teclado no tenga la papelera (zona 2), cada fila lleva un 🗑 tenue.
-- La cabecera y la barra inferior de la app siguen del diseño viejo hasta su zona.
+- La barra inferior de la app sigue del diseño viejo hasta su zona (la cabecera vieja se esconde durante la sesión).
 - **Una sola columna**, centrada con ancho máximo, también en tablet/escritorio (la app se usa en el teléfono).
 - Modales y pickers compartidos se reusan sin tocar, aunque se vean del diseño viejo.
 - Paridad con la vista vieja: mismo store, eventos de descanso, avisos y llamadas para las mismas acciones (test de paridad).
+
+## Cambios de la v1.2 (respecto de la v1.1)
+- **Cabecera pegada arriba** con nombre/bloque, reloj, ⋯ y Finalizar; **el engranaje pasó al ⋯** (hoja con Ordenar ejercicios y Ajustes). Bloque: solo el nombre; sin bloque, nada (se fue «Modo libre · crear bloque»: los bloques los maneja el Coach).
+- **De borde a borde** con fondo `ic-bg`, sin la cabecera vieja de la app durante la sesión.
+- **FINALIZAR SESIÓN** grande en volt al 100 % de avance; el pie queda solo con **+ Ejercicio**.
+- **Superset:** tocar un miembro abre su hoja de series (sin «abrir suelto»); **Unir el siguiente** en el ⋯ del grupo; descanso al terminar el último del grupo.
+- **Descanso:** stepper ±30 (piso 0:15, techo 10:00) con teclado de segundos.
+- **Serie actual:** cifra siempre blanca; serie vacía → raya tenue y HECHA deshabilitado. Línea gris sin «Sin tipo».
+- **Dibujo de la carga:** solo barra dibuja discos (un único peso de barra en Equipo); lo no definido por el diseño (1,25 y 0,25 kg, libras) va en gris.
+- **Pendiente:** serie por tiempo en pantalla completa (mockup por llegar; hasta entonces `TimedSetRow` tal cual).

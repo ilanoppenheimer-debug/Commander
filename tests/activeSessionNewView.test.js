@@ -126,6 +126,8 @@ describe('vista nueva · cifra grande', () => {
   }, 60000);
 });
 
+const ordenar = async (a) => { await a.click(screen.getByRole('button', { name: 'Opciones de la sesión' })); await a.click(screen.getByText('Ordenar ejercicios')); };
+
 describe('vista nueva · Z1-B', () => {
   const emptyRoutine = () => ({ id: null, name: 'LEGS', exercises: [
     { id: 'e1', name: 'Sentadilla', equipment: 'barbell', restSeconds: 300, notes: 'Controla la bajada', sets: [st('s1', { type: 'top' }), st('s2', { type: 'top', weight: '100', reps: '3' })] },
@@ -199,7 +201,7 @@ describe('vista nueva · Z1-B', () => {
   it('con una hoja abierta se avisa a la burbuja del descanso para que no tape la hoja (y al cerrar, se libera)', async () => {
     const a = await boot({ routine: emptyRoutine(), view: 'new' });
     const seen = []; const on = (e) => seen.push(e.type); ['iron-cmdr:keypad-opened', 'iron-cmdr:keypad-closed'].forEach((t) => window.addEventListener(t, on));
-    await a.click(screen.getByRole('button', { name: 'Ordenar' })); expect(seen).toEqual(['iron-cmdr:keypad-opened']);
+    await a.click(screen.getByRole('button', { name: 'Opciones de la sesión' })); expect(seen).toEqual(['iron-cmdr:keypad-opened']);
     fireEvent.keyDown(document, { key: 'Escape' }); await a.settle();
     expect(seen).toEqual(['iron-cmdr:keypad-opened', 'iron-cmdr:keypad-closed']);
     ['iron-cmdr:keypad-opened', 'iron-cmdr:keypad-closed'].forEach((t) => window.removeEventListener(t, on));
@@ -208,7 +210,7 @@ describe('vista nueva · Z1-B', () => {
 
   it('Ordenar: sube y baja ejercicios con moveExercise; los extremos no se mueven', async () => {
     const a = await boot({ routine: emptyRoutine(), view: 'new' });
-    await a.click(screen.getByRole('button', { name: 'Ordenar' }));
+    await ordenar(a);
     expect(screen.getByRole('button', { name: 'Subir Sentadilla' }).disabled).toBe(true);
     await a.click(screen.getByRole('button', { name: 'Bajar Sentadilla' }));
     expect((await store()).getState().session.exercises.map((e) => e.id)).toEqual(['e2', 'e1']);
@@ -312,13 +314,39 @@ describe('vista nueva · Z1-C: superset como tarjeta única', () => {
     a.stop();
   }, 60000);
 
-  it('tocar el nombre abre ese ejercicio suelto (con borrar serie y + Serie); tocar otra fila del grupo vuelve a la tarjeta del grupo', async () => {
+  it('tocar la fila de un miembro abre su HOJA (nombre, series en lista, + Serie); la tarjeta del grupo no cambia', async () => {
     const a = await boot({ routine: grupo(), view: 'new' });
-    await a.click(screen.getByRole('button', { name: 'Extensión Katana' }));
-    expect(screen.getAllByLabelText('Borrar serie').length).toBe(3); expect(screen.getByRole('button', { name: '+ Serie' })).toBeTruthy();
-    expect(screen.queryByText('Descanso al terminar C · 1:30')).toBeNull();
-    await a.click(screen.getByRole('button', { name: /Curl Bayesiano/ }));
-    expect(screen.getByText('Descanso al terminar C · 1:30')).toBeTruthy();
+    await a.click(screen.getByRole('button', { name: 'Series de Curl Bayesiano' }));
+    const hoja = screen.getByRole('dialog', { name: 'Series de Curl Bayesiano' });
+    expect(within(hoja).getByText('Curl Bayesiano')).toBeTruthy();
+    expect(within(hoja).getAllByLabelText('Borrar serie').length).toBe(3); expect(within(hoja).getAllByLabelText(/^Editar serie/).length).toBe(3);
+    expect(within(hoja).getAllByLabelText('Nota de la serie').length).toBe(3); expect(within(hoja).getByRole('button', { name: '+ Serie' })).toBeTruthy();
+    // la tarjeta sigue igual debajo: encabezado, HECHA · SIGUE B y el descanso
+    expect(ronda()).toBe('· ronda 1 de 3'); expect(hechaName()).toBe('HECHA · SIGUE B'); expect(screen.getByText('Descanso al terminar C · 1:30')).toBeTruthy();
+    fireEvent.keyDown(document, { key: 'Escape' }); await a.settle();
+    expect(screen.queryByRole('dialog', { name: 'Series de Curl Bayesiano' })).toBeNull();
+    a.stop();
+  }, 60000);
+
+  it('en la hoja: borrar serie (con Deshacer) y + Serie usan las acciones del hook', async () => {
+    const a = await boot({ routine: grupo(), view: 'new' });
+    await a.click(screen.getByRole('button', { name: 'Series de Curl Bayesiano' }));
+    const hoja = () => screen.getByRole('dialog', { name: 'Series de Curl Bayesiano' });
+    await a.click(within(hoja()).getAllByLabelText('Borrar serie')[2]);
+    expect((await store()).getState().session.exercises[1].sets.length).toBe(2); expect(a.toasts.at(-1)[0]).toBe('Serie borrada');
+    await a.undo(); expect((await store()).getState().session.exercises[1].sets.length).toBe(3);
+    await a.click(within(hoja()).getByRole('button', { name: '+ Serie' }));
+    expect((await store()).getState().session.exercises[1].sets.length).toBe(4);
+    expect(within(hoja()).getAllByLabelText('Borrar serie').length).toBe(4); // la hoja sigue al dato en vivo
+    a.stop();
+  }, 60000);
+
+  it('ya no existe «abrir suelto»: el nombre del ejercicio de la tarjeta no es un botón y los demás miembros no pasan a filas compactas', async () => {
+    const a = await boot({ routine: grupo(), view: 'new' });
+    expect(screen.queryByRole('button', { name: 'Extensión Katana' })).toBeNull();
+    await a.click(screen.getByRole('heading', { name: 'Extensión Katana' }));
+    expect(screen.getByText('Descanso al terminar C · 1:30')).toBeTruthy(); expect(hechaName()).toBe('HECHA · SIGUE B');
+    expect(screen.queryAllByLabelText('Borrar serie').length).toBe(0); // fuera de la hoja no hay borrar serie en el grupo
     a.stop();
   }, 60000);
 
@@ -373,12 +401,15 @@ describe('vista nueva · Z1-D: «Unir el siguiente» y cabecera', () => {
     a.stop();
   }, 60000);
 
-  it('cabecera: acceso a Ajustes (llama a onOpenSettings; sin la prop no hay botón)', async () => {
+  it('cabecera: ⋯ de la sesión → Ordenar ejercicios y Ajustes (Ajustes llama a onOpenSettings; sin la prop no hay fila)', async () => {
     let called = 0;
     let a = await boot({ routine: routine(), view: 'new', props: { onOpenSettings: () => { called += 1; } } });
-    await a.click(screen.getByRole('button', { name: 'Configuración' })); expect(called).toBe(1); a.stop();
+    expect(screen.queryByRole('button', { name: 'Configuración' })).toBeNull(); // el engranaje ya no está
+    await a.click(screen.getByRole('button', { name: 'Opciones de la sesión' }));
+    expect(screen.getByText('Ordenar ejercicios')).toBeTruthy(); await a.click(screen.getByText('Ajustes')); expect(called).toBe(1); a.stop();
     a = await boot({ routine: routine(), view: 'new' });
-    expect(screen.queryByRole('button', { name: 'Configuración' })).toBeNull(); a.stop();
+    await a.click(screen.getByRole('button', { name: 'Opciones de la sesión' }));
+    expect(screen.getByText('Ordenar ejercicios')).toBeTruthy(); expect(screen.queryByText('Ajustes')).toBeNull(); a.stop();
   }, 60000);
 
   it('cabecera: solo el nombre del bloque activo («Bloque 3A», sin conteo); sin bloque no se muestra nada (ni «Modo libre»)', async () => {
@@ -436,6 +467,51 @@ describe('vista nueva · Z1-C: dibujo de la carga', () => {
   }, 60000);
 });
 
+describe('vista nueva · Z1-E: cabecera fija, ⋯ de la sesión y FINALIZAR SESIÓN', () => {
+  const r = () => ({ id: null, name: 'LEGS', exercises: [
+    { id: 'e1', name: 'Sentadilla', equipment: 'barbell', restSeconds: 300, sets: [st('s1', { weight: '100', reps: '3' }), st('s2', { weight: '100', reps: '3' })] },
+    { id: 'e2', name: 'Dominadas', equipment: 'bodyweight', restSeconds: 90, sets: [st('s3', { weight: '10', reps: '6' })] },
+  ] });
+  const final = () => screen.queryByRole('button', { name: 'FINALIZAR SESIÓN' });
+
+  it('la cabecera va pegada arriba (sticky) con el reloj, ⋯, Finalizar y la barra de avance, y ocupa su lugar: no tapa la primera tarjeta', async () => {
+    const a = await boot({ routine: r(), view: 'new' });
+    const header = document.querySelector('header');
+    expect(header.className).toMatch(/\bsticky\b/); expect(header.className).toContain('top-0'); expect(header.className).toContain('bg-ic-bg');
+    ['session-clock'].forEach((id) => expect(within(header).getByTestId(id)).toBeTruthy());
+    expect(within(header).getByRole('button', { name: 'Opciones de la sesión' })).toBeTruthy(); expect(within(header).getByRole('button', { name: 'Finalizar' })).toBeTruthy(); expect(within(header).getByRole('progressbar')).toBeTruthy();
+    expect(header.className).not.toMatch(/\b(fixed|absolute)\b/); // en el flujo: la primera tarjeta queda debajo, no detrás
+    a.stop();
+  }, 60000);
+
+  it('abajo solo «+ Ejercicio»: ya no hay botón Ordenar suelto', async () => {
+    const a = await boot({ routine: r(), view: 'new' });
+    expect(screen.getByRole('button', { name: '+ Ejercicio' })).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Ordenar' })).toBeNull();
+    a.stop();
+  }, 60000);
+
+  it('FINALIZAR SESIÓN aparece al llegar al 100 % (no antes) y abre el mismo cierre que Finalizar de arriba', async () => {
+    const a = await boot({ routine: r(), view: 'new' });
+    expect(final()).toBeNull();
+    await a.clickRole(/^HECHA/); await a.clickRole(/^HECHA/); expect(progress()).toBe(2); expect(final()).toBeNull(); // 2 de 3
+    await a.clickRole(/^HECHA/); expect(progress()).toBe(3);
+    expect(final()).toBeTruthy(); expect(final().className).toContain('bg-volt');
+    await a.click(final()); expect(screen.getByText('Guardar en Historial')).toBeTruthy(); // el mismo cierre
+    await a.clickText('Descartar sesión'); expect(a.calls.at(-1)).toEqual(['discard']);
+    a.stop();
+  }, 60000);
+
+  it('si se deshace una serie, el 100 % se va y el botón también', async () => {
+    const a = await boot({ routine: r(), view: 'new' });
+    for (let k = 0; k < 3; k++) await a.clickRole(/^HECHA/);
+    expect(final()).toBeTruthy();
+    const { useSessionStore } = await import('../src/stores/sessionStore.js');
+    await a.act(async () => { useSessionStore.getState().toggleSetCompleted('e2', 0); }); await a.settle(); // se deshace la última serie
+    expect(progress()).toBe(2); expect(final()).toBeNull();
+    a.stop();
+  }, 60000);
+});
+
 describe('corte en App por el interruptor', () => {
   it('apagado monta la vista actual; encendido, la nueva (misma sesión)', async () => {
     const { db } = await import('../src/db/database.js');
@@ -476,7 +552,7 @@ describe('corte en App por el interruptor', () => {
       render(React.createElement(App));
       await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
     };
-    const header = () => document.querySelector('header.sticky');
+    const header = () => document.querySelector('header.bg-slate-900'); // la cabecera VIEJA de la app (la de la sesión nueva es header.bg-ic-bg)
     const main = () => document.querySelector('main');
     await mount(true);
     await waitFor(() => expect(screen.queryByRole('progressbar')).toBeTruthy(), { timeout: 5000 });
@@ -484,7 +560,7 @@ describe('corte en App por el interruptor', () => {
     expect(main().className).not.toMatch(/\bp-4\b|max-w-/); expect(main().className).toContain('bg-ic-bg');
     expect(screen.getByRole('button', { name: /Rutinas/ })).toBeTruthy(); // barra inferior
     expect([...document.querySelectorAll('[data-plate]')].map((n) => Number(n.getAttribute('data-plate')))).toEqual([20]); // App pasa el inventario y la barra: 60 = 20 + 2×20
-    fireEvent.click(screen.getByRole('button', { name: 'Configuración' })); await screen.findByText('Configuración', { selector: 'h2' }); // el acceso de la cabecera nueva abre Ajustes
+    fireEvent.click(screen.getByRole('button', { name: 'Opciones de la sesión' })); fireEvent.click(await screen.findByText('Ajustes')); await screen.findByText('Configuración', { selector: 'h2' }); // ⋯ de la cabecera nueva → Ajustes
     cleanup(); await mount(true);
     await waitFor(() => expect(screen.queryByRole('progressbar')).toBeTruthy(), { timeout: 5000 });
     await mount(true, 'history'); // en otra pestaña la cabecera vieja vuelve (ahí está Ajustes)

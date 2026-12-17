@@ -30,6 +30,8 @@ const drivers = {
     finishEx: (name) => a.finishEx(name),
     delEx: (name) => a.delEx(name),
     joinNext: (last) => a.link(last),
+    memberDel: (name, i) => a.del(name, i),
+    memberAdd: (name) => a.addSet(name),
     move: (name, dir) => a.move(name, dir),
     openFinish: () => a.clickText('Finalizar sesión', { selector: 'button' }),
   }),
@@ -38,9 +40,12 @@ const drivers = {
     del: (name, i) => a.click(screen.getAllByLabelText('Borrar serie')[i]),
     addSet: () => a.clickRole('+ Serie'),
     finishEx: () => a.clickRole(/^Finaliz(ar ejercicio|ado)$/),
+    memberOpen: async (name) => { if (!screen.queryByRole('button', { name: `Series de ${name}` })) await a.click(screen.getByRole('button', { name: new RegExp(name) })); await a.click(screen.getByRole('button', { name: `Series de ${name}` })); },
+    memberDel: async function (name, i) { await this.memberOpen(name); await a.click(screen.getAllByLabelText('Borrar serie')[i]); },
+    memberAdd: async function (name) { await this.memberOpen(name); await a.clickRole('+ Serie'); },
     joinNext: async (last, group) => { await a.click(screen.getByRole('button', { name: new RegExp(group) })); await a.clickRole('Más opciones'); await a.clickText('Unir el siguiente'); }, // abre el grupo y lo une con el de abajo
     delEx: async () => { await a.clickRole('Más opciones'); await a.clickText('Borrar ejercicio'); }, // el ejercicio abierto (el primero, en curso)
-    move: async (name, dir) => { await a.clickRole('Ordenar'); await a.clickRole(`${dir < 0 ? 'Subir' : 'Bajar'} ${name}`); },
+    move: async (name, dir) => { await a.clickRole('Opciones de la sesión'); await a.clickText('Ordenar ejercicios'); await a.clickRole(`${dir < 0 ? 'Subir' : 'Bajar'} ${name}`); },
     openFinish: () => a.clickRole('Finalizar'),
   }),
 };
@@ -102,6 +107,14 @@ describe('vista nueva = vista actual (store, eventos de descanso, avisos, llamad
     });
     await parity(async (a, d, rec) => {
       await d.move(PB, 1); await rec('bajar_press_banca');
+    });
+  }, 120000);
+
+  it('borrar una serie de un miembro del superset (con Deshacer) y agregarle una, desde su hoja = lo mismo que en la vista actual', async () => {
+    await parity(async (a, d, rec) => {
+      await d.memberDel(KA, 0); await rec('borrar_serie_de_katana');
+      await a.undo(); await rec('deshacer');
+      await d.memberAdd(BA); await rec('mas_serie_en_bayesiano');
     });
   }, 120000);
 
