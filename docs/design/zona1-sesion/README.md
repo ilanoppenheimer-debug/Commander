@@ -1,6 +1,6 @@
 # Fase 3 · Zona 1 — Sesión activa (diseño nuevo)
 
-**v1 · 16 diciembre 2026.** Fuente: decisiones del rediseño (proyecto de la app, `IRON_COMMANDER_REDISENO.md` v1.5) y mockups validados a ojo en el gym el 14-dic. Las imágenes (`png/`) y el HTML de cada mockup están en esta carpeta; el HTML trae medidas y colores exactos (390 px de ancho = teléfono).
+**v1.1 · 16 diciembre 2026** (aclaraciones tras Z1-A). Fuente: decisiones del rediseño (proyecto de la app, `IRON_COMMANDER_REDISENO.md` v1.5) y mockups validados a ojo en el gym el 14-dic. Las imágenes (`png/`) y el HTML de cada mockup están en esta carpeta; el HTML trae medidas y colores exactos (390 px de ancho = teléfono).
 
 > Los mockups usan números de ejemplo. Donde un mockup y este texto no coincidan, manda este texto.
 
@@ -22,17 +22,19 @@
 **Tarjeta del ejercicio abierto:**
 - Nombre grande (`font-cond`, mayúsculas) · ícono de **cadena** (superset) · **⋯**.
 - Línea gris "Barra · 5:00 · Principal" (implemento · descanso · tipo); tocarla abre lo que hoy editan los pickers. Chips chicos **Coach ▸** y **Objetivo ▸** (mismo contenido que hoy).
-- **Serie actual en grande:** dibujo de la carga a la izquierda + peso enorme + `× reps @rpe` + insignia del tipo (T/B/W).
+- **Serie actual en grande:** dibujo de la carga a la izquierda + peso enorme (sin peso numérico, la cifra grande son las reps) + `× reps @rpe` + insignia del tipo (T/B/W).
   - Dibujo según implemento: barra/multipower/landmine → discos por lado con los colores reales (25 rojo, 20 azul, 15 amarillo, 10 verde, 5 blanco; los chicos con el color de su par grande), calculados con la lógica de placas existente y el inventario de Equipo. Mancuernas → mancuerna. Máquina/polea → pila de placas. Peso corporal → por ahora sin dibujo (siluetas: después). Si algo no se puede calcular, sin dibujo; nunca inventar.
-- **HECHA** (volt, ancho completo): marca la serie actual con sus valores (mismo camino que el ✓ de hoy: `completeSet`, con su descanso y placeholders) y pasa a la siguiente. Si hay que cambiar algo: tocar la serie → teclado → ✓.
-- **Lista de series**, sin círculos por fila: hechas en gris con ✓; la actual resaltada con barra volt a la izquierda; próximas tenues. Cada fila: insignia de tipo, `peso × reps @rpe` (`font-cond`), ícono de nota (blanco si tiene nota; el texto queda escondido y se ve al tocarlo).
+- **HECHA** (volt, ancho completo): marca la serie actual con sus valores (mismo camino que el ✓ de hoy: `completeSet`, con su descanso y placeholders) y pasa a la siguiente. Si hay que cambiar algo: tocar la serie → teclado → ✓ (guarda y cierra, no completa) → HECHA. Una serie hecha se desmarca tocando su ✓.
+- **Lista de series**, sin círculos por fila: hechas en gris con ✓; la actual resaltada con barra volt a la izquierda; próximas tenues. Cada fila: insignia de tipo (T rojo, B azul; W, D y A en gris contorno), `peso × reps @rpe` (`font-cond`), ícono de nota (blanco si tiene nota; el texto queda escondido y se ve al tocarlo).
 - Pie de la tarjeta: **+ Serie** (contorno punteado) y **Finalizar ejercicio** (contorno).
 
 **Superset en curso (`png/HoySuperset.png`):** una tarjeta "DUETO / TRÍO · ronda N de M" con cadena y ⋯; arriba el ejercicio que toca (letra A/B/C + nombre + peso grande); **HECHA · SIGUE B**; debajo **una fila por ejercicio** con sus series en línea (hecha con ✓, la actual subrayada en volt, próximas tenues). Abajo, "Descanso al terminar C · 1:30". El descanso sigue corriendo solo tras el último del grupo (regla actual).
 
+"+ Agregar al superset" del mockup **no** va en la zona 1 (superset como unidad, Fase 4).
+
 **Pie de la sesión:** **+ Ejercicio** (agrega al final, como hoy) y **Ordenar**.
 
-**⋯ del ejercicio (`png/HoyMenu.png`, hoja que sube):** Nota de la sesión · Reemplazar ejercicio · Implemento, descanso y tipo · **Borrar ejercicio** (rojo). Sin "Mover" (va en Ordenar).
+**⋯ del ejercicio (`png/HoyMenu.png`, hoja que sube):** **Nota del ejercicio** (el mockup dice "de la sesión": error del mockup) · Reemplazar ejercicio · Implemento, descanso y tipo · **Borrar ejercicio** (rojo). Sin "Mover" (va en Ordenar).
 
 **Borrar serie:** obligatorio que exista. Diseño: papelera roja en la cabecera del teclado de esa serie. Como el teclado es la zona 2, en la zona 1 propón dónde queda mientras tanto (puede seguir como hoy).
 
@@ -47,6 +49,9 @@ Cabecera, avance, plan del Coach, plegado, tarjeta abierta, serie actual con dib
 - **Serie por tiempo en pantalla completa:** falta mockup; `TimedSetRow` se reusa tal cual.
 
 ## Decisiones tomadas para la zona 1
+- Solo Barlow Condensed 800 (los 600 del mockup salen en 800); no se aloja otro peso.
+- Mientras el teclado no tenga la papelera (zona 2), cada fila lleva un 🗑 tenue.
+- La cabecera y la barra inferior de la app siguen del diseño viejo hasta su zona.
 - **Una sola columna**, centrada con ancho máximo, también en tablet/escritorio (la app se usa en el teléfono).
 - Modales y pickers compartidos se reusan sin tocar, aunque se vean del diseño viejo.
 - Paridad con la vista vieja: mismo store, eventos de descanso, avisos y llamadas para las mismas acciones (test de paridad).
