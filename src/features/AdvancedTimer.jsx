@@ -14,6 +14,7 @@ const TIMER_STORAGE_KEY = REST_TIMER_KEY;
 const MARGIN = 16;
 const TIMER_SIZE = 56;
 const BOTTOM_NAV_HEIGHT = 80;
+const BOTTOM_NAV_HEIGHT_COMPACT = 52; // «Diseño nuevo»: la barra inferior compacta (solo íconos) de la sesión
 // The alarm repeats every 5s, 6 plays in total: ~30s of sound at most, unless the athlete
 // silences it first (overlay tap / any timer control).
 const ALARM_REPEAT_MS = 5000;
@@ -24,15 +25,15 @@ const formatLate = (ms) => {
   return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`;
 };
 
-function getCornerPos(corner) {
+function getCornerPos(corner, navHeight = BOTTOM_NAV_HEIGHT) {
   const w = window.innerWidth;
   const h = window.innerHeight;
   switch (corner) {
     case 'tl': return { x: MARGIN, y: MARGIN + 60 };
     case 'tr': return { x: w - TIMER_SIZE - MARGIN, y: MARGIN + 60 };
-    case 'bl': return { x: MARGIN, y: h - TIMER_SIZE - BOTTOM_NAV_HEIGHT - MARGIN };
+    case 'bl': return { x: MARGIN, y: h - TIMER_SIZE - navHeight - MARGIN };
     case 'br': default:
-      return { x: w - TIMER_SIZE - MARGIN, y: h - TIMER_SIZE - BOTTOM_NAV_HEIGHT - MARGIN };
+      return { x: w - TIMER_SIZE - MARGIN, y: h - TIMER_SIZE - navHeight - MARGIN };
   }
 }
 
@@ -58,6 +59,7 @@ const AdvancedTimer = () => {
   const hasActiveSession = useSessionStore(state => state.session !== null);
   const hydrated = useSessionStore(state => state.hydrated);
   const newDesign = useNewDesign();
+  const navHeight = newDesign ? BOTTOM_NAV_HEIGHT_COMPACT : BOTTOM_NAV_HEIGHT; // la burbuja solo existe con sesión activa: con el diseño nuevo la barra es la compacta
 
   const [mode,               setMode]               = useState('stopwatch');
   const [initialTimerSeconds,setInitialTimerSeconds] = useState(60);
@@ -417,7 +419,7 @@ const AdvancedTimer = () => {
     const place = () => {
       const savedCorner = dockedCorner(localStorage.getItem(CORNER_KEY) || 'br', newDesign);
       setCorner(savedCorner);
-      const pos = getCornerPos(savedCorner);
+      const pos = getCornerPos(savedCorner, navHeight);
       applyPos(pos.x, pos.y, false);
     };
     place();
@@ -461,7 +463,7 @@ const AdvancedTimer = () => {
   const handlePointerUp = () => {
     if (draggingRef.current) {
       const corner = dockedCorner(snapToCorner(posRef.current.x, posRef.current.y), newDesign);
-      const pos = getCornerPos(corner);
+      const pos = getCornerPos(corner, navHeight);
       applyPos(pos.x, pos.y, true);
       localStorage.setItem(CORNER_KEY, corner);
       setCorner(corner);
