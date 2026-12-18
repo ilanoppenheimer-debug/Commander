@@ -1,9 +1,28 @@
-import { setLine } from './format';
+import { useEffect, useState } from 'react';
+import { setLine, clock } from './format';
 import { summarySetIndex } from '../../utils/sessionProgress';
 import { LoadDrawing } from './LoadDrawing';
 
+const COUNTDOWN = 5;
+// Tiempo de un hold que está corriendo (o detenido sin confirmar) en este ejercicio, en la fila plegada: volt y con punto si corre. Se recalcula con Date.now().
+function HoldTime({ hold }) {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (hold.state !== 'running') return undefined;
+    const id = setInterval(() => setTick((t) => t + 1), 500);
+    return () => clearInterval(id);
+  }, [hold.state]);
+  const end = hold.state === 'pending' ? hold.stoppedAt : Date.now();
+  const secs = Math.max(0, Math.floor((end - hold.startedAt) / 1000 - COUNTDOWN));
+  return (
+    <span data-testid="compact-hold-time" className={`inline-flex items-center gap-1.5 ${hold.state === 'running' ? 'text-volt' : 'text-ic-muted'}`}>
+      {hold.state === 'running' && <span className="w-2 h-2 rounded-full bg-volt" aria-hidden="true" />}{clock(secs)}
+    </span>
+  );
+}
+
 // Fila plegada de un ejercicio: nombre + resumen de su serie que sigue (o la última si todas están hechas). Tocarla la abre.
-export function ExerciseCompactRow({ exercise, onOpen }) {
+export function ExerciseCompactRow({ exercise, onOpen, hold = null }) {
   const i = summarySetIndex(exercise);
   const sets = Array.isArray(exercise.sets) ? exercise.sets : [];
   const allDone = sets.length > 0 && sets.every((s) => !s || s.completed);
@@ -12,7 +31,7 @@ export function ExerciseCompactRow({ exercise, onOpen }) {
       {['dumbbell', 'machine', 'cable'].includes(exercise.equipment) && <span className="flex justify-center"><LoadDrawing equipment={exercise.equipment} small /></span>}
       <span className={`flex-1 min-w-0 text-left font-cond font-extrabold text-[21px] leading-tight uppercase break-words ${allDone ? 'text-ic-muted' : 'text-ic-text'}`}>{exercise.name || 'Ejercicio'}</span>
       <span className="font-cond font-extrabold text-lg text-ic-muted whitespace-nowrap">
-        {i >= 0 ? setLine(sets[i]) : '—'}{allDone ? ' ✓' : ''}
+        {hold ? <HoldTime hold={hold} /> : <>{i >= 0 ? setLine(sets[i]) : '—'}{allDone ? ' ✓' : ''}</>}
       </span>
     </button>
   );

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link as LinkIcon } from 'lucide-react';
-import { TimedSetRow } from '../session/TimedSetRow';
+import { TimedCurrentSet } from './TimedCurrentSet';
+import { TimedSetListNew } from './TimedSetListNew';
 import { SetListNew } from './SetListNew';
 import { LoadDrawing } from './LoadDrawing';
 import { ExerciseInfo, ExerciseSheets } from './ExerciseInfo';
@@ -41,23 +42,22 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
       <ExerciseInfo exercise={exercise} onOpenSettings={() => setSettings(true)} />
 
       {isTimed ? (
-        <div className="mt-2">
-          {sets.map((s, i) => (s ? (
-            <TimedSetRow
-              key={`${i}-${sets.length}`}
-              set={s} setIndex={i + 1} exerciseId={exercise.id} exerciseName={exercise.name}
-              companion={getCompanion(exercise.name)}
-              timedMode={isMaxPlan(s.planned?.reps) ? 'stopwatch' : (getTimedMode(exercise.name) || (Number(s.targetSeconds) > 0 ? 'timer' : 'stopwatch'))}
-              getHistorySeconds={() => lastLoggedSeconds(history, exercise.name, currentEquipment(exercise))}
-              onTimedModeChange={(m) => actions.setExerciseTimedMode(exercise.name, m)}
-              onToggleCompleted={() => actions.completeTimedSet(exercise, i)}
-              onUpdateField={(field, value) => actions.updateSet(exercise.id, i, field, value)}
-              onCycleType={() => actions.cycleSetType(exercise.id, i)}
-              onDelete={() => actions.deleteSet(exercise, i)}
-              onSaveNote={(text) => actions.updateSet(exercise.id, i, 'notes', text)}
-            />
-          ) : null))}
-        </div>
+        <>
+          {cur >= 0 && (() => {
+            const s = sets[cur];
+            return (
+              <TimedCurrentSet
+                key={`${cur}-${sets.length}`}
+                exercise={exercise} set={s} index={cur + 1} history={history} actions={actions}
+                companion={getCompanion(exercise.name)}
+                timedMode={isMaxPlan(s.planned?.reps) ? 'stopwatch' : (getTimedMode(exercise.name) || (Number(s.targetSeconds) > 0 ? 'timer' : 'stopwatch'))}
+                getHistorySeconds={() => lastLoggedSeconds(history, exercise.name, currentEquipment(exercise))}
+                onDone={() => actions.completeTimedSet(exercise, cur)}
+              />
+            );
+          })()}
+          <TimedSetListNew exercise={exercise} currentIndex={cur} companion={getCompanion(exercise.name)} actions={actions} />
+        </>
       ) : (
         <>
           {cur >= 0 && (

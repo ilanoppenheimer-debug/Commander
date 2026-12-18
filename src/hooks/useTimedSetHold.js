@@ -39,7 +39,7 @@ export const hasRealValue = (v) => {
  *
  * Returns: { phase, pendingSeconds, adjust, targetSecs, source, targetLabel, isMax, holdMode,
  *   adjustStep, countdownLeft(), runningSeconds(), startedAt(), controlTap(), displayTap(),
- *   completeTap(), adjustTarget(delta), padOpen, closePad() }
+ *   completeTap(), adjustTarget(delta) (before the start it only moves the in-memory pre-adjustment), cancelHold(), commitSeconds(value), padOpen, closePad() }
  */
 export function useTimedSetHold({
   exerciseId, setIndex, set, getHistorySeconds, timedMode = 'stopwatch',
@@ -72,6 +72,9 @@ export function useTimedSetHold({
   const baseRef = useRef({ secs: DEFAULT_TARGET_SECONDS, source: 'default' });
   const adjustRef = useRef(0);
   const [adjust, setAdjustState] = useState(0);
+  // −15/+15 BEFORE the hold starts (new card): in memory only, per set; it becomes the hold's `targetAdjust` when it starts.
+  const preAdjustRef = useRef(0);
+  const [preAdjust, setPreAdjust] = useState(0);
   const computeBase = () => {
     const coach = Number(set?.targetSeconds);
     if (coach > 0) return { secs: coach, source: 'coach' };
@@ -154,8 +157,8 @@ export function useTimedSetHold({
     startedAtRef.current = startedAt;
     armedRef.current = false;
     baseRef.current = computeBase();
-    adjustRef.current = 0;
-    setAdjustState(0);
+    adjustRef.current = preAdjustRef.current;
+    setAdjustState(preAdjustRef.current);
     setPhase('countdown');
     persistTimer(startedAt);
     // One timer at a time: starting a hold silently cancels a running (or finished and
@@ -165,17 +168,26 @@ export function useTimedSetHold({
     onHoldStart?.();
   };
 
-  const targetSecs = Math.max(MIN_TARGET_SECONDS, baseRef.current.secs + adjust);
+  // With a hold active the base is the frozen one; otherwise (idle/pending/editing) it is computed live, plus the pre-start adjustment.
+  const active = phase === 'countdown' || phase === 'running';
+  const base = active ? baseRef.current : computeBase();
+  const targetSecs = Math.max(MIN_TARGET_SECONDS, base.secs + (active ? adjust : preAdjust));
   // "máx" has no target to count down to: always a stopwatch, whatever mode the exercise remembers.
   const isMax = isMaxPlan(set?.planned?.reps);
   const holdMode = !isMax && timedMode === 'timer' ? 'timer' : 'stopwatch';
   // A Coach range ("30-40 s", "1-2 min") is shown as written; the hold counts to its lower end.
-  const targetLabel = baseRef.current.source === 'coach' ? plannedRangeLabel(set?.planned?.reps) : null;
+  const targetLabel = base.source === 'coach' ? plannedRangeLabel(set?.planned?.reps) : null;
   const adjustStep = targetSecs >= LONG_STEP_FROM ? ADJUST_STEP_LONG : ADJUST_STEP;
 
   // -15 / +15 on the target of this hold, never below MIN_TARGET_SECONDS (the stored
   // adjustment is clamped, so +15 from the floor really adds 15).
   const adjustTarget = (delta) => {
+    if (!active) {
+      const pre = Math.max(preAdjustRef.current + delta, MIN_TARGET_SECONDS - base.secs);
+      preAdjustRef.current = pre;
+      setPreAdjust(pre);
+      return;
+    }
     const next = Math.max(adjustRef.current + delta, MIN_TARGET_SECONDS - baseRef.current.secs);
     adjustRef.current = next;
     setAdjustState(next);
@@ -226,6 +238,22 @@ export function useTimedSetHold({
     }
   };
 
+  // Drops the hold in progress WITHOUT saving anything (cancel while counting down or running): no `seconds`, key gone, Wake Lock released.
+  const cancelHold = () => {
+    if (phase !== 'countdown' && phase !== 'running') return;
+    onHoldEnd?.(startedAtRef.current);
+    startedAtRef.current = null;
+    setPhase('idle');
+    clearPersisted();
+    releaseWakeLock(lockOwner);
+  };
+
+  // Writes `value` (seconds, string) as the set's result. A stopped time waiting for its confirm is replaced by it.
+  const commitSeconds = (value) => {
+    onUpdateField('seconds', value);
+    if (phase === 'pending') { setPendingSeconds(null); setPhase('idle'); clearPersisted(); }
+  };
+
   // The big seconds cell. With a hold running it does nothing here (the view reopens its
   // full-screen view); the other phases are the hook's.
   const displayTap = () => {
@@ -272,10 +300,10 @@ export function useTimedSetHold({
   };
 
   return {
-    phase, pendingSeconds, adjust, targetSecs, source: baseRef.current.source, targetLabel,
+    phase, pendingSeconds, adjust, targetSecs, source: base.source, targetLabel,
     isMax, holdMode, adjustStep,
     countdownLeft, runningSeconds, startedAt: () => startedAtRef.current,
-    controlTap, displayTap, completeTap, adjustTarget,
+    controlTap, displayTap, completeTap, adjustTarget, cancelHold, commitSeconds,
     padOpen: showSecondsPad || phase === 'editing', closePad,
   };
 }
