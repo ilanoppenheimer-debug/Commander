@@ -3,7 +3,7 @@
 import 'fake-indexeddb/auto';
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, cleanup, act } from '@testing-library/react';
+import { render, screen, waitFor, cleanup, act, fireEvent } from '@testing-library/react';
 import { ClipboardList, Clock } from 'lucide-react';
 import BottomNav from '../src/components/layout/BottomNav';
 
@@ -60,5 +60,20 @@ describe('AdvancedTimer: la burbuja sube menos con la barra compacta', () => {
     expect(on).toBe(800 - 56 - 52 - 16); expect(on - off).toBe(28);
     act(() => { useDesignStore.setState({ newDesign: false }); }); expect(y()).toBe(off);
     r.unmount(); useSessionStore.setState({ session: null });
+  });
+
+  it('al arrastrar y soltar la burbuja abajo, se ancla con la barra de su diseño (52 con el nuevo, 80 con el normal)', async () => {
+    const { default: AdvancedTimer } = await import('../src/features/AdvancedTimer.jsx');
+    const { useDesignStore } = await import('../src/stores/designStore.js'); const { useSessionStore } = await import('../src/stores/sessionStore.js');
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 }); Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
+    const arrastrar = (flag) => {
+      localStorage.clear(); useDesignStore.setState({ newDesign: flag }); useSessionStore.setState({ session: { id: 's', exercises: [] }, hydrated: true });
+      const r = render(React.createElement(AdvancedTimer)); const el = document.querySelector('div.fixed.top-0.left-0');
+      fireEvent.mouseDown(el, { clientX: 100, clientY: 100 }); fireEvent.mouseMove(el, { clientX: 340, clientY: 700 }); fireEvent.mouseUp(el);
+      const y = Number(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(el.style.transform)[2]); r.unmount(); return y;
+    };
+    expect(arrastrar(false)).toBe(800 - 56 - 80 - 16);
+    expect(arrastrar(true)).toBe(800 - 56 - 52 - 16);
+    useSessionStore.setState({ session: null });
   });
 });
