@@ -85,3 +85,19 @@ export const isTimedHoldRunning = () => {
     });
   } catch { return false; }
 };
+
+// The hold of one exercise that is running (countdown or counting) or stopped waiting for its confirm, if any:
+// { state: 'running' | 'pending', startedAt, stoppedAt }. Used by the new card to keep the athlete on that exercise
+// (the card owns the hold; folding it would unmount the hook and release the Wake Lock) and to show the time on its folded row.
+export const timedHoldOfExercise = (exerciseId) => {
+  if (!exerciseId) return null;
+  try {
+    const prefix = `${TIMER_KEY_PREFIX}${exerciseId}_`;
+    for (const k of allTimerKeys()) {
+      if (!k.startsWith(prefix) || !/^\d+$/.test(k.slice(prefix.length))) continue;
+      const v = JSON.parse(localStorage.getItem(k) || 'null');
+      if (v?.startedAt) return { state: v.stoppedAt ? 'pending' : 'running', startedAt: v.startedAt, stoppedAt: v.stoppedAt || null };
+    }
+  } catch { /* corrupt value: no hold */ }
+  return null;
+};

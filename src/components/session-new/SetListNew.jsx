@@ -16,7 +16,7 @@ const Badge = ({ type, index, onClick }) => {
 
 // Una fila de la lista de series, sin círculos: hechas en gris con ✓ (tocar el ✓ la desmarca), la actual con barra volt a la izquierda,
 // las próximas tenues. Tocar la serie abre el teclado actual. La nota queda escondida (ícono blanco si hay); se ve al tocarlo.
-function SetRowNew({ set, index, isCurrent, onEdit, onToggle, onCycleType, onDelete, onSaveNote }) {
+export function SetRowNew({ set, index, isCurrent, line, onEdit, onToggle, onCycleType, onDelete, onSaveNote }) {
   const [noteOpen, setNoteOpen] = useState(false);
   const done = !!set.completed;
   const hasNote = !!(set.notes && set.notes.trim());
@@ -25,7 +25,7 @@ function SetRowNew({ set, index, isCurrent, onEdit, onToggle, onCycleType, onDel
     <div className={`grid grid-cols-[36px_1fr_24px_44px_44px] items-center min-h-[48px] px-1.5 border-b border-ic-line ${isCurrent ? 'bg-ic-bg rounded-[10px] shadow-[inset_3px_0_0_#C8F031]' : ''}`}>
       <Badge type={set.type} index={index} onClick={onCycleType} />
       <button type="button" onClick={onEdit} aria-label={`Editar serie ${index}`} className={`text-left min-h-[44px] font-cond font-extrabold text-[22px] ${tone}`}>
-        {setLine(set)}
+        {line ?? setLine(set)}
       </button>
       {done
         ? <button type="button" onClick={onToggle} aria-label="Desmarcar" className="h-11 w-6 flex items-center justify-center text-ic-muted"><Check size={16} strokeWidth={3} /></button>
