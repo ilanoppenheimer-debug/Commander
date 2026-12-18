@@ -297,7 +297,7 @@ function AppMain() {
       )}
 
       <main className={fullBleedSession
-        ? 'flex-1 min-h-0 overflow-y-auto w-full bg-ic-bg pb-[calc(6rem+env(safe-area-inset-bottom,0px))] relative'
+        ? 'flex-1 min-h-0 overflow-y-auto w-full bg-ic-bg pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] relative'
         : 'flex-1 overflow-y-auto max-w-md md:max-w-5xl lg:max-w-6xl xl:max-w-[88rem] mx-auto w-full p-4 md:px-6 lg:px-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] relative'}>
 
         {isTraining && activeTab === 'routines' && session && (
@@ -413,7 +413,7 @@ function AppMain() {
         )}
       </main>
 
-      <BottomNav tabs={tabs} activeTab={activeTab} isTraining={isTraining} onSelect={setActiveTab} />
+      <BottomNav tabs={tabs} activeTab={activeTab} isTraining={isTraining} onSelect={setActiveTab} compact={newDesign && isTraining} />
 
       {showSettings && (
         <SettingsModal

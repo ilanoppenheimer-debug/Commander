@@ -1,7 +1,25 @@
 import React from 'react';
 
 // Barra de pestañas inferior. Pieza sin estado: movida tal cual desde App.jsx (E2 del refactor).
-export default function BottomNav({ tabs, activeTab, isTraining, onSelect }) {
+// `compact` («Diseño nuevo» con sesión activa): solo íconos, ~52 px, siempre visible (fija abajo: no se esconde con el scroll). Sin `compact`, el HTML es el de siempre.
+export default function BottomNav({ tabs, activeTab, isTraining, onSelect, compact = false }) {
+  if (compact) {
+    return (
+      <nav aria-label="Secciones" className="fixed bottom-0 left-0 right-0 bg-ic-bg border-t border-ic-line pb-safe z-40" data-testid="bottom-nav-compact">
+        <div className="max-w-md md:max-w-xl mx-auto flex justify-around">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button key={tab.id} type="button" onClick={() => onSelect(tab.id)} aria-label={tab.label} aria-current={isActive ? 'page' : undefined} className={`flex-1 h-[52px] flex items-center justify-center ${isActive ? 'text-ic-text' : 'text-ic-faint'}`}>
+                <Icon className="w-6 h-6" strokeWidth={isActive ? 2.4 : 1.8} />
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    );
+  }
   return (
     <nav className="fixed bottom-0 left-0 right-0 bg-slate-900/90 backdrop-blur-xl border-t border-slate-800 pb-safe z-40">
       <div className="max-w-md md:max-w-xl mx-auto flex justify-around p-1">
