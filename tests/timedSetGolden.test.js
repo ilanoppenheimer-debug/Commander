@@ -88,8 +88,8 @@ describe('ciclo completo de un hold', () => {
     await a.click(within(overlay()).getByRole('button', { name: 'Sumar 15 segundos al objetivo' })); await rec(a, 'ajuste_mas_15');
     await a.click(within(overlay()).getByRole('button', { name: 'Restar 15 segundos al objetivo' }));
     await a.click(within(overlay()).getByRole('button', { name: 'Restar 15 segundos al objetivo' }));
-    await a.click(within(overlay()).getByRole('button', { name: 'Restar 15 segundos al objetivo' })); await rec(a, 'ajuste_menos_45_total_16');
-    for (let k = 0; k < 4; k++) await a.click(within(overlay()).getByRole('button', { name: 'Restar 15 segundos al objetivo' })); await rec(a, 'ajuste_hasta_el_piso_de_5s');
+    await a.click(within(overlay()).getByRole('button', { name: 'Restar 15 segundos al objetivo' })); await at(a, 0); await rec(a, 'ajuste_menos_45_total_16');
+    for (let k = 0; k < 4; k++) await a.click(within(overlay()).getByRole('button', { name: 'Restar 15 segundos al objetivo' })); await at(a, 0); await rec(a, 'ajuste_hasta_el_piso_de_5s');
     await a.click(within(overlay()).getByRole('button', { name: 'Cronómetro' })); await rec(a, 'modo_cronometro');
     await a.click(within(overlay()).getByRole('button', { name: 'Temporizador' })); await rec(a, 'modo_temporizador');
     await a.click(within(overlay()).getByRole('button', { name: 'Minimizar' })); await rec(a, 'minimizado');
