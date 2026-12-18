@@ -132,7 +132,7 @@ describe('lo propio de la tarjeta nueva', () => {
   it('cuenta de 5 s → corriendo: arco, sin stop, «✕ Cancelar», HECHA volt; el número baja y pasa a «+0:06» en volt (suena una vez)', async () => {
     const a = await bootV('new'); window.__a = a; LOG.length = 0;
     await a.click(screen.getByLabelText('Iniciar timer'));
-    expect(clockState()).toBe('countdown'); expect(hecha().disabled).toBe(true); expect(screen.queryByLabelText('Cancelar')).toBeNull();
+    expect(clockState()).toBe('countdown'); expect(document.querySelector('[data-clock] text').textContent).toBe('5'); expect(hecha().disabled).toBe(true); expect(screen.queryByLabelText('Cancelar')).toBeNull();
     await at(a, 6);
     expect(clockState()).toBe('running'); expect(screen.queryByLabelText(/Detener/)).toBeNull(); expect(screen.getByLabelText('Cancelar')).toBeTruthy(); expect(hecha().disabled).toBe(false);
     expect(bigText()).toMatch(/^0:4[0-5]$/);
@@ -157,6 +157,10 @@ describe('lo propio de la tarjeta nueva', () => {
     await a.click(screen.getByLabelText('Iniciar timer')); await at(a, 8);
     fireEvent.click(screen.getByLabelText('Cronómetro corriendo')); await a.settle();
     expect(clockState()).toBe('running'); expect(holdKeys()).toHaveLength(1);
+    const arc1 = document.querySelector('[data-arc]').getAttribute('d');
+    await at(a, 14); expect(document.querySelector('[data-arc]').getAttribute('d')).not.toBe(arc1); // el arco avanza con el tiempo
+    fireEvent.click(screen.getByLabelText('Tiempo de la serie')); await a.settle();
+    expect(screen.queryByRole('button', { name: '✓' })).toBeNull(); // el número en vivo no abre el teclado
     a.stop();
   }, 60000);
 
@@ -180,6 +184,26 @@ describe('lo propio de la tarjeta nueva', () => {
     for (const d of '1') await a.click(screen.getByRole('button', { name: d })); // el teclado parte del valor actual (50) como en la vista actual
     await a.click(screen.getByRole('button', { name: '✓' }));
     expect(storeSets(PL)[0].seconds).toBe('501'); expect(holdKeys()).toEqual([]);
+    a.stop();
+  }, 60000);
+
+  it('el −15 antes de iniciar respeta el piso de 0:05 y el +15 siguiente suma de verdad desde el piso', async () => {
+    const a = await bootV('new'); window.__a = a;
+    for (let i = 0; i < 4; i++) await a.click(screen.getByLabelText('Restar 15 segundos al objetivo')); // 0:45 → 0:30 → 0:15 → 0:05 → 0:05
+    expect(bigText()).toBe('0:05');
+    await a.click(screen.getByLabelText('Sumar 15 segundos al objetivo')); expect(bigText()).toBe('0:20');
+    a.stop();
+  }, 60000);
+
+  it('la lista de series muestra el tiempo real (no el objetivo) y los puntos de dificultad pintados según el nivel', async () => {
+    const a = await bootV('new'); window.__a = a;
+    await a.act(async () => { const { useSessionStore } = await import('../src/stores/sessionStore.js'); const g = useSessionStore.getState(); g.updateSet('e-pl', 0, 'seconds', '52'); g.updateSet('e-pl', 0, 'companionValue', '2'); });
+    await a.settle();
+    const row1 = screen.getAllByLabelText('Editar serie 1')[0];
+    expect(row1.textContent).toContain('0:52'); expect(row1.textContent).not.toContain('0:45');
+    const dots = [...row1.querySelectorAll('[aria-label="Dificultad 2"] span')];
+    expect(dots.map((d) => (d.className.includes('bg-int-yellow') ? 'y' : d.className.includes('bg-ic-faint') ? 'g' : '?'))).toEqual(['y', 'y', 'g']);
+    expect(screen.getAllByLabelText('Editar serie 2')[0].textContent).toContain('0:45'); // sin tiempo: el objetivo de esa serie
     a.stop();
   }, 60000);
 
@@ -245,6 +269,35 @@ describe('lo propio de la tarjeta nueva', () => {
     await a.click(screen.getByRole('button', { name: '+ Serie' })); await a.wait(330);
     const row = screen.getByRole('button', { name: /Bicicleta/ });
     expect(within(row).getByTestId('compact-hold-time').textContent).toBe('1:16');
+    a.stop();
+  }, 60000);
+
+  it('la fila plegada de un hold detenido sin confirmar muestra su tiempo fijo, en gris', async () => {
+    const a = await bootV('new'); window.__a = a;
+    localStorage.setItem(timerKey('e-pl', 1), JSON.stringify({ startedAt: Date.now() - 20000 }));
+    localStorage.setItem(timerKey('e-bi', 1), JSON.stringify({ startedAt: Date.now() - 100000, stoppedAt: Date.now() - 30000 }));
+    await a.click(screen.getByRole('button', { name: '+ Serie' })); await a.wait(330);
+    const t = within(screen.getByRole('button', { name: /Bicicleta/ })).getByTestId('compact-hold-time');
+    expect(t.textContent).toBe('1:05'); expect(t.className).toContain('text-ic-muted'); expect(t.className).not.toContain('text-volt');
+    a.stop();
+  }, 60000);
+
+  it('un hold en otro ejercicio mantiene abierta SU tarjeta aunque el en curso sea otro', async () => {
+    const a = await bootV('new', { rt: () => ({ id: null, name: 'X', exercises: [
+      { id: 'e-cu', name: CU, equipment: 'dumbbell', restSeconds: 60, sets: [st('c1', { weight: '10', reps: '10' })] },
+      { id: 'e-pl', name: PL, equipment: 'bodyweight', restSeconds: 60, sets: [st('p1', { targetSeconds: 45 })] },
+    ] }) }); window.__a = a;
+    expect(screen.getByRole('heading', { name: CU })).toBeTruthy();
+    localStorage.setItem(timerKey('e-pl', 1), JSON.stringify({ startedAt: Date.now() - 20000 }));
+    await a.click(screen.getByRole('button', { name: '+ Serie' })); // cualquier cambio de la sesión vuelve a dibujar
+    expect(screen.getByRole('heading', { name: PL })).toBeTruthy(); expect(screen.queryByRole('heading', { name: CU })).toBeNull();
+    a.stop();
+  }, 60000);
+
+  it('«Cronómetro / Temporizador» no aparece en un ejercicio por reps', async () => {
+    const a = await bootV('new', { rt: () => ({ id: null, name: 'X', exercises: [{ id: 'e-cu', name: CU, equipment: 'dumbbell', restSeconds: 60, sets: [st('c1', { weight: '10', reps: '10' })] }] }) }); window.__a = a;
+    await a.click(screen.getByLabelText('Más opciones')); await a.clickText('Implemento, descanso y tipo');
+    expect(screen.queryByText('Cronómetro / Temporizador')).toBeNull(); expect(screen.getByText('Medición')).toBeTruthy();
     a.stop();
   }, 60000);
 
