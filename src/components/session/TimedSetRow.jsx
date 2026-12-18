@@ -1,14 +1,11 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState } from 'react';
 import { CheckCircle2, Circle, X as XIcon, StickyNote, Play, Square, XCircle, Pencil, Maximize2 } from 'lucide-react';
 import { formatSeconds } from '../../utils/formatters';
 import { NoteModal } from './NoteModal';
 import { SecondsNumPad } from '../keypad/SecondsNumPad';
-import { timerKey, markHoldMinimized, unmarkHoldMinimized, isHoldMinimized } from '../../utils/timedSetTimerStorage';
-import { isMaxPlan, plannedRangeLabel } from '../../utils/timedPlan';
-import { acquireWakeLock, releaseWakeLock } from '../../utils/wakeLock';
-import { playHoldTargetBeep } from '../../services/audioService';
+import { markHoldMinimized, unmarkHoldMinimized, isHoldMinimized } from '../../utils/timedSetTimerStorage';
+import { useTimedSetHold, hasRealValue } from '../../hooks/useTimedSetHold';
 import { TimedHoldOverlay } from './TimedHoldOverlay';
-import { useConfirm } from '../ui/ConfirmDialog';
 
 // Duplicated from SetRow.jsx rather than imported — SetRow.jsx is not touched in this
 // phase (explicit constraint), so its unexported local constants aren't reachable here.
@@ -25,23 +22,11 @@ const TYPE_LABELS = {
   top: 'TOP', backoff: 'BACK', warmup: 'W', drop: 'DROP', amrap: 'AMRAP',
 };
 
-const COUNTDOWN_SECONDS = 5;
-const DEFAULT_TARGET_SECONDS = 30; // no Coach target and no history
-const MIN_TARGET_SECONDS = 5;      // floor of the (adjusted) hold target
-const ADJUST_STEP = 15;
-const ADJUST_STEP_LONG = 60;       // from LONG_STEP_FROM on, the ± buttons move a minute
-const LONG_STEP_FROM = 180;
-
 const DIFFICULTY_LEVELS = [
   { value: '1', className: 'bg-emerald-500 border-emerald-400' },
   { value: '2', className: 'bg-amber-500 border-amber-400' },
   { value: '3', className: 'bg-red-500 border-red-400' },
 ];
-
-const hasRealValue = (v) => {
-  const n = parseFloat(v);
-  return !isNaN(n) && n > 0;
-};
 
 /**
  * TimedSetRow — hermano de SetRow, mismo grid (56px, 7 columnas) para ejercicios con
@@ -77,47 +62,24 @@ export const TimedSetRow = ({
   timedMode = 'stopwatch', getHistorySeconds, onTimedModeChange,
   onToggleCompleted, onUpdateField, onCycleType, onDelete, onSaveNote,
 }) => {
-  const confirm = useConfirm();
   const [showNoteModal, setShowNoteModal] = useState(false);
-  const [showSecondsPad, setShowSecondsPad] = useState(false);
-
-  // idle | countdown | running | pending | editing
-  const [phase, setPhase] = useState('idle');
-  const [pendingSeconds, setPendingSeconds] = useState(null);
   const [hrEditing, setHrEditing] = useState(false);
   const [hrDraft, setHrDraft] = useState('');
-  const [, setTick] = useState(0);
-
-  const startedAtRef = useRef(null); // ms; fijo desde el tap de play hasta stop/cancel
-  const storageKey = timerKey(exerciseId, setIndex);
 
   // Full-screen view of the hold (countdown + running). Presentation only: the state
-  // machine, the persisted timestamps and the ■ logic below are the row's, unchanged.
+  // machine, the persisted timestamps and the ■ logic live in useTimedSetHold.
   const [overlayOpen, setOverlayOpen] = useState(false);
-  // Screen stays on while the hold runs (overlay open OR minimized): acquired when the
-  // countdown starts, released on stop / cancel / complete / unmount (and by the store
-  // when the session ends).
-  const lockOwner = `timedset:${storageKey}`;
-  useEffect(() => () => releaseWakeLock(lockOwner), [lockOwner]);
-  // The target beep fires once, only when the page is visible, and only for a crossing
-  // seen live: switching to "temporizador" after the target, or coming back from the
-  // background past it, shows +N without a late beep.
-  const armedRef = useRef(false);
-  // Target of THIS hold: the Coach's targetSeconds, else the longest hold of the exercise's
-  // last logged appearance (history), else 30 s; plus the athlete's -15/+15 adjustment.
-  // Computed when the hold starts (or is restored) and then frozen; the adjustment lives
-  // in the hold's own storage key and dies with it — it never touches set.planned,
-  // targetSeconds or the history.
-  const baseRef = useRef({ secs: DEFAULT_TARGET_SECONDS, source: 'default' });
-  const adjustRef = useRef(0);
-  const [adjust, setAdjustState] = useState(0);
-  const computeBase = () => {
-    const coach = Number(set?.targetSeconds);
-    if (coach > 0) return { secs: coach, source: 'coach' };
-    const hist = Number(getHistorySeconds?.());
-    if (hist > 0) return { secs: hist, source: 'history' };
-    return { secs: DEFAULT_TARGET_SECONDS, source: 'default' };
-  };
+  const hold = useTimedSetHold({
+    exerciseId, setIndex, set, getHistorySeconds, timedMode, onUpdateField, onToggleCompleted,
+    onHoldStart: () => setOverlayOpen(true),
+    onHoldEnd: (startedAt) => { unmarkHoldMinimized(exerciseId, startedAt); setOverlayOpen(false); },
+    // A reload mid-hold reopens the full-screen view with the real time. A remount while the page lives (a set
+    // added or deleted: the rows are re-keyed) must NOT reopen a hold the athlete minimized.
+    onHoldRestored: (startedAt) => setOverlayOpen(!isHoldMinimized(exerciseId, startedAt)),
+  });
+  const { phase, pendingSeconds, adjust } = hold;
+  const getCountdownLeft = hold.countdownLeft;
+  const getRunningSeconds = hold.runningSeconds;
 
   const isDone   = !!set?.completed;
   const type     = set?.type && set.type !== 'normal' ? set.type : null;
@@ -129,213 +91,15 @@ export const TimedSetRow = ({
     ? 'bg-emerald-950/30 border border-emerald-800/30 cursor-pointer'
     : 'bg-slate-900/60 hover:bg-slate-900 active:bg-slate-800 border border-slate-800';
 
-  // stoppedAt is only written when the timer moves into 'pending' — its presence is
-  // what tells the restore effect below which phase to reconstruct.
-  const persistTimer = (startedAt, stoppedAt) => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify({
-        startedAt,
-        ...(stoppedAt ? { stoppedAt } : {}),
-        ...(adjustRef.current ? { targetAdjust: adjustRef.current } : {}),
-      }));
-    } catch {}
-  };
-  const clearPersisted = () => {
-    try { localStorage.removeItem(storageKey); } catch {}
-  };
-
-  // ── Restore from localStorage on mount — same idiom as AdvancedTimer's restore
-  // effect: read persisted real timestamps, derive phase/value purely from them, never
-  // from a stored count. 'pending' is reconstructed the same way 'running' always was —
-  // from two real clock readings, not from a persisted pendingSeconds number — because a
-  // stored derived value can't be trusted the way a stored moment in time can. ──
-  useEffect(() => {
-    try {
-      const stored = JSON.parse(localStorage.getItem(storageKey) || 'null');
-      if (stored?.startedAt && stored?.stoppedAt) {
-        const secs = Math.max(0, Math.floor((stored.stoppedAt - stored.startedAt) / 1000 - COUNTDOWN_SECONDS));
-        setPendingSeconds(secs);
-        setPhase('pending');
-      } else if (stored?.startedAt) {
-        startedAtRef.current = stored.startedAt;
-        baseRef.current = computeBase();
-        adjustRef.current = Number(stored.targetAdjust) || 0;
-        setAdjustState(adjustRef.current);
-        const elapsed = (Date.now() - stored.startedAt) / 1000;
-        setPhase(elapsed < COUNTDOWN_SECONDS ? 'countdown' : 'running');
-        setTick(t => t + 1);
-        acquireWakeLock(lockOwner);
-        // A reload mid-hold reopens the full-screen view with the real time. A remount while the page lives (a set
-        // added or deleted: the rows are re-keyed) must NOT reopen a hold the athlete minimized.
-        setOverlayOpen(!isHoldMinimized(exerciseId, stored.startedAt));
-      }
-    } catch {
-      clearPersisted();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // ── Wake-up on tab/app returning to foreground (same idiom as AdvancedTimer) ──
-  useEffect(() => {
-    const handler = () => { if (document.visibilityState === 'visible') setTick(t => t + 1); };
-    document.addEventListener('visibilitychange', handler);
-    return () => document.removeEventListener('visibilitychange', handler);
-  }, []);
-
-  // ── Timer ticking (250ms) — only drives re-renders; the actual elapsed value is
-  // always recomputed from Date.now() - startedAtRef, never from a tick counter, so a
-  // throttled/suspended interval in the background can't desync the displayed value. ──
-  useEffect(() => {
-    if (phase !== 'countdown' && phase !== 'running') return;
-    const interval = setInterval(() => setTick(t => t + 1), 250);
-    return () => clearInterval(interval);
-  }, [phase]);
-
-  const getElapsedTotal = () => {
-    if (!startedAtRef.current) return 0;
-    return (Date.now() - startedAtRef.current) / 1000;
-  };
-  const getCountdownLeft = () => Math.max(0, Math.ceil(COUNTDOWN_SECONDS - getElapsedTotal()));
-  const getRunningSeconds = () => Math.max(0, Math.floor(getElapsedTotal() - COUNTDOWN_SECONDS));
-
-  useEffect(() => {
-    if (phase !== 'countdown') return;
-    if (getElapsedTotal() >= COUNTDOWN_SECONDS) setPhase('running');
-  }); // runs every render while ticking; only acts once real elapsed time crosses COUNTDOWN_SECONDS
-
-  const startTimer = () => {
-    const startedAt = Date.now();
-    startedAtRef.current = startedAt;
-    armedRef.current = false;
-    baseRef.current = computeBase();
-    adjustRef.current = 0;
-    setAdjustState(0);
-    setPhase('countdown');
-    persistTimer(startedAt);
-    // One timer at a time: starting a hold silently cancels a running (or finished and
-    // still alarming) rest timer.
-    window.dispatchEvent(new CustomEvent('iron-cmdr:cancel-rest-timer'));
-    acquireWakeLock(lockOwner);
-    setOverlayOpen(true);
-  };
-
-  const targetSecs = Math.max(MIN_TARGET_SECONDS, baseRef.current.secs + adjust);
-  // "máx" has no target to count down to: always a stopwatch, whatever mode the exercise
-  // remembers (the overlay hides the toggle for it).
-  const isMax = isMaxPlan(set?.planned?.reps);
-  const holdMode = !isMax && timedMode === 'timer' ? 'timer' : 'stopwatch';
-  // A Coach range ("30-40 s", "1-2 min") is shown as written; the hold counts to its lower end.
-  const targetLabel = baseRef.current.source === 'coach' ? plannedRangeLabel(set?.planned?.reps) : null;
-  const adjustStep = targetSecs >= LONG_STEP_FROM ? ADJUST_STEP_LONG : ADJUST_STEP;
-
-  // -15 / +15 on the target of this hold, never below MIN_TARGET_SECONDS (the stored
-  // adjustment is clamped, so +15 from the floor really adds 15).
-  const handleAdjust = (delta) => {
-    const next = Math.max(adjustRef.current + delta, MIN_TARGET_SECONDS - baseRef.current.secs);
-    adjustRef.current = next;
-    setAdjustState(next);
-    if (startedAtRef.current) persistTimer(startedAtRef.current);
-  };
-
-  // Beep on crossing the target in timer mode (see armedRef above).
-  useEffect(() => {
-    if (phase !== 'running' || holdMode !== 'timer') { armedRef.current = false; return; }
-    const secs = getRunningSeconds();
-    if (secs < targetSecs) { armedRef.current = true; return; }
-    if (armedRef.current) {
-      armedRef.current = false;
-      if (secs - targetSecs <= 1 && document.visibilityState === 'visible') playHoldTargetBeep();
-    }
-  });
-
-  const handleControlTap = async () => {
-    if (phase === 'idle') {
-      // Gate sí/no con el diálogo propio (se usa en plena sesión: botones grandes). Solo la rama que ya tenía un
-      // tiempo confirmado espera la respuesta; sin tiempo previo arranca en el mismo toque, como siempre.
-      if (hasRealValue(set?.seconds) && !(await confirm({
-        title: '¿Reiniciar el timer?',
-        message: 'Ya hay un tiempo guardado en esta serie. Si reinicias, se reemplaza.',
-        confirmLabel: 'Reiniciar timer',
-      }))) {
-        return; // cancelar no toca nada — seconds, phase y storage quedan exactamente como estaban
-      }
-      startTimer();
-      return;
-    }
-    if (phase === 'countdown') { unmarkHoldMinimized(exerciseId, startedAtRef.current); startedAtRef.current = null; setPhase('idle'); clearPersisted(); releaseWakeLock(lockOwner); setOverlayOpen(false); return; } // cancel
-    if (phase === 'running') {
-      const secs = getRunningSeconds(); // reads startedAtRef.current — must run before it's nulled below
-      persistTimer(startedAtRef.current, Date.now()); // keeps pending alive across a remount, see restore effect
-      setPendingSeconds(secs);
-      unmarkHoldMinimized(exerciseId, startedAtRef.current);
-      startedAtRef.current = null;
-      setPhase('pending');
-      releaseWakeLock(lockOwner);
-      setOverlayOpen(false);
-      return;
-    }
-    if (phase === 'pending') {
-      // Descarta — el control chico ya no confirma, ver handleDisplayTap.
-      setPendingSeconds(null);
-      setPhase('idle');
-      clearPersisted();
-    }
-  };
-
   const handleDisplayTap = () => {
-    if (phase === 'countdown' || phase === 'running') { unmarkHoldMinimized(exerciseId, startedAtRef.current); setOverlayOpen(true); return; } // reopen the full-screen view
-    if (phase === 'pending') {
-      // Confirma — la celda grande es el target obvio para "aceptar lo que veo".
-      onUpdateField('seconds', String(pendingSeconds));
-      setPendingSeconds(null);
-      setPhase('idle');
-      clearPersisted();
-      return;
-    }
-    // Manual entry — the timer stays reachable via the control button (Play icon),
-    // which still calls startTimer() unchanged in handleControlTap's 'idle' branch.
-    // Both branches below open the same SecondsNumPad — 'editing' just keeps the
-    // phase (and its Pencil control icon) so it's visible which mode the row is in
-    // while the sheet is open.
-    if (phase === 'idle' && !hasRealValue(set?.seconds)) { setShowSecondsPad(true); return; }
-    if (phase === 'idle' && hasRealValue(set?.seconds)) { setPhase('editing'); }
-  };
-
-  // Closes the seconds pad regardless of which path opened it.
-  const handleCloseSecondsPad = () => {
-    setShowSecondsPad(false);
-    if (phase === 'editing') setPhase('idle');
+    if (phase === 'countdown' || phase === 'running') { unmarkHoldMinimized(exerciseId, hold.startedAt()); setOverlayOpen(true); return; } // reopen the full-screen view
+    hold.displayTap();
   };
 
   const commitHr = () => {
     setHrEditing(false);
     const n = parseFloat(hrDraft);
     if (!isNaN(n) && n > 0) onUpdateField('companionValue', hrDraft);
-  };
-
-  // Completing is the athlete's explicit "I'm done" signal — it implicitly stops
-  // whatever the timer is doing and confirms the real elapsed value in the same
-  // gesture, same idiom as SetRow's historical-placeholder-commit-on-complete.
-  // 'pending' already has a stopped, stable value sitting on screen; 'running' gets
-  // stopped right here instead of requiring a separate tap first. A mistaken tap is
-  // recoverable via 'editing' (tap the seconds cell to correct), so this doesn't need
-  // to be as conservative as it would without that correction path.
-  const handleCompleteTap = () => {
-    if (!isDone && phase === 'pending') {
-      onUpdateField('seconds', String(pendingSeconds));
-      setPendingSeconds(null);
-      setPhase('idle');
-      clearPersisted();
-    } else if (!isDone && phase === 'running') {
-      onUpdateField('seconds', String(getRunningSeconds()));
-      unmarkHoldMinimized(exerciseId, startedAtRef.current);
-      startedAtRef.current = null;
-      setPhase('idle');
-      clearPersisted();
-      releaseWakeLock(lockOwner);
-      setOverlayOpen(false);
-    }
-    onToggleCompleted();
   };
 
   // ── Seconds cell content ─────────────────────────────────────────────────────
@@ -383,7 +147,7 @@ export const TimedSetRow = ({
     controlIcon = <XIcon size={15} className="text-slate-500" />;
     controlAriaLabel = 'Descartar tiempo y reintentar';
   } else if (phase === 'editing') {
-    // Tocar el control acá sigue sin hacer nada (handleControlTap no tiene rama para
+    // Tocar el control acá sigue sin hacer nada (controlTap no tiene rama para
     // 'editing') — este ícono es puramente informativo: "estás corrigiendo un valor ya
     // confirmado", para que no quede en blanco con el label viejo de "Iniciar timer".
     controlIcon = <Pencil size={13} className="text-slate-500" />;
@@ -435,7 +199,7 @@ export const TimedSetRow = ({
     >
       {/* Check */}
       <button
-        onClick={handleCompleteTap}
+        onClick={hold.completeTap}
         className="flex items-center justify-center w-9 h-full rounded-lg active:scale-90 transition-transform"
         aria-label={isDone ? 'Desmarcar' : 'Completar'}
       >
@@ -482,7 +246,7 @@ export const TimedSetRow = ({
 
       {/* Timer control */}
       <button
-        onClick={handleControlTap}
+        onClick={hold.controlTap}
         className="flex items-center justify-center h-10 rounded-lg bg-slate-900/60 border border-slate-800 hover:bg-slate-900 active:bg-slate-800 transition-colors"
         aria-label={controlAriaLabel}
       >
@@ -514,17 +278,17 @@ export const TimedSetRow = ({
           phase={phase}
           countdownLeft={getCountdownLeft()}
           elapsedSeconds={getRunningSeconds()}
-          targetSeconds={targetSecs}
-          targetSource={baseRef.current.source}
+          targetSeconds={hold.targetSecs}
+          targetSource={hold.source}
           adjust={adjust}
-          adjustStep={adjustStep}
-          targetLabel={targetLabel}
-          onAdjust={handleAdjust}
-          mode={holdMode}
-          showToggle={!isMax}
+          adjustStep={hold.adjustStep}
+          targetLabel={hold.targetLabel}
+          onAdjust={hold.adjustTarget}
+          mode={hold.holdMode}
+          showToggle={!hold.isMax}
           onModeChange={(m) => onTimedModeChange?.(m)}
-          onStop={handleControlTap}
-          onMinimize={() => { markHoldMinimized(exerciseId, startedAtRef.current); setOverlayOpen(false); }}
+          onStop={hold.controlTap}
+          onMinimize={() => { markHoldMinimized(exerciseId, hold.startedAt()); setOverlayOpen(false); }}
         />
       )}
 
@@ -538,10 +302,10 @@ export const TimedSetRow = ({
         />
       )}
 
-      {(showSecondsPad || phase === 'editing') && (
+      {hold.padOpen && (
         <SecondsNumPad
-          open={showSecondsPad || phase === 'editing'}
-          onClose={handleCloseSecondsPad}
+          open={hold.padOpen}
+          onClose={hold.closePad}
           initialValue={set?.seconds}
           setIndex={setIndex}
           onSave={(val) => onUpdateField('seconds', val)}
