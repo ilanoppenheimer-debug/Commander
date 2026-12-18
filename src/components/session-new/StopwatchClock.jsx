@@ -29,9 +29,9 @@ export function StopwatchClock({ state, countdown = 0, progress = 0, dimmed = fa
           <text x="50" y="62" textAnchor="middle" className="fill-ic-text font-cond" style={{ fontSize: 38, fontWeight: 800 }}>{countdown}</text>
         )}
         {state === 'repeat' && (
-          <g className="stroke-ic-muted" fill="none" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M 58 40 A 14 14 0 1 1 41 38" />
-            <path d="M 40 29 L 40 39 L 50 39" />
+          <g transform="translate(33 33) scale(1.42)" className="stroke-ic-muted" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
           </g>
         )}
       </g>
