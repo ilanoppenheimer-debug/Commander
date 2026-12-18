@@ -22,7 +22,7 @@ vi.mock('../src/services/audioService.js', async (orig) => {
   return { ...m, playHoldTargetBeep: () => { LOG.push('beep'); } };
 });
 
-const PL = 'Plancha'; const BI = 'Bicicleta'; const MX = 'Plancha lateral'; const HO = 'Hollow hold';
+const PL = 'Plancha'; const BI = 'Bicicleta'; const MX = 'Plancha lateral'; const HO = 'Hollow hold'; const IS = 'Isométrico';
 const PREFIX = 'ironcmdr_timedset_timer_';
 const st = (id, extra = {}) => ({ id, type: 'normal', weight: '', reps: '', rpe: '', seconds: '', companionValue: '', completed: false, ...extra });
 const routine = () => ({ id: null, name: 'TIEMPO', exercises: [
@@ -30,14 +30,15 @@ const routine = () => ({ id: null, name: 'TIEMPO', exercises: [
   { id: 'e-bi', name: BI, equipment: 'machine', restSeconds: 60, sets: [st('b1'), st('b2')] },
   { id: 'e-mx', name: MX, equipment: 'bodyweight', restSeconds: 60, sets: [st('m1', { planned: { reps: 'máx s' } })] },
   { id: 'e-ho', name: HO, equipment: 'bodyweight', restSeconds: 60, sets: [st('h1')] },
+  { id: 'e-is', name: IS, equipment: 'bodyweight', restSeconds: 60, sets: [st('i1', { targetSeconds: 179, planned: { reps: '179s' } }), st('i2', { targetSeconds: 180, planned: { reps: '3min' } })] },
 ] });
 const HISTORY = [{ historyId: 'h-1', name: 'TIEMPO', completedAt: '2026-12-07T15:00:00.000Z', exercises: [
   { id: 'x1', name: BI, equipment: 'machine', sets: [{ type: 'normal', seconds: '600', companionValue: '128', completed: true }] },
 ] }];
 let metaMod;
 const meta = (timedMode) => () => { // síncrona: boot() llama a before() sin esperar, y los metadatos tienen que estar antes del primer render
-  [PL, BI, MX, HO].forEach((n) => metaMod.setMeasurement(n, 'time'));
-  metaMod.setCompanion(PL, 'difficulty'); metaMod.setCompanion(BI, 'hr'); metaMod.setCompanion(MX, 'difficulty'); metaMod.setCompanion(HO, 'difficulty');
+  [PL, BI, MX, HO, IS].forEach((n) => metaMod.setMeasurement(n, 'time'));
+  metaMod.setCompanion(PL, 'difficulty'); metaMod.setCompanion(BI, 'hr'); metaMod.setCompanion(MX, 'difficulty'); metaMod.setCompanion(HO, 'difficulty'); metaMod.setCompanion(IS, 'difficulty');
   if (timedMode) metaMod.setTimedMode(PL, timedMode);
 };
 const bootT = (extra = {}) => boot({ routine: routine(), history: HISTORY, before: meta(extra.timedMode), ...extra });
@@ -145,6 +146,16 @@ describe('objetivo y pitido', () => {
     await a.click(ctl(a, PL, 1)); await at(a, 6); await at(a, 200); await rec(a, 'salto_largo_no_suena');
     a.stop();
   }, 120000);
+
+  it('el paso del ajuste cambia justo en 3:00 (179 s → ±15, 180 s → ±1 min) y los segundos corridos se truncan', async () => {
+    const a = await bootT({ timedMode: 'timer' });
+    await a.click(ctl(a, IS, 0)); await at(a, 6); await rec(a, 'objetivo_179_paso_15');
+    await a.click(within(overlay()).getByRole('button', { name: 'Minimizar' })); await a.click(ctl(a, IS, 0));
+    await a.click(ctl(a, IS, 1)); await at(a, 6); await rec(a, 'objetivo_180_paso_1_min');
+    await a.click(ctl(a, IS, 1));
+    await a.click(ctl(a, PL, 0)); await at(a, 11.7); await a.click(ctl(a, PL, 0)); await rec(a, 'segundos_fraccionarios_se_truncan');
+    a.stop();
+  }, 150000);
 
   it('objetivo del Coach, del historial (paso de 1 min), por defecto y «máx» (siempre cronómetro)', async () => {
     const a = await bootT({ timedMode: 'timer' });
