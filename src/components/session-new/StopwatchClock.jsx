@@ -1,5 +1,5 @@
 // Cronómetro de la serie de tiempo (diseño nuevo): cuerpo, corona arriba y botón lateral, dibujo propio en SVG. El interior cambia con el estado:
-//   idle → play volt · countdown → el número de la cuenta · running → arco volt que avanza + punto volt (sin stop ni acción) · repeat → Repetir.
+//   idle → play volt · countdown → el número de la cuenta · running → arco volt que avanza + STOP (detiene sin guardar: queda pendiente) · repeat → Repetir.
 // `progress` (0-1) es lo que avanzó el arco. Decorativo salvo por el botón que lo envuelve (TimedCurrentSet).
 const R = 29; // radio del anillo interior
 const arcPath = (frac) => {
@@ -21,7 +21,7 @@ export function StopwatchClock({ state, countdown = 0, progress = 0, dimmed = fa
         {state === 'running' && (
           <>
             <path d={arcPath(progress)} fill="none" className="stroke-volt" strokeWidth="9" strokeLinecap="round" data-arc />
-            <circle cx="50" cy="50" r="5" className="fill-volt" />
+            <rect x="42" y="42" width="16" height="16" rx="3" className="fill-ic-text" data-stop />
           </>
         )}
         {state === 'idle' && <path d="M 43 36 L 66 50 L 43 64 Z" className="fill-volt" />}

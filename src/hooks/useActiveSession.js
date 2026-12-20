@@ -207,7 +207,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     const lastSet = safeSets.length > 0 ? safeSets[safeSets.length - 1] : null;
     const isTimed = getMeasurement(ex?.name) === 'time';
     storeAddSet(exId, isTimed
-      ? { seconds: '', companionValue: '', type: lastSet?.type || 'normal', completed: false, ...(Number(lastSet?.targetSeconds) > 0 ? { targetSeconds: lastSet.targetSeconds } : {}) }
+      ? { seconds: '', companionValue: '', type: lastSet?.type || 'normal', completed: false, ...(Number(lastSet?.targetSeconds) > 0 ? { targetSeconds: lastSet.targetSeconds } : {}), ...(Number(lastSet?.goalSeconds) > 0 ? { goalSeconds: lastSet.goalSeconds } : {}) }
       : { weight: '', reps: '', rpe: '', type: lastSet?.type || 'normal', completed: false }
     );
   };

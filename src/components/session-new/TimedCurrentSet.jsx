@@ -33,20 +33,22 @@ function HrField({ value, onCommit }) {
 
 // Serie de tiempo actual DENTRO de la tarjeta (diseño nuevo, series-tiempo README v1.1): cronómetro a la izquierda, tiempo grande a la derecha con −15/+15,
 // compañero siempre visible y HECHA. Toda la lógica del hold es de useTimedSetHold (el mismo hook de la vista actual).
-export function TimedCurrentSet({ exercise, set, index, history, actions, companion, timedMode, getHistorySeconds, onDone }) {
+export function TimedCurrentSet({ exercise, set, index, actions, companion, companionConfigured, getHistorySeconds, onDone, onSetGoal }) {
   const hold = useTimedSetHold({
-    exerciseId: exercise.id, setIndex: index, set, getHistorySeconds, timedMode,
+    exerciseId: exercise.id, setIndex: index, set, getHistorySeconds, timedMode: 'timer', // siempre temporizador; solo «máx» (y sin objetivo) cuenta hacia arriba
+    newTarget: true, onGoalChange: onSetGoal,
     onUpdateField: (field, value) => actions.updateSet(exercise.id, index - 1, field, value),
     onToggleCompleted: onDone,
   });
   const { phase } = hold;
   const [pendingPad, setPendingPad] = useState(false);
+  const [goalPad, setGoalPad] = useState(false);
   const saved = hasRealValue(set?.seconds);
   const running = phase === 'running';
   const counting = phase === 'countdown';
   const pending = phase === 'pending';
   const target = hold.targetSecs;
-  const timer = hold.holdMode === 'timer' && !hold.isMax;
+  const timer = hold.holdMode === 'timer' && target > 0;
   const secs = running ? hold.runningSeconds() : 0;
   const over = running && timer && secs >= target;
 
@@ -55,37 +57,45 @@ export function TimedCurrentSet({ exercise, set, index, history, actions, compan
     if (over) { big = `+${clock(secs - target)}`; bigTone = 'text-volt'; } else big = clock(timer ? target - secs : secs);
   } else if (pending) big = clock(hold.pendingSeconds);
   else if (saved) big = clock(parseInt(set.seconds, 10));
-  else big = clock(hold.isMax ? 0 : target);
+  else big = clock(hold.isMax ? 0 : target); // sin objetivo: 0:00
 
   const clockState = running ? 'running' : counting ? 'countdown' : (pending || saved) ? 'repeat' : 'idle';
   const progress = running ? (timer ? Math.min(1, secs / target) : (secs % 60) / 60) : 0;
-  const clockLabel = { idle: 'Iniciar timer', countdown: 'Cancelar timer', running: 'Cronómetro corriendo', repeat: 'Repetir tiempo' }[clockState];
+  const clockLabel = { idle: 'Iniciar timer', countdown: 'Cancelar timer', running: 'Detener timer', repeat: 'Repetir tiempo' }[clockState];
   const canComplete = running || pending || saved;
-
-  const tapNumber = () => {
-    if (running || counting) return; // el tiempo en vivo no se edita; el objetivo solo se mueve con −15/+15
-    if (pending) setPendingPad(true); else hold.displayTap();
+  // Primer toque de dificultad en un ejercicio sin compañero configurado: la ficha pasa a «Dificultad» (así el historial y la exportación la leen).
+  const pickLevel = (value) => {
+    if (!companionConfigured) actions.setExerciseCompanion(exercise.name, 'difficulty');
+    actions.updateSet(exercise.id, index - 1, 'companionValue', value);
   };
+
+  // Reposo sin resultado: el número es el OBJETIVO de la serie (teclado de segundos → goalSeconds). Con un tiempo hecho o detenido es el RESULTADO.
+  // «máx» no tiene objetivo: ahí el teclado escribe siempre el resultado. Corriendo o en la cuenta el número es el tiempo en vivo y no se edita.
+  const tapNumber = () => {
+    if (running || counting) return;
+    if (pending) { setPendingPad(true); return; }
+    if (!saved && !hold.isMax && phase === 'idle') { setGoalPad(true); return; }
+    hold.displayTap();
+  };
+  const hasGoal = target > 0;
+  const adjustable = !hold.isMax && !pending && !saved && (phase === 'idle' || (running && hasGoal));
 
   return (
     <div className="mt-2">
       <div className="flex items-start gap-3">
         <div className="flex flex-col items-center">
-          <button type="button" onClick={hold.controlTap} disabled={running} aria-label={clockLabel} className="active:scale-95 transition-transform">
+          <button type="button" onClick={hold.controlTap} aria-label={clockLabel} className="active:scale-95 transition-transform">
             <StopwatchClock state={clockState} countdown={hold.countdownLeft()} progress={progress} />
           </button>
-          {running && (
-            <button type="button" onClick={hold.cancelHold} aria-label="Cancelar" className="mt-1 h-8 px-3 rounded-2xl border-[1.5px] border-ic-line text-ic-muted text-[13px] font-semibold">✕ Cancelar</button>
-          )}
         </div>
         <div className="flex-1 min-w-0 flex flex-col items-center">
           <button type="button" onClick={tapNumber} aria-label="Tiempo de la serie" className="border-b-2 border-dashed border-ic-faint pb-0.5">
             <span className={`block font-cond font-extrabold ${big.length > 4 ? 'text-[60px]' : 'text-[84px]'} leading-[0.9] tabular-nums ${bigTone}`}>{big}</span>
           </button>
-          {!hold.isMax && (
+          {adjustable && (
             <div className="mt-3 flex gap-2">
-              <button type="button" disabled={pending} onClick={() => hold.adjustTarget(-hold.adjustStep)} aria-label={`Restar ${stepWords(hold.adjustStep)} al objetivo`} className="h-12 min-w-[64px] px-3 rounded-full border-[1.5px] border-ic-line text-ic-text font-cond font-extrabold text-xl disabled:opacity-30">−{stepText(hold.adjustStep)}</button>
-              <button type="button" disabled={pending} onClick={() => hold.adjustTarget(hold.adjustStep)} aria-label={`Sumar ${stepWords(hold.adjustStep)} al objetivo`} className="h-12 min-w-[64px] px-3 rounded-full border-[1.5px] border-ic-line text-ic-text font-cond font-extrabold text-xl disabled:opacity-30">+{stepText(hold.adjustStep)}</button>
+              <button type="button" onClick={() => hold.adjustTarget(-hold.adjustStep)} aria-label={`Restar ${stepWords(hold.adjustStep)} al objetivo`} className="h-12 min-w-[64px] px-3 rounded-full border-[1.5px] border-ic-line text-ic-text font-cond font-extrabold text-xl disabled:opacity-30">−{stepText(hold.adjustStep)}</button>
+              <button type="button" onClick={() => hold.adjustTarget(hold.adjustStep)} aria-label={`Sumar ${stepWords(hold.adjustStep)} al objetivo`} className="h-12 min-w-[64px] px-3 rounded-full border-[1.5px] border-ic-line text-ic-text font-cond font-extrabold text-xl disabled:opacity-30">+{stepText(hold.adjustStep)}</button>
             </div>
           )}
         </div>
@@ -94,7 +104,7 @@ export function TimedCurrentSet({ exercise, set, index, history, actions, compan
       {companion === 'difficulty' && (
         <div className="mt-4 grid grid-cols-3 gap-2" role="group" aria-label="Dificultad">
           {LEVELS.map((l) => (
-            <button key={l.value} type="button" aria-pressed={set?.companionValue === l.value} onClick={() => actions.updateSet(exercise.id, index - 1, 'companionValue', l.value)} className={`h-[54px] rounded-2xl flex items-center justify-center gap-2 text-[17px] text-ic-text border-[1.5px] ${set?.companionValue === l.value ? 'border-ic-text' : 'border-ic-line'}`}>
+            <button key={l.value} type="button" aria-pressed={set?.companionValue === l.value} onClick={() => pickLevel(l.value)} className={`h-[54px] rounded-2xl flex items-center justify-center gap-2 text-[17px] text-ic-text border-[1.5px] ${set?.companionValue === l.value ? 'border-ic-text' : 'border-ic-line'}`}>
               <span className={`w-3 h-3 rounded-full ${l.dot}`} />{l.label}
             </button>
           ))}
@@ -111,6 +121,9 @@ export function TimedCurrentSet({ exercise, set, index, history, actions, compan
 
       {hold.padOpen && (
         <SecondsNumPad open onClose={hold.closePad} initialValue={set?.seconds} setIndex={index} onSave={(val) => actions.updateSet(exercise.id, index - 1, 'seconds', val)} />
+      )}
+      {goalPad && (
+        <SecondsNumPad open onClose={() => setGoalPad(false)} initialValue={hasGoal ? target : ''} heading="OBJETIVO" title="Objetivo de la serie" setIndex={index} onSave={(val) => { const n = parseInt(val, 10); if (n > 0) onSetGoal?.(n); }} />
       )}
       {pendingPad && (
         <SecondsNumPad open onClose={() => setPendingPad(false)} initialValue={hold.pendingSeconds} setIndex={index} onSave={(val) => hold.commitSeconds(val)} />
