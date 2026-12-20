@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link as LinkIcon } from 'lucide-react';
-import { TimedCurrentSet } from './TimedCurrentSet';
+import { TimedBlock } from './TimedBlock';
 import { TimedSetListNew } from './TimedSetListNew';
 import { SetListNew } from './SetListNew';
 import { LoadDrawing } from './LoadDrawing';
@@ -9,7 +9,6 @@ import { CurrentSet } from './CurrentSet';
 import { shownValue, shownWeight } from './format';
 import { firstPendingSetIndex } from '../../utils/sessionProgress';
 import { getMeasurement, getCompanion } from '../../constants/exerciseMetadata';
-import { lastLoggedSeconds } from '../../utils/exerciseHistoryLines';
 import { currentEquipment } from '../../utils/exerciseVariant';
 
 // Tarjeta del ejercicio abierto (ejercicio suelto o miembro de superset de a uno; el grupo como tarjeta única llega en Z1-C).
@@ -42,17 +41,7 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
 
       {isTimed ? (
         <>
-          {cur >= 0 && (
-            <TimedCurrentSet
-              key={`${cur}-${sets.length}`}
-              exercise={exercise} set={sets[cur]} index={cur + 1} actions={actions}
-              companion={getCompanion(exercise.name) || 'difficulty'} companionConfigured={!!getCompanion(exercise.name)}
-              getHistorySeconds={() => lastLoggedSeconds(history, exercise.name, currentEquipment(exercise))}
-              onDone={() => actions.completeTimedSet(exercise, cur)}
-              // Objetivo escrito en reposo: la serie actual y las siguientes SIN hacer de este ejercicio (las hechas no se tocan).
-              onSetGoal={(n) => sets.forEach((s, i) => { if (i >= cur && s && !s.completed) actions.updateSet(exercise.id, i, 'goalSeconds', n); })}
-            />
-          )}
+          {cur >= 0 && <TimedBlock exercise={exercise} cur={cur} history={history} actions={actions} />}
           <TimedSetListNew exercise={exercise} currentIndex={cur} companion={getCompanion(exercise.name) || 'difficulty'} actions={actions} />
         </>
       ) : (

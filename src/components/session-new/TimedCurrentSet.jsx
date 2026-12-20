@@ -33,7 +33,7 @@ function HrField({ value, onCommit }) {
 
 // Serie de tiempo actual DENTRO de la tarjeta (diseño nuevo, series-tiempo README v1.1): cronómetro a la izquierda, tiempo grande a la derecha con −15/+15,
 // compañero siempre visible y HECHA. Toda la lógica del hold es de useTimedSetHold (el mismo hook de la vista actual).
-export function TimedCurrentSet({ exercise, set, index, actions, companion, companionConfigured, getHistorySeconds, onDone, onSetGoal }) {
+export function TimedCurrentSet({ exercise, set, index, actions, companion, companionConfigured, getHistorySeconds, onDone, onSetGoal, doneLabel = 'HECHA' }) {
   const hold = useTimedSetHold({
     exerciseId: exercise.id, setIndex: index, set, getHistorySeconds, timedMode: 'timer', // siempre temporizador; solo «máx» (y sin objetivo) cuenta hacia arriba
     newTarget: true, onGoalChange: onSetGoal,
@@ -116,7 +116,7 @@ export function TimedCurrentSet({ exercise, set, index, actions, companion, comp
         type="button" disabled={!canComplete} onClick={hold.completeTap}
         className={`mt-3 h-[54px] w-full rounded-[27px] font-cond font-extrabold text-[22px] tracking-[0.08em] ${canComplete ? 'bg-volt text-on-volt' : 'bg-ic-line text-ic-faint cursor-not-allowed'}`}
       >
-        HECHA
+        {doneLabel}
       </button>
 
       {hold.padOpen && (

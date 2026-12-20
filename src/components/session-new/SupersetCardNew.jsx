@@ -4,6 +4,10 @@ import { CurrentSet } from './CurrentSet';
 import { LoadDrawing } from './LoadDrawing';
 import { ExerciseInfo, ExerciseSheets } from './ExerciseInfo';
 import { MemberSetsSheet } from './MemberSetsSheet';
+import { TimedBlock } from './TimedBlock';
+import { timedTime } from './TimedSetListNew';
+import { SecondsNumPad } from '../keypad/SecondsNumPad';
+import { getMeasurement } from '../../constants/exerciseMetadata';
 import { shownValue, shownWeight, clock } from './format';
 import { firstPendingSetIndex, groupTurn, groupRoundInfo, turnAfterCompleting } from '../../utils/sessionProgress';
 import { currentEquipment } from '../../utils/exerciseVariant';
@@ -26,11 +30,13 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
   const [sheetId, setSheetId] = useState(null); // el miembro cuya hoja de series está abierta
+  const [timePad, setTimePad] = useState(null); // { member, i }: teclado de segundos de una serie de tiempo (registrar un tiempo sin el reloj)
   const due = groupTurn(members);
   const target = due || members[members.length - 1];
   const { round, rounds } = groupRoundInfo(members);
   const cur = due ? firstPendingSetIndex(due) : -1;
   const curSet = due ? due.sets[cur] : null;
+  const dueTimed = !!due && getMeasurement(due.name) === 'time';
   const canComplete = !!curSet && !!(shownValue(curSet, 'weight') ?? shownValue(curSet, 'reps'));
   const next = due ? turnAfterCompleting(members, due.id, cur) : null;
   const nextLetter = next ? LETTERS[members.findIndex((m) => m.id === next.id)] : null;
@@ -55,7 +61,8 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
       </div>
       <ExerciseInfo exercise={target} onOpenSettings={() => setSettings(true)} withRest={false} />
 
-      {due && (
+      {dueTimed && <TimedBlock exercise={due} cur={cur} history={history} actions={actions} doneLabel={nextLetter ? `HECHA · SIGUE ${nextLetter}` : 'HECHA'} />}
+      {due && !dueTimed && (
         <>
           <CurrentSet
             set={curSet} index={cur + 1} onEdit={(field) => actions.editSet(due, cur, curSet, field)}
@@ -73,7 +80,7 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
 
       <div className="mt-1.5">
         {members.map((m, mi) => {
-          const isDue = due && m.id === due.id; const mc = firstPendingSetIndex(m);
+          const isDue = due && m.id === due.id; const mc = firstPendingSetIndex(m); const mTimed = getMeasurement(m.name) === 'time';
           return (
             <div key={m.id} className={`mt-1.5 px-2.5 py-2 rounded-xl ${isDue ? 'bg-ic-bg' : ''}`}>
               <button type="button" onClick={() => setSheetId(m.id)} aria-label={`Series de ${m.name}`} className={`w-full min-h-[44px] -my-1 flex items-center gap-2 text-left text-[13px] font-bold ${isDue ? 'text-ic-text' : 'text-ic-muted'}`}>
@@ -85,13 +92,13 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
                 {m.sets.map((s, i) => (s ? (
                   <span key={i} className="inline-flex items-center">
                     <button
-                      type="button" onClick={() => actions.editSet(m, i, s)} aria-label={`Editar ${m.name} serie ${i + 1}`}
+                      type="button" onClick={() => (mTimed ? setTimePad({ member: m, i }) : actions.editSet(m, i, s))} aria-label={`Editar ${m.name} serie ${i + 1}`}
                       className={`min-h-[44px] font-cond font-extrabold text-[18px] ${s.completed ? 'text-ic-muted' : (isDue && i === mc) ? 'text-ic-text border-b-2 border-volt' : 'text-ic-faint'}`}
                     >
-                      {inline(s)}
+                      {mTimed ? timedTime(s) : inline(s)}
                     </button>
                     {s.completed && (
-                      <button type="button" onClick={() => actions.completeSet(m, i)} aria-label="Desmarcar" className="h-11 w-7 flex items-center justify-center text-ic-muted"><Check size={15} strokeWidth={3} /></button>
+                      <button type="button" onClick={() => (mTimed ? actions.completeTimedSet(m, i) : actions.completeSet(m, i))} aria-label="Desmarcar" className="h-11 w-7 flex items-center justify-center text-ic-muted"><Check size={15} strokeWidth={3} /></button>
                     )}
                   </span>
                 ) : null))}
@@ -108,6 +115,9 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
         </button>
       </div>
 
+      {timePad && timePad.member.sets[timePad.i] && (
+        <SecondsNumPad open onClose={() => setTimePad(null)} initialValue={timePad.member.sets[timePad.i].seconds} setIndex={timePad.i + 1} onSave={(val) => actions.updateSet(timePad.member.id, timePad.i, 'seconds', val)} />
+      )}
       {sheetId && members.find((m) => m.id === sheetId) && (
         <MemberSetsSheet member={members.find((m) => m.id === sheetId)} actions={actions} onClose={() => setSheetId(null)} />
       )}
