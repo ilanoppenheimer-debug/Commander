@@ -125,6 +125,33 @@ describe('paridad con la vista actual', () => {
     a.stop();
   }, 60000);
 
+  it('el objetivo escrito no pisa una serie siguiente que ya está hecha (la actual es la primera pendiente)', async () => {
+    const a = await bootV('new', { rt: () => ({ id: null, name: 'X', exercises: [{ id: 'e-pl', name: PL, equipment: 'bodyweight', restSeconds: 60, sets: [
+      st('p1', { targetSeconds: 45 }), st('p2', { targetSeconds: 45 }), st('p3', { targetSeconds: 45 })] }] }) }); window.__a = a;
+    await a.act(async () => { const { useSessionStore } = await import('../src/stores/sessionStore.js'); const g = useSessionStore.getState(); g.updateSet('e-pl', 2, 'seconds', '40'); g.toggleSetCompleted('e-pl', 2); });
+    await a.settle();
+    await a.click(screen.getByLabelText('Sumar 15 segundos al objetivo'));
+    expect(goals(PL)).toEqual([60, 60, null]);
+    a.stop();
+  }, 60000);
+
+  it('en «máx» el número en reposo abre el teclado del RESULTADO (no hay objetivo); un objetivo escrito en 0 no se guarda', async () => {
+    const a = await bootV('new', { rt: () => ({ id: null, name: 'M', exercises: [{ id: 'e-mx', name: MX, equipment: 'bodyweight', restSeconds: 60, sets: [st('m1', { planned: { reps: 'máx s' } })] }] }) }); window.__a = a;
+    await a.click(screen.getByLabelText('Tiempo de la serie'));
+    expect(screen.queryByText('OBJETIVO')).toBeNull();
+    await padKeys(a, '40'); await ok(a);
+    expect(window.__a.store().exercises[0].sets[0].seconds).toBe('40'); expect(goals(MX)).toEqual([null]);
+    a.stop();
+  }, 60000);
+
+  it('un objetivo de 0 s escrito a mano no se guarda', async () => {
+    const a = await bootV('new', { rt: () => ({ id: null, name: 'X', exercises: [{ id: 'e-pl', name: PL, equipment: 'bodyweight', restSeconds: 60, sets: [st('p1'), st('p2')] }] }) }); window.__a = a;
+    await a.click(screen.getByLabelText('Tiempo de la serie'));
+    await padKeys(a, '0'); await ok(a);
+    expect(goals(PL)).toEqual([null, null]); expect(screen.getByLabelText('Tiempo de la serie').textContent).toBe('0:00');
+    a.stop();
+  }, 60000);
+
   it('el objetivo sobrevive a recargar y «+ Serie» hereda goalSeconds de la serie anterior', async () => {
     const a = await bootV('new'); window.__a = a;
     await a.click(screen.getByLabelText('Sumar 15 segundos al objetivo'));
