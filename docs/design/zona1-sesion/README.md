@@ -67,6 +67,7 @@ Cabecera, avance, plan del Coach, plegado, tarjeta abierta, serie actual con dib
 - **FINALIZAR SESIÓN** grande en volt al 100 % de avance; el pie queda solo con **+ Ejercicio**.
 - **Superset:** tocar un miembro abre su hoja de series (sin «abrir suelto»); **Unir el siguiente** en el ⋯ del grupo; descanso al terminar el último del grupo.
 - **Descanso:** stepper ±30 (piso 0:15, techo 10:00) con teclado de segundos.
+- **Hoja «Implemento, descanso y tipo» con chips (Z1-G1):** implemento (solo los que ofrece la variante; si no ofrece ninguno, todos), tipo (Principal · Secundario · Accesorio · Aislamiento · Acondicionamiento; tocar el activo lo deja sin tipo), medición (Reps · Tiempo) y, con medición = tiempo, compañero (Dificultad · FC). Un toque, sin selectores; el elegido lleva borde blanco; mismas escrituras de metadata por el hook.
 - **Serie actual:** cifra siempre blanca; serie vacía → raya tenue y HECHA deshabilitado. Línea gris sin «Sin tipo».
 - **Dibujo de la carga:** solo barra dibuja discos (un único peso de barra en Equipo); lo no definido por el diseño (1,25 y 0,25 kg, libras) va en gris.
 - **Pendiente:** serie por tiempo en pantalla completa (mockup por llegar; hasta entonces `TimedSetRow` tal cual).

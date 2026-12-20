@@ -159,10 +159,10 @@ describe('vista nueva · Z1-B', () => {
     await a.click(screen.getByRole('button', { name: 'Menos 30 segundos' }));
     expect((await store()).getState().session.exercises[0].restSeconds).toBe(270);
     expect(screen.getByRole('button', { name: 'Descanso 4:30' })).toBeTruthy();
-    await a.click(screen.getByText('Tipo')); await a.clickLast('Principal');
+    await a.click(screen.getByRole('button', { name: 'Principal' }));
     const m = await import('../src/constants/exerciseMetadata.js');
     expect(m.getExerciseMeta('Sentadilla').defaultTag).toBe('main_lift');
-    await a.click(screen.getByText('Medición')); await a.clickLast('Tiempo');
+    await a.click(screen.getByRole('button', { name: 'Tiempo' }));
     expect(m.getMeasurement('Sentadilla')).toBe('time');
     a.stop();
   }, 60000);
