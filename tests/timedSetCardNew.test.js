@@ -32,12 +32,15 @@ afterEach(async () => {
   const { useSessionStore, cancelPendingSessionPersist } = await import('../src/stores/sessionStore.js');
   cancelPendingSessionPersist(); useSessionStore.setState({ session: null }); cleanup();
 });
-const meta = (mode = 'timer') => () => {
+const meta = (mode = 'timer', comp = true) => () => {
   [PL, BI, MX].forEach((n) => metaMod.setMeasurement(n, 'time'));
-  metaMod.setCompanion(PL, 'difficulty'); metaMod.setCompanion(BI, 'hr'); metaMod.setCompanion(MX, 'difficulty');
+  if (comp) { metaMod.setCompanion(PL, 'difficulty'); metaMod.setCompanion(BI, 'hr'); metaMod.setCompanion(MX, 'difficulty'); }
   if (mode) metaMod.setTimedMode(PL, mode);
 };
-const bootV = (view, { mode = 'timer', rt } = {}) => boot({ routine: rt ? rt() : routine(), before: meta(mode), view });
+const bootV = (view, { mode = 'timer', rt, comp = true } = {}) => boot({ routine: rt ? rt() : routine(), before: meta(mode, comp), view });
+const goals = (name) => window.__a.store().exercises.find((e) => e.name === name).sets.map((x) => x.goalSeconds ?? null);
+const padKeys = async (a, t) => { for (const d of t) await a.click(screen.getByRole('button', { name: d })); };
+const ok = (a) => a.click(screen.getByRole('button', { name: '✓' }));
 const at = async (a, s) => { a.tick(s); await a.wait(330); };
 const storeSets = (name) => window.__a.store().exercises.find((e) => e.name === name).sets.map((s) => ({ seconds: s.seconds || '', companionValue: s.companionValue || '', completed: !!s.completed }));
 const holdKeys = () => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((k) => k?.startsWith('ironcmdr_timedset_timer_')).sort();
@@ -54,13 +57,14 @@ const V = {
     start: (a) => a.click(oldCtl(a)),
     cancelCount: (a) => a.click(oldCtl(a)),
     complete: (a, i = 0) => a.click(oldRow(a).getAllByLabelText(/^(Completar|Desmarcar)$/)[i]),
-    discardRunning: async (a) => { await a.click(oldCtl(a)); await a.click(within(document.body).getByLabelText('Detener timer')); },
+    stop: (a) => a.click(oldCtl(a)),
     level: (a, n) => a.click(oldRow(a).getAllByLabelText(`Dificultad ${n}`)[0]),
     addSet: (a) => a.click(within(a.card(PL)).getByRole('button', { name: 'Serie' })),
   },
   new: {
     start: (a) => a.click(screen.getByLabelText('Iniciar timer')),
     cancelCount: (a) => a.click(screen.getByLabelText('Cancelar timer')),
+    stop: (a) => a.click(screen.getByLabelText('Detener timer')),
     complete: (a) => a.click(screen.getByRole('button', { name: 'HECHA' })),
     level: (a, n) => a.click(screen.getByRole('button', { name: { 1: 'Baja', 2: 'Media', 3: 'Alta' }[n] })),
     addSet: (a) => a.click(screen.getByRole('button', { name: '+ Serie' })),
@@ -83,6 +87,11 @@ describe('paridad con la vista actual', () => {
     expect(r.events).toHaveLength(1); expect(r.keys).toEqual([]);
   }, 90000);
 
+  it('STOP corriendo (como el Detener de hoy): queda pendiente sin guardar y HECHA lo confirma', async () => {
+    const r = await same(async (a, v) => { await v.start(a); await at(a, 14); await v.stop(a); expect(storeSets(PL)[0].seconds).toBe(''); await v.complete(a); });
+    expect(r.sets[0]).toMatchObject({ completed: true }); expect(Number(r.sets[0].seconds)).toBeGreaterThan(5); expect(r.keys).toEqual([]);
+  }, 90000);
+
   it('el hold pendiente (detenido, sin confirmar) se restaura y HECHA lo confirma', async () => {
     const r = await same(async (a, v) => {
       localStorage.setItem(timerKey('e-pl', 1), JSON.stringify({ startedAt: Date.now() - 60000, stoppedAt: Date.now() - 5000 }));
@@ -101,12 +110,41 @@ describe('paridad con la vista actual', () => {
     expect(r.sets[0]).toMatchObject({ seconds: '25', completed: true });
   }, 90000);
 
-  it('el objetivo ajustado antes de empezar queda en la clave (targetAdjust) y se restaura', async () => {
+  it('el −15/+15 en reposo escribe goalSeconds en la serie actual y en las siguientes SIN hacer (no en las hechas), sin tocar targetSeconds', async () => {
+    const a = await bootV('new', { rt: () => ({ id: null, name: 'X', exercises: [{ id: 'e-pl', name: PL, equipment: 'bodyweight', restSeconds: 60, sets: [
+      st('p1', { targetSeconds: 45 }), st('p2', { targetSeconds: 45 }), st('p3', { targetSeconds: 45 })] }] }) }); window.__a = a;
+    await a.act(async () => { const { useSessionStore } = await import('../src/stores/sessionStore.js'); const g = useSessionStore.getState(); g.updateSet('e-pl', 0, 'seconds', '47'); g.toggleSetCompleted('e-pl', 0); }); // startSession limpia lo hecho: se marca aquí
+    await a.settle();
+    await a.click(screen.getByLabelText('Sumar 15 segundos al objetivo'));
+    expect(screen.getByLabelText('Tiempo de la serie').textContent).toBe('1:00');
+    expect(goals(PL)).toEqual([null, 60, 60]);
+    expect(window.__a.store().exercises[0].sets.map((x) => x.targetSeconds)).toEqual([45, 45, 45]);
+    expect(holdKeys()).toEqual([]);
+    await a.click(screen.getByLabelText('Iniciar timer')); // al iniciar no escribe ningún targetAdjust
+    expect(JSON.parse(localStorage.getItem(timerKey('e-pl', 2))).targetAdjust).toBeUndefined();
+    a.stop();
+  }, 60000);
+
+  it('el objetivo sobrevive a recargar y «+ Serie» hereda goalSeconds de la serie anterior', async () => {
     const a = await bootV('new'); window.__a = a;
-    await a.click(screen.getByLabelText('Sumar 15 segundos al objetivo')); await a.click(screen.getByLabelText('Sumar 15 segundos al objetivo'));
-    expect(screen.getByLabelText('Tiempo de la serie').textContent).toBe('1:15');
-    await a.click(screen.getByLabelText('Iniciar timer'));
-    expect(JSON.parse(localStorage.getItem(timerKey('e-pl', 1))).targetAdjust).toBe(30);
+    await a.click(screen.getByLabelText('Sumar 15 segundos al objetivo'));
+    const { useSessionStore } = await import('../src/stores/sessionStore.js');
+    await a.wait(600); // la sesión se guarda en Dexie con 500 ms de debounce: lo que lee una recarga
+    const { getSetting } = await import('../src/db/repository.js');
+    expect((await getSetting('activeSession')).exercises[0].sets.map((x) => x.goalSeconds)).toEqual([60, 60]);
+    expect(goals(PL)).toEqual([60, 60]);
+    await a.click(screen.getByRole('button', { name: '+ Serie' }));
+    expect(goals(PL)).toEqual([60, 60, 60]);
+    // «recargar»: el store (que se guarda en Dexie) es la fuente; al remontar la vista el objetivo sigue siendo el escrito
+    expect(useSessionStore.getState().session.exercises[0].sets[0].goalSeconds).toBe(60);
+    expect(screen.getByLabelText('Tiempo de la serie').textContent).toBe('1:00');
+    a.stop();
+  }, 60000);
+
+  it('la serie nueva de otro ejercicio sin objetivo escrito no inventa goalSeconds', async () => {
+    const a = await bootV('new'); window.__a = a;
+    await a.click(screen.getByRole('button', { name: '+ Serie' }));
+    expect(goals(PL)).toEqual([null, null, null]);
     a.stop();
   }, 60000);
 
@@ -114,6 +152,16 @@ describe('paridad con la vista actual', () => {
     const r = await same(async (a, v) => { await v.level(a, 2); });
     expect(r.sets[0].companionValue).toBe('2'); expect(r.sets[0].completed).toBe(false);
   }, 90000);
+});
+
+describe('la vista actual no cambia', () => {
+  it('ignora goalSeconds: el hold sigue contando hacia el objetivo del Coach (targetSeconds)', async () => {
+    const a = await bootV('old'); window.__a = a;
+    await a.act(async () => { const { useSessionStore } = await import('../src/stores/sessionStore.js'); useSessionStore.getState().updateSet('e-pl', 0, 'goalSeconds', 90); });
+    await a.click(oldCtl(a)); await at(a, 6);
+    expect(within(screen.getByRole('dialog', { name: 'Hold en curso' })).getByText(/obj 0:45/)).toBeTruthy();
+    a.stop();
+  }, 60000);
 });
 
 describe('lo propio de la tarjeta nueva', () => {
@@ -145,12 +193,12 @@ describe('lo propio de la tarjeta nueva', () => {
     a.stop();
   }, 60000);
 
-  it('cuenta de 5 s → corriendo: arco, sin stop, «✕ Cancelar», HECHA volt; el número baja y pasa a «+0:06» en volt (suena una vez)', async () => {
+  it('cuenta de 5 s → corriendo: arco + STOP dentro del reloj, sin «✕ Cancelar», HECHA volt; el número baja y pasa a «+0:06» en volt (suena una vez)', async () => {
     const a = await bootV('new'); window.__a = a; LOG.length = 0;
     await a.click(screen.getByLabelText('Iniciar timer'));
-    expect(clockState()).toBe('countdown'); expect(document.querySelector('[data-clock] text').textContent).toBe('5'); expect(hecha().disabled).toBe(true); expect(screen.queryByLabelText('Cancelar')).toBeNull();
+    expect(clockState()).toBe('countdown'); expect(document.querySelector('[data-clock] text').textContent).toBe('5'); expect(hecha().disabled).toBe(true);
     await at(a, 6);
-    expect(clockState()).toBe('running'); expect(screen.queryByLabelText(/Detener/)).toBeNull(); expect(screen.getByLabelText('Cancelar')).toBeTruthy(); expect(hecha().disabled).toBe(false);
+    expect(clockState()).toBe('running'); expect(document.querySelector('[data-stop]')).toBeTruthy(); expect(screen.getByLabelText('Detener timer')).toBeTruthy(); expect(screen.queryByText(/Cancelar$/)).toBeNull(); expect(hecha().disabled).toBe(false);
     expect(bigText()).toMatch(/^0:4[0-5]$/);
     await at(a, 38); expect(LOG.filter((l) => l === 'beep')).toHaveLength(0);
     await at(a, 7);
@@ -159,35 +207,42 @@ describe('lo propio de la tarjeta nueva', () => {
     a.stop();
   }, 90000);
 
-  it('«✕ Cancelar» corriendo: descarta sin guardar, borra la clave y vuelve a reposo', async () => {
+  it('STOP corriendo: detiene SIN guardar, queda pendiente (Repetir, tiempo real, clave con stoppedAt); Repetir descarta; HECHA corriendo sigue guardando', async () => {
     const a = await bootV('new'); window.__a = a; LOG.length = 0;
-    await a.click(screen.getByLabelText('Iniciar timer')); await at(a, 12);
-    await a.click(screen.getByLabelText('Cancelar'));
-    expect(clockState()).toBe('idle'); expect(holdKeys()).toEqual([]); expect(storeSets(PL)[0]).toEqual({ seconds: '', companionValue: '', completed: false });
+    await a.click(screen.getByLabelText('Iniciar timer')); await at(a, 16);
+    await a.click(screen.getByLabelText('Detener timer'));
+    expect(clockState()).toBe('repeat'); expect(bigText()).toBe('0:12'); expect(storeSets(PL)[0].seconds).toBe('');
+    expect(JSON.parse(localStorage.getItem(timerKey('e-pl', 1))).stoppedAt).toBeTruthy();
+    await a.click(screen.getByLabelText('Repetir tiempo')); // descarta el pendiente sin preguntar
+    expect(clockState()).toBe('idle'); expect(holdKeys()).toEqual([]); expect(storeSets(PL)[0].seconds).toBe('');
     expect(LOG.filter((l) => l.startsWith('wake'))).toEqual(['wake+ timedset:' + timerKey('e-pl', 1), 'wake- timedset:' + timerKey('e-pl', 1)]);
+    await a.click(screen.getByLabelText('Iniciar timer')); await at(a, 10);
+    await a.click(hecha()); expect(storeSets(PL)[0]).toMatchObject({ seconds: '6', completed: true }); // HECHA corriendo detiene y guarda
     a.stop();
   }, 60000);
 
-  it('tocar el reloj corriendo no hace nada (el hold se termina con HECHA)', async () => {
-    const a = await bootV('new'); window.__a = a;
-    await a.click(screen.getByLabelText('Iniciar timer')); await at(a, 8);
-    fireEvent.click(screen.getByLabelText('Cronómetro corriendo')); await a.settle();
-    expect(clockState()).toBe('running'); expect(holdKeys()).toHaveLength(1);
-    const arc1 = document.querySelector('[data-arc]').getAttribute('d');
-    await at(a, 14); expect(document.querySelector('[data-arc]').getAttribute('d')).not.toBe(arc1); // el arco avanza con el tiempo
-    fireEvent.click(screen.getByLabelText('Tiempo de la serie')); await a.settle();
-    expect(screen.queryByRole('button', { name: '✓' })).toBeNull(); // el número en vivo no abre el teclado
-    a.stop();
-  }, 60000);
-
-  it('el número grande escribe el resultado con el teclado de segundos (no el objetivo); el objetivo solo se mueve con −15/+15', async () => {
+  it('en reposo el número es el OBJETIVO de esa serie (teclado de segundos → goalSeconds en las que faltan); con un tiempo hecho, el RESULTADO', async () => {
     const a = await bootV('new'); window.__a = a;
     await a.click(screen.getByLabelText('Tiempo de la serie'));
-    for (const d of '52') await a.click(screen.getByRole('button', { name: d }));
-    await a.click(screen.getByRole('button', { name: '✓' }));
-    expect(storeSets(PL)[0].seconds).toBe('52'); expect(bigText()).toBe('0:52'); expect(clockState()).toBe('repeat');
-    await a.click(screen.getByLabelText('Sumar 15 segundos al objetivo'));
-    expect(storeSets(PL)[0].seconds).toBe('52'); expect(bigText()).toBe('0:52'); // el objetivo (1:00) no pisa el resultado
+    expect(screen.getByText('OBJETIVO')).toBeTruthy();
+    await a.clearField(); // el teclado parte del valor actual (45): se borra y se escribe 90
+    await padKeys(a, '90'); await ok(a);
+    expect(goals(PL)).toEqual([90, 90]); expect(bigText()).toBe('1:30'); expect(storeSets(PL)[0].seconds).toBe('');
+    await a.act(async () => { const { useSessionStore } = await import('../src/stores/sessionStore.js'); useSessionStore.getState().updateSet('e-pl', 0, 'seconds', '52'); });
+    await a.settle();
+    expect(clockState()).toBe('repeat'); expect(bigText()).toBe('0:52'); expect(screen.queryByLabelText(/al objetivo/)).toBeNull(); // con un resultado no se ajusta el objetivo
+    await a.click(screen.getByLabelText('Tiempo de la serie')); expect(screen.queryByText('OBJETIVO')).toBeNull();
+    await padKeys(a, '1'); await ok(a);
+    expect(storeSets(PL)[0].seconds).toBe('521'); expect(goals(PL)).toEqual([90, 90]);
+    a.stop();
+  }, 90000);
+
+  it('tocar una serie de la lista escribe su RESULTADO (registrar un tiempo hecho sin el reloj)', async () => {
+    const a = await bootV('new'); window.__a = a;
+    await a.click(screen.getAllByLabelText('Editar serie 2')[0]);
+    expect(screen.queryByText('OBJETIVO')).toBeNull();
+    await padKeys(a, '30'); await ok(a);
+    expect(storeSets(PL)[1].seconds).toBe('30'); expect(goals(PL)).toEqual([null, null]);
     a.stop();
   }, 60000);
 
@@ -203,7 +258,7 @@ describe('lo propio de la tarjeta nueva', () => {
     a.stop();
   }, 60000);
 
-  it('el −15 antes de iniciar respeta el piso de 0:05 y el +15 siguiente suma de verdad desde el piso', async () => {
+  it('el −15 en reposo respeta el piso de 0:05 y el +15 siguiente suma de verdad desde el piso', async () => {
     const a = await bootV('new'); window.__a = a;
     for (let i = 0; i < 4; i++) await a.click(screen.getByLabelText('Restar 15 segundos al objetivo')); // 0:45 → 0:30 → 0:15 → 0:05 → 0:05
     expect(bigText()).toBe('0:05');
@@ -318,12 +373,61 @@ describe('lo propio de la tarjeta nueva', () => {
     a.stop();
   }, 60000);
 
-  it('la hoja del ejercicio tiene «Cronómetro / Temporizador» solo en ejercicios de tiempo y lo guarda', async () => {
-    const a = await bootV('new'); window.__a = a;
+  it('siempre temporizador: la hoja no tiene la fila «Cronómetro / Temporizador» y un modo cronómetro guardado en la ficha se ignora', async () => {
+    const a = await bootV('new', { mode: 'stopwatch' }); window.__a = a;
+    await a.click(screen.getByLabelText('Iniciar timer')); await at(a, 16);
+    expect(bigText()).toMatch(/^0:3[0-4]$/); // cuenta hacia atrás desde 0:45
+    await a.click(screen.getByLabelText('Detener timer'));
     await a.click(screen.getByLabelText('Más opciones')); await a.clickText('Implemento, descanso y tipo');
-    await a.clickText('Cronómetro / Temporizador');
-    await a.clickLast('Cronómetro');
-    expect(metaMod.getTimedMode(PL)).toBe('stopwatch');
+    expect(screen.queryByText('Cronómetro / Temporizador')).toBeNull(); expect(screen.getByText('Compañero')).toBeTruthy();
     a.stop();
   }, 60000);
+
+  it('sin objetivo (ni goalSeconds, ni Coach, ni último registro): 0:00, cuenta hacia arriba y sin pitido; con objetivo escrito pasa a temporizador', async () => {
+    const rt = () => ({ id: null, name: 'X', exercises: [{ id: 'e-pl', name: PL, equipment: 'bodyweight', restSeconds: 60, sets: [st('p1'), st('p2')] }] });
+    const a = await bootV('new', { rt }); window.__a = a; LOG.length = 0;
+    expect(bigText()).toBe('0:00');
+    await a.click(screen.getByLabelText('Restar 15 segundos al objetivo')); expect(bigText()).toBe('0:00'); expect(goals(PL)).toEqual([null, null]);
+    await a.click(screen.getByLabelText('Iniciar timer')); await at(a, 36);
+    expect(bigText()).toBe('0:31'); expect(screen.queryByLabelText(/al objetivo/)).toBeNull(); // sube y no hay ±15 corriendo
+    expect(LOG.filter((l) => l === 'beep')).toHaveLength(0);
+    await a.click(screen.getByLabelText('Detener timer')); await a.click(screen.getByLabelText('Repetir tiempo'));
+    await a.click(screen.getByLabelText('Sumar 15 segundos al objetivo')); expect(bigText()).toBe('0:15'); expect(goals(PL)).toEqual([15, 15]);
+    await a.click(screen.getByLabelText('Iniciar timer')); await at(a, 8);
+    expect(bigText()).toBe('0:12'); // temporizador: baja desde 0:15
+    a.stop();
+  }, 90000);
+
+  it('correr: el ±15 ajusta solo ese hold (targetAdjust) y no toca goalSeconds', async () => {
+    const a = await bootV('new'); window.__a = a;
+    await a.click(screen.getByLabelText('Iniciar timer')); await at(a, 6);
+    await a.click(screen.getByLabelText('Sumar 15 segundos al objetivo'));
+    expect(JSON.parse(localStorage.getItem(timerKey('e-pl', 1))).targetAdjust).toBe(15); expect(goals(PL)).toEqual([null, null]);
+    a.stop();
+  }, 60000);
+
+  it('compañero por defecto: sin configurar muestra Baja/Media/Alta sin escribir nada; el primer toque guarda companionValue y deja la ficha en «Dificultad»', async () => {
+    const a = await bootV('new', { comp: false }); window.__a = a;
+    expect(metaMod.getCompanion(PL)).toBeUndefined();
+    ['Baja', 'Media', 'Alta'].forEach((n) => expect(screen.getByRole('button', { name: n })).toBeTruthy());
+    expect(metaMod.getCompanion(PL)).toBeUndefined(); expect(storeSets(PL)[0].companionValue).toBe('');
+    await a.click(screen.getByRole('button', { name: 'Alta' }));
+    expect(metaMod.getCompanion(PL)).toBe('difficulty'); expect(storeSets(PL)[0].companionValue).toBe('3');
+    a.stop();
+  }, 60000);
+
+  it('un ejercicio con FC configurado no cambia su ficha al usar la tarjeta', async () => {
+    const a = await bootV('new', { rt: () => ({ id: null, name: 'B', exercises: [{ id: 'e-bi', name: BI, equipment: 'machine', restSeconds: 60, sets: [st('b1', { targetSeconds: 600 })] }] }) }); window.__a = a;
+    fireEvent.change(screen.getByLabelText('FC media'), { target: { value: '120' } }); fireEvent.blur(screen.getByLabelText('FC media')); await a.settle();
+    expect(metaMod.getCompanion(BI)).toBe('hr');
+    a.stop();
+  }, 60000);
+
+  it('la lista muestra el objetivo escrito (goalSeconds) por encima del del Coach', async () => {
+    const a = await bootV('new'); window.__a = a;
+    await a.click(screen.getByLabelText('Sumar 15 segundos al objetivo'));
+    expect(screen.getAllByLabelText('Editar serie 2')[0].textContent).toContain('1:00');
+    a.stop();
+  }, 60000);
+
 });
