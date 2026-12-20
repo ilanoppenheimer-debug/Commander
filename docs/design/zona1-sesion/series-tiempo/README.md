@@ -47,7 +47,7 @@ Respuestas de Ilan a las preguntas abiertas al pasar el diseño a código. La l�
 7. **FC:** input nativo `inputMode="numeric"` («♥ FC media ___ lpm»); escribe al salir del campo o con Enter y solo si es mayor que 0 (la misma regla de hoy).
 
 ### Bloqueo de ejercicio mientras hay un hold
-La tarjeta es la dueña del hold (su Wake Lock, su tick y su clave): plegarla desmontaría el hook. Por eso, **con un hold corriendo o detenido sin confirmar, la tarjeta de ese ejercicio queda abierta** y tocar la fila de otro ejercicio **no lo abre** (aviso: «Termina o cancela el tiempo en curso antes de cambiar de ejercicio»). Si por cualquier razón hay un hold en un ejercicio que no es el abierto (p. ej. quedó de la vista actual), **su fila plegada muestra el tiempo corriendo** en volt con un punto (o gris si está detenido sin confirmar). El resto de las filas se pliegan y abren como siempre. Al terminar, cancelar o confirmar el hold, el bloqueo se suelta.
+La tarjeta es la dueña del hold (su Wake Lock, su tick y su clave): plegarla desmontaría el hook. Por eso, **con un hold corriendo o detenido sin confirmar, la tarjeta de ese ejercicio queda abierta** y tocar la fila de otro ejercicio **no lo abre** (aviso corto **«Tiempo en curso»** escrito en la propia fila tocada, en volt, ~2 s; no es un toast: el toast de arriba taparía la cabecera). Si por cualquier razón hay un hold en un ejercicio que no es el abierto (p. ej. quedó de la vista actual), **su fila plegada muestra el tiempo corriendo** en volt con un punto (o gris si está detenido sin confirmar). El resto de las filas se pliegan y abren como siempre. Al terminar, cancelar o confirmar el hold, el bloqueo se suelta.
 
 ### Capturas (390 px, @2x) — `../capturas/`
 | | |
@@ -60,3 +60,11 @@ La tarjeta es la dueña del hold (su Wake Lock, su tick y su clave): plegarla de
 | W4 cardio (FC) | `zf2_w4_bicicleta.png` |
 | bloqueo con hold corriendo | `zf2_bloqueo.png` |
 | hoja con «Cronómetro / Temporizador» | `zf2_hoja_modo.png` |
+| línea gris sin objetivo (cardio) | `zf2b_linea_sin_objetivo.png` |
+| fila plegada de tiempo sin dibujo de carga | `zf2b_fila_sin_dibujo.png` |
+| aviso «Tiempo en curso» en la fila | `zf2b_bloqueo.png` |
+
+### Menos texto (v1.2, revisión de Ilan)
+- **Línea gris de un ejercicio de tiempo:** sin «· objetivo 45 s» / «· objetivo 10 min» (el número grande ya es el objetivo): queda «Peso corporal · 1:00».
+- **Aviso del bloqueo:** «Tiempo en curso», en la fila tocada (no tapa la cabecera).
+- **Sin dibujo de carga** en ejercicios de tiempo, ni en la tarjeta ni en la fila plegada (Bicicleta ya no muestra la pila de placas).
