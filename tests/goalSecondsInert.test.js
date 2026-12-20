@@ -69,4 +69,3 @@ describe('goalSeconds y el plan', () => {
     expect(back.sets[0].targetSeconds).toBe(45); expect(back.coachPlan).toEqual([{ x: 1 }]); // el plan del Coach sí
   });
 });
-});
