@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { CustomNumPad } from './keypad/CustomNumPad';
 import { FinishMissionModal } from './session/FinishMissionModal';
 import ExerciseSelectorModal from './modals/ExerciseSelectorModal';
@@ -12,6 +12,7 @@ import { SessionMenuSheet } from './session-new/SessionMenuSheet';
 import { useActiveSession } from '../hooks/useActiveSession';
 import { currentExerciseId, progressCounts, groupMembers } from '../utils/sessionProgress';
 import { getMeasurement } from '../constants/exerciseMetadata';
+import { timedHoldOfExercise } from '../utils/timedSetTimerStorage';
 
 // «Diseño nuevo» · zona 1 · sesión activa. Misma lógica que ActiveSession.jsx (useActiveSession, UNA instancia: aquí), otra vista.
 // Se monta desde App en lugar de ActiveSession cuando el interruptor está encendido; la vista vieja no se toca.
@@ -37,10 +38,22 @@ export default function ActiveSessionNew({
   // serie/ejercicio, se borró algo, se agregó uno), la elección manual se suelta y la vista vuelve a seguir al en curso.
   const currentId = useMemo(() => currentExerciseId(exercises), [exercises]);
   const [manualId, setManualId] = useState(null);
+  // Aviso del bloqueo (hold en curso): se escribe en la propia fila que se tocó, no en el toast de arriba (que tapa la cabecera).
+  const [lockedNote, setLockedNote] = useState(null);
+  const lockTimer = useRef(null);
+  useEffect(() => () => clearTimeout(lockTimer.current), []);
   const [orderOpen, setOrderOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => { setManualId(null); }, [currentId, session?.id]);
-  const openId = manualId && exercises.some((e) => e?.id === manualId) ? manualId : currentId;
+  // Un hold corriendo (o detenido sin confirmar) pertenece a la tarjeta que lo muestra: plegarla desmontaría su hook y soltaría el Wake Lock.
+  // Mientras exista, esa tarjeta es la abierta y las demás filas no la reemplazan (en la fila plegada se ve el tiempo si, tras recargar, no era la abierta).
+  const heldId = exercises.find((e) => e?.id && timedHoldOfExercise(e.id))?.id ?? null;
+  const openId = heldId || (manualId && exercises.some((e) => e?.id === manualId) ? manualId : currentId);
+  const openFolded = (ex) => {
+    const held = exercises.find((e) => e?.id && timedHoldOfExercise(e.id));
+    if (held && held.id !== ex.id) { setLockedNote(ex.id); clearTimeout(lockTimer.current); lockTimer.current = setTimeout(() => setLockedNote(null), 2200); return; }
+    setManualId(ex.id);
+  };
 
   if (!session) return null;
   const { done, total } = progressCounts(exercises);
@@ -111,7 +124,7 @@ export default function ActiveSessionNew({
           ) : null;
           const row = ex.id === openId
             ? <ExerciseCardNew key={ex.id || index} exercise={ex} index={index} count={count} history={history} actions={actions} barUnit={barUnit} inventory={inventory} barWeight={barWeight} />
-            : <ExerciseCompactRow key={ex.id || index} exercise={ex} onOpen={() => setManualId(ex.id)} />;
+            : <ExerciseCompactRow key={ex.id || index} exercise={ex} onOpen={() => openFolded(ex)} hold={timedHoldOfExercise(ex.id)} note={lockedNote === ex.id ? 'Tiempo en curso' : null} />;
           return header ? [header, row] : row;
         })}
       </div>
