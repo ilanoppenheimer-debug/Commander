@@ -11,7 +11,6 @@ import { OrderSheet } from './session-new/OrderSheet';
 import { SessionMenuSheet } from './session-new/SessionMenuSheet';
 import { useActiveSession } from '../hooks/useActiveSession';
 import { currentExerciseId, progressCounts, groupMembers } from '../utils/sessionProgress';
-import { getMeasurement } from '../constants/exerciseMetadata';
 import { timedHoldOfExercise } from '../utils/timedSetTimerStorage';
 
 // «Diseño nuevo» · zona 1 · sesión activa. Misma lógica que ActiveSession.jsx (useActiveSession, UNA instancia: aquí), otra vista.
@@ -103,12 +102,11 @@ export default function ActiveSessionNew({
         {exercisesWithPlaceholders.map((ex, index) => {
           if (!ex) return null;
           // Superset: el grupo abierto es UNA tarjeta (en el lugar de su primer miembro); cerrado, sus miembros van como filas bajo un rótulo.
-          // Con un ejercicio por tiempo en el grupo se muestran los miembros de a uno (hasta el mockup de las series por tiempo).
           const members = ex.supersetId ? groupMembers(exercisesWithPlaceholders, ex.supersetId) : [];
           const inGroup = members.length >= 2;
           const firstOfGroup = inGroup && members[0].id === ex.id;
           const openEx = exercisesWithPlaceholders.find((e) => e?.id === openId);
-          const groupOpen = inGroup && openEx?.supersetId === ex.supersetId && !members.some((m) => getMeasurement(m.name) === 'time');
+          const groupOpen = inGroup && openEx?.supersetId === ex.supersetId;
           if (groupOpen) {
             if (!firstOfGroup) return null;
             // «Unir el siguiente»: el ejercicio de justo debajo del ÚLTIMO miembro, si no está ya en otro grupo (toggleSuperset sobre ese miembro: comportamiento actual).

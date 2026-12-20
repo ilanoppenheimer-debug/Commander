@@ -358,9 +358,9 @@ describe('vista nueva · Z1-C: superset como tarjeta única', () => {
     a.stop();
   }, 60000);
 
-  it('con un ejercicio por tiempo en el grupo, los miembros van de a uno (sin tarjeta de grupo)', async () => {
+  it('con un ejercicio por tiempo en el grupo también es UNA tarjeta de grupo (ver tests/timedSetGroupNew.test.js)', async () => {
     const a = await boot({ routine: grupo(), view: 'new', before: async () => { const m = await import('../src/constants/exerciseMetadata.js'); m.setMeasurement('Laterales polea', 'time'); } });
-    expect(screen.queryByText('Descanso al terminar C · 1:30')).toBeNull();
+    expect(screen.getByText('Descanso al terminar C · 1:30')).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Extensión Katana' })).toBeTruthy();
     a.stop();
   }, 60000);

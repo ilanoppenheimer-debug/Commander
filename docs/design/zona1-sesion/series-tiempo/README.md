@@ -1,6 +1,6 @@
 # Zona 1 · Series de tiempo y barra inferior (diseño nuevo)
 
-**v1.3 · 20 diciembre 2026.** Aprobado por Ilan (v1.1: opción B del reloj; v1.2: decisiones de implementación de Z1-F2; v1.3: ajustes tras probar el preview). Complementa `../README.md`. Mockups: `W1`–`W4` (PNG + HTML con medidas, 390 px).
+**v1.4 · 21 diciembre 2026.** Aprobado por Ilan (v1.4: superset con un miembro de tiempo, Z1-F3). Antes: **v1.3 · 20 diciembre 2026.** Aprobado por Ilan (v1.1: opción B del reloj; v1.2: decisiones de implementación de Z1-F2; v1.3: ajustes tras probar el preview). Complementa `../README.md`. Mockups: `W1`–`W4` (PNG + HTML con medidas, 390 px).
 
 > **Manda la sección «Cambios de la v1.3» (al final) sobre todo lo anterior** (STOP dentro del reloj, sin «✕ Cancelar», siempre temporizador, objetivo editable que se guarda en la serie, compañero por defecto). Donde un punto de arriba la contradice, está marcado con «(v1.3)».
 >
@@ -93,3 +93,20 @@ La tarjeta es la dueña del hold (su Wake Lock, su tick y su clave): plegarla de
 | teclado «OBJETIVO» | `zf5_teclado_objetivo.png` |
 | compañero por defecto (ejercicio sin compañero) | `zf5_companero_defecto.png` |
 | hoja sin la fila de modo | `zf5_hoja_sin_modo.png` |
+
+## Superset con un miembro de tiempo — implementado (v1.4 · Z1-F3)
+Es **una tarjeta de grupo** como la de los supersets de reps (DUETO / TRÍO · ronda N de M, cadena y ⋯, una fila por miembro, «Descanso al terminar X · m:ss» del último, «Finalizar superset»). Se quita el caso especial de antes («con un ejercicio por tiempo los miembros van de a uno»).
+- **Cuando toca un miembro de tiempo**, arriba va **el bloque del reloj** de este documento (reloj, tiempo grande, −15/+15, compañero, objetivo `goalSeconds`) en lugar del peso grande, **sin dibujo de carga**. Cuando toca uno de reps, arriba va su peso grande como siempre.
+- **HECHA · SIGUE X** igual que en reps: el nombre del que sigue sale de las mismas reglas de turno; la última serie del grupo dice solo «HECHA». Gris sin tiempo y en la cuenta; volt corriendo o con tiempo; corriendo detiene, guarda y pasa el turno. Completa con `completeTimedSet`.
+- **Descanso:** solo tras el último miembro de la ronda (el que diga «Descanso al terminar X»), con su `restSeconds`; **no arranca mientras hay un hold corriendo** y sí al completar con el hold corriendo. Desmarcar un tiempo hecho no arranca descanso.
+- **Fila del miembro de tiempo:** sus series como **`0:45`** (el tiempo real una vez hecha; si no, el objetivo de esa serie: `goalSeconds` → `targetSeconds`), con ✓ (tocarlo la desmarca). **Tocar una serie escribe su resultado** con el teclado de segundos. La hoja del miembro (nombre, series, + Serie) lista tiempos con sus puntos de dificultad o «♥ FC», no peso × reps.
+- **Un hold corriendo en el miembro de tiempo bloquea el cambio de ejercicio** igual que en el ejercicio suelto (la tarjeta del grupo queda abierta; «Tiempo en curso» en la fila tocada). Cada miembro de tiempo tiene su propio bloque: al pasar el turno el reloj, el objetivo y el compañero parten limpios.
+
+### Capturas v1.4 (390 px, @2x) — `../capturas/`
+| | |
+|---|---|
+| toca A (reps): HECHA · SIGUE B | `zf3_turno_reps.png` |
+| toca B (tiempo): bloque del reloj arriba, HECHA · SIGUE A, series `0:45` | `zf3_turno_tiempo.png` |
+| B corriendo | `zf3_tiempo_corriendo.png` |
+| bloqueo con el hold corriendo | `zf3_bloqueo.png` |
+| hoja de series del miembro de tiempo | `zf3_hoja_miembro.png` |
