@@ -121,6 +121,22 @@ describe('lo propio de la tarjeta nueva', () => {
   const bigText = () => screen.getByLabelText('Tiempo de la serie').textContent;
   const hecha = () => screen.getByRole('button', { name: 'HECHA' });
 
+  it('menos texto: la línea gris no repite el objetivo y un ejercicio de tiempo no lleva dibujo de carga (tarjeta ni fila plegada)', async () => {
+    const a = await bootV('new', { rt: () => ({ id: null, name: 'X', exercises: [
+      { id: 'e-pl', name: PL, equipment: 'bodyweight', restSeconds: 60, sets: [st('p1', { targetSeconds: 45 })] },
+      { id: 'e-bi', name: BI, equipment: 'machine', restSeconds: 60, sets: [st('b1', { targetSeconds: 600 })] },
+      { id: 'e-cu', name: CU, equipment: 'dumbbell', restSeconds: 60, sets: [st('c1', { weight: '10', reps: '10' })] },
+    ] }) }); window.__a = a;
+    expect(screen.getByRole('button', { name: /^Peso corporal · 1:00$/ })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/objetivo \d/);
+    const rowBi = screen.getByRole('button', { name: /Bicicleta/ }); const rowCu = screen.getByRole('button', { name: /Curl/ });
+    expect(rowBi.querySelector('svg, [data-testid^="load-"], span[aria-hidden="true"]')).toBeNull();
+    expect(rowCu.querySelector('[aria-hidden="true"]')).toBeTruthy(); // el de reps sí lo conserva
+    await a.click(rowBi); // la tarjeta de Bicicleta tampoco
+    expect(screen.getByRole('heading', { name: BI }).closest('section').querySelector('[data-testid^="load-"], [aria-hidden="true"]:not(svg):not(svg *)')).toBeNull();
+    a.stop();
+  }, 60000);
+
   it('reposo: play, objetivo en grande, dificultad siempre visible y HECHA gris', async () => {
     const a = await bootV('new'); window.__a = a;
     expect(clockState()).toBe('idle'); expect(bigText()).toBe('0:45');
@@ -241,7 +257,8 @@ describe('lo propio de la tarjeta nueva', () => {
     await a.click(screen.getByLabelText('Iniciar timer'));
     await a.click(screen.getByRole('button', { name: /Curl/ }));
     expect(screen.queryByRole('heading', { name: 'Curl' })).toBeNull(); expect(screen.getByRole('heading', { name: PL })).toBeTruthy();
-    expect(a.toasts.some((t) => /antes de cambiar de ejercicio/.test(t[0]))).toBe(true);
+    expect(a.toasts).toEqual([]); // sin toast (tapa la cabecera): el aviso va en la fila tocada
+    expect(screen.getByRole('button', { name: /Curl/ }).textContent).toContain('Tiempo en curso');
     // tras recargar con un hold en OTRO ejercicio, esa tarjeta queda abierta y no se puede plegar
     a.stop();
   }, 60000);
