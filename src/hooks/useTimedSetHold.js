@@ -39,11 +39,15 @@ export const hasRealValue = (v) => {
  *
  * Returns: { phase, pendingSeconds, adjust, targetSecs, source, targetLabel, isMax, holdMode,
  *   adjustStep, countdownLeft(), runningSeconds(), startedAt(), controlTap(), displayTap(),
- *   completeTap(), adjustTarget(delta) (before the start it only moves the in-memory pre-adjustment), cancelHold(), commitSeconds(value), padOpen, closePad() }
+ *   completeTap(), adjustTarget(delta) (at rest it calls onGoalChange; with a hold active it moves that hold's targetAdjust), commitSeconds(value), padOpen, closePad() }
  */
 export function useTimedSetHold({
   exerciseId, setIndex, set, getHistorySeconds, timedMode = 'stopwatch',
   onUpdateField, onToggleCompleted, onHoldStart, onHoldEnd, onHoldRestored,
+  // New card only (the current design never passes these): `newTarget` = the target comes from the set's own `goalSeconds` first
+  // (the athlete's), then the Coach's targetSeconds, then the last logged time — and with none of them there is NO target (counts up, no
+  // beep; the 30 s default is for the current design only). `onGoalChange(seconds)` = how a target edited at rest (±15) is written.
+  newTarget = false, onGoalChange,
 }) {
   const confirm = useConfirm();
   const [showSecondsPad, setShowSecondsPad] = useState(false);
@@ -72,15 +76,16 @@ export function useTimedSetHold({
   const baseRef = useRef({ secs: DEFAULT_TARGET_SECONDS, source: 'default' });
   const adjustRef = useRef(0);
   const [adjust, setAdjustState] = useState(0);
-  // −15/+15 BEFORE the hold starts (new card): in memory only, per set; it becomes the hold's `targetAdjust` when it starts.
-  const preAdjustRef = useRef(0);
-  const [preAdjust, setPreAdjust] = useState(0);
   const computeBase = () => {
+    if (newTarget) {
+      const goal = Number(set?.goalSeconds);
+      if (goal > 0) return { secs: goal, source: 'goal' };
+    }
     const coach = Number(set?.targetSeconds);
     if (coach > 0) return { secs: coach, source: 'coach' };
     const hist = Number(getHistorySeconds?.());
     if (hist > 0) return { secs: hist, source: 'history' };
-    return { secs: DEFAULT_TARGET_SECONDS, source: 'default' };
+    return newTarget ? { secs: 0, source: 'none' } : { secs: DEFAULT_TARGET_SECONDS, source: 'default' };
   };
 
   // stoppedAt is only written when the timer moves into 'pending' — its presence is
@@ -157,8 +162,8 @@ export function useTimedSetHold({
     startedAtRef.current = startedAt;
     armedRef.current = false;
     baseRef.current = computeBase();
-    adjustRef.current = preAdjustRef.current;
-    setAdjustState(preAdjustRef.current);
+    adjustRef.current = 0;
+    setAdjustState(0);
     setPhase('countdown');
     persistTimer(startedAt);
     // One timer at a time: starting a hold silently cancels a running (or finished and
@@ -168,13 +173,14 @@ export function useTimedSetHold({
     onHoldStart?.();
   };
 
-  // With a hold active the base is the frozen one; otherwise (idle/pending/editing) it is computed live, plus the pre-start adjustment.
+  // With a hold active the base is the frozen one; otherwise (idle/pending/editing) it is computed live.
   const active = phase === 'countdown' || phase === 'running';
   const base = active ? baseRef.current : computeBase();
-  const targetSecs = Math.max(MIN_TARGET_SECONDS, base.secs + (active ? adjust : preAdjust));
+  const rawTarget = base.secs + (active ? adjust : 0);
+  const targetSecs = base.secs <= 0 && rawTarget <= 0 ? 0 : Math.max(MIN_TARGET_SECONDS, rawTarget); // 0 = no target (new card)
   // "máx" has no target to count down to: always a stopwatch, whatever mode the exercise remembers.
   const isMax = isMaxPlan(set?.planned?.reps);
-  const holdMode = !isMax && timedMode === 'timer' ? 'timer' : 'stopwatch';
+  const holdMode = !isMax && !(newTarget && targetSecs <= 0) && timedMode === 'timer' ? 'timer' : 'stopwatch';
   // A Coach range ("30-40 s", "1-2 min") is shown as written; the hold counts to its lower end.
   const targetLabel = base.source === 'coach' ? plannedRangeLabel(set?.planned?.reps) : null;
   const adjustStep = targetSecs >= LONG_STEP_FROM ? ADJUST_STEP_LONG : ADJUST_STEP;
@@ -183,9 +189,9 @@ export function useTimedSetHold({
   // adjustment is clamped, so +15 from the floor really adds 15).
   const adjustTarget = (delta) => {
     if (!active) {
-      const pre = Math.max(preAdjustRef.current + delta, MIN_TARGET_SECONDS - base.secs);
-      preAdjustRef.current = pre;
-      setPreAdjust(pre);
+      // At rest the target is the set's own: written by the caller (goalSeconds). From "no target", −15 does nothing and +15 sets 0:15.
+      if (!onGoalChange || (targetSecs <= 0 && delta < 0)) return;
+      onGoalChange(Math.max(MIN_TARGET_SECONDS, targetSecs + delta));
       return;
     }
     const next = Math.max(adjustRef.current + delta, MIN_TARGET_SECONDS - baseRef.current.secs);
@@ -236,16 +242,6 @@ export function useTimedSetHold({
       setPhase('idle');
       clearPersisted();
     }
-  };
-
-  // Drops the hold in progress WITHOUT saving anything (cancel while counting down or running): no `seconds`, key gone, Wake Lock released.
-  const cancelHold = () => {
-    if (phase !== 'countdown' && phase !== 'running') return;
-    onHoldEnd?.(startedAtRef.current);
-    startedAtRef.current = null;
-    setPhase('idle');
-    clearPersisted();
-    releaseWakeLock(lockOwner);
   };
 
   // Writes `value` (seconds, string) as the set's result. A stopped time waiting for its confirm is replaced by it.
@@ -303,7 +299,7 @@ export function useTimedSetHold({
     phase, pendingSeconds, adjust, targetSecs, source: base.source, targetLabel,
     isMax, holdMode, adjustStep,
     countdownLeft, runningSeconds, startedAt: () => startedAtRef.current,
-    controlTap, displayTap, completeTap, adjustTarget, cancelHold, commitSeconds,
+    controlTap, displayTap, completeTap, adjustTarget, commitSeconds,
     padOpen: showSecondsPad || phase === 'editing', closePad,
   };
 }

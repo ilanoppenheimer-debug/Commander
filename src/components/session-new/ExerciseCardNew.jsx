@@ -8,10 +8,9 @@ import { ExerciseInfo, ExerciseSheets } from './ExerciseInfo';
 import { CurrentSet } from './CurrentSet';
 import { shownValue, shownWeight } from './format';
 import { firstPendingSetIndex } from '../../utils/sessionProgress';
-import { getMeasurement, getCompanion, getTimedMode } from '../../constants/exerciseMetadata';
+import { getMeasurement, getCompanion } from '../../constants/exerciseMetadata';
 import { lastLoggedSeconds } from '../../utils/exerciseHistoryLines';
 import { currentEquipment } from '../../utils/exerciseVariant';
-import { isMaxPlan } from '../../utils/timedPlan';
 
 // Tarjeta del ejercicio abierto (ejercicio suelto o miembro de superset de a uno; el grupo como tarjeta única llega en Z1-C).
 export function ExerciseCardNew({ exercise, index, count, history, actions, barUnit, inventory, barWeight }) {
@@ -43,20 +42,18 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
 
       {isTimed ? (
         <>
-          {cur >= 0 && (() => {
-            const s = sets[cur];
-            return (
-              <TimedCurrentSet
-                key={`${cur}-${sets.length}`}
-                exercise={exercise} set={s} index={cur + 1} history={history} actions={actions}
-                companion={getCompanion(exercise.name)}
-                timedMode={isMaxPlan(s.planned?.reps) ? 'stopwatch' : (getTimedMode(exercise.name) || (Number(s.targetSeconds) > 0 ? 'timer' : 'stopwatch'))}
-                getHistorySeconds={() => lastLoggedSeconds(history, exercise.name, currentEquipment(exercise))}
-                onDone={() => actions.completeTimedSet(exercise, cur)}
-              />
-            );
-          })()}
-          <TimedSetListNew exercise={exercise} currentIndex={cur} companion={getCompanion(exercise.name)} actions={actions} />
+          {cur >= 0 && (
+            <TimedCurrentSet
+              key={`${cur}-${sets.length}`}
+              exercise={exercise} set={sets[cur]} index={cur + 1} actions={actions}
+              companion={getCompanion(exercise.name) || 'difficulty'} companionConfigured={!!getCompanion(exercise.name)}
+              getHistorySeconds={() => lastLoggedSeconds(history, exercise.name, currentEquipment(exercise))}
+              onDone={() => actions.completeTimedSet(exercise, cur)}
+              // Objetivo escrito en reposo: la serie actual y las siguientes SIN hacer de este ejercicio (las hechas no se tocan).
+              onSetGoal={(n) => sets.forEach((s, i) => { if (i >= cur && s && !s.completed) actions.updateSet(exercise.id, i, 'goalSeconds', n); })}
+            />
+          )}
+          <TimedSetListNew exercise={exercise} currentIndex={cur} companion={getCompanion(exercise.name) || 'difficulty'} actions={actions} />
         </>
       ) : (
         <>

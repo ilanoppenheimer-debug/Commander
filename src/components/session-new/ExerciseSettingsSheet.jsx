@@ -3,7 +3,7 @@ import { Sheet, SheetRow } from './Sheet';
 import ImplementSelect from '../session/ImplementSelect';
 import { TagPicker } from '../blocks/TagPicker';
 import { TAG_LABELS } from '../../constants/blockTemplates';
-import { getExerciseMeta, getMeasurement, getCompanion, getTimedMode } from '../../constants/exerciseMetadata';
+import { getExerciseMeta, getMeasurement, getCompanion } from '../../constants/exerciseMetadata';
 import { clock } from './format';
 import { SecondsNumPad } from '../keypad/SecondsNumPad';
 
@@ -17,15 +17,12 @@ export const clampRest = (n) => Math.min(REST_MAX, Math.max(REST_MIN, Math.round
 const MEASUREMENT_OPTIONS = ['reps', 'time'];
 const MEASUREMENT_LABELS = { reps: 'Reps', time: 'Tiempo' };
 const MEASUREMENT_DESCRIPTIONS = { reps: 'Se cuentan repeticiones', time: 'Se cronometra la duración de la serie' };
-const MODE_OPTIONS = ['timer', 'stopwatch'];
-const MODE_LABELS = { timer: 'Temporizador', stopwatch: 'Cronómetro' };
-const MODE_DESCRIPTIONS = { timer: 'Cuenta hacia atrás hasta el objetivo', stopwatch: 'Cuenta hacia arriba desde cero' };
 const COMPANION_OPTIONS = ['difficulty', 'hr'];
 const COMPANION_LABELS = { difficulty: 'Dificultad', hr: 'Frecuencia cardíaca' };
 const COMPANION_DESCRIPTIONS = { difficulty: 'Semáforo de 3 niveles', hr: 'Pulsaciones por minuto' };
 
 export function ExerciseSettingsSheet({ exercise, history, actions, onClose }) {
-  const [picker, setPicker] = useState(null); // 'tag' | 'measurement' | 'companion' | 'mode'
+  const [picker, setPicker] = useState(null); // 'tag' | 'measurement' | 'companion'
   const [restPad, setRestPad] = useState(false);
   const meta = getExerciseMeta(exercise.name);
   const tag = meta?.defaultTag;
@@ -49,9 +46,6 @@ export function ExerciseSettingsSheet({ exercise, history, actions, onClose }) {
       <SheetRow onClick={() => setPicker('tag')} value={tag ? TAG_LABELS[tag] : 'Sin tipo'}>Tipo</SheetRow>
       <SheetRow onClick={() => setPicker('measurement')} value={measurement ? MEASUREMENT_LABELS[measurement] : 'Sin definir'}>Medición</SheetRow>
       {measurement === 'time' && (
-        <SheetRow onClick={() => setPicker('mode')} value={MODE_LABELS[getTimedMode(exercise.name)] || 'Según el objetivo'}>Cronómetro / Temporizador</SheetRow>
-      )}
-      {measurement === 'time' && (
         <SheetRow onClick={() => setPicker('companion')} value={COMPANION_LABELS[getCompanion(exercise.name) || 'difficulty']}>Compañero</SheetRow>
       )}
 
@@ -65,13 +59,6 @@ export function ExerciseSettingsSheet({ exercise, history, actions, onClose }) {
           value={measurement || 'reps'} onClose={() => setPicker(null)} title="Medición"
           options={MEASUREMENT_OPTIONS} labels={MEASUREMENT_LABELS} descriptions={MEASUREMENT_DESCRIPTIONS}
           onChange={(m) => { actions.setExerciseMeasurement(exercise.name, m); if (m === 'time') setPicker('companion'); }}
-        />
-      )}
-      {picker === 'mode' && (
-        <TagPicker
-          value={getTimedMode(exercise.name) || 'stopwatch'} onClose={() => setPicker(null)} title="Cronómetro / Temporizador"
-          options={MODE_OPTIONS} labels={MODE_LABELS} descriptions={MODE_DESCRIPTIONS}
-          onChange={(m) => actions.setExerciseTimedMode(exercise.name, m)}
         />
       )}
       {picker === 'companion' && (

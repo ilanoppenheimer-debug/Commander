@@ -1,7 +1,9 @@
 # Zona 1 · Series de tiempo y barra inferior (diseño nuevo)
 
-**v1.2 · 18 diciembre 2026.** Aprobado por Ilan (v1.1: opción B del reloj; v1.2: decisiones de implementación de Z1-F2). Complementa `../README.md`. Mockups: `W1`–`W4` (PNG + HTML con medidas, 390 px).
+**v1.3 · 20 diciembre 2026.** Aprobado por Ilan (v1.1: opción B del reloj; v1.2: decisiones de implementación de Z1-F2; v1.3: ajustes tras probar el preview). Complementa `../README.md`. Mockups: `W1`–`W4` (PNG + HTML con medidas, 390 px).
 
+> **Manda la sección «Cambios de la v1.3» (al final) sobre todo lo anterior** (STOP dentro del reloj, sin «✕ Cancelar», siempre temporizador, objetivo editable que se guarda en la serie, compañero por defecto). Donde un punto de arriba la contradice, está marcado con «(v1.3)».
+>
 > **Manda este texto sobre los mockups.** `W1`–`W4` son anteriores a la opción B: `W2` y `W3` todavía muestran el **stop** dentro del reloj y el **texto chico bajo el número grande** (`quedan · obj 0:45`, `obj 0:45 · toca para corregir`); ninguno de los dos va. Ver «Cambios de la v1.1».
 
 ## Serie de tiempo en la tarjeta (sin pantalla aparte)
@@ -10,9 +12,9 @@ Todo ocurre en la tarjeta del ejercicio; no hay overlay de pantalla completa por
 - **Izquierda: un cronómetro** (cuerpo, corona arriba, botón lateral; dibujo propio, SVG). El interior cambia con el estado:
   - **reposo** → **play** volt; un toque inicia;
   - **cuenta de 5 s** → **el número de la cuenta** (5, 4, 3…); tocarlo cancela;
-  - **corriendo** → **el arco interior volt que avanza con el tiempo y un punto volt al centro**. **No hay stop ni ninguna acción adentro**: el hold se termina con **HECHA** (detiene y guarda de un toque);
+  - **corriendo** → el arco interior volt que avanza con el tiempo y **STOP** (v1.3; antes: punto volt sin acción): detiene **sin guardar** y deja el tiempo pendiente, como el «Detener» de la vista actual. **HECHA** sigue deteniendo y guardando de un toque;
   - **detenida con tiempo** (pendiente o ya guardado) → **Repetir** (descarta ese tiempo y vuelve a reposo; si ya había un tiempo guardado, pide confirmación como hoy: «¿Reiniciar el timer?»).
-- **Debajo del reloj, solo mientras corre: «✕ Cancelar»** (chico, contorno). Descarta el tiempo en curso **sin guardar** (el mismo camino que el descarte de hoy: borra la clave del hold, suelta el Wake Lock, no escribe `seconds`) y vuelve a reposo. Fuera de «corriendo» no aparece.
+- ~~**Debajo del reloj, solo mientras corre: «✕ Cancelar»**~~ **(v1.3: se quita; ya no existe.)** Descartar un tiempo se hace con STOP y luego Repetir. Texto de la v1.1, ya sin uso: «✕ Cancelar» (chico, contorno). Descarta el tiempo en curso **sin guardar** (el mismo camino que el descarte de hoy: borra la clave del hold, suelta el Wake Lock, no escribe `seconds`) y vuelve a reposo. Fuera de «corriendo» no aparece.
 - **Derecha: el tiempo grande** (`font-cond`), editable al tocarlo (`SecondsNumPad`; línea punteada = se puede tocar). **Sin texto debajo del número.** Debajo, **−15 / +15** (±1:00 desde 3:00, como hoy). Al pasar el objetivo: suena como hoy y el número pasa a **volt «+0:06»** (se guarda el total); eso es lo único que se escribe junto al número.
 - **`máx s`**: cronómetro hacia arriba, sin objetivo ni «+0:06» (el número simplemente sube).
 - **Compañero, siempre visible debajo** (se puede elegir antes o después):
@@ -31,16 +33,16 @@ Con el diseño nuevo y sesión activa: barra **compacta, solo íconos** (~52 px,
 
 ## Cambios de la v1.1 (opción B del reloj, decisión de Ilan)
 - **Corriendo, el reloj no lleva stop**: arco volt que avanza + punto volt al centro. Se termina con **HECHA**.
-- **«✕ Cancelar» chico bajo el reloj mientras corre** (descarta sin guardar y vuelve a reposo).
+- (v1.3: se quita) «✕ Cancelar» chico bajo el reloj mientras corre.
 - Interior del reloj por estado: reposo → play; cuenta de 5 s → el número (tocar cancela); corriendo → arco + punto; detenida con tiempo → Repetir.
 - **Sin texto bajo el número grande** (se van «objetivo», «quedan · obj 0:45», «obj 0:45 · toca para corregir» y «último 0:52»); solo queda **«+0:06»** en volt al pasar el objetivo.
 - **HECHA corriendo** detiene y guarda de un toque (se resuelve así la pregunta de si debía estar deshabilitada corriendo).
 
 ## Decisiones de implementación (v1.2 · Z1-F2)
 Respuestas de Ilan a las preguntas abiertas al pasar el diseño a código. La lógica del hold es **la misma** de la vista actual (`useTimedSetHold`, un solo hook para las dos vistas); la tarjeta nueva solo la dibuja.
-1. **−15/+15 antes de iniciar:** se guardan **en memoria por serie** y, al iniciar, pasan a la clave del hold como `targetAdjust` (igual que si se hubieran tocado corriendo). Recargar antes de iniciar los pierde; después de iniciar se restauran. Nunca tocan `targetSeconds`, `planned` ni el historial.
+1. ~~**−15/+15 antes de iniciar** en memoria~~ **(v1.3: reemplazado; ver «Objetivo de la serie».)** Antes de iniciar el objetivo se escribe en la serie (`goalSeconds`) y sobrevive a recargar.
 2. **El número grande escribe SIEMPRE el resultado (`seconds`)**, como hoy, en cualquier estado (reposo, detenida con tiempo, guardado); el objetivo **solo** se mueve con −15/+15. En reposo sin tiempo el número muestra el objetivo, pero tocarlo abre el teclado de segundos del **resultado**. Con la cuenta o el hold corriendo el número es el tiempo en vivo y **no se edita**. Con un tiempo detenido sin confirmar, tocarlo abre el teclado con ese valor y lo guarda (descarta el pendiente y borra la clave).
-3. **Cronómetro / Temporizador:** una fila **«Cronómetro / Temporizador»** en la hoja «Implemento, descanso y tipo», **solo en ejercicios de tiempo**, que escribe con `setExerciseTimedMode` (la metadata de siempre; `máx s` sigue siendo cronómetro siempre). Sin elección guardada se decide por el objetivo (con objetivo, temporizador).
+3. ~~**Cronómetro / Temporizador:** una fila **«Cronómetro / Temporizador»** en la hoja «Implemento, descanso y tipo», **solo en ejercicios de tiempo**, que escribe con `setExerciseTimedMode` (la metadata de siempre; `máx s` sigue siendo cronómetro siempre). Sin elección guardada se decide por el objetivo (con objetivo, temporizador).~~ **(v1.3: se quita la fila y el modo cronómetro de la vista nueva.)**
 4. **HECHA corriendo detiene y guarda** (opción B), y completa con `completeTimedSet` (descanso como hoy). El descanso **no** arranca mientras hay un hold corriendo; sí al completar con el hold corriendo (la clave ya se borró).
 5. **Repetir sobre un tiempo guardado pide confirmación** («¿Reiniciar el timer?», el mismo diálogo de hoy); **nunca se borra `seconds` sin confirmar**: si se acepta, empieza la cuenta y el tiempo anterior solo se reemplaza cuando se guarda el nuevo. Repetir sobre un tiempo detenido sin confirmar lo descarta sin preguntar (como el descarte de hoy).
 6. **La cuenta de 5 s va dentro del reloj** (el número 5, 4, 3…); **tocarla cancela** (sin tiempo, sin clave, Wake Lock soltado).
@@ -68,3 +70,26 @@ La tarjeta es la dueña del hold (su Wake Lock, su tick y su clave): plegarla de
 - **Línea gris de un ejercicio de tiempo:** sin «· objetivo 45 s» / «· objetivo 10 min» (el número grande ya es el objetivo): queda «Peso corporal · 1:00».
 - **Aviso del bloqueo:** «Tiempo en curso», en la fila tocada (no tapa la cabecera).
 - **Sin dibujo de carga** en ejercicios de tiempo, ni en la tarjeta ni en la fila plegada (Bicicleta ya no muestra la pila de placas).
+
+## Cambios de la v1.3 (Z1-F5, ajustes tras probar el preview)
+1. **Compañero siempre visible, con dificultad por defecto.** Si el ejercicio de tiempo no tiene compañero configurado se muestran Baja/Media/Alta. Mostrarlos **no escribe nada**. Al **primer toque** se guarda `companionValue` en la serie (`'1'`/`'2'`/`'3'`) y la ficha del ejercicio queda en «Dificultad» (`setExerciseCompanion('difficulty')`, solo si no tenía compañero), así el historial, la exportación y el reporte lo leen como siempre. Un ejercicio con FC no cambia su ficha.
+2. **Dentro del reloj:** reposo → play · cuenta de 5 s → el número (tocar cancela) · **corriendo → STOP** (detiene sin guardar: queda pendiente, igual que el Detener de hoy; la clave del hold lleva `stoppedAt`) · con tiempo → Repetir. **Se quita «✕ Cancelar».** **HECHA** sigue guardando, también corriendo. Repetir sobre un tiempo detenido sin confirmar lo descarta; sobre uno guardado pide «¿Reiniciar el timer?».
+3. **Siempre temporizador.** Fuera la fila «Cronómetro / Temporizador» de la hoja y el modo cronómetro de la vista nueva (la elección guardada en la ficha se ignora ahí; la vista actual no cambia). Al pasar el objetivo sigue «+0:06» en volt. **Solo `máx s` cuenta hacia arriba**, y también una serie **sin objetivo**.
+4. **Objetivo de la serie (`goalSeconds`).** Objetivo efectivo: **`goalSeconds` → `targetSeconds` (Coach) → último registro → sin objetivo.** Sin objetivo (se quita el 0:30 por defecto, que era una meta inventada; la vista actual lo conserva): el reloj cuenta hacia arriba desde 0:00, sin pitido, como `máx s`; en reposo el número grande muestra **0:00** y tocarlo permite escribir un objetivo, y con objetivo escrito pasa a temporizador.
+   - **En reposo, tocar el número grande edita el OBJETIVO** de esa serie (teclado de segundos, «OBJETIVO»). **Con un tiempo hecho o detenido, corrige el RESULTADO.** Con la cuenta o el hold corriendo el número no se edita. En `máx s` (sin objetivo) el teclado escribe el resultado.
+   - **Tocar una serie de la lista escribe su resultado** (registrar un tiempo hecho sin usar el reloj).
+   - **−15/+15 en reposo y el objetivo escrito a mano** se guardan en `goalSeconds` de la serie actual **y de las siguientes sin hacer** del ejercicio; **las hechas no se tocan**. Desde «sin objetivo», −15 no hace nada y +15 deja 0:15. Con un tiempo hecho o detenido no se muestran (el número es el resultado).
+   - **Corriendo, ±15 ajusta solo ese hold** (`targetAdjust` de la clave, como hoy); no toca `goalSeconds`. Sin objetivo no hay ±15 corriendo.
+   - **«+ Serie» hereda `goalSeconds`** de la serie anterior.
+   - **Dónde vive:** campo nuevo de la serie `goalSeconds` (segundos). Es **de la sesión en curso**: `stripRuntimeFields` lo quita (no viaja a plantillas ni a la sesión siguiente, igual que `seconds` y `companionValue`). **`targetSeconds`, `planned`, `plannedRpe` y `coachPlan` no se tocan nunca**; **al sustituir un ejercicio (`exerciseSwap`) `goalSeconds` se descarta igual que `targetSeconds`** (es el objetivo de ese ejercicio: Plancha 1:00 no pasa a Bicicleta) y **volver al original no lo restaura** (sí restaura el plan del Coach); la exportación de sesión, el CONTEXTO PARA COACH y el reporte de bloque **no lo leen** (prueba: `tests/goalSecondsInert.test.js`, misma salida con y sin el campo). Se guarda con la sesión (Dexie) y **sobrevive a recargar**.
+
+### Capturas v1.3 (390 px, @2x) — `../capturas/`
+| | |
+|---|---|
+| reposo con objetivo del Coach | `zf5_reposo.png` |
+| corriendo con STOP | `zf5_corriendo_stop.png` |
+| detenida (pendiente) con Repetir | `zf5_pendiente.png` |
+| sin objetivo (0:00) | `zf5_sin_objetivo.png` |
+| teclado «OBJETIVO» | `zf5_teclado_objetivo.png` |
+| compañero por defecto (ejercicio sin compañero) | `zf5_companero_defecto.png` |
+| hoja sin la fila de modo | `zf5_hoja_sin_modo.png` |

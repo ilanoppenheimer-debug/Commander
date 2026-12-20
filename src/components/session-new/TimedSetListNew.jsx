@@ -8,7 +8,8 @@ const DOT = { 1: 'bg-int-green', 2: 'bg-int-yellow', 3: 'bg-int-red' };
 
 // Lo que dice la fila de una serie de tiempo: el tiempo (el real; si no hay, el objetivo de esa serie) + los puntos de dificultad (o «♥ 128»).
 function TimedLine({ set, companion }) {
-  const time = hasValue(set.seconds) ? clock(parseInt(set.seconds, 10)) : (Number(set.targetSeconds) > 0 ? clock(Number(set.targetSeconds)) : '—');
+  const goal = Number(set.goalSeconds) > 0 ? Number(set.goalSeconds) : Number(set.targetSeconds);
+  const time = hasValue(set.seconds) ? clock(parseInt(set.seconds, 10)) : (goal > 0 ? clock(goal) : '—');
   const level = parseInt(set.companionValue, 10);
   return (
     <span className="inline-flex items-center gap-2.5">
