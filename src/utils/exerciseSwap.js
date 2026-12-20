@@ -2,7 +2,7 @@
 //
 // El ejercicio es una RANURA de la sesión: conserva su id, su lugar en el superset, cuántas series tiene y de qué tipo, el descanso
 // (`restSeconds`) y todo lo que el atleta ya escribió. Lo que NO viaja es lo que describe al ejercicio original:
-//   · el plan del Coach: por serie `planned`, `plannedRpe`, `targetSeconds`; por ejercicio `coachPlan`, `notes`, `decisionAdaptativa`, `backoffPct`;
+//   · el plan del Coach: por serie `planned`, `plannedRpe`, `targetSeconds` (y, aparte, el objetivo del atleta `goalSeconds`, que NO se restaura al volver); por ejercicio `coachPlan`, `notes`, `decisionAdaptativa`, `backoffPct`;
 //   · los valores que el import dejó escritos en las casillas (12.5 × 5 @7) mientras la serie no esté marcada y no los hayas cambiado;
 //   · el implemento y la etiqueta (`tag`): vienen del ejercicio nuevo.
 // Los placeholders grises NO se guardan: salen del historial del ejercicio nuevo (ActiveSession.recalculatePlaceholdersForExercise).
@@ -43,6 +43,7 @@ const discardPlan = (ex, baselines) => {
     const next = { ...s };
     for (const k of SET_PLAN_KEYS) delete next[k];
     delete next.placeholder;
+    delete next.goalSeconds; // el objetivo de tiempo que escribió el atleta es de ESE ejercicio: no pasa al reemplazo y volver al original NO lo restaura (no va en `saved`)
     for (const f of Object.keys(cleared)) next[f] = '';
     if (Object.keys(saved).length || Object.keys(cleared).length) sets[s.id ?? ''] = { ...saved, ...(Object.keys(cleared).length ? { cleared } : {}) };
     return next;

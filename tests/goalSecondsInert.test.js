@@ -58,9 +58,15 @@ describe('goalSeconds y el plan', () => {
     expect(e.sets[0]).toMatchObject({ planned: { reps: '45s' }, plannedRpe: '7', targetSeconds: 45, completed: false }); expect(e.coachPlan).toEqual([{ x: 1 }]);
   });
 
-  it('swapExercise: goalSeconds no es del plan (lo escrito por el atleta se queda, como seconds); targetSeconds sí se descarta', () => {
-    const exercise = { id: 'e1', name: 'Plancha', equipment: 'bodyweight', coachPlan: [{ x: 1 }], sets: [{ ...plan, completed: false }] };
-    const out = swapExercise(exercise, 'Plancha lateral');
-    expect(out.sets[0].goalSeconds).toBe(60); expect(out.sets[0].targetSeconds).toBeUndefined();
+  it('swapExercise: goalSeconds (objetivo de ESE ejercicio) se descarta igual que targetSeconds y volver al original NO lo restaura (sí restaura el plan)', () => {
+    const exercise = { id: 'e1', name: 'Plancha', equipment: 'bodyweight', coachPlan: [{ x: 1 }], sets: [{ ...plan, completed: false }, { id: 's2', type: 'normal', goalSeconds: 60 }] };
+    const out = swapExercise(exercise, 'Bicicleta');
+    expect(out.sets.map((s) => s.goalSeconds)).toEqual([undefined, undefined]); expect(out.sets[0].targetSeconds).toBeUndefined();
+    const a2 = swapExercise(out, 'Remo'); // A→B→C tampoco lo arrastra
+    expect(a2.sets.map((s) => s.goalSeconds)).toEqual([undefined, undefined]);
+    const back = swapExercise(a2, 'Plancha');
+    expect(back.sets.map((s) => s.goalSeconds)).toEqual([undefined, undefined]); // no vuelve
+    expect(back.sets[0].targetSeconds).toBe(45); expect(back.coachPlan).toEqual([{ x: 1 }]); // el plan del Coach sí
   });
+});
 });
