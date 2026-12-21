@@ -24,7 +24,7 @@ export const formatTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStar
  * (the view opens its sheet), onEventCancel() — a hold cancelled the rest, onPresetStart() — a rest started by setTimerPreset (event or shortcut) }.
  *
  * Returns { mode, isActive, initialTimerSeconds, alertInfo, sourceName, displaySecs, alertRed, showEndNow, restInProgress, hasAccumulated, hasActiveSession,
- *   handleToggleActive, handleAdjust, setTimerPreset, resetTimer, dismissAlert, switchMode, stopAlarmLoop, adjustedTotalSecs }
+ *   handleToggleActive, handleAdjust, setTimerPreset, resetTimer, dismissAlert, stopAlarmLoop, switchMode, totalSecs }
  */
 export function useRestTimer(options = {}) {
   const cb = useRef(options); cb.current = options;
@@ -383,6 +383,8 @@ export function useRestTimer(options = {}) {
   return {
     mode, isActive, initialTimerSeconds, alertInfo, sourceName, displaySecs, alertRed, showEndNow, restInProgress,
     hasAccumulated: accumulatedMsRef.current > 0, hasActiveSession,
+    // Lo que dura el descanso en curso (con los ±15): la barra de la fila del descanso nuevo se vacía contra esto.
+    totalSecs: Math.max(1, initialTimerSeconds + adjustSecsRef.current),
     handleToggleActive, handleAdjust, setTimerPreset, resetTimer, dismissAlert, stopAlarmLoop,
     // «Cambiar» (stopwatch ⇄ timer): same three steps, same order, as the sheet had inline.
     switchMode: () => {

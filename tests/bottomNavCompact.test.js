@@ -47,33 +47,29 @@ describe('App: cuándo va compacta', () => {
   }, 90000);
 });
 
-describe('AdvancedTimer: la burbuja sube menos con la barra compacta', () => {
-  it('abajo a la derecha: 28 px más abajo con el diseño nuevo (barra de 52) que con el normal (80); apagado, idéntico a antes', async () => {
+describe('AdvancedTimer: la burbuja y la barra compacta', () => {
+  it('apagado: la burbuja abajo a la derecha sube 80 px de la barra normal, como siempre; encendido NO se dibuja (el descanso es la fila, la hoja y el ícono de la barra)', async () => {
     const { default: AdvancedTimer } = await import('../src/features/AdvancedTimer.jsx');
     const { useDesignStore } = await import('../src/stores/designStore.js'); const { useSessionStore } = await import('../src/stores/sessionStore.js');
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 }); Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
     localStorage.clear(); useSessionStore.setState({ session: { id: 's', exercises: [] }, hydrated: true });
-    const y = () => Number(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(document.querySelector('div.fixed.top-0.left-0').style.transform)[2]);
-    useDesignStore.setState({ newDesign: false }); const r = render(React.createElement(AdvancedTimer)); const off = y();
-    expect(off).toBe(800 - 56 - 80 - 16);
-    act(() => { useDesignStore.setState({ newDesign: true }); }); const on = y();
-    expect(on).toBe(800 - 56 - 52 - 16); expect(on - off).toBe(28);
-    act(() => { useDesignStore.setState({ newDesign: false }); }); expect(y()).toBe(off);
+    const bubble = () => document.querySelector('div.fixed.top-0.left-0');
+    const y = () => Number(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(bubble().style.transform)[2]);
+    useDesignStore.setState({ newDesign: false }); const r = render(React.createElement(AdvancedTimer));
+    expect(y()).toBe(800 - 56 - 80 - 16);
+    act(() => { useDesignStore.setState({ newDesign: true }); }); expect(bubble()).toBeNull();
+    act(() => { useDesignStore.setState({ newDesign: false }); }); expect(y()).toBe(800 - 56 - 80 - 16);
     r.unmount(); useSessionStore.setState({ session: null });
   });
 
-  it('al arrastrar y soltar la burbuja abajo, se ancla con la barra de su diseño (52 con el nuevo, 80 con el normal)', async () => {
+  it('al arrastrar y soltar la burbuja abajo (apagado), se ancla con la barra normal (80)', async () => {
     const { default: AdvancedTimer } = await import('../src/features/AdvancedTimer.jsx');
     const { useDesignStore } = await import('../src/stores/designStore.js'); const { useSessionStore } = await import('../src/stores/sessionStore.js');
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 }); Object.defineProperty(window, 'innerHeight', { configurable: true, value: 800 });
-    const arrastrar = (flag) => {
-      localStorage.clear(); useDesignStore.setState({ newDesign: flag }); useSessionStore.setState({ session: { id: 's', exercises: [] }, hydrated: true });
-      const r = render(React.createElement(AdvancedTimer)); const el = document.querySelector('div.fixed.top-0.left-0');
-      fireEvent.mouseDown(el, { clientX: 100, clientY: 100 }); fireEvent.mouseMove(el, { clientX: 340, clientY: 700 }); fireEvent.mouseUp(el);
-      const y = Number(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(el.style.transform)[2]); r.unmount(); return y;
-    };
-    expect(arrastrar(false)).toBe(800 - 56 - 80 - 16);
-    expect(arrastrar(true)).toBe(800 - 56 - 52 - 16);
-    useSessionStore.setState({ session: null });
+    localStorage.clear(); useDesignStore.setState({ newDesign: false }); useSessionStore.setState({ session: { id: 's', exercises: [] }, hydrated: true });
+    const r = render(React.createElement(AdvancedTimer)); const el = document.querySelector('div.fixed.top-0.left-0');
+    fireEvent.mouseDown(el, { clientX: 100, clientY: 100 }); fireEvent.mouseMove(el, { clientX: 340, clientY: 700 }); fireEvent.mouseUp(el);
+    expect(Number(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(el.style.transform)[2])).toBe(800 - 56 - 80 - 16);
+    r.unmount(); useSessionStore.setState({ session: null });
   });
 });

@@ -16,6 +16,7 @@ import TrendModal from "./components/modals/TrendModal";
 import { variantLabel } from "./utils/exerciseVariant";
 import ExerciseSelectorModal from "./components/modals/ExerciseSelectorModal";
 import AdvancedTimer from "./features/AdvancedTimer";
+import { RestTimerProvider } from "./context/RestTimerContext";
 import WorkTab from "./components/work/WorkTab";
 import { BlocksTab } from "./components/blocks/BlocksTab";
 import { BlockReportModal } from "./components/blocks/BlockReportModal";
@@ -276,6 +277,7 @@ function AppMain() {
   }
 
   return (
+    <RestTimerProvider>
     <div className={`${fullBleedSession ? 'h-[100dvh]' : 'min-h-screen'} bg-slate-950 text-slate-200 font-sans selection:bg-accent-500 selection:text-slate-900 overflow-hidden flex flex-col relative`}>
 
       {notification && (
@@ -503,6 +505,7 @@ function AppMain() {
         .overflow-x-auto { -ms-overflow-style: none; scrollbar-width: none; }
       `}</style>
     </div>
+    </RestTimerProvider>
   );
 }
 
