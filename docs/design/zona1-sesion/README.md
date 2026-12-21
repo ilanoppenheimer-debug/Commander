@@ -48,7 +48,7 @@ Cabecera, avance, plan del Coach, plegado, tarjeta abierta, serie actual con dib
 
 ## Fuera de la zona 1 (cada uno con su plan)
 - **Teclado + calculadora contextual** (`png/` no incluido): zona 2. En la zona 1 se usa el teclado actual.
-- **Descanso nuevo** (`png/AppDescanso.png`, `png/NavDescanso.png`): fila dentro del ejercicio + hoja + ícono de reloj en la barra inferior; solo cuenta regresiva, sin "Cambiar". Toca `AdvancedTimer`, que está montado en App y es compartido: **corte propio con plan** al terminar la zona 1. Mientras tanto, el descanso actual funciona igual sobre la vista nueva.
+- **Descanso nuevo** (`png/AppDescanso.png`; implementado en Z1-D2, ver «Descanso nuevo (Z1-D2)» abajo): fila dentro del ejercicio + hoja + el tiempo en la pestaña de la sesión; solo cuenta regresiva, sin «Cambiar», sin pausa, sin atajos. Con el interruptor apagado, la burbuja de siempre.
 - **Cierre de sesión** (hoja con dos estados): zona 3. En la zona 1, Finalizar abre el cierre actual.
 - **Frentes de datos (Fase 4):** nota fija (`png/HoyNotaFija.png`; la chincheta no se muestra hasta que exista el dato), superset como unidad en Ordenar y la hoja de cadena Unir / Separar (`png/HoyMover.png`, `png/HoyUnir.png`, `png/HoySeparar.png`), finalizar ejercicio automático, kg/lb por ejercicio.
 - **Serie por tiempo en pantalla completa:** falta mockup; `TimedSetRow` se reusa tal cual.
@@ -71,3 +71,12 @@ Cabecera, avance, plan del Coach, plegado, tarjeta abierta, serie actual con dib
 - **Serie actual:** cifra siempre blanca; serie vacía → raya tenue y HECHA deshabilitado. Línea gris sin «Sin tipo».
 - **Dibujo de la carga:** solo barra dibuja discos (un único peso de barra en Equipo); lo no definido por el diseño (1,25 y 0,25 kg, libras) va en gris.
 - **Pendiente:** serie por tiempo en pantalla completa (mockup por llegar; hasta entonces `TimedSetRow` tal cual).
+
+
+## Descanso nuevo (Z1-D2)
+Con el «Diseño nuevo» encendido **no se dibuja la burbuja** (apagado, la burbuja y su hoja son idénticas a antes). Lo lee todo de **una sola instancia** (`useRestTimer`, elevada a un contexto en App: `RestTimerContext`); no hay temporizador libre.
+- **Fila bajo HECHA** (tarjeta abierta, también la de superset y la de tiempo): «Descanso · 1:42» en volt + una barra fina que se vacía. Solo mientras corre el descanso; tocarla abre la hoja. Sin «Sigue: …» (eso lo dice HECHA · SIGUE).
+- **Hoja** (`AppDescanso`): «Descanso · Sentadilla» y ✕, el tiempo grande en volt (rojo en los últimos 10 s), la barra, **−15 / +15** y **TERMINAR DESCANSO**. Sin pausa, sin atajos, sin «Cambiar». Al terminar el descanso (o saltarlo desde el PiP) la hoja se cierra y no reaparece sola.
+- **Barra inferior:** no es un 5º botón. Mientras corre el descanso, el ícono de la pestaña de la sesión (Rutinas) muestra el tiempo en volt («1:42»). **Tocarlo en la sesión abre la hoja; desde otra pestaña te lleva a la sesión** (si no, no habría cómo volver a ella mientras corre). Sin descanso, el ícono normal.
+- **Alerta de fin** a pantalla completa: mismo texto y comportamiento (alarma igual; «terminó hace…» pasados 5 s; APAGAR o tocarla), con los tokens nuevos (fondo volt, botón oscuro) en lugar del ámbar.
+- **PiP y modo «Completo»: idénticos.** El evento `start-rest-timer` sigue despachándose síncrono desde el toque de HECHA y `startBackground` se llama dentro de ese mismo toque (el gesto que necesitan `audio.play()` y `requestPictureInPicture()`); la hoja no demora nada.

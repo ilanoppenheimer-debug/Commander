@@ -13,14 +13,16 @@ function walk(dir) {
 }
 
 describe('useRestTimer: una sola instancia', () => {
-  it('solo AdvancedTimer lo importa (ningún otro archivo de src)', () => {
-    const importers = walk(SRC).filter((f) => /\buseRestTimer\b/.test(fs.readFileSync(f, 'utf8')) && !f.endsWith(path.join('hooks', 'useRestTimer.js'))).map((f) => path.relative(SRC, f)).sort();
-    expect(importers).toEqual([path.join('features', 'AdvancedTimer.jsx')]);
+  it('solo el proveedor (RestTimerContext) lo llama, exactamente una vez; la burbuja y el descanso nuevo leen el contexto', () => {
+    const callers = walk(SRC).filter((f) => /\buseRestTimer\(/.test(fs.readFileSync(f, 'utf8')) && !f.endsWith(path.join('hooks', 'useRestTimer.js'))).map((f) => path.relative(SRC, f)).sort();
+    expect(callers).toEqual([path.join('context', 'RestTimerContext.jsx')]);
+    expect(fs.readFileSync(path.join(SRC, 'context', 'RestTimerContext.jsx'), 'utf8').match(/useRestTimer\(/g)).toHaveLength(1);
   });
 
-  it('AdvancedTimer lo llama exactamente una vez', () => {
-    const src = fs.readFileSync(path.join(SRC, 'features', 'AdvancedTimer.jsx'), 'utf8');
-    expect(src.match(/useRestTimer\(/g)).toHaveLength(1);
+  it('la app tiene UN proveedor (App) y nada más lo monta salvo el respaldo de AdvancedTimer sin contexto (tests sueltos)', () => {
+    const mounts = walk(SRC).filter((f) => /<RestTimerProvider>/.test(fs.readFileSync(f, 'utf8'))).map((f) => path.relative(SRC, f)).sort();
+    expect(mounts).toEqual([path.join('App.jsx'), path.join('features', 'AdvancedTimer.jsx')]);
+    expect(fs.readFileSync(path.join(SRC, 'App.jsx'), 'utf8').match(/<RestTimerProvider>/g)).toHaveLength(1);
   });
 
   it('el hook es el único que escucha los eventos del descanso y que toca la clave guardada', () => {

@@ -33,21 +33,19 @@ describe('AdvancedTimer · esquina de la burbuja', () => {
     const p = pos(bubble(container));
     expect(p.y).toBeGreaterThan(H / 2); expect(p.x).toBeGreaterThan(W / 2);
   });
-  it('encendido: una esquina de arriba pasa abajo, del mismo lado, sin borrar lo guardado', () => {
+  it('encendido: la burbuja NO se dibuja (el descanso va en la fila del ejercicio, la hoja y el ícono de la barra); lo guardado no se borra', () => {
     useDesignStore.setState({ newDesign: true });
     localStorage.setItem('timerCorner', 'tl');
     const { container } = render(React.createElement(AdvancedTimer));
-    const p = pos(bubble(container));
-    expect(p.y).toBeGreaterThan(H / 2); expect(p.x).toBeLessThan(W / 2);
+    expect(bubble(container)).toBeNull();
     expect(localStorage.getItem('timerCorner')).toBe('tl');
   });
-  it('encender y apagar el interruptor con la burbuja puesta la mueve y la devuelve', () => {
+  it('encender y apagar el interruptor con la burbuja puesta la quita y la devuelve en su esquina', () => {
     localStorage.setItem('timerCorner', 'tr');
     const { container } = render(React.createElement(AdvancedTimer));
     const arriba = pos(bubble(container));
     act(() => { useDesignStore.setState({ newDesign: true }); });
-    const abajo = pos(bubble(container));
-    expect(abajo.y).toBeGreaterThan(H / 2); expect(abajo.x).toBe(arriba.x);
+    expect(bubble(container)).toBeNull();
     act(() => { useDesignStore.setState({ newDesign: false }); });
     expect(pos(bubble(container))).toEqual(arriba);
   });

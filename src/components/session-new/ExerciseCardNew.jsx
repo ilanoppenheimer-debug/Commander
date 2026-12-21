@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link as LinkIcon } from 'lucide-react';
 import { TimedBlock } from './TimedBlock';
+import { RestRow } from './RestRow';
 import { TimedSetListNew } from './TimedSetListNew';
 import { SetListNew } from './SetListNew';
 import { LoadDrawing } from './LoadDrawing';
@@ -41,7 +42,7 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
 
       {isTimed ? (
         <>
-          {cur >= 0 && <TimedBlock exercise={exercise} cur={cur} history={history} actions={actions} />}
+          {cur >= 0 && <><TimedBlock exercise={exercise} cur={cur} history={history} actions={actions} /><RestRow /></>}
           <TimedSetListNew exercise={exercise} currentIndex={cur} companion={getCompanion(exercise.name) || 'difficulty'} actions={actions} />
         </>
       ) : (
@@ -56,6 +57,7 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
               >
                 HECHA
               </button>
+              <RestRow />
             </>
           )}
           <SetListNew exercise={exercise} currentIndex={cur} actions={actions} />

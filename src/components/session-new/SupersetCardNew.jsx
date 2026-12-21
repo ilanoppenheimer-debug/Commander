@@ -5,6 +5,7 @@ import { LoadDrawing } from './LoadDrawing';
 import { ExerciseInfo, ExerciseSheets } from './ExerciseInfo';
 import { MemberSetsSheet } from './MemberSetsSheet';
 import { TimedBlock } from './TimedBlock';
+import { RestRow } from './RestRow';
 import { timedTime } from './TimedSetListNew';
 import { SecondsNumPad } from '../keypad/SecondsNumPad';
 import { getMeasurement } from '../../constants/exerciseMetadata';
@@ -61,7 +62,7 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
       </div>
       <ExerciseInfo exercise={target} onOpenSettings={() => setSettings(true)} withRest={false} />
 
-      {dueTimed && <TimedBlock exercise={due} cur={cur} history={history} actions={actions} doneLabel={nextLetter ? `HECHA · SIGUE ${nextLetter}` : 'HECHA'} />}
+      {dueTimed && <><TimedBlock exercise={due} cur={cur} history={history} actions={actions} doneLabel={nextLetter ? `HECHA · SIGUE ${nextLetter}` : 'HECHA'} /><RestRow /></>}
       {due && !dueTimed && (
         <>
           <CurrentSet
@@ -75,6 +76,7 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
           >
             {nextLetter ? `HECHA · SIGUE ${nextLetter}` : 'HECHA'}
           </button>
+          <RestRow />
         </>
       )}
 

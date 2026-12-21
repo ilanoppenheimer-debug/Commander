@@ -65,7 +65,7 @@ const diffStore = (prev, cur) => {
 
 // ── Arranque ─────────────────────────────────────────────────────────────────────────────────────────────────────
 // `routine`: lo que recibe startSession. `dbRoutines` / `blocks`: filas de Dexie. `history`: la prop de la vista. `before()`: metadata (localStorage).
-export const boot = async ({ routine, history = [], blocks = [], dbRoutines = [], before = () => {}, props = {}, syncRender = false, view = 'old' }) => {
+export const boot = async ({ routine, history = [], blocks = [], dbRoutines = [], before = () => {}, props = {}, syncRender = false, view = 'old', withRest = false }) => {
   const { db } = await import('../../src/db/database.js');
   const { useSessionStore, cancelPendingSessionPersist } = await import('../../src/stores/sessionStore.js');
   // view 'old' = ActiveSession.jsx (la del golden); view 'new' = ActiveSessionNew.jsx («Diseño nuevo», zona 1).
@@ -88,10 +88,21 @@ export const boot = async ({ routine, history = [], blocks = [], dbRoutines = []
   const showNotify = (message, type, opts) => { toasts.push([message, type, opts ? { duration: opts.duration, action: opts.action?.label } : undefined]); lastAction = opts?.action ?? null; };
   const onFinishMission = async (name, exercises, saveAsTemplate) => { calls.push(['finish', name, saveAsTemplate, (exercises || []).length]); };
   const onDiscardSession = () => { calls.push(['discard']); };
-  const rendered = render(React.createElement(ConfirmProvider, null, React.createElement(ActiveSession, {
+  const sessionView = React.createElement(ActiveSession, {
     onFinishMission, onDiscardSession, history, customExercises: [], addCustomExercise: () => {}, removeCustomExercise: () => {},
     barUnit: 'kg', showNotify, globalIncrementOverrides: {}, ...props,
-  })));
+  });
+  // `withRest`: como en App, UN proveedor del descanso con la burbuja / overlay (AdvancedTimer) y la barra inferior compacta al lado de la vista.
+  let tree = sessionView;
+  if (withRest) {
+    const { RestTimerProvider } = await import('../../src/context/RestTimerContext.jsx');
+    const { default: AdvancedTimer } = await import('../../src/features/AdvancedTimer.jsx');
+    const { default: BottomNav } = await import('../../src/components/layout/BottomNav.jsx');
+    const { ClipboardList, Clock } = await import('lucide-react');
+    const tabs = [{ id: 'routines', label: 'Rutinas', icon: ClipboardList }, { id: 'history', label: 'Historial', icon: Clock }];
+    tree = React.createElement(RestTimerProvider, null, React.createElement(AdvancedTimer), sessionView, React.createElement(BottomNav, { tabs, activeTab: props.navTab || 'routines', isTraining: true, onSelect: props.onNavSelect || (() => {}), compact: view === 'new' }));
+  }
+  const rendered = render(React.createElement(ConfirmProvider, null, tree));
   const container = rendered.container;
   // `syncRender`: cada cambio del store renderiza AL INSTANTE (flushSync desde un suscriptor registrado después del de React). En producción React agrupa
   // los renders hasta que termina el handler; con esto se vuelve visible el ORDEN de lo que un handler hace antes y después de escribir en el store.

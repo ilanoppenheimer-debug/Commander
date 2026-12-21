@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Timer, Pause, Play, RotateCcw, X, BellRing, Square } from 'lucide-react';
 import { useNewDesign } from '../hooks/useNewDesign';
-import { useRestTimer, formatTime } from '../hooks/useRestTimer';
+import { formatTime } from '../hooks/useRestTimer';
+import { RestTimerProvider, useRestTimerContext } from '../context/RestTimerContext';
+import { RestOverlayNew } from '../components/session-new/RestOverlayNew';
 
 const CORNER_KEY = 'timerCorner';
 const MARGIN = 16;
 const TIMER_SIZE = 56;
 const BOTTOM_NAV_HEIGHT = 80;
-const BOTTOM_NAV_HEIGHT_COMPACT = 52; // «Diseño nuevo»: la barra inferior compacta (solo íconos) de la sesión
 const formatLate = (ms) => {
   const s = Math.floor(ms / 1000);
   return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`;
@@ -25,9 +26,6 @@ function getCornerPos(corner, navHeight = BOTTOM_NAV_HEIGHT) {
   }
 }
 
-// «Diseño nuevo»: la burbuja se ancla abajo (a la izquierda o a la derecha, la que el atleta eligió) para no tapar la cabecera ni la tarjeta
-// del ejercicio. Apagado, devuelve la esquina tal cual (sin cambios). No toca lo guardado: al apagar el interruptor vuelve a su esquina.
-const dockedCorner = (corner, newDesign) => (newDesign ? `b${corner[1]}` : corner);
 
 function snapToCorner(x, y) {
   const w = window.innerWidth;
@@ -41,9 +39,9 @@ function snapToCorner(x, y) {
 }
 
 // La burbuja del descanso y su hoja: la VISTA de useRestTimer (el temporizador vive en el hook; aquí solo la burbuja arrastrable, su hoja y la alerta de fin).
-const AdvancedTimer = () => {
-  const newDesign = useNewDesign();
-  const navHeight = newDesign ? BOTTOM_NAV_HEIGHT_COMPACT : BOTTOM_NAV_HEIGHT; // la burbuja solo existe con sesión activa: con el diseño nuevo la barra es la compacta
+const RestBubble = () => {
+  const t = useRestTimerContext();
+  const navHeight = BOTTOM_NAV_HEIGHT;
 
   const [isExpanded,         setIsExpanded]         = useState(false);
   const [keypadOpen,         setKeypadOpen]         = useState(false);
@@ -51,11 +49,13 @@ const AdvancedTimer = () => {
   // La hoja se abre sola al empezar un descanso por el evento de una serie y se cierra a los 3 s.
   const autoCloseTimer = useRef(null);
   useEffect(() => () => clearTimeout(autoCloseTimer.current), []);
-  const t = useRestTimer({
+  // La burbuja se registra en el contexto: el hook (que vive en el proveedor) le avisa para abrir / cerrar su hoja.
+  t.view.current = {
     onPresetStart: () => setIsExpanded(false),
     onEventStart: () => { setIsExpanded(true); clearTimeout(autoCloseTimer.current); autoCloseTimer.current = setTimeout(() => setIsExpanded(false), 3000); },
     onEventCancel: () => { clearTimeout(autoCloseTimer.current); setIsExpanded(false); },
-  });
+  };
+  useEffect(() => () => { t.view.current = {}; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const { mode, isActive, alertInfo, sourceName, displaySecs, alertRed, showEndNow, restInProgress, hasActiveSession } = t;
   const { handleToggleActive, handleAdjust, setTimerPreset, resetTimer, dismissAlert, stopAlarmLoop } = t;
 
@@ -76,7 +76,7 @@ const AdvancedTimer = () => {
 
   useEffect(() => {
     const place = () => {
-      const savedCorner = dockedCorner(localStorage.getItem(CORNER_KEY) || 'br', newDesign);
+      const savedCorner = localStorage.getItem(CORNER_KEY) || 'br';
       setCorner(savedCorner);
       const pos = getCornerPos(savedCorner, navHeight);
       applyPos(pos.x, pos.y, false);
@@ -84,7 +84,7 @@ const AdvancedTimer = () => {
     place();
     window.addEventListener('resize', place);
     return () => window.removeEventListener('resize', place);
-  }, [newDesign]);
+  }, []);
 
   useEffect(() => {
     const show = () => setKeypadOpen(true);
@@ -121,7 +121,7 @@ const AdvancedTimer = () => {
 
   const handlePointerUp = () => {
     if (draggingRef.current) {
-      const corner = dockedCorner(snapToCorner(posRef.current.x, posRef.current.y), newDesign);
+      const corner = snapToCorner(posRef.current.x, posRef.current.y);
       const pos = getCornerPos(corner, navHeight);
       applyPos(pos.x, pos.y, true);
       localStorage.setItem(CORNER_KEY, corner);
@@ -341,5 +341,11 @@ const AdvancedTimer = () => {
     </>
   );
 };
+
+
+// Con el «Diseño nuevo» NO se dibuja la burbuja: el descanso es la fila del ejercicio, la hoja y el ícono de la barra (RestOverlayNew lleva también la alerta de
+// fin, con los tokens nuevos). Apagado, la burbuja y su hoja de siempre. Sin proveedor (tests sueltos) se crea uno; en App lo pone el proveedor de arriba.
+const Inner = () => (useNewDesign() ? <RestOverlayNew /> : <RestBubble />);
+const AdvancedTimer = () => (useRestTimerContext() ? <Inner /> : <RestTimerProvider><Inner /></RestTimerProvider>);
 
 export default AdvancedTimer;
