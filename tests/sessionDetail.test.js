@@ -2,7 +2,7 @@
 // PR "detalle de sesión": formato es-CL de 24 h (dateFormat), nombre único de "Guardar como plantilla" (nextTemplateName)
 // y guarda de doble toque / fallo del guardado en el detalle.
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { createElement as h } from 'react';
 import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
 import { fmtDateTime, fmtDate, fmtNumber } from '../src/utils/dateFormat.js';
@@ -66,6 +66,7 @@ describe('Guardar como plantilla en el detalle', () => {
     ({ db } = await import('../src/db/database.js'));
     repo = await import('../src/db/repository.js');
   });
+  afterEach(() => { cleanup(); }); // el último test dejaba el modal montado: su temporizador de foco (50 ms) disparaba tras cerrar el entorno («document is not defined» en CI)
   beforeEach(async () => { cleanup(); vi.restoreAllMocks(); await Promise.all(db.tables.map((t) => t.clear())); });
   const st = (w, r) => ({ id: `s${w}${r}`, type: 'normal', weight: w, reps: r, rpe: 8, completed: true });
   const SESSION = { historyId: 'h1', name: 'LEGS', completedAt: '2026-11-27T22:02:48Z', exercises: [{ id: 'e1', name: 'Sentadilla', equipment: 'barbell', sets: [st(100, 5)] }] };
