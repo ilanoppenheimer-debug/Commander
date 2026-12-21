@@ -10,7 +10,8 @@ import { SupersetCardNew, groupName } from './session-new/SupersetCardNew';
 import { OrderSheet } from './session-new/OrderSheet';
 import { SessionMenuSheet } from './session-new/SessionMenuSheet';
 import { useActiveSession } from '../hooks/useActiveSession';
-import { currentExerciseId, progressCounts, groupMembers } from '../utils/sessionProgress';
+import { RestRow } from './session-new/RestRow';
+import { currentExerciseId, progressCounts, groupMembers, firstPendingSetIndex, groupTurn } from '../utils/sessionProgress';
 import { timedHoldOfExercise } from '../utils/timedSetTimerStorage';
 
 // «Diseño nuevo» · zona 1 · sesión activa. Misma lógica que ActiveSession.jsx (useActiveSession, UNA instancia: aquí), otra vista.
@@ -53,6 +54,12 @@ export default function ActiveSessionNew({
     if (held && held.id !== ex.id) { setLockedNote(ex.id); clearTimeout(lockTimer.current); lockTimer.current = setTimeout(() => setLockedNote(null), 2200); return; }
     setManualId(ex.id);
   };
+
+  // ¿La tarjeta abierta lleva HECHA (y con él la fila del descanso)? Una tarjeta con HECHA es la de un ejercicio con una serie pendiente, o la de un grupo al que le toca un miembro.
+  // Si no la hay (todo hecho, o se abrió a mano uno ya terminado), la fila del descanso va igual en la pantalla: sobre FINALIZAR SESIÓN o al final de la lista. Nunca solo en la barra.
+  const shownOpen = exercisesWithPlaceholders.find((e) => e?.id === openId);
+  const shownMembers = shownOpen?.supersetId ? groupMembers(exercisesWithPlaceholders, shownOpen.supersetId) : [];
+  const openHasHecha = !!shownOpen && (shownMembers.length >= 2 ? !!groupTurn(shownMembers) : firstPendingSetIndex(shownOpen) >= 0);
 
   if (!session) return null;
   const { done, total } = progressCounts(exercises);
@@ -127,9 +134,11 @@ export default function ActiveSessionNew({
         })}
       </div>
 
+      {!openHasHecha && !(total > 0 && done === total) && <RestRow standalone />}
       <div className="mt-3 grid grid-cols-1">
         <button type="button" onClick={exerciseSelector.openToAdd} className="h-12 rounded-[14px] border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Ejercicio</button>
       </div>
+      {total > 0 && done === total && <RestRow standalone />}
       {total > 0 && done === total && (
         <button type="button" onClick={finish.openModal} className="mt-4 h-14 w-full rounded-[28px] bg-volt text-on-volt font-cond font-extrabold text-2xl tracking-[0.08em]">FINALIZAR SESIÓN</button>
       )}

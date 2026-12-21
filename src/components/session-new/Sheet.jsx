@@ -8,9 +8,7 @@ export function Sheet({ title, onClose, children, label }) {
     const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
-    // La burbuja del descanso se esconde mientras haya una hoja abierta (mismo aviso que usa el teclado; solo ella lo escucha).
-    window.dispatchEvent(new CustomEvent('iron-cmdr:keypad-opened'));
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; window.dispatchEvent(new CustomEvent('iron-cmdr:keypad-closed')); };
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [onClose]);
   return createPortal(
     <div className="fixed inset-0 z-[47] bg-black/60 flex items-end justify-center" onClick={onClose}>

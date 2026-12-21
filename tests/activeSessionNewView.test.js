@@ -198,12 +198,12 @@ describe('vista nueva · Z1-B', () => {
     a.stop();
   }, 60000);
 
-  it('con una hoja abierta se avisa a la burbuja del descanso para que no tape la hoja (y al cerrar, se libera)', async () => {
+  it('una hoja ya no avisa a la burbuja del descanso (con el diseño nuevo no hay burbuja: el descanso es la fila, la hoja y el ícono de la barra)', async () => {
     const a = await boot({ routine: emptyRoutine(), view: 'new' });
     const seen = []; const on = (e) => seen.push(e.type); ['iron-cmdr:keypad-opened', 'iron-cmdr:keypad-closed'].forEach((t) => window.addEventListener(t, on));
-    await a.click(screen.getByRole('button', { name: 'Opciones de la sesión' })); expect(seen).toEqual(['iron-cmdr:keypad-opened']);
+    await a.click(screen.getByRole('button', { name: 'Opciones de la sesión' })); expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' }); await a.settle();
-    expect(seen).toEqual(['iron-cmdr:keypad-opened', 'iron-cmdr:keypad-closed']);
+    expect(seen).toEqual([]);
     ['iron-cmdr:keypad-opened', 'iron-cmdr:keypad-closed'].forEach((t) => window.removeEventListener(t, on));
     a.stop();
   }, 60000);

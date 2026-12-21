@@ -3,12 +3,13 @@ import { clock } from './format';
 
 // Fila del descanso bajo HECHA (tarjeta abierta, también la de superset): «Descanso · 1:42» + una barra fina que se vacía. Solo mientras corre el descanso;
 // tocarla abre la hoja. Sin «Sigue: …» (eso lo dice HECHA · SIGUE). Lee la instancia única de useRestTimer (contexto); sin proveedor no se dibuja.
-export function RestRow() {
+// `standalone`: fuera de una tarjeta (sobre FINALIZAR SESIÓN o al final de la lista), sobre el fondo de la pantalla: lleva su propia superficie.
+export function RestRow({ standalone = false }) {
   const t = useRestTimerContext();
   if (!t || !t.running) return null;
   const frac = Math.min(1, Math.max(0, t.displaySecs / t.totalSecs));
   return (
-    <button type="button" onClick={t.openSheet} aria-label={`Descanso ${clock(t.displaySecs)}`} className="mt-2.5 w-full rounded-2xl bg-ic-bg px-4 pt-2.5 pb-3 text-left">
+    <button type="button" onClick={t.openSheet} aria-label={`Descanso ${clock(t.displaySecs)}`} className={`${standalone ? 'mt-3.5 bg-ic-surface' : 'mt-2.5 bg-ic-bg'} w-full rounded-2xl px-4 pt-2.5 pb-3 text-left`}>
       <span className="flex items-baseline justify-between">
         <span className="text-[13px] text-ic-muted">Descanso</span>
         <span className="font-cond font-extrabold text-[28px] leading-none text-volt tabular-nums">{clock(t.displaySecs)}</span>

@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { playTacticalAlarm, playPreAlert, stopAlarm } from '../services/audioService';
 import { useSessionStore } from '../stores/sessionStore';
+import { useDesignStore } from '../stores/designStore';
 import { REST_TIMER_KEY, clearRestTimerStorage } from '../utils/restTimerStorage';
 import { acquireWakeLock, releaseWakeLock as releaseWakeLockOwner } from '../utils/wakeLock';
 import { startBackground, bgComplete, bgPreAlert, stopBackground, bgHandlesAlarm, bgAlarming } from '../features/restBackground';
@@ -372,6 +373,7 @@ export function useRestTimer(options = {}) {
       totalSecs: total,
       name: sourceRef.current,
       next: nextRef.current,
+      newDesign: useDesignStore.getState().newDesign, // la ventana PiP se dibuja con los tokens del «Diseño nuevo» (solo colores y fuente)
     };
   };
   bgActionsRef.current = { stop: resetTimer, dismiss: dismissAlert };

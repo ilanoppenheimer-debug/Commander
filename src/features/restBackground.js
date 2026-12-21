@@ -160,21 +160,27 @@ const installActions = (st) => {
 };
 
 // ── A) Picture-in-Picture ────────────────────────────────────────────────────────────
-const drawFrame = (ctx, w, h, { remainingSecs, totalSecs, name }, done) => {
-  ctx.fillStyle = done ? '#f59e0b' : '#0f172a';
+// Colores y fuente de la ventana PiP. Clásico: slate/ámbar y monoespaciada (como siempre). «Diseño nuevo» (`snap.newDesign`): fondo ic-bg, volt, rojo de la
+// intensidad y Barlow Condensed 800 en los números. Solo cambia el dibujo: cómo se abre / cierra la ventana y el audio no se tocan.
+const PIP_CLASSIC = { bg: '#0f172a', bgDone: '#f59e0b', label: '#94a3b8', time: '#fff', timeRed: '#ef4444', doneInk: '#000', track: '#1e293b', fill: '#f59e0b', font: (px) => `bold ${px}px ui-monospace, monospace` };
+const PIP_NEW = { bg: '#101215', bgDone: '#C8F031', label: '#9AA0A8', time: '#C8F031', timeRed: '#D7262B', doneInk: '#101215', track: '#2C3036', fill: '#C8F031', font: (px) => `800 ${px}px "Barlow Condensed", "Arial Narrow", system-ui, sans-serif` };
+export const drawFrame = (ctx, w, h, { remainingSecs, totalSecs, name, newDesign }, done) => {
+  const t = newDesign ? PIP_NEW : PIP_CLASSIC;
+  if (newDesign) { try { document.fonts?.load?.('800 84px "Barlow Condensed"'); } catch { /* best effort: si no está cargada, se dibuja con la de respaldo */ } }
+  ctx.fillStyle = done ? t.bgDone : t.bg;
   ctx.fillRect(0, 0, w, h);
   ctx.textAlign = 'center';
-  ctx.fillStyle = done ? '#000' : '#94a3b8';
+  ctx.fillStyle = done ? t.doneInk : t.label;
   ctx.font = 'bold 20px system-ui, sans-serif';
   const label = (name || 'Descanso').length > 26 ? `${(name || '').slice(0, 25)}…` : (name || 'Descanso');
   ctx.fillText(label, w / 2, 34);
-  ctx.fillStyle = done ? '#000' : (remainingSecs <= 10 ? '#ef4444' : '#fff');
-  ctx.font = `bold ${done ? 40 : 84}px ui-monospace, monospace`;
+  ctx.fillStyle = done ? t.doneInk : (remainingSecs <= 10 ? t.timeRed : t.time);
+  ctx.font = t.font(done ? 40 : (newDesign ? 104 : 84));
   ctx.fillText(done ? '¡FIN!' : fmt(remainingSecs), w / 2, done ? h / 2 + 14 : h / 2 + 30);
   if (!done && totalSecs > 0) {
     const p = Math.min(1, Math.max(0, 1 - remainingSecs / totalSecs));
-    ctx.fillStyle = '#1e293b'; ctx.fillRect(20, h - 28, w - 40, 8);
-    ctx.fillStyle = '#f59e0b'; ctx.fillRect(20, h - 28, (w - 40) * p, 8);
+    ctx.fillStyle = t.track; ctx.fillRect(20, h - 28, w - 40, 8);
+    ctx.fillStyle = t.fill; ctx.fillRect(20, h - 28, (w - 40) * p, 8);
   }
 };
 
