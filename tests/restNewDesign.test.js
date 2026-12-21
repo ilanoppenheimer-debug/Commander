@@ -99,6 +99,13 @@ describe('paridad del gesto de PiP / audio y del evento con la vista actual', ()
     expect(n).toEqual(o); expect(n.calls).toBe(1); expect(n.shape).toEqual(['getSnapshot', 'onDismiss', 'onStop']); expect(n.key).toEqual({ dur: 60, ex: 'Sentadilla', next: 'Sentadilla · serie 2' });
   }, 90000);
 
+  it('el PiP lee el tema de la instantánea: newDesign true con el diseño nuevo y false con el actual (el resto de la instantánea igual)', async () => {
+    const snap = async (view) => { const a = view === 'new' ? await bootN() : await bootO(); const b = view === 'new' ? hecha() : within(a.card('Sentadilla')).getAllByLabelText(/^(Completar|Desmarcar)$/)[0]; await a.click(b); const x = bgParams.getSnapshot(); a.stop(); return x; };
+    const n = await snap('new'); const o = await snap('old');
+    expect(n.newDesign).toBe(true); expect(o.newDesign).toBe(false);
+    expect(Object.keys(n).sort()).toEqual(['name', 'newDesign', 'next', 'remainingSecs', 'totalSecs']); expect({ ...n, newDesign: 0 }).toEqual({ ...o, newDesign: 0 });
+  }, 90000);
+
   it('onStop (saltar el descanso desde el PiP / notificación) quita la fila', async () => {
     const a = await bootN();
     await a.click(hecha()); await a.act(async () => { bgParams.onStop(); }); await a.settle(); expect(row()).toBeNull();
@@ -198,6 +205,76 @@ describe('fila en las tarjetas de tiempo y la hoja que no reaparece', () => {
     await at(a, 4); await back(); expect(screen.getByRole('alertdialog').textContent).toContain('terminó hace');
     a.stop();
   }, 60000);
+});
+
+describe('sin tarjeta abierta con HECHA: la fila va igual en la pantalla (nunca el descanso solo en la barra)', () => {
+  const finalizar = () => screen.getByRole('button', { name: 'FINALIZAR SESIÓN' });
+  const store = async () => (await import('../src/stores/sessionStore.js')).useSessionStore;
+  const one = () => ({ id: null, name: 'U', exercises: [{ id: 'e1', name: 'Sentadilla', equipment: 'barbell', restSeconds: 60, sets: [st('a1', { weight: '100', reps: '5' })] }] });
+  const two = () => ({ id: null, name: 'D', exercises: [
+    { id: 'e1', name: 'Sentadilla', equipment: 'barbell', restSeconds: 60, sets: [st('a1', { weight: '100', reps: '5' })] },
+    { id: 'e2', name: 'Dominadas', equipment: 'bodyweight', restSeconds: 90, sets: [st('b1', { weight: '10', reps: '6' })] },
+  ] });
+  it('todo hecho: la última HECHA arranca el descanso y la fila queda justo sobre FINALIZAR SESIÓN (una sola, y abre la hoja)', async () => {
+    const a = await bootN(one);
+    await a.click(hecha());
+    expect(finalizar()).toBeTruthy(); expect(screen.getAllByRole('button', { name: /^Descanso \d/ })).toHaveLength(1);
+    expect(row().compareDocumentPosition(finalizar()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // la fila va antes (sobre) FINALIZAR
+    expect(row().textContent).toContain('1:00'); expect(screen.getByTestId('nav-rest-time')).toBeTruthy();
+    await a.click(row()); expect(screen.getByRole('dialog', { name: 'Descanso' })).toBeTruthy();
+    a.stop();
+  }, 60000);
+
+  it('un ejercicio ya terminado abierto a mano (sin HECHA): la fila va al final de la lista, no en una tarjeta', async () => {
+    const a = await bootN(two);
+    await a.click(hecha()); // Sentadilla hecha; el descanso arranca y la tarjeta abierta pasa a Dominadas (con HECHA)
+    await a.click(screen.getByRole('button', { name: /Sentadilla/ })); // abre a mano la terminada: sin HECHA
+    expect(screen.queryByRole('button', { name: /^HECHA/ })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /^Descanso \d/ })).toHaveLength(1);
+    const add = screen.getByRole('button', { name: '+ Ejercicio' });
+    expect(row().compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // antes de «+ Ejercicio», al final de la lista
+    a.stop();
+  }, 60000);
+
+  it('un grupo ya terminado abierto a mano (hay otro ejercicio pendiente): sin HECHA, la fila va al final de la lista', async () => {
+    const rt = () => ({ id: null, name: 'GP', exercises: [
+      { id: 'g1', name: 'Curl Bayesiano', equipment: 'dumbbell', restSeconds: 45, supersetId: 'ss', sets: [st('c1', { weight: '20', reps: '10' })] },
+      { id: 'g2', name: 'Extensión Katana', equipment: 'cable', restSeconds: 75, supersetId: 'ss', sets: [st('d1', { weight: '18', reps: '10' })] },
+      { id: 'e3', name: 'Dominadas', equipment: 'bodyweight', restSeconds: 90, sets: [st('b1', { weight: '10', reps: '6' })] },
+    ] });
+    const a = await bootN(rt);
+    await a.click(hecha()); await a.click(hecha()); // el grupo termina: descanso; pasa a Dominadas
+    await a.click(screen.getByRole('button', { name: /Curl Bayesiano/ })); // abre a mano el grupo terminado
+    expect(screen.queryByRole('button', { name: /^HECHA/ })).toBeNull(); expect(screen.getByText('DUETO', { exact: false })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: /^Descanso \d/ })).toHaveLength(1);
+    expect(row().compareDocumentPosition(screen.getByRole('button', { name: '+ Ejercicio' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    a.stop();
+  }, 90000);
+
+  it('la fila suelta lleva su propia superficie (ic-surface) y la de una tarjeta la de la tarjeta (ic-bg)', async () => {
+    const a = await bootN(two);
+    await a.click(hecha()); expect(row().className).toContain('bg-ic-bg'); expect(row().className).not.toContain('bg-ic-surface');
+    await a.click(screen.getByRole('button', { name: /Sentadilla/ }));
+    expect(row().className).toContain('bg-ic-surface'); expect(row().className).not.toContain('bg-ic-bg');
+    a.stop();
+  }, 60000);
+
+  it('con una tarjeta con HECHA la fila va en ella y NO se duplica al final', async () => {
+    const a = await bootN(two);
+    await a.click(hecha());
+    expect(screen.getAllByRole('button', { name: /^Descanso \d/ })).toHaveLength(1);
+    expect(hecha().compareDocumentPosition(row()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    a.stop();
+  }, 60000);
+
+  it('un grupo terminado abierto: la fila al final; sin descanso en curso no hay fila en ningún lado', async () => {
+    const a = await bootN(grupo);
+    for (let k = 0; k < 4; k++) await a.click(hecha());
+    expect(finalizar()).toBeTruthy(); expect(row()).toBeTruthy();
+    await a.click(row()); await a.click(screen.getByRole('button', { name: 'TERMINAR DESCANSO' }));
+    expect(row()).toBeNull();
+    a.stop();
+  }, 90000);
 });
 
 describe('ícono de la sesión en la barra', () => {
