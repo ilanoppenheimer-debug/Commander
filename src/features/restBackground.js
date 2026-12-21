@@ -163,10 +163,12 @@ const installActions = (st) => {
 // Colores y fuente de la ventana PiP. Clásico: slate/ámbar y monoespaciada (como siempre). «Diseño nuevo» (`snap.newDesign`): fondo ic-bg, volt, rojo de la
 // intensidad y Barlow Condensed 800 en los números. Solo cambia el dibujo: cómo se abre / cierra la ventana y el audio no se tocan.
 const PIP_CLASSIC = { bg: '#0f172a', bgDone: '#f59e0b', label: '#94a3b8', time: '#fff', timeRed: '#ef4444', doneInk: '#000', track: '#1e293b', fill: '#f59e0b', font: (px) => `bold ${px}px ui-monospace, monospace` };
-const PIP_NEW = { bg: '#101215', bgDone: '#C8F031', label: '#9AA0A8', time: '#C8F031', timeRed: '#D7262B', doneInk: '#101215', track: '#2C3036', fill: '#C8F031', font: (px) => `800 ${px}px "Barlow Condensed", "Arial Narrow", system-ui, sans-serif` };
+// (los nombres de fuente CSS no distinguen mayúsculas: en minúscula para no confundirse con texto de pantalla en el escáner de vocabulario)
+const COND_FAMILY = ['barlow condensed', 'arial narrow', 'system-ui', 'sans-serif'].map((f) => (f.includes(' ') ? JSON.stringify(f) : f)).join(', ');
+const PIP_NEW = { bg: '#101215', bgDone: '#C8F031', label: '#9AA0A8', time: '#C8F031', timeRed: '#D7262B', doneInk: '#101215', track: '#2C3036', fill: '#C8F031', font: (px) => ['800', `${px}px`, COND_FAMILY].join(' ') };
 export const drawFrame = (ctx, w, h, { remainingSecs, totalSecs, name, newDesign }, done) => {
   const t = newDesign ? PIP_NEW : PIP_CLASSIC;
-  if (newDesign) { try { document.fonts?.load?.('800 84px "Barlow Condensed"'); } catch { /* best effort: si no está cargada, se dibuja con la de respaldo */ } }
+  if (newDesign) { try { document.fonts?.load?.(['800', '84px', COND_FAMILY].join(' ')); } catch { /* best effort: si no está cargada, se dibuja con la de respaldo */ } }
   ctx.fillStyle = done ? t.bgDone : t.bg;
   ctx.fillRect(0, 0, w, h);
   ctx.textAlign = 'center';

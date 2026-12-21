@@ -48,7 +48,7 @@ describe('PiP del descanso: tema', () => {
     const log = run(drawFrame, { remainingSecs: 102, totalSecs: 120, name: 'Sentadilla', newDesign: true }, false);
     const sets = (k) => log.filter((c) => c[0] === 'set' && c[1] === k).map((c) => c[2]);
     expect(sets('fillStyle')).toEqual(['#101215', '#9AA0A8', '#C8F031', '#2C3036', '#C8F031']);
-    expect(sets('font')[1]).toMatch(/^800 104px "Barlow Condensed"/); expect(sets('font')[0]).toBe('bold 20px system-ui, sans-serif'); // el nombre sigue con la de siempre
+    expect(sets('font')[1]).toMatch(/^800 104px "barlow condensed"/); expect(sets('font')[0]).toBe('bold 20px system-ui, sans-serif'); // el nombre sigue con la de siempre
     expect(log.some((c) => c[0] === 'fillText' && c[1] === '1:42')).toBe(true);
     expect(sets('fillStyle')).not.toContain('#f59e0b'); expect(sets('fillStyle')).not.toContain('#0f172a');
   });
@@ -62,7 +62,7 @@ describe('PiP del descanso: tema', () => {
     const log = run(drawFrame, { remainingSecs: 0, totalSecs: 120, name: 'X', newDesign: true }, true);
     const fills = log.filter((c) => c[0] === 'set' && c[1] === 'fillStyle').map((c) => c[2]);
     expect(fills[0]).toBe('#C8F031'); expect(fills.slice(1)).toEqual(['#101215', '#101215']);
-    expect(log.filter((c) => c[0] === 'set' && c[1] === 'font')[1][2]).toMatch(/^800 40px "Barlow Condensed"/);
+    expect(log.filter((c) => c[0] === 'set' && c[1] === 'font')[1][2]).toMatch(/^800 40px "barlow condensed"/);
     expect(log.some((c) => c[0] === 'fillText' && c[1] === '¡FIN!')).toBe(true);
   });
 });
