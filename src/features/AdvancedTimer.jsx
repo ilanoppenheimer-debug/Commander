@@ -1,25 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Timer, Pause, Play, RotateCcw, X, BellRing, Square } from 'lucide-react';
-import { playTacticalAlarm, playPreAlert, stopAlarm } from '../services/audioService';
-import { useSessionStore } from '../stores/sessionStore';
-import { REST_TIMER_KEY, clearRestTimerStorage } from '../utils/restTimerStorage';
 import { useNewDesign } from '../hooks/useNewDesign';
-import { acquireWakeLock, releaseWakeLock as releaseWakeLockOwner } from '../utils/wakeLock';
-
-const REST_LOCK_OWNER = 'rest-timer';
-import { startBackground, bgComplete, bgPreAlert, stopBackground, bgHandlesAlarm, bgAlarming } from './restBackground';
+import { useRestTimer, formatTime } from '../hooks/useRestTimer';
 
 const CORNER_KEY = 'timerCorner';
-const TIMER_STORAGE_KEY = REST_TIMER_KEY;
 const MARGIN = 16;
 const TIMER_SIZE = 56;
 const BOTTOM_NAV_HEIGHT = 80;
 const BOTTOM_NAV_HEIGHT_COMPACT = 52; // «Diseño nuevo»: la barra inferior compacta (solo íconos) de la sesión
-// The alarm repeats every 5s, 6 plays in total: ~30s of sound at most, unless the athlete
-// silences it first (overlay tap / any timer control).
-const ALARM_REPEAT_MS = 5000;
-const ALARM_MAX_REPEATS = 6;
-
 const formatLate = (ms) => {
   const s = Math.floor(ms / 1000);
   return s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`;
@@ -52,359 +40,30 @@ function snapToCorner(x, y) {
   return 'br';
 }
 
+// La burbuja del descanso y su hoja: la VISTA de useRestTimer (el temporizador vive en el hook; aquí solo la burbuja arrastrable, su hoja y la alerta de fin).
 const AdvancedTimer = () => {
-  // Single definition of "training in progress" shared with the rest of the app
-  // (isTraining in App.jsx is the same session !== null check) — the timer follows
-  // it rather than inventing a second notion of "active" that could drift from it.
-  const hasActiveSession = useSessionStore(state => state.session !== null);
-  const hydrated = useSessionStore(state => state.hydrated);
   const newDesign = useNewDesign();
   const navHeight = newDesign ? BOTTOM_NAV_HEIGHT_COMPACT : BOTTOM_NAV_HEIGHT; // la burbuja solo existe con sesión activa: con el diseño nuevo la barra es la compacta
 
-  const [mode,               setMode]               = useState('stopwatch');
-  const [initialTimerSeconds,setInitialTimerSeconds] = useState(60);
-  const [isActive,           setIsActive]           = useState(false);
   const [isExpanded,         setIsExpanded]         = useState(false);
   const [keypadOpen,         setKeypadOpen]         = useState(false);
-  // Tick triggers re-renders; source of truth is always Date.now() - startedAt
-  const [tick,               setTick]               = useState(0);
-
-  // Time accounting refs (not state — mutations don't cause re-renders)
-  const startedAtRef      = useRef(null); // ms when the current running period began
-  const accumulatedMsRef  = useRef(0);    // ms from completed running periods
-  const adjustSecsRef     = useRef(0);    // cumulative +/- from user buttons
-  const completedRef      = useRef(false);
-  const preAlertFiredRef  = useRef(false);
-  const nextRef            = useRef(null);  // "what's next" label sent with the rest-timer event
-  const sourceRef          = useRef(null);  // exercise whose set started the running rest
-  const [sourceName, setSourceName] = useState(null);
   const [corner, setCorner] = useState('br');
-  const prevHasSessionRef  = useRef(hasActiveSession);
-  // End-of-rest alert shown full screen: { at: ms when it finished, next: label | null }
-  const [alertInfo, setAlertInfo] = useState(null);
-  // Rest timer outside the app (PiP, or PiP + locked-screen audio in "Completo"; features/restBackground.js):
-  // live snapshot of the countdown for it to draw/report.
-  const bgSnapshotRef = useRef(() => ({ remainingSecs: 0, totalSecs: 0, name: null, next: null }));
-  // Mirrors initialTimerSeconds but is also written synchronously by setTimerPreset: the
-  // auto-start runs inside the same tap, before React has re-rendered with the new state.
-  const durationRef = useRef(initialTimerSeconds);
-  useEffect(() => { durationRef.current = initialTimerSeconds; }, [initialTimerSeconds]);
-  const bgActionsRef = useRef({ stop: () => {}, dismiss: () => {} });
-  const bgParams = () => ({
-    getSnapshot: () => bgSnapshotRef.current(),
-    onStop: () => bgActionsRef.current.stop(),       // "stop" while counting: skip the rest
-    onDismiss: () => bgActionsRef.current.dismiss(), // pause/stop/close while the alarm sounds
+  // La hoja se abre sola al empezar un descanso por el evento de una serie y se cierra a los 3 s.
+  const autoCloseTimer = useRef(null);
+  useEffect(() => () => clearTimeout(autoCloseTimer.current), []);
+  const t = useRestTimer({
+    onPresetStart: () => setIsExpanded(false),
+    onEventStart: () => { setIsExpanded(true); clearTimeout(autoCloseTimer.current); autoCloseTimer.current = setTimeout(() => setIsExpanded(false), 3000); },
+    onEventCancel: () => { clearTimeout(autoCloseTimer.current); setIsExpanded(false); },
   });
-
-  // Alarm repeat loop — separate mechanism from completedRef, which keeps meaning
-  // "the timer has finished" for the rest of the component regardless of whether the
-  // alarm is still repeating or already silenced.
-  const alarmIntervalRef  = useRef(null);
-  const alarmRepeatsRef   = useRef(0);
+  const { mode, isActive, alertInfo, sourceName, displaySecs, alertRed, showEndNow, restInProgress, hasActiveSession } = t;
+  const { handleToggleActive, handleAdjust, setTimerPreset, resetTimer, dismissAlert, stopAlarmLoop } = t;
 
   // Draggable button ref
   const timerRef     = useRef(null);
   const draggingRef  = useRef(false);
   const startPosRef  = useRef({ x: null, y: null });
   const posRef       = useRef({ x: 0, y: 0 });
-
-  // ── Core time calculation ──────────────────────────────────────────────────
-
-  const getElapsedMs = () => {
-    const acc = accumulatedMsRef.current;
-    if (!startedAtRef.current) return acc;
-    return acc + (Date.now() - startedAtRef.current);
-  };
-
-  const getDisplaySeconds = () => {
-    const elapsedSecs = getElapsedMs() / 1000;
-    if (mode === 'timer') {
-      return Math.max(0, Math.ceil(initialTimerSeconds + adjustSecsRef.current - elapsedSecs));
-    }
-    return Math.floor(elapsedSecs + adjustSecsRef.current);
-  };
-
-  const formatTime = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-
-  // ── Alarm repeat loop ────────────────────────────────────────────────────────
-  // Started when the timer reaches 0 (app visible or not): playTacticalAlarm() every 5s,
-  // 6 plays in total (~30s cap). Silenced by the full-screen alert, any timer control,
-  // or the session ending. clearAlarmInterval only stops the repetition (used at the cap,
-  // so the last alarm isn't cut off); stopAlarmLoop also silences what is still sounding.
-
-  const clearAlarmInterval = () => {
-    if (alarmIntervalRef.current) {
-      clearInterval(alarmIntervalRef.current);
-      alarmIntervalRef.current = null;
-    }
-    alarmRepeatsRef.current = 0;
-  };
-
-  const stopAlarmLoop = () => {
-    clearAlarmInterval();
-    stopAlarm();
-  };
-
-  const startAlarmLoop = () => {
-    alarmRepeatsRef.current = 1;
-    playTacticalAlarm();
-    alarmIntervalRef.current = setInterval(() => {
-      alarmRepeatsRef.current += 1;
-      playTacticalAlarm();
-      if (alarmRepeatsRef.current >= ALARM_MAX_REPEATS) clearAlarmInterval();
-    }, ALARM_REPEAT_MS);
-  };
-
-  const dismissAlert = () => {
-    stopAlarmLoop();
-    stopBackground();
-    setAlertInfo(null);
-  };
-
-  // ── Screen Wake Lock ─────────────────────────────────────────────────────────
-  // Keeps the screen on while a REST timer is counting down, so the app stays in the
-  // foreground and the alert can actually be seen/heard. Shared util: it re-requests the
-  // lock when the tab becomes visible again while somebody still holds it.
-  const requestWakeLock = () => acquireWakeLock(REST_LOCK_OWNER);
-  const releaseWakeLock = () => releaseWakeLockOwner(REST_LOCK_OWNER);
-
-  // ── Interval — ticks every 250ms while active ──────────────────────────────
-
-  useEffect(() => {
-    if (!isActive) return;
-    const interval = setInterval(() => setTick(t => t + 1), 250);
-    return () => clearInterval(interval);
-  }, [isActive]);
-
-  // Safety net — clears a mid-loop alarm interval if the component ever unmounts.
-  useEffect(() => () => { stopAlarmLoop(); stopBackground(); }, []);
-
-  // ── Completion detection and pre-alert (runs after every tick) ────────────
-
-  useEffect(() => {
-    if (!isActive || mode !== 'timer') return;
-    const remaining = getDisplaySeconds();
-    if (remaining <= 10 && !preAlertFiredRef.current) {
-      preAlertFiredRef.current = true;
-      // "PiP": the floating window is closed first and then the clip sounds (a playing PiP video
-      // makes any sound take persistent audio focus). "Completo": it sounds through the
-      // background <audio>. Otherwise the short clip.
-      bgPreAlert().then((handled) => { if (!handled) playPreAlert(); }).catch(() => playPreAlert());
-    }
-    if (remaining <= 0 && !completedRef.current) {
-      completedRef.current = true;
-      setIsActive(false);
-      persistTimerState(null); // clear storage
-      releaseWakeLock();
-      // Visible or not, the alarm repeats until silenced (30s cap) and the full-screen alert
-      // is raised — if the app was hidden, it's what the athlete sees on coming back.
-      // (In "Completo" the background <audio> element plays the alarm.)
-      bgComplete();
-      if (!bgHandlesAlarm()) startAlarmLoop();
-      setAlertInfo({ at: Date.now(), next: nextRef.current, name: sourceRef.current });
-    }
-  }); // runs on every render; fine since it checks refs before acting
-
-  // ── Wake-up on tab/app returning to foreground ─────────────────────────────
-
-  useEffect(() => {
-    const handler = () => {
-      if (document.visibilityState === 'visible') {
-        setTick(t => t + 1);
-      }
-    };
-    document.addEventListener('visibilitychange', handler);
-    return () => document.removeEventListener('visibilitychange', handler);
-  }, []);
-
-  // ── Restore from localStorage once the saved session has been loaded ───────
-  // Not on first mount: session is still null until hydrateFromDb finishes, and a timer
-  // with no session (a leftover key) has nothing to time — it is dropped, never restored.
-
-  useEffect(() => {
-    if (!hydrated) return;
-    if (useSessionStore.getState().session === null) { clearRestTimerStorage(); return; }
-    try {
-      const stored = JSON.parse(localStorage.getItem(TIMER_STORAGE_KEY) || 'null');
-      if (stored && stored.startedAt && stored.duration) {
-        const elapsed = (Date.now() - stored.startedAt - (stored.accumulatedMs || 0)) / 1000;
-        if (elapsed < stored.duration + (stored.adjustSecs || 0)) {
-          startedAtRef.current     = stored.startedAt;
-          accumulatedMsRef.current = stored.accumulatedMs || 0;
-          adjustSecsRef.current    = stored.adjustSecs || 0;
-          nextRef.current          = stored.next || null;
-          sourceRef.current        = stored.exerciseName || null;
-          setSourceName(stored.exerciseName || null);
-          completedRef.current     = false;
-          preAlertFiredRef.current = false;
-          setMode('timer');
-          setInitialTimerSeconds(stored.duration);
-          setIsActive(true);
-          setTick(t => t + 1);
-          requestWakeLock();
-        } else {
-          localStorage.removeItem(TIMER_STORAGE_KEY);
-        }
-      }
-    } catch {
-      localStorage.removeItem(TIMER_STORAGE_KEY);
-    }
-  }, [hydrated]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // ── localStorage helpers ───────────────────────────────────────────────────
-
-  const persistTimerState = (state) => {
-    try {
-      if (state) localStorage.setItem(TIMER_STORAGE_KEY, JSON.stringify(state));
-      else localStorage.removeItem(TIMER_STORAGE_KEY);
-    } catch {}
-  };
-
-  // ── Controls ───────────────────────────────────────────────────────────────
-
-  const startOrResume = () => {
-    stopAlarmLoop();
-    startedAtRef.current = Date.now();
-    completedRef.current     = false;
-    preAlertFiredRef.current = false;
-    setIsActive(true);
-    setTick(t => t + 1);
-    if (mode === 'timer') {
-      requestWakeLock();
-      persistTimerState({
-        startedAt:    Date.now(),
-        duration:     initialTimerSeconds,
-        accumulatedMs: accumulatedMsRef.current,
-        adjustSecs:   adjustSecsRef.current,
-        exerciseName: sourceRef.current,
-        next:         nextRef.current,
-      });
-    }
-  };
-
-  const pause = () => {
-    if (!startedAtRef.current) return;
-    accumulatedMsRef.current += Date.now() - startedAtRef.current;
-    startedAtRef.current = null;
-    setIsActive(false);
-    persistTimerState(null);
-    releaseWakeLock();
-    stopBackground();
-  };
-
-  const resetTimer = () => {
-    stopAlarmLoop();
-    stopBackground();
-    startedAtRef.current     = null;
-    accumulatedMsRef.current = 0;
-    adjustSecsRef.current    = 0;
-    completedRef.current     = false;
-    preAlertFiredRef.current = false;
-    setIsActive(false);
-    setAlertInfo(null);
-    sourceRef.current = null;
-    setSourceName(null);
-    setTick(t => t + 1);
-    persistTimerState(null);
-    releaseWakeLock();
-  };
-
-  // The session ending (finish or discard) ends the rest timer with it: interval, alarm,
-  // persisted key and wake lock. Only the true -> false TRANSITION counts — the initial
-  // false before hydration must not wipe a timer about to be restored.
-  useEffect(() => {
-    if (prevHasSessionRef.current && !hasActiveSession) {
-      resetTimer();
-      clearRestTimerStorage();
-    }
-    prevHasSessionRef.current = hasActiveSession;
-  }, [hasActiveSession]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleToggleActive = () => {
-    stopAlarmLoop();
-    if (isActive) pause();
-    else startOrResume();
-  };
-
-  const handleAdjust = (deltaSecs) => {
-    adjustSecsRef.current += deltaSecs;
-    if (mode === 'timer' && getDisplaySeconds() <= 0) {
-      adjustSecsRef.current -= deltaSecs; // revert
-    }
-    setTick(t => t + 1);
-    if (navigator.vibrate) navigator.vibrate(30);
-    // Update localStorage
-    if (mode === 'timer' && startedAtRef.current) {
-      persistTimerState({
-        startedAt:    startedAtRef.current,
-        duration:     initialTimerSeconds,
-        accumulatedMs: accumulatedMsRef.current,
-        adjustSecs:   adjustSecsRef.current,
-        exerciseName: sourceRef.current,
-        next:         nextRef.current,
-      });
-    }
-  };
-
-  const setTimerPreset = (secs, next = null, name = null) => {
-    if (bgAlarming()) stopBackground(); // a new rest ends the previous alarm held by the background audio / window
-    durationRef.current = secs;
-    stopAlarmLoop();
-    setAlertInfo(null);
-    nextRef.current = next;
-    sourceRef.current = name;
-    setSourceName(name);
-    requestWakeLock();
-    startedAtRef.current     = Date.now();
-    accumulatedMsRef.current = 0;
-    adjustSecsRef.current    = 0;
-    completedRef.current     = false;
-    preAlertFiredRef.current = false;
-    setMode('timer');
-    setInitialTimerSeconds(secs);
-    setIsActive(true);
-    setIsExpanded(false);
-    setTick(t => t + 1);
-    persistTimerState({
-      startedAt: Date.now(),
-      duration:  secs,
-      accumulatedMs: 0,
-      adjustSecs: 0,
-      exerciseName: name,
-      next,
-    });
-  };
-
-  // ── Listen for auto-trigger from session sets ──────────────────────────────
-
-  useEffect(() => {
-    let autoCloseTimer;
-    const handler = (e) => {
-      const { seconds: restSecs, next, exerciseName } = e.detail || {};
-      if (!restSecs) return;
-      setTimerPreset(restSecs, next || null, exerciseName || null);
-      // The background part (PiP, plus the audio + notification in "Completo")
-      // starts still inside the tap on a set's check button (the event is dispatched
-      // synchronously from its click handler), so audio.play() and requestPictureInPicture()
-      // have their user gesture. A PiP that can't open leaves the rest running, without any
-      // visible error.
-      startBackground(bgParams());
-      setIsExpanded(true);
-      clearTimeout(autoCloseTimer);
-      autoCloseTimer = setTimeout(() => setIsExpanded(false), 3000);
-    };
-    // One timer at a time: a timed-set hold that starts cancels the rest timer — running or
-    // already finished with its alarm/alert up — silently (no alarm, no end-of-rest overlay).
-    // resetTimer also releases the rest wake lock and the background audio/PiP.
-    const cancelHandler = () => { clearTimeout(autoCloseTimer); setIsExpanded(false); resetTimer(); };
-    window.addEventListener('iron-cmdr:start-rest-timer', handler);
-    window.addEventListener('iron-cmdr:cancel-rest-timer', cancelHandler);
-    return () => {
-      window.removeEventListener('iron-cmdr:start-rest-timer', handler);
-      window.removeEventListener('iron-cmdr:cancel-rest-timer', cancelHandler);
-      clearTimeout(autoCloseTimer);
-    };
-  }, []);
 
   // ── Corner positioning / drag ──────────────────────────────────────────────
 
@@ -477,25 +136,6 @@ const AdvancedTimer = () => {
     draggingRef.current = false;
   };
 
-  // ── Derived display values ─────────────────────────────────────────────────
-
-  const displaySecs = getDisplaySeconds();
-  bgSnapshotRef.current = () => {
-    const total = Math.max(1, durationRef.current + adjustSecsRef.current);
-    const elapsed = getElapsedMs();
-    return {
-      remainingSecs: Math.max(0, Math.ceil(total - elapsed / 1000)),
-      totalSecs: total,
-      name: sourceRef.current,
-      next: nextRef.current,
-    };
-  };
-  bgActionsRef.current = { stop: resetTimer, dismiss: dismissAlert };
-  const alertRed = isActive && mode === 'timer' && displaySecs <= 10;
-  // The last 10 s (same moment as the pre-alert beep): a one-tap way to end the rest early.
-  const showEndNow = alertRed && displaySecs > 0 && !alertInfo;
-  // A rest in progress (running or paused part-way): "Reiniciar" in the expanded view reads "Terminar descanso".
-  const restInProgress = mode === 'timer' && (isActive || accumulatedMsRef.current > 0);
 
   // No active session -> the rest timer has nothing to time. Hooks above still ran
   // (Rules of Hooks), only the render is skipped.
@@ -550,12 +190,7 @@ const AdvancedTimer = () => {
               </span>
               <div className="flex gap-2">
                 <button
-                  onClick={() => {
-                    const next = mode === 'stopwatch' ? 'timer' : 'stopwatch';
-                    setMode(next);
-                    resetTimer();
-                    if (next === 'timer') setInitialTimerSeconds(60);
-                  }}
+                  onClick={t.switchMode}
                   className="text-xs bg-slate-800 px-3 py-1.5 rounded text-slate-300 hover:text-white border border-slate-700 transition"
                 >
                   Cambiar
@@ -692,7 +327,7 @@ const AdvancedTimer = () => {
             Terminar
           </button>
         )}
-        {sourceName && mode === 'timer' && (isActive || accumulatedMsRef.current > 0) && (
+        {sourceName && mode === 'timer' && (isActive || t.hasAccumulated) && (
           <div
             data-testid="timer-source"
             className={`absolute max-w-[180px] truncate whitespace-nowrap rounded bg-slate-900/90 border border-slate-700 px-2 py-0.5 text-xs font-bold text-white pointer-events-none ${
