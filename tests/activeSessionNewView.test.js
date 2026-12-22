@@ -350,10 +350,10 @@ describe('vista nueva · Z1-C: superset como tarjeta única', () => {
     a.stop();
   }, 60000);
 
-  it('abierto otro ejercicio, el grupo cerrado va como filas bajo «TRÍO · superset»', async () => {
+  it('abierto otro ejercicio, el grupo cerrado va en UNA tarjeta «TRÍO» con sus miembros como filas (ver tests/supersetPlegado.test.js)', async () => {
     const a = await boot({ routine: grupo(), view: 'new' });
     await a.click(screen.getByRole('button', { name: /Press Militar/ }));
-    expect(screen.getByText('· superset')).toBeTruthy();
+    expect(screen.getByTestId('superset-folded').textContent).toContain('TRÍO');
     ['Extensión Katana', 'Curl Bayesiano', 'Laterales polea'].forEach((n) => expect(screen.getByRole('button', { name: new RegExp(n) })).toBeTruthy());
     a.stop();
   }, 60000);
