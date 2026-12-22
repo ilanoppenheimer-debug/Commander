@@ -60,7 +60,7 @@ describe('botón central sin descanso: «Ir a la serie en curso»', () => {
     const b = go();
     for (const c of ['absolute', 'left-1/2', 'bottom-0', 'w-[84px]', 'h-[84px]', 'rounded-full', 'bg-ic-surface', 'border-ic-line', 'text-ic-muted']) expect(b.className, c).toContain(c);
     expect(b.className).not.toMatch(/animate-|transition|duration/); expect(b.textContent).toBe('');
-    const svg = b.querySelector('svg'); expect(svg.getAttribute('aria-hidden')).toBe('true'); expect(svg.querySelectorAll('path').length).toBe(2); expect(svg.querySelectorAll('circle').length).toBe(1); // manilla + base y el cuerpo redondo
+    const svg = b.querySelector('svg'); expect(svg.getAttribute('aria-hidden')).toBe('true'); expect(svg.querySelectorAll('path').length).toBe(1); expect(svg.querySelectorAll('circle').length).toBe(1); expect(svg.querySelectorAll('rect').length).toBe(1); // manilla, cuerpo redondo y base
     await a.click(hecha()); expect(center().className).toContain('absolute'); expect(center().className).toContain('w-[84px]'); // el del descanso, en el mismo sitio
     a.stop();
   }, 60000);

@@ -19,13 +19,13 @@ beforeAll(async () => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime
 afterAll(() => { vi.useRealTimers(); });
 afterEach(async () => { const { useSessionStore, cancelPendingSessionPersist } = await import('../src/stores/sessionStore.js'); cancelPendingSessionPersist(); useSessionStore.setState({ session: null }); cleanup(); designMod.useDesignStore.setState({ newDesign: false }); });
 const bootN = (equipment) => { designMod.useDesignStore.setState({ newDesign: true }); return boot({ routine: kb(equipment), view: 'new' }); };
-const sig = (svg) => [...svg.querySelectorAll('path,circle')].map((n) => n.outerHTML).join('');
+const sig = (svg) => [...svg.querySelectorAll('path,circle,rect')].map((n) => n.outerHTML).join('');
 
 describe('LoadDrawing · kettlebell', () => {
   it('kettlebell dibuja la pesa rusa (decorativa, aria-hidden); grande y chica; otros implementos sin cambios', () => {
     const { container, rerender } = render(React.createElement(LoadDrawing, { equipment: 'kettlebell' }));
     const el = container.querySelector('[data-testid="load-kettlebell"]'); expect(el).toBeTruthy(); expect(el.getAttribute('aria-hidden')).toBe('true'); expect(el.className).toContain('text-ic-text');
-    expect(el.querySelector('svg').getAttribute('width')).toBe('52');
+    expect(el.querySelector('svg').getAttribute('width')).toBe('136');
     rerender(React.createElement(LoadDrawing, { equipment: 'kettlebell', small: true })); expect(container.querySelector('[data-testid="load-kettlebell"] svg').getAttribute('width')).toBe('28');
     for (const e of ['bodyweight', 'band', 'smith', 'landmine', 'other', undefined]) { rerender(React.createElement(LoadDrawing, { equipment: e })); expect(container.querySelector('[data-testid="load-kettlebell"]')).toBeNull(); }
     rerender(React.createElement(LoadDrawing, { equipment: 'dumbbell' })); expect(container.querySelector('[data-testid="load-dumbbell"]')).toBeTruthy();
@@ -42,7 +42,7 @@ describe('LoadDrawing · kettlebell', () => {
   it('en la tarjeta: la serie actual de una pesa rusa lleva el dibujo; la fila plegada (chica) también; con otro implemento no', async () => {
     let a = await bootN('kettlebell');
     expect(document.querySelectorAll('[data-testid="load-kettlebell"]').length).toBe(2); // serie actual (Swing) + fila plegada (Goblet)
-    expect([...document.querySelectorAll('[data-testid="load-kettlebell"] svg')].map((s) => s.getAttribute('width')).sort()).toEqual(['28', '52']);
+    expect([...document.querySelectorAll('[data-testid="load-kettlebell"] svg')].map((s) => s.getAttribute('width')).sort()).toEqual(['136', '28']);
     a.stop(); cleanup();
     a = await bootN('bodyweight');
     expect(document.querySelectorAll('[data-testid="load-kettlebell"]').length).toBe(1); // solo la fila plegada de Goblet
