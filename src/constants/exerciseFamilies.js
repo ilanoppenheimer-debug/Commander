@@ -45,6 +45,8 @@ export const FAMILY_TABLE = Object.freeze([
   { family: "Flexiones Declinadas", name: "Decline Push-Ups", equipment: ["bodyweight"], measurement: "reps", inSelector: true, status: "historial" },
   { family: "Flexiones Declinadas", name: "Decline Push-Ups en Paralelas", equipment: ["bodyweight"], measurement: "reps", inSelector: true, status: "historial" },
   { family: "Dominadas", name: "Dominadas", equipment: ["bodyweight"], measurement: "reps", inSelector: true, status: "historial" },
+  { family: "Dominadas", name: "Dominadas Supinas", equipment: ["bodyweight"], measurement: "reps", inSelector: true, status: "nueva" },
+  { family: "Fondos", name: "Fondos", equipment: ["bodyweight"], measurement: "reps", inSelector: true, status: "nueva" },
   { family: "Muscle-Up", name: "Muscle-Up", equipment: ["bodyweight"], measurement: "reps", inSelector: true, status: "historial" },
   { family: "Jalón", name: "Jalón al Pecho", equipment: ["machine", "cable"], measurement: "reps", inSelector: true, status: "historial" },
   { family: "Jalón", name: "Jalón a una mano", equipment: ["cable", "machine"], unilateral: true, measurement: "reps", inSelector: true, status: "historial" },
@@ -112,7 +114,7 @@ export const FAMILY_GROUP = Object.freeze({
   'Split Squat': 'legs', 'Curl Femoral': 'legs', 'Extensión de Cuádriceps': 'legs', 'Abducción': 'legs',
   'Gemelos': 'legs', 'Tibial Anterior': 'legs',
   // Pecho
-  'Press Banca': 'chest', 'Press Inclinado': 'chest', 'Flexiones': 'chest', 'Flexiones Declinadas': 'chest', 'Aperturas': 'chest',
+  'Press Banca': 'chest', 'Press Inclinado': 'chest', 'Flexiones': 'chest', 'Flexiones Declinadas': 'chest', 'Aperturas': 'chest', 'Fondos': 'chest',
   // Espalda
   'Dominadas': 'back', 'Muscle-Up': 'back', 'Jalón': 'back', 'Remo': 'back', 'Pull-over': 'back', 'Front Lever': 'back',
   // Hombros
@@ -134,7 +136,7 @@ export const FAMILY_NAMES = Object.freeze([...new Set(FAMILY_TABLE.map(r => r.fa
 //    Femoral, Extensiones de Cuádriceps, Cruce de Poleas, Plancha Abdominal;
 //  - 6 duplicates of table variants: Aperturas de Pecho, Peso Muerto Rumano, Pájaros (Elevaciones
 //    Posteriores), Encogimientos de Hombros, Curl Martillo, Elevación de Piernas;
-//  - Press Francés (= Rompecráneos) and Fondos en Paralelas (the athlete does not do dips).
+//  - Press Francés (= Rompecráneos) and Fondos en Paralelas (= Fondos, the table variant).
 // Only the selector: the history keeps whatever it has.
 export const SELECTOR_REMOVED_NAMES = Object.freeze([
   'Press Banca Inclinado', 'Remo en punta', 'Remo en Punta', 'Curl Femoral', 'Extensiones de Cuádriceps',
@@ -180,6 +182,8 @@ export const SILHOUETTE_BY_NAME = {
   'Decline Push-Ups': 'push-ups-declinadas',
   'Decline Push-Ups en Paralelas': 'push-ups-declinadas',
   'Dominadas': 'dominadas',
+  'Dominadas Supinas': 'dominadas',
+  'Fondos': 'fondos',
   'Muscle-Up': 'muscle-up',
   'Knee Raises': 'knee-raises',
   'Leg Raises': 'leg-raises',
@@ -192,7 +196,9 @@ export const SILHOUETTE_BY_NAME = {
   'Sentadilla Búlgara': 'sentadilla-bulgara',
 };
 // Peso corporal con lastre: apoyado es el estándar para TODO ejercicio (también los nuevos y los propios); solo en estos nombres va colgado del cinturón.
-// Es una regla del dibujo: los nombres que el atleta crea a mano no entran a la tabla de familias ni al selector. Se comparan sin mayúsculas ni tildes.
+// Es una regla del dibujo: estar aquí no mete un nombre en la tabla de familias ni en el selector. Se comparan sin mayúsculas, tildes, guiones ni espacios
+// (solo aquí: normalizeExerciseName define la identidad del historial y no se toca).
 export const HUNG_LOAD_NAMES = Object.freeze(['Dominadas', 'Muscle-Up', 'Knee Raises', 'Leg Raises', 'Fondos', 'Fondos en Paralelas', 'Dips', 'Chin-Ups', 'Dominadas Supinas']);
-const hungNames = new Set(HUNG_LOAD_NAMES.map(normalizeExerciseName));
-export const isHungLoad = (name) => hungNames.has(normalizeExerciseName(name));
+const hungKey = (name) => normalizeExerciseName(name).replace(/[\s-]/g, '');
+const hungNames = new Set(HUNG_LOAD_NAMES.map(hungKey));
+export const isHungLoad = (name) => hungNames.has(hungKey(name));
