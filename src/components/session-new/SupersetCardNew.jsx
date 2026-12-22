@@ -68,7 +68,8 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
         <>
           <CurrentSet
             set={curSet} index={cur + 1} onEdit={(field) => actions.editSet(due, cur, curSet, field)}
-            drawing={<LoadDrawing equipment={currentEquipment(due)} weight={shownWeight(curSet)} barUnit={barUnit} inventory={inventory} barWeight={barWeight} />}
+            added={currentEquipment(due) === 'bodyweight'}
+            drawing={<LoadDrawing name={due.name} equipment={currentEquipment(due)} weight={shownWeight(curSet)} barUnit={barUnit} inventory={inventory} barWeight={barWeight} />}
           />
           <button
             type="button" disabled={!canComplete}
