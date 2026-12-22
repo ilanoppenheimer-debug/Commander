@@ -1,19 +1,9 @@
 import React from 'react';
 import { useRestTimerContext } from '../../context/RestTimerContext';
 import { clock } from '../session-new/format';
+import { KettlebellIcon } from '../session-new/KettlebellIcon';
 import { requestGoToCurrent } from '../../utils/goToCurrent';
 
-// Pesa rusa (dibujo propio): manilla ancha arriba, cuerpo redondo y base plana. Trazo, sin relleno.
-const Kettlebell = (props) => (
-  <svg viewBox="0 0 32 32" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
-    <path d="M8.5 12V8.5a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3V12" />
-    <circle cx="16" cy="19" r="8" />
-    <path d="M10 27.5h12" />
-  </svg>
-);
-
-// Barra de pestañas inferior. Pieza sin estado: movida tal cual desde App.jsx (E2 del refactor).
-// `compact` («Diseño nuevo» con sesión activa): solo íconos, ~52 px, siempre visible (fija abajo: no se esconde con el scroll). Sin `compact`, el HTML es el de siempre.
 export default function BottomNav({ tabs, activeTab, isTraining, onSelect, compact = false }) {
   const rest = useRestTimerContext(); // «Diseño nuevo»: con un descanso corriendo, el botón central de la barra compacta (sin proveedor, nada)
   if (compact) {
@@ -55,7 +45,7 @@ export default function BottomNav({ tabs, activeTab, isTraining, onSelect, compa
               aria-label="Ir a la serie en curso"
               className="absolute left-1/2 -translate-x-1/2 bottom-0 w-[84px] h-[84px] rounded-full flex items-center justify-center bg-ic-surface border-[3px] border-ic-line text-ic-muted"
             >
-              <Kettlebell />
+              <KettlebellIcon />
             </button>
           )}
         </div>

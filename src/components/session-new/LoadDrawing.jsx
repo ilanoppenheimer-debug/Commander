@@ -1,10 +1,11 @@
+import { KettlebellIcon } from './KettlebellIcon';
 import { platesPerSide, plateColor, plateSize } from '../../utils/plateDrawing';
 
 const PLATE_BG = { red: 'bg-int-red', blue: 'bg-int-blue', yellow: 'bg-int-yellow', green: 'bg-int-green', white: 'bg-ic-text', grey: 'bg-ic-faint' };
 
 // Dibujo de la carga según el implemento, en la serie actual:
 //  · barra → discos por lado con los colores reales, calculados con plateMath y el inventario de Equipo (si no se puede calcular, sin dibujo);
-//  · mancuernas → mancuerna;  · máquina / polea → pila de placas;  · el resto (peso corporal…) → sin dibujo.
+//  · mancuernas → mancuerna;  · kettlebell → pesa rusa (el mismo dibujo del botón central de la barra);  · máquina / polea → pila de placas;  · el resto (peso corporal…) → sin dibujo.
 // `weight` = el peso que se ve (real o sugerido). Decorativo: aria-hidden.
 export function LoadDrawing({ equipment, weight, barUnit = 'kg', inventory, barWeight, small = false }) {
   if (equipment === 'barbell') {
@@ -26,6 +27,14 @@ export function LoadDrawing({ equipment, weight, barUnit = 'kg', inventory, barW
     return (
       <span aria-hidden="true" data-testid="load-dumbbell" className="flex items-center shrink-0 text-ic-text" style={{ width: 56 * k, height: 40 * k }}>
         <svg width={56 * k} height={40 * k} viewBox="0 0 56 40" fill="currentColor"><rect x="2" y="10" width="8" height="20" rx="2" /><rect x="10" y="4" width="8" height="32" rx="2" /><rect x="18" y="17" width="20" height="6" /><rect x="38" y="4" width="8" height="32" rx="2" /><rect x="46" y="10" width="8" height="20" rx="2" /></svg>
+      </span>
+    );
+  }
+  if (equipment === 'kettlebell') {
+    const size = small ? 28 : 52;
+    return (
+      <span aria-hidden="true" data-testid="load-kettlebell" className="flex items-center justify-center shrink-0 text-ic-text" style={{ width: 56 * (small ? 0.5 : 1), height: 40 * (small ? 0.5 : 1) }}>
+        <KettlebellIcon size={size} />
       </span>
     );
   }
