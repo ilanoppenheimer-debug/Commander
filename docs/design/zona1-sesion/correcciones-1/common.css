@@ -1,0 +1,22 @@
+@font-face{font-family:'BC';font-weight:800;src:url(../../../../public/fonts/barlow-condensed-800-es.woff2) format('woff2')}
+*{box-sizing:border-box}body{margin:0;background:#000;font-family:system-ui,-apple-system,Roboto,sans-serif;color:#EDEFF2}
+.ph{width:390px;height:844px;background:#101215;position:relative;overflow:hidden}
+.c{font-family:'BC',sans-serif;font-weight:800}
+.hdr{padding:18px 20px 10px;display:flex;align-items:center;gap:10px;background:#101215}
+.hdr .n{font-size:12px;letter-spacing:.18em;color:#9AA0A8;flex:1}
+.hdr .t{font-size:26px}
+.dots{color:#9AA0A8;font-size:20px;letter-spacing:2px;padding:0 6px}
+.fin{border:1px solid #2C3036;border-radius:22px;padding:10px 16px;font-size:15px}
+.bar{height:4px;background:#2C3036;margin:0 20px 14px;border-radius:2px}.bar i{display:block;height:4px;width:55%;background:#C8F031;border-radius:2px}
+.card{background:#1A1D22;border-radius:22px;margin:0 20px 12px;padding:18px}
+.nm{font-size:34px;line-height:1;text-transform:uppercase;display:flex;justify-content:space-between;align-items:flex-start}
+.sub{color:#9AA0A8;font-size:14px;margin:8px 0 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{border:1px solid #2C3036;border-radius:16px;padding:5px 11px;font-size:13px;color:#9AA0A8}
+.hecha{background:#C8F031;color:#101215;border-radius:30px;text-align:center;padding:17px;font-size:24px;letter-spacing:.06em;margin-top:14px}
+.hecha.off{background:#2C3036;color:#646A72}
+.row{display:flex;align-items:center;gap:12px;padding:12px 6px;border-top:1px solid #2C3036;font-size:20px}
+.row.cur{background:#101215;border-radius:12px;border-top:none;box-shadow:inset 3px 0 0 #C8F031;padding-left:14px}
+.row .fade{color:#646A72}.ck{color:#9AA0A8;font-size:16px}
+.dif{display:inline-flex;gap:3px;vertical-align:middle}.dif i{width:9px;height:9px;border-radius:50%;background:#646A72;display:inline-block}
+.compact{background:#1A1D22;border-radius:18px;margin:0 20px 10px;padding:16px 18px;display:flex;justify-content:space-between;font-size:20px;text-transform:uppercase}
+.note{position:absolute;left:0;right:0;bottom:0;padding:10px 16px;background:#000;color:#646A72;font:12px system-ui;text-align:center}
