@@ -32,7 +32,7 @@ export function ExerciseCompactRow({ exercise, onOpen, hold = null, note = null 
       {getMeasurement(exercise.name) !== 'time' && ['dumbbell', 'machine', 'cable'].includes(exercise.equipment) && <span className="flex justify-center"><LoadDrawing equipment={exercise.equipment} small /></span>}
       <span className={`flex-1 min-w-0 text-left font-cond font-extrabold text-[21px] leading-tight uppercase break-words ${allDone ? 'text-ic-muted' : 'text-ic-text'}`}>{exercise.name || 'Ejercicio'}</span>
       <span className="font-cond font-extrabold text-lg text-ic-muted whitespace-nowrap">
-        {note ? <span className="text-volt">{note}</span> : hold ? <HoldTime hold={hold} /> : <>{i >= 0 ? setLine(sets[i]) : '—'}{allDone ? ' ✓' : ''}</>}
+        {note ? <span className="text-volt">{note}</span> : hold ? <HoldTime hold={hold} /> : <>{i >= 0 ? setLine(sets[i], exercise.equipment) : '—'}{allDone ? ' ✓' : ''}</>}
       </span>
     </button>
   );
