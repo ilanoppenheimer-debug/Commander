@@ -23,7 +23,7 @@ export default function KeypadTab({ globalIncrementOverrides, setGlobalIncrement
                 weight: { ...(prev?.weight || {}), [equip]: { ...cur, [size]: val } }
               }));
             };
-            const equipLabel = { barbell: 'Barra', dumbbell: 'Mancuernas', cable: 'Polea', machine: 'Máquina', kettlebell: 'Kettlebell', bodyweight: 'Peso corporal', smith: 'Multipower', landmine: 'Landmine', band: 'Banda elástica', other: 'Otro' }[equip] || equip;
+            const equipLabel = { barbell: 'Barra', dumbbell: 'Mancuernas', cable: 'Polea', machine: 'Máquina', kettlebell: 'Kettlebell', bodyweight: 'Peso corporal', smith: 'Smith', landmine: 'Landmine', band: 'Banda elástica', other: 'Otro' }[equip] || equip;
             return (
               <div key={equip} className="bg-slate-800 rounded-xl border border-slate-700 p-3">
                 <div className="flex items-center justify-between mb-2">

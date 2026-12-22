@@ -52,7 +52,7 @@ export const matchesVariant = (histEx, name, equipment) => makeVariantMatcher(na
 // Spanish label of an implement, used wherever a variant is printed.
 export const EQUIPMENT_LABEL_ES = {
   barbell: 'barra', dumbbell: 'mancuerna', machine: 'máquina', cable: 'polea',
-  smith: 'multipower', kettlebell: 'kettlebell', bodyweight: 'peso corporal',
+  smith: 'smith', kettlebell: 'kettlebell', bodyweight: 'peso corporal',
   landmine: 'landmine', band: 'banda elástica', other: 'otro',
 };
 

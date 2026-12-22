@@ -28,8 +28,9 @@ Persona en `ic-text`, equipo en `ic-faint`. Push-Ups (también en Paralelas), De
 
 ## 4. Lastre
 - El número grande es «+10» (en la lista sigue «PC+10 × 6 @8», y los textos exportados no cambian).
-- **Colgado** (`lastre-colgado-*.svg`): cinturón, cadena por los dos lados y discos de canto. Para lo que se hace colgado: Dominadas, Muscle-Up, Knee Raises, Leg Raises.
+- **Colgado** (`lastre-colgado-*.svg`): cinturón, cadena por los dos lados y discos de canto. Para lo que se hace colgado: Dominadas, Muscle-Up, Knee Raises, Leg Raises, Fondos, Fondos en Paralelas, Dips, Chin-Ups, Dominadas Supinas.
 - **Apoyado** (`lastre-apoyado-*.svg`): discos acostados, apilados sobre una base, el más grande abajo. Para el resto (Push-Ups, etc.).
+- **Regla general:** todo ejercicio de peso corporal con lastre usa discos apoyados, incluidos los nuevos y los propios. La única excepción es la lista de colgados (`HUNG_LOAD_NAMES`), comparada sin distinguir mayúsculas ni tildes. Es solo del dibujo: esos nombres no se agregan a la tabla de familias ni al selector. «Push-Ups en Paralelas» no es un fondo: va apoyado.
 - Colores de los discos: los de la barra (`plateColor`).
 - Los discos muestran el lastre COMPLETO, no la mitad, y se cuentan por unidad, no por pares: +20 es un disco de 20 aunque en Equipo haya solo dos.
 - Si el inventario no alcanza para ese lastre exacto: silueta + número, sin discos.

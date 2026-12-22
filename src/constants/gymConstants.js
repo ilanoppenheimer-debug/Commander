@@ -115,14 +115,14 @@ export const EQUIPMENT_TYPES = [
   { id: "bodyweight", label: "Peso Corporal" },
   { id: "machine", label: "Máquina" },
   { id: "cable", label: "Polea" },
-  { id: "smith", label: "Multipower" },
+  { id: "smith", label: "Smith" },
   { id: "kettlebell", label: "Kettlebell" },
   { id: "landmine", label: "Landmine" },
   { id: "band", label: "Banda elástica" },
 ];
 
 // Implements whose load is external and comparable from one session to the next, so a 1RM
-// estimate means something: barbell, dumbbell, multipower and landmine (a barbell with plates: constant load).
+// estimate means something: barbell, dumbbell, smith and landmine (a barbell with plates: constant load).
 // Everything else (bodyweight, bands, kettlebell, machines, cables, "other") and an exercise with no implement
 // defined (null) gets no 1RM. Machines and cables are charted in Tendencias as a reference for that machine only.
 export const COMPARABLE_1RM_EQUIPMENT = ['barbell', 'dumbbell', 'smith', 'landmine'];

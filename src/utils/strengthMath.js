@@ -242,7 +242,7 @@ export const getTopHistoricalSet = (exerciseName, history, options = {}) => {
 /**
  * Calcula 1RM estimado para todos los ejercicios con datos en el historial.
  * Una entrada por VARIANTE (nombre + implemento) solo donde el 1RM es comparable
- * (isComparable1RMEquipment: barra, mancuerna, multipower):
+ * (isComparable1RMEquipment: barra, mancuerna, smith):
  *  - un nombre con MÁS de un implemento comparable (con datos) → una entrada por implemento,
  *    rotulada "Curl de Bíceps · barra";
  *  - un nombre con un solo implemento comparable → una entrada, calculada solo con ese
