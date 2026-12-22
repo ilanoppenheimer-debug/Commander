@@ -59,7 +59,7 @@ const nombres = () => screen.getAllByTitle('Cambiar ejercicio').map((e) => e.tex
 const cambiar = async (de, a) => {
   fireEvent.click(screen.getAllByTitle('Cambiar ejercicio').find((e) => e.textContent.trim() === de));   // tocar el nombre, como en el teléfono
   fireEvent.change(await screen.findByPlaceholderText('Buscar ejercicio...'), { target: { value: a } });
-  fireEvent.click(await screen.findByText(a, { selector: 'span, div, p, button' }));
+  fireEvent.click((await screen.findAllByText(a, { selector: 'span, div, p, button' })).filter((e) => !e.closest('[title="Cambiar ejercicio"]')).at(-1)); // el último: antes puede venir el encabezado de la familia
   await waitFor(() => expect(nombres()).toContain(a));
 };
 const implemento = () => { const sel = document.querySelectorAll('select')[0]; return sel.options[sel.selectedIndex]?.textContent; };

@@ -48,6 +48,8 @@ export const CATALOGO_83 = [
   ['Flexiones Declinadas', 'Decline Push-Ups en Paralelas', 'peso corporal'],
   // Espalda
   ['Dominadas', 'Dominadas', 'peso corporal'],
+  ['Dominadas', 'Dominadas Supinas', 'peso corporal'],
+  ['Fondos', 'Fondos', 'peso corporal'],
   ['Muscle-Up', 'Muscle-Up', 'peso corporal'],
   ['Jalón', 'Jalón al Pecho', 'máquina,polea'],
   ['Jalón', 'Jalón a una mano', 'polea,máquina', 'sí'],
@@ -103,7 +105,7 @@ export const CATALOGO_83 = [
 export const GRUPO_POR_FAMILIA = {
   legs: ['Sentadilla', 'Split Squat', 'Prensa', 'Peso Muerto', 'RDL', 'Hip Thrust', 'Curl Femoral',
     'Extensión de Cuádriceps', 'Abducción', 'Gemelos', 'Tibial Anterior'],
-  chest: ['Press Banca', 'Press Inclinado', 'Aperturas', 'Flexiones', 'Flexiones Declinadas'],
+  chest: ['Press Banca', 'Press Inclinado', 'Aperturas', 'Flexiones', 'Flexiones Declinadas', 'Fondos'],
   back: ['Dominadas', 'Muscle-Up', 'Jalón', 'Remo', 'Pull-over', 'Front Lever'],
   shoulders: ['Press Militar', 'Elevaciones Laterales', 'Elevaciones Frontales', 'Pájaros', 'Facepull',
     'Encogimientos', 'Manguito Rotador', 'Handstand'],
