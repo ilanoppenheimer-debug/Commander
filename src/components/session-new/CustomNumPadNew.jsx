@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Trash2, X } from 'lucide-react';
+import { Calculator, Trash2, X } from 'lucide-react';
 import { KeypadGrid } from '../keypad/KeypadGrid';
 import { applyDelta, getIncrementsFor } from '../keypad/keypadConfig';
 import { useLongPress } from '../../hooks/useLongPress';
 import { fmtEs, typeBadge } from './format';
 import { typeDigit, typeDot } from './keypadRules';
+import { DiscPanel, DISC_EQUIPMENT } from './DiscPanel';
 
 const FIELDS = [['weight', 'KG'], ['reps', 'REPS'], ['rpe', 'RPE']];
 const signed = (sign, v) => `${sign}${String(v).replace('.', ',')}`;
@@ -13,10 +14,11 @@ const buzz = (ms) => { if (navigator.vibrate) navigator.vibrate(ms); };
 
 // Teclado de «Diseño nuevo» (zona 2). Habla el mismo API del hook que CustomNumPad, con dos cosas más: `replaceOnType` (la primera tecla reemplaza lo que
 // puso la app) y la papelera de la serie. El de la vista actual no cambia.
-export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOverrides, activeField, setIndex, prevSet, replaceOnType = [], onChange, onSave, onClose, onNext, onSwitchField, onDelete, onSaveIncrement }) {
+export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOverrides, activeField, setIndex, prevSet, replaceOnType = [], onChange, onSave, onClose, onNext, onSwitchField, onDelete, onSaveIncrement, barUnit = 'kg', inventory, barWeight, discsOff = [], onToggleDisc }) {
   const [shouldRender, setShouldRender] = useState(false);
   const [animateIn, setAnimateIn] = useState(false);
   const [selector, setSelector] = useState(null); // 'small' | 'large' | null
+  const [panel, setPanel] = useState(false); // calculadora del campo activo: cerrada por defecto
 
   useEffect(() => {
     let timer;
@@ -78,6 +80,7 @@ export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOver
   if (!shouldRender) return null;
 
   const badge = typeBadge(set?.type);
+  const hasCalculator = activeField === 'weight' && DISC_EQUIPMENT.includes(equipment);
   const chip = (sign, size, press) => {
     const { wasTriggered, ...handlers } = press;
     return (
@@ -109,19 +112,29 @@ export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOver
           </span>
         </div>
 
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        {panel && hasCalculator && <DiscPanel equipment={equipment} weight={set?.weight} unit={barUnit} inventory={inventory} barWeight={barWeight} off={discsOff} onToggle={onToggleDisc} />}
+
+        <div className={`grid grid-cols-3 gap-2 ${panel && hasCalculator ? 'mt-2' : 'mt-3'}`}>
           {FIELDS.map(([field, label]) => {
             const active = field === activeField;
             const raw = String(set?.[field] ?? '');
             const text = active ? raw.replace('.', ',') : fmtEs(raw);
             return (
-              <button key={field} type="button" onClick={() => onSwitchField(field)} aria-pressed={active} data-field={field}
-                className={`h-20 min-w-0 rounded-2xl bg-ic-bg flex flex-col items-center justify-center ${active ? 'border-2 border-volt' : 'border-[1.5px] border-ic-line'}`}>
+              <div key={field} className="relative min-w-0">
+              <button type="button" onClick={() => onSwitchField(field)} aria-pressed={active} data-field={field}
+                className={`w-full h-20 min-w-0 rounded-2xl bg-ic-bg flex flex-col items-center justify-center ${active ? 'border-2 border-volt' : 'border-[1.5px] border-ic-line'}`}>
                 <span className="text-[11px] font-semibold tracking-[0.12em] text-ic-muted">{label}</span>
                 <span className={`font-cond font-extrabold leading-none whitespace-nowrap ${text.length > 6 ? 'text-[28px]' : 'text-[42px]'}`}>
                   <span data-value>{text || '—'}</span>{active && <span aria-hidden="true" className="inline-block w-0.5 h-8 bg-volt ml-1 -mb-1 animate-pulse" />}
                 </span>
               </button>
+              {active && hasCalculator && (
+                // Zona de toque de 44 px en la esquina; el círculo (28 px) queda a la derecha de la etiqueta. Es hermano del campo: no lo cambia.
+                <button type="button" onClick={() => setPanel((v) => !v)} aria-label="Calculadora" aria-expanded={panel} className="absolute top-0 right-0 w-11 h-11 flex items-start justify-end p-1">
+                  <span className={`w-7 h-7 rounded-full flex items-center justify-center ${panel ? 'bg-volt text-ic-bg' : 'bg-ic-surface text-ic-text'}`}><Calculator size={15} aria-hidden="true" /></span>
+                </button>
+              )}
+              </div>
             );
           })}
         </div>
@@ -138,7 +151,7 @@ export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOver
               <div className="grid grid-cols-3 gap-2">
                 {increments.options.map((opt) => (
                   <button key={opt} type="button" aria-pressed={opt === increments[selector]} onClick={() => { onSaveIncrement(activeField, selector, opt); setSelector(null); }}
-                    className={`h-12 rounded-xl font-cond font-extrabold text-xl ${opt === increments[selector] ? 'bg-volt text-ic-bg' : 'bg-ic-bg text-ic-text'}`}>±{String(opt).replace('.', ',')}</button>
+                    className={`h-12 rounded-xl border-2 bg-ic-bg text-ic-text font-cond font-extrabold text-xl ${opt === increments[selector] ? 'border-white' : 'border-transparent'}`}>±{String(opt).replace('.', ',')}</button>
                 ))}
               </div>
             </div>
