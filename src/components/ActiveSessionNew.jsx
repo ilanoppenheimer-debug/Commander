@@ -5,8 +5,9 @@ import ExerciseSelectorModal from './modals/ExerciseSelectorModal';
 import { SessionHeaderNew } from './session-new/SessionHeaderNew';
 import { CoachPlanRow } from './session-new/CoachPlanRow';
 import { ExerciseCompactRow } from './session-new/ExerciseCompactRow';
+import { SupersetFoldedCard } from './session-new/SupersetFoldedCard';
 import { ExerciseCardNew } from './session-new/ExerciseCardNew';
-import { SupersetCardNew, groupName } from './session-new/SupersetCardNew';
+import { SupersetCardNew } from './session-new/SupersetCardNew';
 import { OrderSheet } from './session-new/OrderSheet';
 import { SessionMenuSheet } from './session-new/SessionMenuSheet';
 import { useActiveSession } from '../hooks/useActiveSession';
@@ -105,10 +106,10 @@ export default function ActiveSessionNew({
       />
       <CoachPlanRow sessionId={session.id} contextNotes={session.contextNotes} closingNotes={session.closingNotes} />
 
-      <div className="mt-3.5 flex flex-col gap-2">
+      <div className="mt-3.5 flex flex-col gap-4">
         {exercisesWithPlaceholders.map((ex, index) => {
           if (!ex) return null;
-          // Superset: el grupo abierto es UNA tarjeta (en el lugar de su primer miembro); cerrado, sus miembros van como filas bajo un rótulo.
+          // Superset: el grupo abierto es UNA tarjeta (en el lugar de su primer miembro); plegado, también UNA tarjeta con sus miembros como filas (SupersetFoldedCard).
           const members = ex.supersetId ? groupMembers(exercisesWithPlaceholders, ex.supersetId) : [];
           const inGroup = members.length >= 2;
           const firstOfGroup = inGroup && members[0].id === ex.id;
@@ -122,15 +123,15 @@ export default function ActiveSessionNew({
             const joinNext = below && !below.supersetId ? () => actions.toggleSuperset(lastIdx) : null;
             return <SupersetCardNew key={`g-${ex.supersetId}`} members={members} firstIndex={index} history={history} actions={actions} barUnit={barUnit} inventory={inventory} barWeight={barWeight} onJoinNext={joinNext} />;
           }
-          const header = firstOfGroup ? (
-            <div key={`h-${ex.supersetId}`} className="mt-1 flex items-center justify-between text-xs font-bold tracking-[0.14em] text-ic-muted">
-              <span>{groupName(members.length)} <span className="font-medium tracking-normal text-ic-faint">· superset</span></span>
-            </div>
-          ) : null;
+          // Grupo plegado: UNA tarjeta (en el lugar de su primer miembro) con sus miembros como filas; los demás miembros no se dibujan aparte.
+          if (inGroup) {
+            if (!firstOfGroup) return null;
+            return <SupersetFoldedCard key={`f-${ex.supersetId}`} members={members} onOpen={openFolded} lockedNote={lockedNote} />;
+          }
           const row = ex.id === openId
             ? <ExerciseCardNew key={ex.id || index} exercise={ex} index={index} count={count} history={history} actions={actions} barUnit={barUnit} inventory={inventory} barWeight={barWeight} />
             : <ExerciseCompactRow key={ex.id || index} exercise={ex} onOpen={() => openFolded(ex)} hold={timedHoldOfExercise(ex.id)} note={lockedNote === ex.id ? 'Tiempo en curso' : null} />;
-          return header ? [header, row] : row;
+          return row;
         })}
       </div>
 
