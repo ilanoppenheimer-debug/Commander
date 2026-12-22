@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { CustomNumPadNew } from './session-new/CustomNumPadNew';
 import { getIncrementsFor } from './keypad/keypadConfig';
+import { useDiscsOffStore, offOf } from '../stores/discsOffStore';
 import { FinishMissionModal } from './session/FinishMissionModal';
 import ExerciseSelectorModal from './modals/ExerciseSelectorModal';
 import { SessionHeaderNew } from './session-new/SessionHeaderNew';
@@ -43,6 +44,8 @@ export default function ActiveSessionNew({
   // serie/ejercicio, se borró algo, se agregó uno), la elección manual se suelta y la vista vuelve a seguir al en curso.
   const currentId = useMemo(() => currentExerciseId(exercises), [exercises]);
   const [manualId, setManualId] = useState(null);
+  const discsOff = useDiscsOffStore((st) => offOf(st, session?.id, barUnit));
+  const toggleDisc = useDiscsOffStore((st) => st.toggle);
   // Aviso del bloqueo (hold en curso): se escribe en la propia fila que se tocó, no en el toast de arriba (que tapa la cabecera).
   const [lockedNote, setLockedNote] = useState(null);
   const lockTimer = useRef(null);
@@ -210,6 +213,11 @@ export default function ActiveSessionNew({
           onSwitchField={keypad.switchField}
           onDelete={() => { actions.deleteSet(keypad.target.exercise, keypad.setIndex); keypad.close(); }}
           onSaveIncrement={saveIncrement}
+          barUnit={barUnit}
+          inventory={inventory}
+          barWeight={barWeight}
+          discsOff={discsOff}
+          onToggleDisc={(plate) => toggleDisc(session.id, barUnit, plate)}
         />
       )}
      </div>
