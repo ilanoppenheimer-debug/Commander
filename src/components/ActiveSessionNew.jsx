@@ -14,6 +14,7 @@ import { useActiveSession } from '../hooks/useActiveSession';
 import { RestRow } from './session-new/RestRow';
 import { currentExerciseId, progressCounts, groupMembers, firstPendingSetIndex, groupTurn } from '../utils/sessionProgress';
 import { timedHoldOfExercise } from '../utils/timedSetTimerStorage';
+import { useRestTimerContext } from '../context/RestTimerContext';
 
 // «Diseño nuevo» · zona 1 · sesión activa. Misma lógica que ActiveSession.jsx (useActiveSession, UNA instancia: aquí), otra vista.
 // Se monta desde App en lugar de ActiveSession cuando el interruptor está encendido; la vista vieja no se toca.
@@ -45,22 +46,42 @@ export default function ActiveSessionNew({
   useEffect(() => () => clearTimeout(lockTimer.current), []);
   const [orderOpen, setOrderOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  useEffect(() => { setManualId(null); }, [currentId, session?.id]);
+  // Tarjeta que se queda abierta mientras corre el descanso de su ÚLTIMA serie (para corregirla): cuando el en curso pasa del ejercicio X al siguiente y X
+  // quedó terminado con su descanso corriendo, X sigue abierta; al terminar el descanso (o saltarlo) pasa al siguiente. Sin descanso, de inmediato. Solo ejercicios
+  // sueltos (el superset ya se comporta bien y no cambia). Tocar otro ejercicio antes la suelta.
+  const rest = useRestTimerContext();
+  const restRunning = !!rest?.running;
+  const [stickyId, setStickyId] = useState(null);
+  // Borrar una serie nunca cambia el ejercicio abierto: aunque el borrado cambie el en curso, se mantiene el que estaba abierto (una sola vez, hasta el siguiente cambio).
+  const keepOpenRef = useRef(false);
+  const prevCurrentRef = useRef(currentId);
+  const exercisesRef = useRef(exercises); exercisesRef.current = exercises;
+  useEffect(() => {
+    const prev = prevCurrentRef.current; prevCurrentRef.current = currentId;
+    if (keepOpenRef.current) return; // un borrado: se conserva lo abierto
+    setManualId(null);
+    const x = prev && prev !== currentId ? exercisesRef.current.find((e) => e?.id === prev) : null;
+    const finished = !!x && !x.supersetId && Array.isArray(x.sets) && x.sets.length > 0 && x.sets.every((st) => !st || st.completed);
+    setStickyId(finished && restRunning && rest?.sourceName === x.name ? x.id : null);
+  }, [currentId, session?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { keepOpenRef.current = false; }); // la marca del borrado vale para un solo render
+  useEffect(() => { if (stickyId && !restRunning) setStickyId(null); }, [restRunning, stickyId]);
   // Un hold corriendo (o detenido sin confirmar) pertenece a la tarjeta que lo muestra: plegarla desmontaría su hook y soltaría el Wake Lock.
   // Mientras exista, esa tarjeta es la abierta y las demás filas no la reemplazan (en la fila plegada se ve el tiempo si, tras recargar, no era la abierta).
   const heldId = exercises.find((e) => e?.id && timedHoldOfExercise(e.id))?.id ?? null;
-  const openId = heldId || (manualId && exercises.some((e) => e?.id === manualId) ? manualId : currentId);
+  const stickyOpen = stickyId && exercises.some((e) => e?.id === stickyId) ? stickyId : null;
+  const openId = heldId || stickyOpen || (manualId && exercises.some((e) => e?.id === manualId) ? manualId : currentId);
   const openFolded = (ex) => {
     const held = exercises.find((e) => e?.id && timedHoldOfExercise(e.id));
     if (held && held.id !== ex.id) { setLockedNote(ex.id); clearTimeout(lockTimer.current); lockTimer.current = setTimeout(() => setLockedNote(null), 2200); return; }
-    setManualId(ex.id);
+    setStickyId(null); setManualId(ex.id);
   };
 
-  // ¿La tarjeta abierta lleva HECHA (y con él la fila del descanso)? Una tarjeta con HECHA es la de un ejercicio con una serie pendiente, o la de un grupo al que le toca un miembro.
-  // Si no la hay (todo hecho, o se abrió a mano uno ya terminado), la fila del descanso va igual en la pantalla: sobre FINALIZAR SESIÓN o al final de la lista. Nunca solo en la barra.
+  // ¿La tarjeta abierta lleva la fila del descanso? La de un ejercicio suelto, siempre (bajo HECHA, o arriba de su lista si ya no tiene serie pendiente); la de un grupo, cuando le toca un miembro.
+  // Si no la hay (todo hecho sin tarjeta abierta, o un grupo terminado abierto a mano), la fila va igual en la pantalla: sobre FINALIZAR SESIÓN o al final de la lista. Nunca solo en la barra.
   const shownOpen = exercisesWithPlaceholders.find((e) => e?.id === openId);
   const shownMembers = shownOpen?.supersetId ? groupMembers(exercisesWithPlaceholders, shownOpen.supersetId) : [];
-  const openHasHecha = !!shownOpen && (shownMembers.length >= 2 ? !!groupTurn(shownMembers) : firstPendingSetIndex(shownOpen) >= 0);
+  const openHasHecha = !!shownOpen && (shownMembers.length >= 2 ? !!groupTurn(shownMembers) : true); // una tarjeta suelta lleva la fila del descanso aunque ya no tenga HECHA (queda abierta para corregir)
 
   if (!session) return null;
   const { done, total } = progressCounts(exercises);
@@ -70,6 +91,7 @@ export default function ActiveSessionNew({
     ...s,
     editSet: (ex, i, set, field = 'weight') => keypad.openFor(ex.id, i, field, set),
     replaceExercise: (id) => exerciseSelector.openToReplace(id),
+    deleteSet: (ex, i) => { keepOpenRef.current = true; setStickyId(null); setManualId(openId); s.deleteSet(ex, i); },
   };
 
   return (
@@ -139,7 +161,7 @@ export default function ActiveSessionNew({
       <div className="mt-3 grid grid-cols-1">
         <button type="button" onClick={exerciseSelector.openToAdd} className="h-12 rounded-[14px] border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Ejercicio</button>
       </div>
-      {total > 0 && done === total && <RestRow standalone />}
+      {total > 0 && done === total && !openHasHecha && <RestRow standalone />}
       {total > 0 && done === total && (
         <button type="button" onClick={finish.openModal} className="mt-4 h-14 w-full rounded-[28px] bg-volt text-on-volt font-cond font-extrabold text-2xl tracking-[0.08em]">FINALIZAR SESIÓN</button>
       )}
