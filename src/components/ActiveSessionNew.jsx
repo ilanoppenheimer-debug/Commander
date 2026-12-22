@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { CustomNumPadNew } from './session-new/CustomNumPadNew';
 import { getIncrementsFor } from './keypad/keypadConfig';
+import { computeExercise1RM } from '../utils/strengthMath';
+import { isComparable1RMEquipment } from '../constants/gymConstants';
 import { useDiscsOffStore, offOf } from '../stores/discsOffStore';
 import { FinishMissionModal } from './session/FinishMissionModal';
 import ExerciseSelectorModal from './modals/ExerciseSelectorModal';
@@ -43,6 +45,13 @@ export default function ActiveSessionNew({
   // Ejercicio abierto = el que el atleta tocó; si no, el «en curso» (ver utils/sessionProgress). Cuando el en curso cambia (se avanzó de
   // serie/ejercicio, se borró algo, se agregó uno), la elección manual se suelta y la vista vuelve a seguir al en curso.
   const currentId = useMemo(() => currentExerciseId(exercises), [exercises]);
+  // 1RM de referencia del ejercicio que se está editando: solo del historial (nunca de la sesión en curso) y solo con implemento comparable.
+  const editedName = keypad.open ? keypad.target?.exercise.name : null;
+  const editedEquipment = keypad.open ? keypad.target?.exercise.equipment ?? null : null;
+  const referenceOneRM = useMemo(
+    () => (editedName && isComparable1RMEquipment(editedEquipment) ? computeExercise1RM(editedName, history, { equipment: editedEquipment }).current1RM : null),
+    [editedName, editedEquipment, history],
+  );
   const [manualId, setManualId] = useState(null);
   const discsOff = useDiscsOffStore((st) => offOf(st, session?.id, barUnit));
   const toggleDisc = useDiscsOffStore((st) => st.toggle);
@@ -213,6 +222,7 @@ export default function ActiveSessionNew({
           onSwitchField={keypad.switchField}
           onDelete={() => { actions.deleteSet(keypad.target.exercise, keypad.setIndex); keypad.close(); }}
           onSaveIncrement={saveIncrement}
+          oneRM={referenceOneRM}
           barUnit={barUnit}
           inventory={inventory}
           barWeight={barWeight}
