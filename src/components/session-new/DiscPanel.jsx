@@ -37,7 +37,7 @@ export function DiscPanel({ equipment, weight, unit = 'kg', inventory, barWeight
               </span>
             )}
             <span className="min-w-0 text-right">
-              <span data-testid="disc-list" className={`block font-cond font-extrabold leading-tight ${load.length > 4 ? 'text-lg' : 'text-[26px]'}`}>{load.length ? load.map(num).join(' · ') : 'Solo la barra'}</span>
+              <span data-testid="disc-list" className={`block font-cond font-extrabold leading-tight ${load.length > 4 ? 'text-lg' : 'text-[26px]'}`}>{load.length ? load.map(num).join('\u00a0· ') : 'Solo la barra'}</span>
               <span className="block text-xs text-ic-muted">{landmine ? 'en un extremo' : `por lado · barra ${fmtEs(barWeight)}`}</span>
             </span>
           </>

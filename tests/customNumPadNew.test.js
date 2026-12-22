@@ -113,6 +113,11 @@ describe('incrementos y cabecera', () => {
     await hold('+1,25'); tap('±10'); expect(calls.inc).toEqual([['weight', 'small', 10]]);
     await mount({ field: 'rpe' }); await hold('+1'); tap('±2'); expect(calls.inc).toEqual([['rpe', 'large', 2]]);
   });
+  it('en el selector lo elegido va con borde blanco; volt queda para las acciones', async () => {
+    await mount(); await hold('+5');
+    expect(btn('±5').className).toContain('border-white'); expect(btn('±10').className).toContain('border-transparent');
+    for (const b of within(screen.getByRole('dialog', { name: 'Incremento grande' })).getAllByRole('button')) expect(b.className).not.toContain('volt');
+  });
   it('sin implemento no hay dónde guardar el peso: el selector no se abre (y el ajuste largo no suma)', async () => {
     await mount({ equipment: null }); await hold('+5'); expect(screen.queryByRole('dialog', { name: 'Incremento grande' })).toBeNull(); expect(log).toEqual([]);
   });

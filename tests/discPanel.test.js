@@ -11,7 +11,7 @@ import { boot, T0 } from './helpers/activeSessionHarness.js';
 const KG = { 25: 4, 20: 4, 15: 2, 10: 2, 5: 2, 2.5: 2, 1.25: 0 };
 const h = React.createElement;
 const draw = (props) => { cleanup(); return render(h(DiscPanel, { equipment: 'barbell', weight: '110', inventory: { kg: KG }, barWeight: 20, off: [], onToggle: () => {}, ...props })); };
-const list = () => screen.queryByTestId('disc-list')?.textContent ?? null;
+const list = () => screen.queryByTestId('disc-list')?.textContent.replace(/\u00a0/g, ' ') ?? null;
 const drawn = () => [...document.querySelectorAll('[data-plate]')].map((e) => Number(e.dataset.plate));
 afterEach(() => cleanup());
 
