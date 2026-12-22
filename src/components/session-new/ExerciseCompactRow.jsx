@@ -30,7 +30,7 @@ export function ExerciseCompactRow({ exercise, onOpen, hold = null, note = null,
   const allDone = sets.length > 0 && sets.every((s) => !s || s.completed);
   return (
     <button type="button" onClick={onOpen} className={inGroup ? 'w-full min-h-[60px] py-1.5 flex items-center gap-3 text-left' : 'w-full min-h-[60px] py-1.5 flex items-center gap-3 px-3.5 rounded-[14px] bg-ic-surface text-left'}>
-      {getMeasurement(exercise.name) !== 'time' && ['dumbbell', 'machine', 'cable'].includes(exercise.equipment) && <span className="flex justify-center"><LoadDrawing equipment={exercise.equipment} small /></span>}
+      {getMeasurement(exercise.name) !== 'time' && ['dumbbell', 'kettlebell', 'machine', 'cable'].includes(exercise.equipment) && <span className="flex justify-center"><LoadDrawing equipment={exercise.equipment} small /></span>}
       <span className={`flex-1 min-w-0 text-left font-cond font-extrabold text-[21px] leading-tight uppercase break-words ${allDone ? 'text-ic-muted' : 'text-ic-text'}`}>{exercise.name || 'Ejercicio'}</span>
       <span className="font-cond font-extrabold text-lg text-ic-muted whitespace-nowrap">
         {note ? <span className="text-volt">{note}</span> : hold ? <HoldTime hold={hold} /> : <>{i >= 0 ? setLine(sets[i], exercise.equipment) : '—'}{allDone ? ' ✓' : ''}</>}
