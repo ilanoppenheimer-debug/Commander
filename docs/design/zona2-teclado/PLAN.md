@@ -1,6 +1,6 @@
 # Zona 2 · Teclado y calculadora contextual — plan
 
-**Estado:** propuesto y con las decisiones de Ilan (21 diciembre 2026). **Sin código. En pausa** hasta que Ilan use el diseño nuevo en sesiones reales y se junten las correcciones de la zona 1. Los mockups del teclado y de los paneles se pasan **al empezar la zona 2** (este plan no los reemplaza: manda el mockup en lo visual).
+**Estado:** aprobado por Ilan (22 diciembre 2026). Mockups en esta carpeta: `teclado`, `teclado-discos` y `teclado-fuerza` (`.png` y `.html`, a 390 px). **En lo visual manda el mockup; en el comportamiento, este texto.** Probar también a 360 px.
 
 ## Qué cubre
 Teclado + calculadora contextual (KG → discos; REPS / RPE → fuerza; tocar una carga propuesta llena KG), papelera de la serie en la cabecera del teclado, y que la primera tecla sobre un valor sugerido lo reemplace (el bug «908»).
@@ -13,11 +13,14 @@ Teclado + calculadora contextual (KG → discos; REPS / RPE → fuerza; tocar un
 - **`SecondsNumPad` comparte `KeypadGrid`** con el teclado de peso: parametrizar el grid por tema sin cambiar su comportamiento.
 
 ## Decisiones de Ilan
-1. **«Tocar una carga llena KG» = tocar una carga propuesta del panel de fuerza.** El **panel de discos es solo lectura**: muestra cómo armar el KG que está escrito (no se toca para armar el peso).
-2. **Fuerza = calculadora, sin evaluación.** Muestra el **1RM de referencia** (`computeExercise1RM`) y el **peso para las reps × RPE de esa serie** (`calcWorkWeight`), más **1–2 RPE vecinos**; tocar uno **llena KG**. **No** se compara el 1RM de la serie con el historial: eso es análisis y lo hace el Coach.
+1. **«Tocar una carga llena KG» = tocar una carga propuesta del panel de fuerza.** El **panel de discos muestra cómo armar el KG que está escrito**: no se toca para armar el peso. Lo único que se toca son los **chips del inventario**, para apagar un disco que no está libre en el gym (decisión 7).
+2. **Fuerza = calculadora, sin evaluación.** Muestra el **1RM de referencia** (`computeExercise1RM`) y el **peso para las reps × RPE de esa serie** (`calcWorkWeight`), en una **tabla de 5 repeticiones con selector @7 / @8 / @9** (decisión 8); tocar una carga **llena KG** y solo KG. **No** se compara el 1RM de la serie con el historial: eso es análisis y lo hace el Coach.
 3. **La primera tecla reemplaza solo valores sugeridos o derivados** (no un valor que el atleta ya escribió).
 4. **Papelera en la cabecera del teclado: borra directo con Deshacer** (como la papelera de la lista).
-5. **Implementos sin discos** (mancuerna, máquina, polea, peso corporal): **la franja de discos queda vacía** (sin pila ni peso corporal).
+5. **Implementos sin discos** (mancuerna, máquina, polea, peso corporal): **sin ícono de calculadora en KG** (no hay nada que mostrar).
+6. **El panel se abre a pedido.** El campo activo lleva un ícono de calculadora en su esquina: gris con el panel cerrado, volt con el panel abierto. El panel sale arriba de los números; el teclado sigue visible y editable. Cerrado por defecto. Si queda abierto y se cambia de campo, cambia el contenido (discos ↔ fuerza).
+7. **Apagar discos.** Tocar un chip lo apaga (tachado, borde punteado) y recalcula con el resto; tocarlo otra vez lo enciende. Es temporal: vive en memoria mientras dura la sesión y **no escribe en el inventario de Equipo**. Si con lo que queda no se arma el peso exacto: sin dibujo y el texto «No se arma con estos discos».
+8. **Tabla de fuerza.** Repeticiones 1–5 si la serie es de 3 o menos; si es de más, las 5 centradas en las reps de la serie (8 → 6 a 10), con tope 12. El RPE elegido al abrir es el de la serie si es 7, 8 o 9; si no, @8. Los pesos se redondean al paso de Equipo del implemento.
 
 ## Cortes (un PR cada uno; el usuario mergea)
 Cada corte: tests de paridad contra el teclado actual (mismas escrituras en el store para las mismas teclas), mutaciones, capturas a 390 px (@2x) y CI verde.
@@ -36,14 +39,16 @@ Cada corte: tests de paridad contra el teclado actual (mismas escrituras en el s
 - Ajuste rápido con los incrementos de siempre (configurables) y chips grandes.
 - `KeypadGrid` parametrizado por tema, sin tocar el comportamiento ni `SecondsNumPad`.
 
-**G3 — Calculadora contextual (franja bajo el display que cambia con el campo activo).**
-- **KG → discos (solo lectura):** los discos por lado del KG escrito, con los colores del dibujo de la tarjeta (`platesPerSide`, inventario y barra de Equipo). Sin cálculo nuevo. Implemento barra, multipower o landmine: discos; si no se puede calcular con exactitud, sin dibujo (nunca inventar). Mancuerna, máquina, polea y peso corporal: franja vacía.
-- **REPS / RPE → fuerza (calculadora):** el 1RM de referencia (`computeExercise1RM`), el peso para las reps × RPE de la serie (`calcWorkWeight`) y 1–2 RPE vecinos. **Tocar una carga propuesta escribe ese peso en KG** (vía `change`, igual que teclearlo) y el foco vuelve a KG. Sin 1RM de referencia (sin historial) o con reps/RPE vacíos o fuera de la tabla: sin panel. **Sin comparaciones ni juicios.**
+**G3 — Calculadora contextual (panel que se abre con el ícono del campo activo; decisiones 6 a 8).** Puede ir en dos PR: G3a discos, G3b fuerza.
+- **KG → discos:** dibujo de la barra, armado por lado («20 · 20 · 5», «por lado · barra 20») y chips del inventario. Con `platesPerSide`; los discos apagados se quitan del inventario que se le pasa. Sin cálculo nuevo.
+  - Barra: discos por lado. Landmine: discos en un solo extremo, sin restar la barra (como en la tarjeta). Smith, mancuerna, máquina, polea, kettlebell, banda y peso corporal: sin ícono.
+  - Si no se puede calcular con exactitud, sin dibujo (nunca inventar).
+- **REPS / RPE → fuerza:** el 1RM de referencia del historial (`computeExercise1RM`), nunca el de la serie que se está escribiendo, y la tabla de cargas (`calcWorkWeight`). **Tocar una carga escribe ese peso en KG** (vía `change`, igual que teclearlo) y el foco vuelve a KG. Sin 1RM de referencia, o implemento sin 1RM comparable (`isComparable1RMEquipment`): sin ícono. **Sin comparaciones ni juicios.**
 
 **G4 — Pulido y retiro.** README de la zona 1 → zona 2; retirar del teclado nuevo lo que sobre (p. ej. el evento `keypad-opened/closed` si nadie lo escucha: en la vista nueva no hay burbuja).
 
 ## Fuera de alcance
 Comparar el 1RM de la serie con el historial (análisis: el Coach). Cambiar datos o schema. Tocar el teclado de la vista vieja. `SecondsNumPad` (solo el grid, por tema).
 
-## Pendiente antes de empezar
-Mockups del teclado y de los paneles (Ilan). Uso real del diseño nuevo y lista de correcciones de la zona 1.
+## Pendiente
+KG / LB en la etiqueta del campo: frente de datos aparte (Fase 4). No va en esta zona.
