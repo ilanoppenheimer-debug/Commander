@@ -3,7 +3,7 @@ import { LastreDrawing } from './LastreDrawing';
 import { Silhouette } from './Silhouette';
 import { SmithDrawing } from './SmithDrawing';
 import { LandmineDrawing } from './LandmineDrawing';
-import { canonicalExerciseName, HUNG_LOAD_NAMES, SILHOUETTE_BY_NAME } from '../../constants/exerciseFamilies';
+import { canonicalExerciseName, isHungLoad, SILHOUETTE_BY_NAME } from '../../constants/exerciseFamilies';
 import { platesForLoad } from '../../utils/lastre';
 import { platesPerSide, plateColor, plateSize } from '../../utils/plateDrawing';
 
@@ -21,7 +21,7 @@ export function LoadDrawing({ equipment, weight, barUnit = 'kg', inventory, barW
   if (equipment === 'bodyweight') {
     const canonical = canonicalExerciseName(name);
     const plates = small ? null : platesForLoad({ load: weight, inventory: inventory?.[barUnit] });
-    if (plates?.length) return <LastreDrawing plates={plates} hung={HUNG_LOAD_NAMES.includes(canonical)} unit={barUnit} />;
+    if (plates?.length) return <LastreDrawing plates={plates} hung={isHungLoad(name)} unit={barUnit} />;
     const id = SILHOUETTE_BY_NAME[canonical];
     return id ? <Silhouette id={id} size={small ? 34 : 138} /> : null;
   }

@@ -191,5 +191,8 @@ export const SILHOUETTE_BY_NAME = {
   'Hip Thrust': 'hip-thrust',
   'Sentadilla Búlgara': 'sentadilla-bulgara',
 };
-// Peso corporal con lastre: en estas variantes el lastre va colgado del cinturón; en el resto, apoyado.
-export const HUNG_LOAD_NAMES = Object.freeze(['Dominadas', 'Muscle-Up', 'Knee Raises', 'Leg Raises']);
+// Peso corporal con lastre: apoyado es el estándar para TODO ejercicio (también los nuevos y los propios); solo en estos nombres va colgado del cinturón.
+// Es una regla del dibujo: los nombres que el atleta crea a mano no entran a la tabla de familias ni al selector. Se comparan sin mayúsculas ni tildes.
+export const HUNG_LOAD_NAMES = Object.freeze(['Dominadas', 'Muscle-Up', 'Knee Raises', 'Leg Raises', 'Fondos', 'Fondos en Paralelas', 'Dips', 'Chin-Ups', 'Dominadas Supinas']);
+const hungNames = new Set(HUNG_LOAD_NAMES.map(normalizeExerciseName));
+export const isHungLoad = (name) => hungNames.has(normalizeExerciseName(name));

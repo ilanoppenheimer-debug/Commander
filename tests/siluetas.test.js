@@ -136,3 +136,17 @@ describe('en la tarjeta', () => {
     a.stop();
   }, 60000);
 });
+
+describe('lastre: apoyado es el estándar; colgado, solo la lista', () => {
+  const draw = (name) => { cleanup(); render(h(LoadDrawing, { equipment: 'bodyweight', name, weight: 10, inventory: { kg: KG } })); return ['colgado', 'apoyado'].filter((k) => screen.queryByTestId(`lastre-${k}`)); };
+  it.each(['Fondos', 'Fondos en Paralelas', 'Dips', 'Chin-Ups', 'Dominadas Supinas'])('%s → colgado, con cualquier mayúscula o tilde', (name) => {
+    for (const v of [name, name.toUpperCase(), name.toLowerCase(), `  ${name.replace('o', 'ó')} `]) expect(draw(v), v).toEqual(['colgado']);
+  });
+  it.each(['Mi invento', 'Sentadilla pistola', 'Push-Ups en Paralelas', 'Decline Push-Ups en Paralelas', 'Fondos en banco'])('%s → apoyado', (name) => {
+    expect(draw(name)).toEqual(['apoyado']);
+  });
+  it('no entran a la tabla de familias ni al selector', async () => {
+    const { getFamilyEntry } = await import('../src/constants/exerciseFamilies.js');
+    for (const n of ['Fondos', 'Dips', 'Chin-Ups', 'Dominadas Supinas', 'Fondos en Paralelas']) expect(getFamilyEntry(n), n).toBeUndefined();
+  });
+});
