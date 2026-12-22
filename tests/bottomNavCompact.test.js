@@ -25,6 +25,16 @@ describe('BottomNav', () => {
   });
 });
 
+describe('BottomNav compacta con las 4 pestañas', () => {
+  it('dos pestañas, el hueco central y dos pestañas', async () => {
+    const { Layers, TrendingUp } = await import('lucide-react');
+    const four = [...tabs, { id: 'blocks', label: 'Bloques', icon: Layers }, { id: 'work', label: 'Fuerza', icon: TrendingUp }];
+    render(React.createElement(BottomNav, { tabs: four, activeTab: 'routines', isTraining: true, onSelect: () => {}, compact: true }));
+    const kids = [...screen.getByTestId('bottom-nav-compact').firstChild.children];
+    expect(kids.map((k) => (k.getAttribute('aria-hidden') === 'true' ? 'hueco' : k.getAttribute('aria-label')))).toEqual(['Rutinas', 'Historial', 'hueco', 'Bloques', 'Fuerza', 'Ir a la serie en curso']); // + el botón central (siempre, absoluto sobre el hueco)
+  });
+});
+
 describe('App: cuándo va compacta', () => {
   let App; let db; let setSetting; let useSessionStore; let useDesignStore;
   const routine = { id: null, name: 'LEGS', exercises: [{ id: 'e1', name: 'Sentadilla', equipment: 'barbell', restSeconds: 90, sets: [{ id: 's1', type: 'normal', weight: '100', reps: '5', rpe: '', completed: false }] }] };
@@ -42,7 +52,8 @@ describe('App: cuándo va compacta', () => {
   it('compacta con el diseño nuevo y sesión activa; normal sin sesión; normal con el interruptor apagado', async () => {
     await mount(true, true); await waitFor(() => expect(screen.queryByTestId('bottom-nav-compact')).toBeTruthy(), { timeout: 5000 });
     const main = document.querySelector('main'); expect(main.className).toContain('pb-[calc(4.5rem');
-    await mount(true, false); await waitFor(() => expect(screen.queryByText('Rutinas')).toBeTruthy()); expect(screen.queryByTestId('bottom-nav-compact')).toBeNull();
+    expect(screen.queryByTestId('go-current')).toBeTruthy(); // con sesión: el botón central siempre
+    await mount(true, false); await waitFor(() => expect(screen.queryByText('Rutinas')).toBeTruthy()); expect(screen.queryByTestId('bottom-nav-compact')).toBeNull(); expect(screen.queryByTestId('go-current')).toBeNull(); // fuera de la sesión no aparece
     await mount(false, true); await waitFor(() => expect(screen.queryByText('Historial')).toBeTruthy()); expect(screen.queryByTestId('bottom-nav-compact')).toBeNull();
   }, 90000);
 });

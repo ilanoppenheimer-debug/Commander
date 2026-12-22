@@ -1,29 +1,63 @@
 import React from 'react';
 import { useRestTimerContext } from '../../context/RestTimerContext';
 import { clock } from '../session-new/format';
+import { requestGoToCurrent } from '../../utils/goToCurrent';
+
+// Pesa rusa (dibujo propio): manilla ancha arriba, cuerpo redondo y base plana. Trazo, sin relleno.
+const Kettlebell = (props) => (
+  <svg viewBox="0 0 32 32" width="44" height="44" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+    <path d="M8.5 12V8.5a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3V12" />
+    <circle cx="16" cy="19" r="8" />
+    <path d="M10 27.5h12" />
+  </svg>
+);
 
 // Barra de pestañas inferior. Pieza sin estado: movida tal cual desde App.jsx (E2 del refactor).
 // `compact` («Diseño nuevo» con sesión activa): solo íconos, ~52 px, siempre visible (fija abajo: no se esconde con el scroll). Sin `compact`, el HTML es el de siempre.
 export default function BottomNav({ tabs, activeTab, isTraining, onSelect, compact = false }) {
-  const rest = useRestTimerContext(); // «Diseño nuevo»: con un descanso corriendo, la pestaña de la sesión muestra el tiempo (sin proveedor, nada)
+  const rest = useRestTimerContext(); // «Diseño nuevo»: con un descanso corriendo, el botón central de la barra compacta (sin proveedor, nada)
   if (compact) {
+    // Dos pestañas a cada lado y un hueco al centro con el botón redondo (SIEMPRE, mientras hay sesión): con un descanso corriendo es el descanso (tiempo en volt; rojo con cuadrado
+    // en los últimos 10 s); sin descanso, una pesa rusa que lleva a la serie en curso. La pestaña de la sesión (Rutinas) conserva su ícono, en negrita mientras hay sesión.
+    const half = Math.ceil(tabs.length / 2);
+    const tabBtn = (tab) => {
+      const Icon = tab.icon;
+      const isActive = activeTab === tab.id;
+      const isSession = tab.id === 'routines';
+      return (
+        <button key={tab.id} type="button" onClick={() => onSelect(tab.id)} aria-label={tab.label} aria-current={isActive ? 'page' : undefined} className={`flex-1 h-[52px] flex items-center justify-center ${isActive ? 'text-ic-text' : isSession ? 'text-ic-muted' : 'text-ic-faint'}`}>
+          <Icon className="w-6 h-6" strokeWidth={isSession ? 2.8 : isActive ? 2.4 : 1.8} />
+        </button>
+      );
+    };
+    const running = !!rest?.running;
+    const ending = running && !!rest.alertRed; // últimos 10 s: rojo y un toque lo termina
     return (
       <nav aria-label="Secciones" className="fixed bottom-0 left-0 right-0 bg-ic-bg border-t border-ic-line pb-safe z-40" data-testid="bottom-nav-compact">
-        <div className="max-w-md md:max-w-xl mx-auto flex justify-around">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            // La pestaña de la sesión con un descanso corriendo: el tiempo en volt en lugar del ícono. Tocarla abre la hoja del descanso si ya estás en la sesión;
-            // desde otra pestaña te lleva a la sesión (si no, no habría cómo volver a ella mientras el descanso corre).
-            const resting = tab.id === 'routines' && !!rest?.running;
-            return (
-              <button key={tab.id} type="button" onClick={() => (resting && isActive ? rest.openSheet() : onSelect(tab.id))} aria-label={resting ? `${tab.label} · descanso ${clock(rest.displaySecs)}` : tab.label} aria-current={isActive ? 'page' : undefined} className={`flex-1 h-[52px] flex items-center justify-center ${isActive ? 'text-ic-text' : 'text-ic-faint'}`}>
-                {resting
-                  ? <span data-testid="nav-rest-time" className="font-cond font-extrabold text-[22px] leading-none text-volt tabular-nums">{clock(rest.displaySecs)}</span>
-                  : <Icon className="w-6 h-6" strokeWidth={isActive ? 2.4 : 1.8} />}
-              </button>
-            );
-          })}
+        <div className="max-w-md md:max-w-xl mx-auto flex justify-around relative">
+          {tabs.slice(0, half).map(tabBtn)}
+          <div className="w-[96px] shrink-0" aria-hidden="true" />
+          {tabs.slice(half).map(tabBtn)}
+          {running ? (
+            <button
+              type="button" data-testid="rest-center" data-ending={ending ? 'true' : 'false'}
+              onClick={() => { if (ending) { rest.resetTimer(); rest.closeSheet(); } else rest.openSheet(); }}
+              aria-label={ending ? `Terminar descanso ${clock(rest.displaySecs)}` : `Hoja del descanso ${clock(rest.displaySecs)}`}
+              className={`absolute left-1/2 -translate-x-1/2 bottom-0 w-[84px] h-[84px] rounded-full flex flex-col items-center justify-center ${ending ? 'bg-int-red' : 'bg-ic-bg border-[3px] border-volt'}`}
+            >
+              {ending && <span data-testid="rest-end-icon" className="mb-1 block w-5 h-5 rounded-[5px] bg-white" aria-hidden="true" />}
+              <span data-testid="nav-rest-time" className={`font-cond font-extrabold text-[28px] leading-none tabular-nums ${ending ? 'text-white' : 'text-volt'}`}>{clock(rest.displaySecs)}</span>
+            </button>
+          ) : (
+            <button
+              type="button" data-testid="go-current"
+              onClick={() => { if (activeTab !== 'routines') onSelect('routines'); requestGoToCurrent(); }}
+              aria-label="Ir a la serie en curso"
+              className="absolute left-1/2 -translate-x-1/2 bottom-0 w-[84px] h-[84px] rounded-full flex items-center justify-center bg-ic-surface border-[3px] border-ic-line text-ic-muted"
+            >
+              <Kettlebell />
+            </button>
+          )}
         </div>
       </nav>
     );
