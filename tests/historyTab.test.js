@@ -116,7 +116,7 @@ describe('HistoryTab · modo y Tendencias', () => {
   it('un nombre con dos implementos sale como dos entradas y cada una avisa su equipo', () => {
     const two = [...hist, { historyId: 'h3', name: 'LEGS', completedAt: '2026-11-20T10:00:00Z', exercises: [{ id: 'e1', name: 'Sentadilla', equipment: 'smith', tag: 'main_lift', sets: [st(120, 5, 'top')] }] }];
     const p = base({ historyMode: 'stats', history: two }); mount(p);
-    fireEvent.click(screen.getByText(/Sentadilla · multipower/i));
+    fireEvent.click(screen.getByText(/Sentadilla · smith/i));
     expect(p.onOpenTrend).toHaveBeenLastCalledWith('Sentadilla', 'smith');
     fireEvent.click(screen.getByText(/Sentadilla · barra/i));
     expect(p.onOpenTrend).toHaveBeenLastCalledWith('Sentadilla', 'barbell');

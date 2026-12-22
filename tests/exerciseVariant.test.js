@@ -18,7 +18,7 @@ describe('variantLabel — formato "Nombre · implemento"', () => {
 
   it.each([
     ['barbell', 'barra'], ['dumbbell', 'mancuerna'], ['cable', 'polea'], ['machine', 'máquina'],
-    ['smith', 'multipower'], ['kettlebell', 'kettlebell'], ['landmine', 'landmine'],
+    ['smith', 'smith'], ['kettlebell', 'kettlebell'], ['landmine', 'landmine'],
     ['band', 'banda elástica'], ['bodyweight', 'peso corporal'],
   ])('Catálogo 8.3: %s se muestra como "%s"', (id, es) => {
     expect(EQUIPMENT_LABEL_ES[id]).toBe(es);

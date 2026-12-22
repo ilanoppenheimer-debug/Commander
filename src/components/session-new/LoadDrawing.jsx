@@ -1,6 +1,8 @@
 import { KettlebellIcon } from './KettlebellIcon';
 import { LastreDrawing } from './LastreDrawing';
 import { Silhouette } from './Silhouette';
+import { SmithDrawing } from './SmithDrawing';
+import { LandmineDrawing } from './LandmineDrawing';
 import { canonicalExerciseName, HUNG_LOAD_NAMES, SILHOUETTE_BY_NAME } from '../../constants/exerciseFamilies';
 import { platesForLoad } from '../../utils/lastre';
 import { platesPerSide, plateColor, plateSize } from '../../utils/plateDrawing';
@@ -11,6 +13,7 @@ const PLATE_BG = { red: 'bg-int-red', blue: 'bg-int-blue', yellow: 'bg-int-yello
 // Dibujo de la carga según el implemento, en la serie actual:
 //  · barra → discos por lado con los colores reales, calculados con plateMath y el inventario de Equipo (si no se puede calcular, sin dibujo);
 //  · mancuernas → mancuerna;  · kettlebell → pesa rusa (el mismo dibujo del botón central de la barra);
+//  · Smith → dibujo fijo;  · landmine → barra corta con los discos en la punta (lastre: completos, por unidad; sin restar la barra; en la fila plegada, un disco genérico);
 //  · máquina / polea → pila de placas;  · peso corporal: sin lastre → silueta del movimiento; con lastre → sus discos (si el inventario no alcanza, silueta); en la
 //    fila plegada, siempre la silueta;  · el resto → sin dibujo.
 // `weight` = el peso que se ve (real o sugerido). Decorativo: aria-hidden.
@@ -38,6 +41,11 @@ export function LoadDrawing({ equipment, weight, barUnit = 'kg', inventory, barW
         <span className="bg-ic-faint rounded-sm" style={{ width: 8 * sx, height: 20 * scale, marginLeft: 3 * sx }} />
       </span>
     );
+  }
+  if (equipment === 'smith') return <span aria-hidden="true" className="flex shrink-0"><SmithDrawing size={small ? 34 : 138} /></span>;
+  if (equipment === 'landmine') {
+    const plates = small ? [20] : platesForLoad({ load: weight, inventory: inventory?.[barUnit] }) || [];
+    return <span aria-hidden="true" className="flex shrink-0"><LandmineDrawing plates={plates} unit={small ? 'kg' : barUnit} size={small ? 34 : 138} /></span>;
   }
   if (equipment === 'dumbbell') {
     const width = small ? 28 : 134; const height = (width * 40) / 56;
