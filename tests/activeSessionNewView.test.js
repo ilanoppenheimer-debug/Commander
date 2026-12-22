@@ -116,7 +116,7 @@ describe('vista nueva · cifra grande', () => {
     const { useSessionStore } = await import('../src/stores/sessionStore.js');
     await a.act(async () => { useSessionStore.getState().toggleSetCompleted('e1', 0); }); // startSession limpia `completed`: se marca el top como hecho
     await a.settle();
-    const big = title('Press Banca').closest('section').querySelector('button span.block');
+    const big = title('Press Banca').closest('section').querySelector('[data-testid="big-number"]');
     expect(big.textContent).not.toBe('—'); // el sugerido (derivado del top) se ve en grande
     expect(big.className).toContain('text-ic-text'); expect(big.className).not.toContain('text-ic-muted');
     const shown = big.textContent.replace(',', '.');
@@ -139,7 +139,7 @@ describe('vista nueva · Z1-B', () => {
     const a = await boot({ routine: emptyRoutine(), view: 'new' });
     const hechaBtn = screen.getByRole('button', { name: /^HECHA/ });
     expect(hechaBtn.disabled).toBe(true); expect(hechaBtn.className).not.toContain('bg-volt');
-    expect(screen.getByRole('heading', { name: 'Sentadilla' }).closest('section').querySelector('button span.block').className).toContain('text-ic-faint');
+    expect(screen.getByRole('heading', { name: 'Sentadilla' }).closest('section').querySelector('[data-testid="big-number"]').className).toContain('text-ic-faint');
     await a.click(hechaBtn);
     expect((await store()).getState().session.exercises[0].sets[0].completed).toBe(false);
     expect(a.events).toEqual([]);
