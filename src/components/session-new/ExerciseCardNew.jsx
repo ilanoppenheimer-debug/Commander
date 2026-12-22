@@ -25,7 +25,7 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
   const canComplete = !!curSet && !!(shownValue(curSet, 'weight') ?? shownValue(curSet, 'reps'));
 
   return (
-    <section className="rounded-2xl bg-ic-surface px-3.5 pt-3.5 pb-2">
+    <section data-open-card className="scroll-mt-24 rounded-2xl bg-ic-surface px-3.5 pt-3.5 pb-2">
       <div className="flex items-center justify-between">
         <h2 className="font-cond font-extrabold text-4xl leading-none uppercase break-words min-w-0">{exercise.name || 'Ejercicio'}</h2>
         <div className="flex shrink-0 -mr-2">

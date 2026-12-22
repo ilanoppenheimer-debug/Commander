@@ -15,6 +15,7 @@ import { RestRow } from './session-new/RestRow';
 import { currentExerciseId, progressCounts, groupMembers, firstPendingSetIndex, groupTurn } from '../utils/sessionProgress';
 import { timedHoldOfExercise } from '../utils/timedSetTimerStorage';
 import { useRestTimerContext } from '../context/RestTimerContext';
+import { GO_CURRENT_EVENT, consumeGoToCurrent } from '../utils/goToCurrent';
 
 // «Diseño nuevo» · zona 1 · sesión activa. Misma lógica que ActiveSession.jsx (useActiveSession, UNA instancia: aquí), otra vista.
 // Se monta desde App en lugar de ActiveSession cuando el interruptor está encendido; la vista vieja no se toca.
@@ -69,6 +70,18 @@ export default function ActiveSessionNew({
   // Un hold corriendo (o detenido sin confirmar) pertenece a la tarjeta que lo muestra: plegarla desmontaría su hook y soltaría el Wake Lock.
   // Mientras exista, esa tarjeta es la abierta y las demás filas no la reemplazan (en la fila plegada se ve el tiempo si, tras recargar, no era la abierta).
   const heldId = exercises.find((e) => e?.id && timedHoldOfExercise(e.id))?.id ?? null;
+  // «Ir a la serie en curso» (botón central de la barra sin descanso): abre el ejercicio en curso (la misma regla de sessionProgress: se suelta la elección manual y la tarjeta
+  // que se quedaba abierta) y baja hasta su tarjeta, sin animación. Desde otra pestaña la vista se monta después: la marca se consume al montar.
+  const [goTick, setGoTick] = useState(0);
+  const goCurrent = () => { setManualId(null); setStickyId(null); setGoTick((t) => t + 1); };
+  const goCurrentRef = useRef(goCurrent); goCurrentRef.current = goCurrent;
+  useEffect(() => {
+    const on = () => { if (consumeGoToCurrent()) goCurrentRef.current(); };
+    window.addEventListener(GO_CURRENT_EVENT, on);
+    if (consumeGoToCurrent()) goCurrentRef.current();
+    return () => window.removeEventListener(GO_CURRENT_EVENT, on);
+  }, []);
+  useEffect(() => { if (goTick > 0) document.querySelector('[data-open-card]')?.scrollIntoView?.({ block: 'start', behavior: 'auto' }); }, [goTick]);
   const stickyOpen = stickyId && exercises.some((e) => e?.id === stickyId) ? stickyId : null;
   const openId = heldId || stickyOpen || (manualId && exercises.some((e) => e?.id === manualId) ? manualId : currentId);
   const openFolded = (ex) => {

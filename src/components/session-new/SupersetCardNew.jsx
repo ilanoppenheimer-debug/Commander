@@ -48,7 +48,7 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
   const supersetId = members[0].supersetId;
 
   return (
-    <section className="rounded-2xl bg-ic-surface px-3.5 pt-3 pb-2.5">
+    <section data-open-card className="scroll-mt-24 rounded-2xl bg-ic-surface px-3.5 pt-3 pb-2.5">
       <div className="flex items-center justify-between">
         <span className="text-xs font-bold tracking-[0.14em] text-ic-muted">{groupName(members.length)} <span className="font-medium tracking-normal text-ic-faint">· ronda {round} de {rounds}</span></span>
         <span className="flex -mr-2">

@@ -281,21 +281,7 @@ describe('sin tarjeta abierta con HECHA: la fila va igual en la pantalla (nunca 
   }, 90000);
 });
 
-describe('ícono de la sesión en la barra', () => {
-  it('con un descanso corriendo muestra el tiempo en volt en lugar del ícono; tocarlo en la sesión abre la hoja; desde otra pestaña lleva a la sesión', async () => {
-    const picked = [];
-    const a = await bootN(routine, { props: { onNavSelect: (id) => picked.push(id) } });
-    await a.click(hecha());
-    const t = screen.getByTestId('nav-rest-time'); expect(t.textContent).toBe('1:00'); expect(t.className).toContain('text-volt');
-    await a.click(screen.getByRole('button', { name: /^Rutinas · descanso/ }));
-    expect(screen.getByRole('dialog', { name: 'Descanso' })).toBeTruthy(); expect(picked).toEqual([]);
-    a.stop();
-    const b = await bootN(routine, { props: { navTab: 'history', onNavSelect: (id) => picked.push(id) } });
-    await b.click(hecha()); await b.click(screen.getByRole('button', { name: /^Rutinas · descanso/ }));
-    expect(picked).toEqual(['routines']); expect(screen.queryByRole('dialog', { name: 'Descanso' })).toBeNull();
-    b.stop();
-  }, 90000);
-
+describe('barra inferior (botón central: ver tests/botonCentralDescanso.test.js)', () => {
   it('sin descanso el ícono es el normal (sin temporizador libre); al terminar el descanso vuelve', async () => {
     const a = await bootN();
     await a.click(hecha()); await a.click(row()); await a.click(screen.getByRole('button', { name: 'TERMINAR DESCANSO' }));
