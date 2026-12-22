@@ -24,6 +24,7 @@ import { isTimedHoldRunning } from "../utils/timedSetTimerStorage";
 import { recalculatePlaceholdersForExercise } from "../utils/sessionPlaceholders";
 import { describeNextSet, isLastInSupersetGroup } from "../utils/sessionFlow";
 import { editedKey, keysOfExercise, shiftAfterRemoval, shiftAfterInsertion } from "../utils/editedDerivedWeight";
+import { markKey, mark, unmark, markedFields, clearExerciseMarks, removeSetMarks, restoreSetMarks } from "../utils/suggestedMarks";
 
 export function useActiveSession({ onFinishMission, onDiscardSession, history, showNotify }) {
   // ── Zustand store ──────────────────────────────────────────────────────────
@@ -84,25 +85,33 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
   const editedDerivedWeightRef = useRef(new Set());
   const isDerivedWeight = (exId, setIdx, ph) => !!ph?.weightDerived && !editedDerivedWeightRef.current.has(editedKey(exId, setIdx));
 
-  const openKeypad = useCallback((exerciseId, setIdx, field, enrichedSet) => {
-    // Auto-populate from placeholder when the field is empty
-    if (enrichedSet?.placeholder) {
-      const ph = enrichedSet.placeholder;
-      const fields = ['weight', 'reps', 'rpe'];
-      for (const f of fields) {
-        const isEmpty = enrichedSet[f] === null || enrichedSet[f] === undefined || enrichedSet[f] === '' || enrichedSet[f] === 0;
-        const suggested = ph[f];
-        // A derived weight is never frozen by merely opening the keypad (on any field,
-        // weight included): the keypad shows it as an overlay, and it becomes real data
-        // only when edited or when the set is confirmed (handleCompleteSet).
-        if (f === 'weight' && isDerivedWeight(exerciseId, setIdx, ph)) continue;
-        if (isEmpty && suggested != null && suggested !== '' && parseFloat(suggested) > 0) {
-          storeUpdateSet(exerciseId, setIdx, f, suggested);
-        }
+  // Valores que puso la app y el atleta todavía no escribe (ver utils/suggestedMarks). Solo en memoria, una tanda por sesión.
+  const suggestedRef = useRef({ sessionId: null, marks: new Map() });
+  if (suggestedRef.current.sessionId !== (session?.id ?? null)) suggestedRef.current = { sessionId: session?.id ?? null, marks: new Map() };
+  const suggestedMarks = () => suggestedRef.current.marks;
+
+  // Auto-populate from placeholder when the field is empty
+  const fillSuggested = useCallback((exerciseId, setIdx, enrichedSet) => {
+    if (!enrichedSet?.placeholder) return;
+    const ph = enrichedSet.placeholder;
+    for (const f of ['weight', 'reps', 'rpe']) {
+      const isEmpty = enrichedSet[f] === null || enrichedSet[f] === undefined || enrichedSet[f] === '' || enrichedSet[f] === 0;
+      const suggested = ph[f];
+      // A derived weight is never frozen by merely opening the keypad (on any field,
+      // weight included): the keypad shows it as an overlay, and it becomes real data
+      // only when edited or when the set is confirmed (handleCompleteSet).
+      if (f === 'weight' && isDerivedWeight(exerciseId, setIdx, ph)) continue;
+      if (isEmpty && suggested != null && suggested !== '' && parseFloat(suggested) > 0) {
+        mark(suggestedRef.current.marks, markKey(exerciseId, enrichedSet, setIdx), f, suggested);
+        storeUpdateSet(exerciseId, setIdx, f, suggested);
       }
     }
-    setKeypadState({ open: true, exerciseId, setIndex: setIdx, activeField: field });
   }, [storeUpdateSet]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const openKeypad = useCallback((exerciseId, setIdx, field, enrichedSet) => {
+    fillSuggested(exerciseId, setIdx, enrichedSet);
+    setKeypadState({ open: true, exerciseId, setIndex: setIdx, activeField: field });
+  }, [fillSuggested]);
 
   const closeKeypad = useCallback(() => {
     setKeypadState(prev => ({ ...prev, open: false }));
@@ -129,6 +138,14 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     });
   }, [exercises]);
 
+  // «Siguiente» del teclado nuevo: igual que advanceKeypad, pero la serie a la que se llega recibe sus sugeridos, como si se abriera.
+  const advanceWithSuggestions = () => {
+    const { exerciseId, setIndex, activeField } = keypadState;
+    const next = activeField === 'rpe' ? exercisesWithPlaceholders.find(e => e.id === exerciseId)?.sets?.[setIndex + 1] : null;
+    if (next) fillSuggested(exerciseId, setIndex + 1, next);
+    advanceKeypad();
+  };
+
   const updateSetField = useCallback((exId, setIdx, field, value) => {
     if (field === 'weight') editedDerivedWeightRef.current.add(editedKey(exId, setIdx));
     storeUpdateSet(exId, setIdx, field, value);
@@ -137,6 +154,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
   // Lo que el teclado edita: el set CRUDO, con el peso derivado superpuesto para que se vea
   // y las ediciones partan de él, sin haberlo escrito al store.
   let keypadTarget = null;
+  let replaceOnType = []; // campos cuyo valor no escribió el atleta: en el teclado nuevo, la primera tecla los reemplaza
   if (keypadState.open) {
     const kpEx = exercises.find(e => e.id === keypadState.exerciseId);
     const kpRawSet = kpEx?.sets?.[keypadState.setIndex];
@@ -144,7 +162,11 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     const kpWeightEmpty = !(parseFloat(kpRawSet?.weight) > 0);
     const kpSet = kpRawSet && isDerivedWeight(keypadState.exerciseId, keypadState.setIndex, kpPh) && kpWeightEmpty ? { ...kpRawSet, weight: kpPh.weight } : kpRawSet;
     const kpPrev = keypadState.setIndex > 0 ? kpEx?.sets?.[keypadState.setIndex - 1] : null;
-    if (kpEx && kpSet) keypadTarget = { exercise: kpEx, set: kpSet, prevSet: kpPrev };
+    if (kpEx && kpSet) {
+      keypadTarget = { exercise: kpEx, set: kpSet, prevSet: kpPrev };
+      replaceOnType = markedFields(suggestedMarks(), markKey(kpEx.id, kpRawSet, keypadState.setIndex), kpSet);
+      if (kpSet !== kpRawSet) replaceOnType.push('weight'); // peso derivado a la vista, sin escribir
+    }
   }
 
   // editedDerivedWeightRef is keyed by position, so a delete/undo that shifts sets must
@@ -162,11 +184,16 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     const rec = storeRemoveSet(ex.id, i);
     if (!rec) return;
     dropEditedDerived(ex.id, i);
+    const removedMarks = removeSetMarks(suggestedMarks(), ex.id, rec.set, i);
     showNotify?.('Serie borrada', 'info', {
       duration: 8000,
       action: {
         label: 'Deshacer',
-        onClick: () => { if (storeUndoDelete(rec.token)) insertEditedDerived(ex.id, i, wasEdited); },
+        onClick: () => {
+          if (!storeUndoDelete(rec.token)) return;
+          insertEditedDerived(ex.id, i, wasEdited);
+          restoreSetMarks(suggestedMarks(), ex.id, rec.set, i, removedMarks);
+        },
       },
     });
   };
@@ -189,6 +216,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
   // chosen by the selector (defaultImplement).
   const handleSelectExercise = (exName, equipment) => {
     if (editingExId !== null) {
+      clearExerciseMarks(suggestedMarks(), editingExId);
       storeSwapEx(editingExId, exName, equipment); // el plan del ejercicio original no pasa al nuevo
     } else {
       const alreadyPresent = exercises.some(e => sameExercise(e.name, exName));
@@ -234,6 +262,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
       }
     }
 
+    if (!wasCompleted) suggestedMarks().delete(markKey(ex.id, set, setIdx)); // HECHA = aceptar lo que se ve
     storeToggleCompleted(ex.id, setIdx);
 
     if (!wasCompleted) {
@@ -336,7 +365,12 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
       close: closeKeypad,
       switchField: switchKeypadField,
       advance: advanceKeypad,
-      change: (field, value) => updateSetField(keypadTarget.exercise.id, keypadState.setIndex, field, value),
+      advanceWithSuggestions,
+      replaceOnType,
+      change: (field, value) => {
+        unmark(suggestedMarks(), markKey(keypadTarget.exercise.id, keypadTarget.set, keypadState.setIndex), field);
+        updateSetField(keypadTarget.exercise.id, keypadState.setIndex, field, value);
+      },
     },
 
     // Selector de ejercicios
