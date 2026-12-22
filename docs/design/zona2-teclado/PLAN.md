@@ -28,15 +28,23 @@ Cada corte: tests de paridad contra el teclado actual (mismas escrituras en el s
 **G0 — Golden del teclado actual (solo tests).** Hoy el teclado solo está cubierto por el golden de la sesión activa. Caracterización explícita: dígitos, punto, borrar y borrar largo, ajuste rápido (± chico/grande), cambio de campo, siguiente / siguiente serie, límites 999 / 99 / 10, teclado físico, peso derivado, sugeridos. Mutaciones sobre `CustomNumPad`, `KeypadGrid` y `keypadConfig`.
 
 **G1 — Hook: «la primera tecla reemplaza lo sugerido».**
-- `openFor` anota qué campos se autocompletaron con un sugerido o son derivados y lo expone en `keypad` (p. ej. `replaceOnType`). La vista vieja lo ignora → 0 diff.
-- `CustomNumPadNew` lo consume: la primera tecla o punto sobre un campo sugerido/derivado lo **reemplaza** (`90` + `8` → `8`) y desde ahí agrega normal. Con teclado físico igual.
-- La marca se repone al cambiar de campo o de serie (`advance` / `switchField`) y se limpia al editar. Un valor escrito por el atleta antes **no** se reemplaza.
+- `openFor` anota qué campos se autocompletaron con un sugerido y el hook expone en `keypad.replaceOnType` esos y el peso derivado a la vista. La vista vieja lo ignora → 0 diff.
+- **La marca vive en memoria** hasta que el atleta escriba en ese campo; sobrevive a cerrar y reabrir el teclado. No se guarda en Dexie (al recargar la app se pierde).
+- **HECHA cuenta como aceptar el valor:** borra las marcas de esa serie.
+- La serie se identifica por su id; sin id, por posición (se corre al borrar y deshacer). Sustituir el ejercicio olvida sus marcas. La marca guarda el valor: si la casilla ya no lo tiene, no cuenta.
+- **Avanzar** (`keypad.advanceWithSuggestions`, solo el teclado nuevo): la serie a la que se llega recibe sugeridos y marca. Sin HECHA queda al finalizar igual que hoy una serie abierta y no marcada. `advance` no cambia.
 - El sugerido se sigue escribiendo al abrir, como hoy.
+- `CustomNumPadNew` lo consume (G2): la primera tecla o punto sobre un campo marcado lo **reemplaza** (`90` + `8` → `8`) y desde ahí agrega normal. Con teclado físico igual.
 
 **G2 — `CustomNumPadNew` (tokens nuevos, mismo API).**
 - Cabecera con serie, ejercicio y «Anterior».
 - **Papelera roja de la serie en la cabecera:** `deleteSet` con su Deshacer, sin confirmación; cierra el teclado (o pasa a la serie que queda). La papelera de la lista se mantiene.
-- Ajuste rápido con los incrementos de siempre (configurables) y chips grandes.
+- Ajuste rápido con los incrementos de siempre y chips grandes. **Lo elegido en el selector se guarda** en el mismo lugar que Ajustes → Teclado, por implemento (sin almacén nuevo).
+- «Siguiente» usa `advanceWithSuggestions`.
+- **Errores del teclado actual que el nuevo corrige** (la vista vieja no cambia):
+  - «05» pasa a «5»; «0.5» se puede escribir.
+  - Máximo 2 decimales en KG y 1 en RPE. Un valor anterior con más decimales no se recorta si nadie lo edita.
+  - Con el selector de incrementos abierto, el teclado físico no escribe; Escape cierra solo el selector.
 - `KeypadGrid` parametrizado por tema, sin tocar el comportamiento ni `SecondsNumPad`.
 
 **G3 — Calculadora contextual (panel que se abre con el ícono del campo activo; decisiones 6 a 8).** Puede ir en dos PR: G3a discos, G3b fuerza.
