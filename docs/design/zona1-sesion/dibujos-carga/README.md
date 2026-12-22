@@ -26,7 +26,7 @@ Solo diseño nuevo, series de PESO/REPS (tarjeta suelta y de superset). Las seri
 ## 3. Siluetas (una por movimiento, no por familia)
 Persona en `ic-text`, equipo en `ic-faint`. Push-Ups (también en Paralelas), Decline Push-Ups (también en Paralelas), Dominadas, Muscle-Up, Knee Raises, Leg Raises, Ab Wheel, Crunch Abdominal, Dragon Flag, Nordic Curl, Sissy Squat, Hip Thrust, Sentadilla Búlgara. Se resuelven por variante canónica. Un ejercicio propio de peso corporal no lleva silueta. En la fila plegada, la misma silueta a ~34 px (con o sin lastre).
 
-**22-dic (lámina: `lamina-fondos-dominadas.png`):** Dominadas se rediseña con postes y el mentón sobre la barra; Fondos es nueva (de lado, en paralelas). Dominadas Supinas usa la de Dominadas. En `silueta-fondos.svg` los trazos `#1A1D22` son la separación entre brazo, barra y torso: van en `ic-surface`, el fondo de la tarjeta y de la fila.
+**22-dic (lámina: `lamina-fondos-dominadas.png`):** Dominadas se rediseña con postes y la cabeza delante de la barra, unida a los hombros; Fondos es nueva (de lado, en paralelas). Dominadas Supinas usa la de Dominadas. En `silueta-fondos.svg` los trazos `#1A1D22` son la separación entre brazo, barra y torso: van en `ic-surface`, el fondo de la tarjeta y de la fila.
 
 ## 4. Lastre
 - El número grande es «+10» (en la lista sigue «PC+10 × 6 @8», y los textos exportados no cambian).
