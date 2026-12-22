@@ -211,7 +211,8 @@ describe('borrar y deshacer (reindexado del peso derivado editado)', () => {
     const pick = async (name) => {
       fireEvent.change(await a.screen.findByPlaceholderText('Buscar ejercicio...'), { target: { value: name } });
       await a.settle();
-      await a.click((await a.screen.findAllByText(name, { selector: 'span, div, p, button' })).find((e) => !e.closest('[title="Cambiar ejercicio"]')));
+      // el último: si la familia tiene varias variantes, el primero es su encabezado
+      await a.click((await a.screen.findAllByText(name, { selector: 'span, div, p, button' })).filter((e) => !e.closest('[title="Cambiar ejercicio"]')).at(-1));
     };
     await a.field(PB, 2, 'weight'); await a.backspace(2); await a.type('85'); await a.closeKeypad();
     await a.click(a.screen.getAllByTitle('Cambiar ejercicio').find((b) => b.textContent.trim() === PB)); await pick('Press Banca con Pausa');
@@ -239,7 +240,8 @@ describe('agregar serie y ejercicio, cambiar ejercicio y volver', () => {
     const pick = async (name) => {
       fireEvent.change(await a.screen.findByPlaceholderText('Buscar ejercicio...'), { target: { value: name } });
       await a.settle();
-      await a.click((await a.screen.findAllByText(name, { selector: 'span, div, p, button' })).find((e) => !e.closest('[title="Cambiar ejercicio"]')));
+      // el último: si la familia tiene varias variantes, el primero es su encabezado
+      await a.click((await a.screen.findAllByText(name, { selector: 'span, div, p, button' })).filter((e) => !e.closest('[title="Cambiar ejercicio"]')).at(-1));
     };
     await a.click(a.screen.getAllByTitle('Cambiar ejercicio').find((b) => b.textContent.trim() === DO)); await rec(a, 'selector_cambiar_abierto');
     await pick('Remo Mancuerna'); await rec(a, 'cambiar_remo', { dexie: true });

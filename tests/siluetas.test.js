@@ -22,7 +22,7 @@ const KG = { 25: 4, 20: 2, 15: 2, 10: 2, 5: 2, 2.5: 2 };
 afterEach(() => cleanup());
 
 // Geometría + color de cada trazo; los números con 1 decimal (los SVG traen más en la cadena).
-const COLORS = { '#EDEFF2': 'ic-text', '#646A72': 'ic-faint', '#D7262B': 'int-red', '#2563C9': 'int-blue', '#E8B10E': 'int-yellow', '#2E9E4F': 'int-green' };
+const COLORS = { '#EDEFF2': 'ic-text', '#646A72': 'ic-faint', '#1A1D22': 'ic-surface', '#D7262B': 'int-red', '#2563C9': 'int-blue', '#E8B10E': 'int-yellow', '#2E9E4F': 'int-green' };
 const round = (v) => (v == null ? v : v.replace(/-?\d+(\.\d+)?/g, (n) => String(Math.round(Number(n) * 10) / 10)));
 const color = (e) => {
   const cls = e.getAttribute('class');
@@ -40,7 +40,7 @@ describe('siluetas', () => {
   });
   it.each([
     ['Push-Ups', 'push-ups'], ['push-ups en paralelas', 'push-ups'], ['Decline Push-Ups', 'push-ups-declinadas'], ['Decline Push-Ups en Paralelas', 'push-ups-declinadas'],
-    ['Dominadas', 'dominadas'], ['Muscle-Up', 'muscle-up'], ['Knee Raises', 'knee-raises'], ['Leg Raises', 'leg-raises'], ['Ab Wheel', 'ab-wheel'], ['Crunch Abdominal', 'crunch'],
+    ['Dominadas', 'dominadas'], ['dominadas supinas', 'dominadas'], ['FONDOS', 'fondos'], ['Muscle-Up', 'muscle-up'], ['Knee Raises', 'knee-raises'], ['Leg Raises', 'leg-raises'], ['Ab Wheel', 'ab-wheel'], ['Crunch Abdominal', 'crunch'],
     ['Dragon Flag', 'dragon-flag'], ['Nordic Curl', 'nordic-curl'], ['Sissy Squat', 'sissy-squat'], ['Hip Thrust', 'hip-thrust'], ['SENTADILLA BULGARA', 'sentadilla-bulgara'],
   ])('%s → %s (por variante canónica)', (name, id) => {
     render(h(LoadDrawing, { equipment: 'bodyweight', name }));
@@ -49,7 +49,7 @@ describe('siluetas', () => {
   it('ejercicio propio sin silueta; con otro implemento tampoco', () => {
     const a = render(h(LoadDrawing, { equipment: 'bodyweight', name: 'Mi invento' })); expect(a.container.innerHTML).toBe('');
     const b = render(h(LoadDrawing, { equipment: 'barbell', name: 'Hip Thrust' })); expect(b.container.innerHTML).toBe('');
-    expect(Object.keys(SILHOUETTE_BY_NAME)).toHaveLength(15);
+    expect(Object.keys(SILHOUETTE_BY_NAME)).toHaveLength(17);
   });
 });
 
@@ -145,8 +145,13 @@ describe('lastre: apoyado es el estándar; colgado, solo la lista', () => {
   it.each(['Mi invento', 'Sentadilla pistola', 'Push-Ups en Paralelas', 'Decline Push-Ups en Paralelas', 'Fondos en banco'])('%s → apoyado', (name) => {
     expect(draw(name)).toEqual(['apoyado']);
   });
-  it('no entran a la tabla de familias ni al selector', async () => {
+  it.each(['Chin Ups', 'Chinups', 'chin-ups', 'Muscle Up', 'MuscleUp', 'Knee-Raises'])('%s → colgado: guiones y espacios no importan', (name) => {
+    expect(draw(name)).toEqual(['colgado']);
+  });
+  it('eso no cambia la identidad del historial, y «Dips», «Chin-Ups» y «Fondos en Paralelas» no entran a la tabla', async () => {
     const { getFamilyEntry } = await import('../src/constants/exerciseFamilies.js');
-    for (const n of ['Fondos', 'Dips', 'Chin-Ups', 'Dominadas Supinas', 'Fondos en Paralelas']) expect(getFamilyEntry(n), n).toBeUndefined();
+    const { sameExercise } = await import('../src/utils/exerciseName.js');
+    expect(sameExercise('Chin Ups', 'Chin-Ups')).toBe(false); expect(sameExercise('Muscle Up', 'Muscle-Up')).toBe(false);
+    for (const n of ['Dips', 'Chin-Ups', 'Fondos en Paralelas']) expect(getFamilyEntry(n), n).toBeUndefined();
   });
 });
