@@ -318,6 +318,7 @@ function AppMain() {
               onOpenSettings={() => setShowSettings(true)}
               showNotify={showNotify}
               globalIncrementOverrides={globalIncrementOverrides}
+              setGlobalIncrementOverrides={setGlobalIncrementOverrides}
             />
           </ErrorBoundary>
         )}

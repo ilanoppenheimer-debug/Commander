@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { CustomNumPad } from './keypad/CustomNumPad';
+import { CustomNumPadNew } from './session-new/CustomNumPadNew';
+import { getIncrementsFor } from './keypad/keypadConfig';
 import { FinishMissionModal } from './session/FinishMissionModal';
 import ExerciseSelectorModal from './modals/ExerciseSelectorModal';
 import { SessionHeaderNew } from './session-new/SessionHeaderNew';
@@ -32,6 +33,7 @@ export default function ActiveSessionNew({
   barWeight,
   showNotify,
   globalIncrementOverrides = {},
+  setGlobalIncrementOverrides,
   onOpenSettings,
 }) {
   const s = useActiveSession({ onFinishMission, onDiscardSession, history, showNotify });
@@ -99,6 +101,15 @@ export default function ActiveSessionNew({
   if (!session) return null;
   const { done, total } = progressCounts(exercises);
   const count = exercises.length;
+
+  // Lo elegido al mantener un ± queda donde lo deja Ajustes → Teclado: el peso, por implemento; reps y RPE, en su propia clave.
+  const saveIncrement = (field, size, value) => {
+    const equipment = keypad.target?.exercise.equipment ?? null;
+    setGlobalIncrementOverrides?.((prev) => {
+      const next = { ...getIncrementsFor(field, equipment, null, prev), [size]: value };
+      return field === 'weight' ? { ...prev, weight: { ...(prev?.weight || {}), [equipment]: next } } : { ...prev, [field]: next };
+    });
+  };
 
   const actions = {
     ...s,
@@ -182,21 +193,23 @@ export default function ActiveSessionNew({
       {orderOpen && <OrderSheet exercises={exercises} onMove={s.moveExercise} onClose={() => setOrderOpen(false)} />}
 
       {keypad.open && keypad.target && (
-        <CustomNumPad
+        <CustomNumPadNew
           open={keypad.open}
           onClose={keypad.close}
           set={keypad.target.set}
           exerciseName={keypad.target.exercise.name}
           equipment={keypad.target.exercise.equipment ?? null}
-          exerciseMeta={null}
           globalOverrides={globalIncrementOverrides}
           activeField={keypad.activeField}
           setIndex={keypad.setIndex + 1}
           prevSet={keypad.target.prevSet}
+          replaceOnType={keypad.replaceOnType}
           onChange={keypad.change}
           onSave={keypad.close}
-          onNext={keypad.advance}
+          onNext={keypad.advanceWithSuggestions}
           onSwitchField={keypad.switchField}
+          onDelete={() => { actions.deleteSet(keypad.target.exercise, keypad.setIndex); keypad.close(); }}
+          onSaveIncrement={saveIncrement}
         />
       )}
      </div>
