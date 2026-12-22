@@ -172,3 +172,24 @@ export const tableUnilateralOf = (name) => {
   return Array.isArray(u) ? [...u] : (u === true);
 };
 export const offeredEquipment = (name) => [...(getFamilyEntry(name)?.equipment ?? [])];
+
+// Vista nueva, dibujo de la carga con peso corporal (por nombre canónico de la variante; un ejercicio propio no tiene silueta). Ids: components/session-new/silhouettes.js.
+export const SILHOUETTE_BY_NAME = {
+  'Push-Ups': 'push-ups',
+  'Push-Ups en Paralelas': 'push-ups',
+  'Decline Push-Ups': 'push-ups-declinadas',
+  'Decline Push-Ups en Paralelas': 'push-ups-declinadas',
+  'Dominadas': 'dominadas',
+  'Muscle-Up': 'muscle-up',
+  'Knee Raises': 'knee-raises',
+  'Leg Raises': 'leg-raises',
+  'Ab Wheel': 'ab-wheel',
+  'Crunch Abdominal': 'crunch',
+  'Dragon Flag': 'dragon-flag',
+  'Nordic Curl': 'nordic-curl',
+  'Sissy Squat': 'sissy-squat',
+  'Hip Thrust': 'hip-thrust',
+  'Sentadilla Búlgara': 'sentadilla-bulgara',
+};
+// Peso corporal con lastre: en estas variantes el lastre va colgado del cinturón; en el resto, apoyado.
+export const HUNG_LOAD_NAMES = Object.freeze(['Dominadas', 'Muscle-Up', 'Knee Raises', 'Leg Raises']);

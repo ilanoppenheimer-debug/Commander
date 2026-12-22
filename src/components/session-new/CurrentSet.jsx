@@ -5,11 +5,11 @@ import { baseSize, useFitNumber } from './fitNumber';
 // Sin dibujo, la zona izquierda desaparece (`empty:hidden`) y el número queda centrado en la tarjeta. Tocar las cifras abre el teclado actual.
 // Sin peso numérico (peso corporal, «PC+12,5»…) la cifra grande son las reps. Siempre en blanco (sugerida o escrita): HECHA registra ese valor.
 // Serie vacía (sin peso, reps ni sugerido): raya tenue.
-export function CurrentSet({ set, index, onEdit, drawing }) {
+export function CurrentSet({ set, index, onEdit, drawing, added = false }) {
   const w = shownValue(set, 'weight'); const r = shownValue(set, 'reps'); const rpe = shownValue(set, 'rpe');
   const badge = typeBadge(set.type);
   const big = w ?? r;
-  const text = big ? big.text : '—';
+  const text = !big ? '—' : added && w ? `+${w.text}` : big.text; // «+10»: lastre sobre el peso corporal (solo aquí; la lista y los textos siguen «PC+10»)
   const ref = useFitNumber(text);
   return (
     <div className="mt-2.5 flex items-center gap-2">

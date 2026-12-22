@@ -50,7 +50,7 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
         <>
           {cur >= 0 && (
             <>
-              <CurrentSet set={sets[cur]} index={cur + 1} onEdit={(field) => actions.editSet(exercise, cur, sets[cur], field)} drawing={<LoadDrawing equipment={currentEquipment(exercise)} weight={shownWeight(sets[cur])} barUnit={barUnit} inventory={inventory} barWeight={barWeight} />} />
+              <CurrentSet set={sets[cur]} index={cur + 1} onEdit={(field) => actions.editSet(exercise, cur, sets[cur], field)} added={currentEquipment(exercise) === 'bodyweight'} drawing={<LoadDrawing name={exercise.name} equipment={currentEquipment(exercise)} weight={shownWeight(sets[cur])} barUnit={barUnit} inventory={inventory} barWeight={barWeight} />} />
               <button
                 type="button" disabled={!canComplete}
                 onClick={() => { if (canComplete) actions.completeSet(exercise, cur); }}

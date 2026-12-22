@@ -1,4 +1,8 @@
 import { KettlebellIcon } from './KettlebellIcon';
+import { LastreDrawing } from './LastreDrawing';
+import { Silhouette } from './Silhouette';
+import { canonicalExerciseName, HUNG_LOAD_NAMES, SILHOUETTE_BY_NAME } from '../../constants/exerciseFamilies';
+import { platesForLoad } from '../../utils/lastre';
 import { platesPerSide, plateColor, plateSize } from '../../utils/plateDrawing';
 
 const ZONE_W = 138; // ancho de la zona del dibujo en la serie actual
@@ -6,9 +10,18 @@ const PLATE_BG = { red: 'bg-int-red', blue: 'bg-int-blue', yellow: 'bg-int-yello
 
 // Dibujo de la carga según el implemento, en la serie actual:
 //  · barra → discos por lado con los colores reales, calculados con plateMath y el inventario de Equipo (si no se puede calcular, sin dibujo);
-//  · mancuernas → mancuerna;  · kettlebell → pesa rusa (el mismo dibujo del botón central de la barra);  · máquina / polea → pila de placas;  · el resto (peso corporal…) → sin dibujo.
+//  · mancuernas → mancuerna;  · kettlebell → pesa rusa (el mismo dibujo del botón central de la barra);
+//  · máquina / polea → pila de placas;  · peso corporal: sin lastre → silueta del movimiento; con lastre → sus discos (si el inventario no alcanza, silueta); en la
+//    fila plegada, siempre la silueta;  · el resto → sin dibujo.
 // `weight` = el peso que se ve (real o sugerido). Decorativo: aria-hidden.
-export function LoadDrawing({ equipment, weight, barUnit = 'kg', inventory, barWeight, small = false }) {
+export function LoadDrawing({ equipment, weight, barUnit = 'kg', inventory, barWeight, name, small = false }) {
+  if (equipment === 'bodyweight') {
+    const canonical = canonicalExerciseName(name);
+    const plates = small ? null : platesForLoad({ load: weight, inventory: inventory?.[barUnit] });
+    if (plates?.length) return <LastreDrawing plates={plates} hung={HUNG_LOAD_NAMES.includes(canonical)} unit={barUnit} />;
+    const id = SILHOUETTE_BY_NAME[canonical];
+    return id ? <Silhouette id={id} size={small ? 34 : 138} /> : null;
+  }
   if (equipment === 'barbell') {
     const side = platesPerSide({ weight, barWeight, inventory: inventory?.[barUnit] });
     if (!side) return null;
