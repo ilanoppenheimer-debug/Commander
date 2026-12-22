@@ -12,10 +12,12 @@ export const shownValue = (set, field) => {
   return null;
 };
 
-// «175 × 1 @7» / «× 10» / «—», para la lista de series y la fila plegada.
-export const setLine = (set) => {
+// «175 × 1 @7» / «8 reps @6» / «PC+10 × 8 @6» / «—», para la lista de series, la fila plegada y las filas del superset.
+// Sin peso no hay «×»: «8 reps @6». Con peso corporal y lastre (`equipment` = 'bodyweight' y un peso > 0): «PC+10 × 8 @6».
+export const setLine = (set, equipment = null) => {
   const w = shownValue(set, 'weight'); const r = shownValue(set, 'reps'); const rpe = shownValue(set, 'rpe');
-  const head = w ? `${w.text}${r ? ` × ${r.text}` : ''}` : r ? `× ${r.text}` : '—';
+  const load = w ? (equipment === 'bodyweight' ? `PC+${w.text}` : w.text) : null;
+  const head = load ? `${load}${r ? ` × ${r.text}` : ''}` : r ? `${r.text} reps` : '—';
   return `${head}${rpe ? ` @${rpe.text}` : ''}`;
 };
 

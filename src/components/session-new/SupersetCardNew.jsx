@@ -16,10 +16,11 @@ import { currentEquipment } from '../../utils/exerciseVariant';
 const LETTERS = 'ABCDEFGH';
 export const groupName = (n) => (n === 2 ? 'DUETO' : n === 3 ? 'TRÍO' : 'SUPERSET');
 
-// «7,5×15»: peso × reps en línea (solo peso, solo reps o raya).
-const inline = (set) => {
+// «7,5×15»: peso × reps en línea; sin peso «10 reps» (sin «×»); peso corporal con lastre «PC+10×8»; solo peso, o raya.
+const inline = (set, equipment) => {
   const w = shownValue(set, 'weight'); const r = shownValue(set, 'reps');
-  return w ? (r ? `${w.text}×${r.text}` : w.text) : r ? `×${r.text}` : '—';
+  const load = w ? (equipment === 'bodyweight' ? `PC+${w.text}` : w.text) : null;
+  return load ? (r ? `${load}×${r.text}` : load) : r ? `${r.text} reps` : '—';
 };
 
 // Superset en curso como UNA tarjeta: «DUETO / TRÍO · ronda N de M» con cadena y ⋯, el ejercicio que toca (letra, nombre, carga y peso grande),
@@ -97,7 +98,7 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
                       type="button" onClick={() => (mTimed ? setTimePad({ member: m, i }) : actions.editSet(m, i, s))} aria-label={`Editar ${m.name} serie ${i + 1}`}
                       className={`min-h-[44px] font-cond font-extrabold text-[18px] ${s.completed ? 'text-ic-muted' : (isDue && i === mc) ? 'text-ic-text border-b-2 border-volt' : 'text-ic-faint'}`}
                     >
-                      {mTimed ? timedTime(s) : inline(s)}
+                      {mTimed ? timedTime(s) : inline(s, m.equipment)}
                     </button>
                     {s.completed && (
                       <button type="button" onClick={() => (mTimed ? actions.completeTimedSet(m, i) : actions.completeSet(m, i))} aria-label="Desmarcar" className="h-11 w-7 flex items-center justify-center text-ic-muted"><Check size={15} strokeWidth={3} /></button>
