@@ -104,7 +104,8 @@ export const Mode1List = ({ history, barUnit, onCalcRequest }) => {
   const applySearch = (list) => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return list;
-    return list.filter(e => e.label.toLowerCase().includes(q));
+    // «Smith» se llamaba «Multipower»: buscar por el nombre viejo sigue encontrándolo.
+    return list.filter(e => [e.label, e.label.replace(/· smith$/, '· multipower')].some(l => l.toLowerCase().includes(q)));
   };
 
   const visibleTracked   = applySearch(trackedList);
