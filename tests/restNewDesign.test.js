@@ -225,14 +225,16 @@ describe('sin tarjeta abierta con HECHA: la fila va igual en la pantalla (nunca 
     a.stop();
   }, 60000);
 
-  it('un ejercicio ya terminado abierto a mano (sin HECHA): la fila va al final de la lista, no en una tarjeta', async () => {
+  it('un ejercicio ya terminado abierto a mano (sin HECHA): la fila va DENTRO de su tarjeta, arriba de su lista (una sola)', async () => {
     const a = await bootN(two);
-    await a.click(hecha()); // Sentadilla hecha; el descanso arranca y la tarjeta abierta pasa a Dominadas (con HECHA)
+    await a.click(hecha()); // Sentadilla hecha: sigue abierta mientras corre el descanso
+    await a.click(screen.getByRole('button', { name: /Dominadas/ })); // la suelta
     await a.click(screen.getByRole('button', { name: /Sentadilla/ })); // abre a mano la terminada: sin HECHA
     expect(screen.queryByRole('button', { name: /^HECHA/ })).toBeNull();
     expect(screen.getAllByRole('button', { name: /^Descanso \d/ })).toHaveLength(1);
-    const add = screen.getByRole('button', { name: '+ Ejercicio' });
-    expect(row().compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // antes de «+ Ejercicio», al final de la lista
+    const card = screen.getByRole('heading', { name: 'Sentadilla' }).closest('section');
+    expect(card.contains(row())).toBe(true);
+    expect(row().compareDocumentPosition(screen.getByLabelText('Editar serie 1')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy(); // arriba de su lista de series
     a.stop();
   }, 60000);
 
@@ -251,16 +253,18 @@ describe('sin tarjeta abierta con HECHA: la fila va igual en la pantalla (nunca 
     a.stop();
   }, 90000);
 
-  it('la fila suelta lleva su propia superficie (ic-surface) y la de una tarjeta la de la tarjeta (ic-bg)', async () => {
+  it('la fila de una tarjeta lleva la superficie de la tarjeta (ic-bg); la suelta (grupo terminado abierto a mano) la suya (ic-surface)', async () => {
     const a = await bootN(two);
     await a.click(hecha()); expect(row().className).toContain('bg-ic-bg'); expect(row().className).not.toContain('bg-ic-surface');
-    await a.click(screen.getByRole('button', { name: /Sentadilla/ }));
-    expect(row().className).toContain('bg-ic-surface'); expect(row().className).not.toContain('bg-ic-bg');
     a.stop();
-  }, 60000);
+    const g = await bootN(grupo);
+    for (let k = 0; k < 4; k++) await g.click(hecha());
+    expect(row().className).toContain('bg-ic-surface'); expect(row().className).not.toContain('bg-ic-bg');
+    g.stop();
+  }, 90000);
 
   it('con una tarjeta con HECHA la fila va en ella y NO se duplica al final', async () => {
-    const a = await bootN(two);
+    const a = await bootN(() => ({ id: null, name: 'D2', exercises: [{ id: 'e1', name: 'Sentadilla', equipment: 'barbell', restSeconds: 60, sets: [st('a1', { weight: '100', reps: '5' }), st('a2', { weight: '100', reps: '5' })] }] }));
     await a.click(hecha());
     expect(screen.getAllByRole('button', { name: /^Descanso \d/ })).toHaveLength(1);
     expect(hecha().compareDocumentPosition(row()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

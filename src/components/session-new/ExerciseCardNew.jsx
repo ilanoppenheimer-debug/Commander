@@ -40,6 +40,7 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
 
       <ExerciseInfo exercise={exercise} onOpenSettings={() => setSettings(true)} />
 
+      {cur < 0 && <RestRow />}
       {isTimed ? (
         <>
           {cur >= 0 && <><TimedBlock exercise={exercise} cur={cur} history={history} actions={actions} /><RestRow /></>}
