@@ -43,7 +43,7 @@ export function useSessionClose({
 
   // Everything that happens AFTER saveSession — unchanged order/logic from before
   // the duration-alarm sprint. Shared by the normal path and all 3 dialog branches.
-  const finalizeAndSave = async (completedSession, { safeFinalExercises, templateExercises = safeFinalExercises, sessionName, saveAsTemplate, newRoutineId = null, untaggedCount = 0 }) => {
+  const finalizeAndSave = async (completedSession, { safeFinalExercises, templateExercises = safeFinalExercises, sessionName, saveAsTemplate, newRoutineId = null, untaggedCount = 0, conHoja = false }) => {
     await saveClosedSession(completedSession);
 
     // "Última vez" de la plantilla de origen (y de la que se actualiza, si es otra).
@@ -71,7 +71,10 @@ export function useSessionClose({
     }
 
     storeFinish();
-    if (untaggedCount > 0) {
+    // Con la hoja, «Guardada» reemplaza al aviso y a la tarjeta «¿Enviar el reporte al Coach?».
+    if (conHoja) {
+      // nada que anunciar aparte
+    } else if (untaggedCount > 0) {
       showNotify(
         `Sesión guardada · ${untaggedCount} sin tipo: no cuentan para el bloque`,
         "info"
@@ -80,7 +83,7 @@ export function useSessionClose({
       showNotify("Sesión guardada", "success");
     }
     setClosedSession?.(completedSession); // la sesión recién guardada: el banner "¿Enviar el reporte al Coach?" abre su reporte
-    setShowPostSessionBanner(true);
+    if (!conHoja) setShowPostSessionBanner(true);
     logger.info('Session finished', { name: sessionName, exercises: safeFinalExercises.length });
 
     // Non-blocking local auto-backup
@@ -105,7 +108,7 @@ export function useSessionClose({
     })();
   };
 
-  // Devuelve { estado: 'guardada' | 'cancelada' }. `hoja` solo lo pasa la hoja «Antes de guardar»: { duracion } con lo ya elegido para una
+  // Devuelve { estado: 'guardada', sesion, sinTipo } o { estado: 'cancelada' }. `hoja` solo lo pasa la hoja «Antes de guardar»: { duracion } con lo ya elegido para una
   // duración inusual ({ modo: 'dejar' | 'sin' | 'corregir', minutos }). No cambia el orden de las escrituras.
   const cerrar = guarded(async (sessionName, finalExercises, saveAsTemplate, hoja) => {
     const allExercises = Array.isArray(finalExercises) ? finalExercises : [];
@@ -141,7 +144,7 @@ export function useSessionClose({
     const { historyId, newRoutineId } = closeIdsFor(session);
     const completedSession = buildCompletedSession({ sessionName, exercises: safeFinalExercises, session, blockIds, historyId });
 
-    const extras = { safeFinalExercises, templateExercises: allExercises, sessionName, saveAsTemplate, newRoutineId, untaggedCount };
+    const extras = { safeFinalExercises, templateExercises: allExercises, sessionName, saveAsTemplate, newRoutineId, untaggedCount, conHoja: !!hoja };
 
     // Edge case: session left open way too long — pause and ask before trusting
     // durationSec. The session itself is saved in full either way; only this one
@@ -159,7 +162,7 @@ export function useSessionClose({
     }
 
     await finalizeAndSave(fila, extras);
-    return { estado: 'guardada' };
+    return { estado: 'guardada', sesion: fila, sinTipo: untaggedCount };
   });
 
   // Con `hoja`, una escritura que falla no queda sin capturar: se informa como { estado: 'fallo' }. Sin ella (diseño viejo), como siempre.

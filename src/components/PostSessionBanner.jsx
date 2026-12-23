@@ -1,41 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { X, Cloud, Loader2, Check } from 'lucide-react';
-import { createBackup } from '../services/backupService';
-import { signInToGoogle, performDriveBackup, preloadGoogleAuth } from '../services/googleDriveService';
-import { userMessage } from '../services/driveErrors';
+import { useDriveRetry, useDismissWhenDone } from '../hooks/useDriveRetry';
 
 // Banner tras guardar una sesión: "¿Enviar el reporte al Coach?" (abre el modal "Compartir con coach" de la sesión recién guardada) y, si la
 // sesión de Drive venció, "Respaldar en Drive". Cuándo se muestran lo decide App.
 // driveOffer: la sesión de Drive venció (≈1 h; en web no se renueva en silencio), así que el respaldo automático no pudo subirse.
 // "Respaldar en Drive" es un toque del usuario (gesto): permite abrir el popup de Google, reconecta y sube el respaldo.
 // Sin driveOffer el HTML es el de siempre.
-function DriveOffer({ onClose }) {
-  const [phase, setPhase] = useState('idle'); // idle | saving | done | error
-  const [error, setError] = useState(null);
-  const busy = useRef(false);
-
-  useEffect(() => { preloadGoogleAuth(); }, []); // el script de Google ya cargado cuando llegue el toque
-  useEffect(() => {
-    if (phase !== 'done') return undefined;
-    const t = setTimeout(() => onClose?.(), 2500); // confirmado el respaldo, la tarjeta se va sola
-    return () => clearTimeout(t);
-  }, [phase]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const backup = async () => {
-    if (busy.current) return;
-    busy.current = true;
-    setPhase('saving');
-    try {
-      await signInToGoogle();
-      await performDriveBackup(await createBackup());
-      setPhase('done');
-    } catch (e) {
-      setError(userMessage(e));
-      setPhase('error');
-    } finally {
-      busy.current = false;
-    }
-  };
+function DriveOffer({ onClose, drive }) {
+  const own = useDriveRetry(!drive);
+  const { phase, error, backup } = drive ?? own;
+  useDismissWhenDone(phase, onClose);
 
   return (
     <div className="bg-slate-900 border border-amber-500/40 rounded-2xl p-3 shadow-2xl max-w-sm w-full flex items-center gap-3 pointer-events-auto animate-fade-in">
@@ -70,10 +45,10 @@ function DriveOffer({ onClose }) {
 
 // Orden (sin encimarse, en una sola columna que crece con el contenido): arriba "Respaldar en Drive" (solo si la sesión de Drive venció),
 // abajo "¿Enviar el reporte al Coach?", pegado a la barra de navegación y al pulgar. Cada tarjeta se cierra por separado.
-export default function PostSessionBanner({ showReport = true, onSend, onClose, driveOffer = false, onCloseDrive }) {
+export default function PostSessionBanner({ showReport = true, onSend, onClose, driveOffer = false, onCloseDrive, drive }) {
   return (
     <div className="fixed bottom-20 left-0 right-0 z-40 flex flex-col items-center gap-2 px-4 pointer-events-none">
-      {driveOffer && <DriveOffer onClose={onCloseDrive} />}
+      {driveOffer && <DriveOffer onClose={onCloseDrive} drive={drive} />}
       {showReport && (
         <div className="bg-slate-900 border border-accent-500/40 rounded-2xl p-3 shadow-2xl max-w-sm w-full flex items-center gap-3 pointer-events-auto animate-fade-in">
           <div className="flex-1 min-w-0">

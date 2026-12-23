@@ -110,15 +110,14 @@ describe('hoja «Antes de guardar»', () => {
     expect(r.history).toEqual([]); expect(r.sesionAbierta).toBe(false);
   }, 30000);
 
-  it('mientras guarda: todo bloqueado, tocar fuera y Escape no hacen nada; después siguen el aviso y el banner de hoy', async () => {
+  it('mientras guarda: todo bloqueado, tocar fuera y Escape no hacen nada; después pasa a «Guardada»', async () => {
     let soltar; L.gate = new Promise((res) => { soltar = res; });
     const r = await ver({ ...torso(), drive: async (ui) => {
       ui.guardar(); await pausa(100);
       expect(btn('GUARDANDO…').disabled).toBe(true);
       expect(q().getAllByRole('button').filter((b) => !b.disabled)).toEqual([]);
       click(screen.getByTestId('close-sheet-backdrop')); esc(); expect(abierta()).toBe(true);
-      soltar(); await waitFor(() => expect(abierta()).toBe(false));
-      expect(screen.getByText('Sesión guardada')).toBeTruthy(); expect(screen.getByText('¿Enviar el reporte al Coach?')).toBeTruthy();
+      soltar(); await waitFor(() => expect(screen.getByRole('dialog', { name: 'Sesión guardada' })).toBeTruthy());
     } });
     expect(r.history).toHaveLength(1);
   }, 30000);
@@ -136,6 +135,7 @@ describe('hoja «Antes de guardar»', () => {
       ui.guardar(); await waitFor(() => expect(q().getByRole('alert').textContent).toContain('No se pudo guardar. La sesión sigue abierta.'));
       expect(btn('GUARDAR').disabled).toBe(false); expect(btn('Volver a entrenar').disabled).toBe(false);
       ui.guardar(); await waitFor(() => expect(abierta()).toBe(false));
+      expect(screen.getByRole('dialog', { name: 'Sesión guardada' })).toBeTruthy();
     } });
     expect(r.history).toHaveLength(1); expect(r.rechazos).toEqual([]);
   }, 30000);
@@ -227,7 +227,11 @@ describe('handleFinishMission informa el resultado', () => {
 
   it('guardada, cancelada (sin series, bloques, duración) y fallo; sin la hoja, una falla sigue lanzando', async () => {
     await Promise.all(db.tables.map((t) => t.clear()));
-    expect(await (await usar(props()))('LEGS', uno, false, hojaArg)).toEqual({ estado: 'guardada' });
+    const avisos = vi.fn(); const banner = vi.fn();
+    const ok = await (await usar(props({ showNotify: avisos, setShowPostSessionBanner: banner })))('LEGS', uno, false, hojaArg);
+    expect(ok).toMatchObject({ estado: 'guardada', sinTipo: 0, sesion: { name: 'LEGS' } });
+    expect((await db.history.toArray()).map((h) => h.historyId)).toEqual([ok.sesion.historyId]);
+    expect(avisos).not.toHaveBeenCalled(); expect(banner).not.toHaveBeenCalled(); // «Guardada» los reemplaza
     expect(await (await usar(props()))('LEGS', [], false, hojaArg)).toEqual({ estado: 'cancelada' });
     L.failBlocks = true;
     expect(await (await usar(props({ confirm: async () => false })))('LEGS', uno, false, hojaArg)).toEqual({ estado: 'cancelada' });
