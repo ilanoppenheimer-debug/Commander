@@ -140,7 +140,8 @@ describe('Rutinas, diseño nuevo', () => {
     await waitFor(() => expect(filas()).toEqual(['LEGS']));
     expect(menu()).toEqual([]);
     click(boton('Archivadas (2)'));
-    await waitFor(() => expect(filas()).toEqual(['LEGS', 'TORSO', 'DL VIEJA'].filter((n) => filas().includes(n))));
+    expect(filas()).toEqual(['LEGS', 'TORSO', 'DL VIEJA']);
+    expect(menu()).toEqual([]); // la que se archivó reaparece con su menú cerrado
     opciones('DL VIEJA'); expect(menu()).toEqual(['Cambiar nombre', 'Desarchivar', 'Borrar']);
     click(screen.getByRole('menuitem', { name: 'Desarchivar' }));
     await waitFor(() => expect(boton('Plantillas (2)')).toBeTruthy());
