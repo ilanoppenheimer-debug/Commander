@@ -506,7 +506,7 @@ describe('vista nueva · Z1-E: cabecera fija, ⋯ de la sesión y FINALIZAR SESI
     for (let k = 0; k < 3; k++) await a.clickRole(/^HECHA/);
     expect(final()).toBeTruthy();
     const { useSessionStore } = await import('../src/stores/sessionStore.js');
-    await a.act(async () => { useSessionStore.getState().toggleSetCompleted('e2', 0); }); await a.settle(); // se deshace la última serie
+    await a.act(async () => { useSessionStore.getState().toggleSetCompleted('e2', 0, { autoClose: true }); }); await a.settle(); // se deshace la última serie (como su ✓: reabre)
     expect(progress()).toBe(2); expect(final()).toBeNull();
     a.stop();
   }, 60000);

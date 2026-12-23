@@ -16,7 +16,7 @@ import { OrderSheet } from './session-new/OrderSheet';
 import { SessionMenuSheet } from './session-new/SessionMenuSheet';
 import { useActiveSession } from '../hooks/useActiveSession';
 import { RestRow } from './session-new/RestRow';
-import { currentExerciseId, progressCounts, groupMembers, firstPendingSetIndex, groupTurn } from '../utils/sessionProgress';
+import { currentExerciseId, progressCounts, groupMembers, firstPendingSetIndex, groupTurn, isExercisePending } from '../utils/sessionProgress';
 import { timedHoldOfExercise } from '../utils/timedSetTimerStorage';
 import { useRestTimerContext } from '../context/RestTimerContext';
 import { GO_CURRENT_EVENT, consumeGoToCurrent } from '../utils/goToCurrent';
@@ -108,11 +108,13 @@ export default function ActiveSessionNew({
   // Si no la hay (todo hecho sin tarjeta abierta, o un grupo terminado abierto a mano), la fila va igual en la pantalla: sobre FINALIZAR SESIÓN o al final de la lista. Nunca solo en la barra.
   const shownOpen = exercisesWithPlaceholders.find((e) => e?.id === openId);
   const shownMembers = shownOpen?.supersetId ? groupMembers(exercisesWithPlaceholders, shownOpen.supersetId) : [];
-  const openHasHecha = !!shownOpen && (shownMembers.length >= 2 ? !!groupTurn(shownMembers) : true); // una tarjeta suelta lleva la fila del descanso aunque ya no tenga HECHA (queda abierta para corregir)
+  const openHasHecha = !!shownOpen && (shownMembers.length >= 2 ? !!groupTurn(shownMembers) || shownMembers.some((m) => m.finishedAt && timedHoldOfExercise(m.id)) : true); // una tarjeta suelta lleva la fila del descanso aunque ya no tenga HECHA (queda abierta para corregir)
 
   if (!session) return null;
   const { done, total } = progressCounts(exercises);
   const count = exercises.length;
+  // FINALIZAR SESIÓN: algo hecho y ningún ejercicio pendiente (todo hecho, o lo que falta se cortó a mano). La barra sigue contando series.
+  const allClosed = done > 0 && !exercises.some(isExercisePending);
 
   // Lo elegido al mantener un ± queda donde lo deja Ajustes → Teclado: el peso, por implemento; reps y RPE, en su propia clave.
   const saveIncrement = (field, size, value) => {
@@ -206,12 +208,12 @@ export default function ActiveSessionNew({
         })}
       </div>
 
-      {!openHasHecha && !(total > 0 && done === total) && <RestRow standalone />}
+      {!openHasHecha && !allClosed && <RestRow standalone />}
       <div className="mt-3 grid grid-cols-1">
         <button type="button" onClick={exerciseSelector.openToAdd} className="h-12 rounded-[14px] border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Ejercicio</button>
       </div>
-      {total > 0 && done === total && !openHasHecha && <RestRow standalone />}
-      {total > 0 && done === total && (
+      {allClosed && !openHasHecha && <RestRow standalone />}
+      {allClosed && (
         <button type="button" onClick={finish.openModal} className="mt-4 h-14 w-full rounded-[28px] bg-volt text-on-volt font-cond font-extrabold text-2xl tracking-[0.08em]">FINALIZAR SESIÓN</button>
       )}
       {menuOpen && <SessionMenuSheet onClose={() => setMenuOpen(false)} onOrder={() => setOrderOpen(true)} onSettings={onOpenSettings ? onOpenSettings : null} />}

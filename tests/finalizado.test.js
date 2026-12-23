@@ -21,34 +21,56 @@ const expectState = (other = null) => {
   expect(el.className).toContain('h-11'); expect(el.className).toContain('text-ic-text'); expect(el.className).not.toContain('border');
   const check = el.querySelector('[data-done-check]'); expect(check.getAttribute('class')).toContain('text-volt'); expect(check.getAttribute('aria-hidden')).toBe('true');
   expect(within(open()).queryByRole('button', { name: /Finaliz/ })).toBeNull();
-  expect(!!within(open()).queryByRole('button', { name: 'Reabrir' })).toBe(other === 'Reabrir');
+  expect(!!within(open()).queryByRole('button', { name: other || 'Reabrir' })).toBe(!!other);
 };
 const expectButton = (name) => {
   const b = within(open()).getByRole('button', { name });
   expect(b.disabled).toBe(false); expect(b.className).toContain('border-ic-line'); expect(b.className).toContain('text-ic-muted');
   expect(within(open()).queryByRole('status')).toBeNull(); expect(within(open()).queryByRole('button', { name: 'Reabrir' })).toBeNull();
 };
-// Cortado con series pendientes: solo la lista, ninguna actual, «Reabrir» + «✓ Finalizado».
-const expectCut = () => {
-  expectState('Reabrir');
-  const r = within(open()).getByRole('button', { name: 'Reabrir' }); expect(r.className).toContain('border-ic-line'); expect(r.className).toContain('text-ic-text');
+// Cortado con series pendientes: solo la lista, ninguna actual. Abajo «✓ Finalizado» con «+ Serie» (suelto: retoma) o «Reabrir» (superset).
+const expectCut = (resume = null) => {
+  const name = resume ? `Retomar la serie ${resume}` : 'Reabrir';
+  expectState(name);
+  const r = within(open()).getByRole('button', { name }); expect(r.className).toContain('border-ic-line');
+  if (resume) { expect(r.textContent).toBe('+ Serie'); expect(r.className).toContain('border-dashed'); expect(r.className).toContain('text-ic-muted'); expect(within(open()).queryByRole('button', { name: 'Reabrir' })).toBeNull(); }
+  else { expect(r.className).toContain('text-ic-text'); expect(within(open()).queryByRole('button', { name: /Serie$|Retomar/ })).toBeNull(); }
   expect(within(open()).queryByRole('button', { name: /HECHA/ })).toBeNull(); expect(open().querySelector('[data-testid="big-number"]')).toBeNull();
   expect(within(open()).queryByRole('button', { name: '+ Serie' })).toBeNull(); expect(open().innerHTML).not.toContain('inset_3px');
   expect(open().innerHTML).not.toContain('border-volt');
 };
+const resume = (n) => a.clickRole(`Retomar la serie ${n}`);
 const fins = () => a.store().exercises.map((e) => e.finishedAt ?? null);
 const SHOWN = { duration: 8000, action: 'Deshacer' };
 
 describe('tarjeta abierta', () => {
-  it('suelto: abierto → botón; cortado → solo la lista; «Reabrir» la deja abierta con HECHA; completo → estado', async () => {
+  it('suelto: abierto → botón; cortado → solo la lista; «+ Serie» la retoma y queda abierta con HECHA; completo → estado', async () => {
     await start([ex('a', A, 2), ex('b', B, 2)]);
     expectButton('Finalizar ejercicio');
-    await a.clickRole('Finalizar ejercicio'); await openCard(A); expectCut();
+    await a.clickRole('Finalizar ejercicio'); await openCard(A); expectCut(1);
     expect(within(open()).getByRole('button', { name: 'Editar serie 1' }).className).toContain('text-ic-faint');
-    await a.clickRole('Reabrir'); expect(open().querySelector('h2').textContent).toBe(A); expectButton('Finalizar ejercicio');
+    await resume(1); expect(a.store().exercises[0].sets).toHaveLength(2); expect(open().querySelector('h2').textContent).toBe(A); expectButton('Finalizar ejercicio');
     expect(within(open()).getByRole('button', { name: /HECHA/ })).toBeTruthy(); expect(fins()).toEqual([null, null]);
     await hecha(); await hecha(); await openCard(A); expectState();
     expect(within(open()).getByRole('button', { name: '+ Serie' })).toBeTruthy();
+  }, 60000);
+
+  it('cortar con 2 de 3 → «+ Serie» («Retomar la serie 3») deja 3 series, no 4', async () => {
+    await start([ex('a', A, 3), ex('b', B, 1)]);
+    await hecha(); await hecha(); await a.clickRole('Finalizar ejercicio'); await openCard(A); expectCut(3);
+    await resume(3); expect(fins()[0]).toBeNull(); expect(a.store().exercises[0].sets).toHaveLength(3);
+    expect(within(open()).getAllByRole('button', { name: 'Editar serie 3' }).at(-1).parentElement.className).toContain('inset_3px');
+    await hecha(); await openCard(A); expectState();
+    // completo: «+ Serie» sí agrega, y abajo se ve igual que cortado
+    const add = within(open()).getByRole('button', { name: '+ Serie' }); expect(add.getAttribute('aria-label')).toBeNull();
+    await a.click(add); expect(a.store().exercises[0].sets).toHaveLength(4);
+  }, 60000);
+
+  it('las dos tarjetas cerradas se ven iguales abajo', async () => {
+    await start([ex('a', A, 2), ex('b', B, 1)]);
+    const foot = () => within(open()).getByRole('status').parentElement.outerHTML.replace(/ aria-label="[^"]*"/, '');
+    await a.clickRole('Finalizar ejercicio'); await openCard(A); const cut = foot();
+    await resume(1); await hecha(); await hecha(); await openCard(A); expect(foot()).toBe(cut);
   }, 60000);
 
   it('cortar → Deshacer: vuelve la hora que había (ninguna) y la tarjeta queda abierta', async () => {
@@ -78,14 +100,14 @@ describe('tarjeta abierta', () => {
 
   it('cortar → Reabrir → terminar con HECHA cierra con la hora nueva', async () => {
     await start([ex('a', A, 2), ex('b', B, 2)]);
-    await a.clickRole('Finalizar ejercicio'); const cut = fins()[0]; await openCard(A); a.tick(60); await a.clickRole('Reabrir');
+    await a.clickRole('Finalizar ejercicio'); const cut = fins()[0]; await openCard(A); a.tick(60); await resume(1);
     a.tick(60); await hecha(); a.tick(60); await hecha();
     expect(fins()[0]).toBe(new Date().toISOString()); expect(fins()[0]).not.toBe(cut);
   }, 60000);
 
   it('un Deshacer viejo no reabre lo que se reabrió y se terminó después', async () => {
     await start([ex('a', A, 1), ex('b', B, 2)]);
-    await a.clickRole('Finalizar ejercicio'); await openCard(A); a.tick(5); await a.clickRole('Reabrir'); a.tick(5); await hecha();
+    await a.clickRole('Finalizar ejercicio'); await openCard(A); a.tick(5); await resume(1); a.tick(5); await hecha();
     const at = fins()[0]; await a.undo(); expect(fins()[0]).toBe(at);
   }, 60000);
 
@@ -119,8 +141,8 @@ describe('tarjeta abierta', () => {
     a = await boot({ routine: { id: null, name: 'T', exercises: [plank, ex('b', B, 1)] }, view: 'new', before: () => m.setMeasurement('Plancha', 'time') });
     const reloj = () => within(open()).queryByRole('button', { name: 'Tiempo de la serie' });
     const had = open().textContent; expect(reloj()).toBeTruthy();
-    await a.clickRole('Finalizar ejercicio'); await openCard('Plancha'); expectCut(); expect(reloj()).toBeNull(); expect(open().textContent.length).toBeLessThan(had.length);
-    await a.clickRole('Reabrir'); expect(open().textContent).toBe(had);
+    await a.clickRole('Finalizar ejercicio'); await openCard('Plancha'); expectCut(1); expect(reloj()).toBeNull(); expect(open().textContent.length).toBeLessThan(had.length);
+    await resume(1); expect(open().textContent).toBe(had);
   }, 60000);
 
   it('con un reloj corriendo, cortar no lo esconde (hay que poder detenerlo)', async () => {
@@ -129,7 +151,7 @@ describe('tarjeta abierta', () => {
     a = await boot({ routine: { id: null, name: 'T', exercises: [plank, ex('b', B, 1)] }, view: 'new', before: () => m.setMeasurement('Plancha', 'time') });
     const spy = vi.spyOn(t, 'timedHoldOfExercise').mockImplementation((id) => (id === 'p' ? { state: 'running', startedAt: Date.now() } : null));
     await a.clickRole('Finalizar ejercicio');
-    expect(within(open()).getByRole('button', { name: 'Reabrir' })).toBeTruthy(); expect(within(open()).getByRole('button', { name: 'Tiempo de la serie' })).toBeTruthy();
+    expect(within(open()).getByRole('button', { name: 'Retomar la serie 1' })).toBeTruthy(); expect(within(open()).getByRole('button', { name: 'Tiempo de la serie' })).toBeTruthy();
     spy.mockRestore();
   }, 60000);
 
@@ -141,6 +163,40 @@ describe('tarjeta abierta', () => {
     await a.clickRole('Finalizar superset');
     expect(within(open()).getByRole('button', { name: 'Tiempo de la serie' })).toBeTruthy(); expect(within(open()).getByRole('button', { name: 'Reabrir' })).toBeTruthy();
     spy.mockRestore();
+  }, 60000);
+});
+
+describe('FINALIZAR SESIÓN con un ejercicio cortado', () => {
+  const final = () => screen.queryByRole('button', { name: 'FINALIZAR SESIÓN' });
+  const bar = () => document.querySelector('[role="progressbar"]');
+
+  it('aparece sin pendientes y con algo hecho; reabrir lo quita; la barra sigue contando series', async () => {
+    await start([ex('a', A, 3), ex('b', B, 1)]);
+    await hecha(); await a.clickRole('Finalizar ejercicio'); expect(final()).toBeNull(); // queda Prensa
+    await hecha(); expect(final()).toBeTruthy();
+    if (bar()) expect(bar().getAttribute('aria-valuenow')).toBe('2');
+    await openCard(A); expect(final()).toBeTruthy(); await resume(2); expect(final()).toBeNull();
+  }, 60000);
+
+  it('sin ninguna serie hecha no aparece', async () => {
+    await start([ex('a', A, 2), ex('b', B, 1)]);
+    await a.clickRole('Finalizar ejercicio'); await a.clickRole('Finalizar ejercicio'); expect(fins().every(Boolean)).toBe(true); expect(final()).toBeNull();
+  }, 60000);
+
+  it('superset cortado también; abre el cierre de siempre', async () => {
+    await start([ex('a', A, 2, { supersetId: 'g' }), ex('b', B, 2, { supersetId: 'g' })]);
+    await hecha(); await a.clickRole('Finalizar superset'); expect(final()).toBeTruthy();
+    await a.click(final()); expect(screen.getByText(/Guardar/i, { selector: 'button, button *' })).toBeTruthy();
+  }, 60000);
+
+  it('la fila del descanso sale una sola vez, con la tarjeta cortada abierta o plegada', async () => {
+    a = await boot({ routine: { id: null, name: 'T', exercises: [ex('a', A, 3, { restSeconds: 90 }), ex('b', B, 1)] }, view: 'new', withRest: true });
+    const rows = () => screen.queryAllByRole('button', { name: /^Descanso \d/ }).length;
+    await hecha(); expect(rows()).toBe(1);
+    await a.clickRole('Finalizar ejercicio'); expect(rows()).toBe(1);
+    await openCard(A); expect(rows()).toBe(1);
+    await openCard(B); await hecha(); expect(final()).toBeTruthy(); expect(rows()).toBe(1);
+    await openCard(A); expect(rows()).toBe(1);
   }, 60000);
 });
 

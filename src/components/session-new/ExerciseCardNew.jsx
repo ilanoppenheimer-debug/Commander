@@ -11,7 +11,7 @@ import { shownValue, shownWeight } from './format';
 import { firstPendingSetIndex } from '../../utils/sessionProgress';
 import { getMeasurement, getCompanion } from '../../constants/exerciseMetadata';
 import { currentEquipment } from '../../utils/exerciseVariant';
-import { FinishedState, ReopenButton } from './DoneMarks';
+import { FinishedState } from './DoneMarks';
 import { timedHoldOfExercise } from '../../utils/timedSetTimerStorage';
 
 // Tarjeta del ejercicio abierto (ejercicio suelto o miembro de superset de a uno; el grupo como tarjeta única llega en Z1-C).
@@ -71,9 +71,8 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
       )}
 
       <div className="grid grid-cols-2 gap-2 mt-2">
-        {exercise.finishedAt && pending >= 0
-          ? <ReopenButton onClick={() => actions.finishExercise(exercise.id)} />
-          : <button type="button" onClick={() => actions.addSet(exercise.id)} className="h-11 rounded-xl border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Serie</button>}
+        {/* Cortado a mano con series pendientes, «+ Serie» no agrega: borra la hora y retoma la primera pendiente. Sin pendientes agrega, como siempre. */}
+        <button type="button" onClick={() => (exercise.finishedAt && pending >= 0 ? actions.finishExercise(exercise.id) : actions.addSet(exercise.id))} aria-label={exercise.finishedAt && pending >= 0 ? `Retomar la serie ${pending + 1}` : undefined} className="h-11 rounded-xl border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Serie</button>
         {exercise.finishedAt ? <FinishedState /> : (
           <button type="button" onClick={() => actions.finishExercise(exercise.id)} className="h-11 rounded-xl border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">Finalizar ejercicio</button>
         )}

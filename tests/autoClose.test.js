@@ -53,11 +53,11 @@ describe('suelto', () => {
     expect(fins()).toEqual([now(), null]); expect(a.store().exercises[0].sets[0]).toMatchObject({ seconds: '40', completed: true });
   });
 
-  it('«Finalizado» no es un botón: cortado se reabre con «Reabrir»; completo, no se puede tocar', async () => {
+  it('«Finalizado» no es un botón: cortado se reabre con «+ Serie»; completo, no se puede tocar', async () => {
     await start([ex('a', A, 2)]);
     await a.clickRole('Finalizar ejercicio'); expect(fins()[0]).toBeTruthy();
     await openCard(A);
-    await a.clickRole('Reabrir'); expect(fins()[0]).toBeNull();
+    await a.clickRole('Retomar la serie 1'); expect(fins()[0]).toBeNull(); expect(a.store().exercises[0].sets).toHaveLength(2);
     await hecha(); await hecha(); const at = fins()[0];
     await openCard(A);
     expect(screen.queryByRole('button', { name: 'Finalizado' })).toBeNull();
