@@ -109,8 +109,10 @@ describe('hoja «Guardada»', () => {
       const guardada = (await db.history.toArray())[0];
       expect(texto).toContain('Sentadilla'); expect(texto).toContain(guardada.name);
       expect(texto.split('\n').filter((l) => l.includes('100'))).toEqual(generateSessionReport(guardada, { allSessions: [guardada] }).split('\n').filter((l) => l.includes('100')));
-      click(screen.getByRole('button', { name: 'Cancelar' })); expect(screen.queryByText('Compartir con coach')).toBeNull(); expect(abierta()).toBe(true);
-      await abrir(); esc(); expect(screen.queryByText('Compartir con coach')).toBeNull(); expect(abierta()).toBe(true);
+      const reporte = () => screen.queryByRole('dialog', { name: 'Reporte' });
+      click(screen.getByRole('button', { name: 'Cerrar' })); expect(reporte()).toBeNull(); expect(abierta()).toBe(true);
+      await abrir(); esc(); expect(reporte()).toBeNull(); expect(abierta()).toBe(true);
+      await abrir(); click(screen.getByTestId('report-backdrop')); expect(reporte()).toBeNull(); expect(abierta()).toBe(true);
       esc(); expect(abierta()).toBe(false); expect(screen.queryByText('¿Enviar el reporte al Coach?')).toBeNull();
     } });
   }, 30000);
