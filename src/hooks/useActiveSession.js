@@ -199,9 +199,12 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     });
   };
 
+  const moveExercise = (index, direction) => storeMoveEx(index, direction, { autoClose });
+  const toggleSuperset = (index) => storeToggleSS(index, { autoClose });
+
   const handleDeleteExercise = (ex) => {
     const stashed = keysOfExercise(editedDerivedWeightRef.current, ex.id);
-    const rec = storeRemoveEx(ex.id);
+    const rec = storeRemoveEx(ex.id, { autoClose });
     if (!rec) return;
     stashed.forEach(k => editedDerivedWeightRef.current.delete(k));
     showNotify?.(`Ejercicio borrado · ${ex.name}`, 'info', {
@@ -218,7 +221,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
   const handleSelectExercise = (exName, equipment) => {
     if (editingExId !== null) {
       clearExerciseMarks(suggestedMarks(), editingExId);
-      storeSwapEx(editingExId, exName, equipment); // el plan del ejercicio original no pasa al nuevo
+      storeSwapEx(editingExId, exName, equipment, { autoClose }); // el plan del ejercicio original no pasa al nuevo
     } else {
       const alreadyPresent = exercises.some(e => sameExercise(e.name, exName));
       if (alreadyPresent) {
@@ -347,8 +350,8 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     updateSet: storeUpdateSet,
     cycleSetType: storeCycleType,
     updateExercise: storeUpdateEx,
-    moveExercise: storeMoveEx,
-    toggleSuperset: storeToggleSS,
+    moveExercise,
+    toggleSuperset,
     finishExercise: storeFinishEx,
     finishGroup: storeFinishGroup,
 
