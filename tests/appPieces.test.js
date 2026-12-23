@@ -24,6 +24,21 @@ describe('Toast', () => {
     expect(cls('error')).toMatch(/bg-red-600/);
     expect(cls('success')).toMatch(/bg-emerald-600/);
     expect(cls('info')).toMatch(/border-sky-500/);
+    for (const type of ['info', 'success', 'error']) { const { container } = render(h(Toast, { notification: { msg: type, type }, onDismiss: () => {} })); expect(container.querySelector('svg').getAttribute('class')).toContain('lucide-info'); cleanup(); } // diseño viejo: siempre el mismo ícono
+  });
+  it('«Diseño nuevo»: ic-line + ic-text sin celeste; error y advertencia con su ícono y color; la acción en volt sin relleno', async () => {
+    const { useDesignStore } = await import('../src/stores/designStore.js');
+    useDesignStore.setState({ newDesign: true });
+    try {
+      const view = (type, action = null) => { const { container } = render(h(Toast, { notification: { msg: type, type, action }, onDismiss: () => {} })); const out = { box: container.firstChild.className, icon: container.querySelector('svg').getAttribute('class'), btn: container.querySelector('button')?.className, html: container.innerHTML }; cleanup(); return out; };
+      const all = ['info', 'success', 'error', 'warning'].map((t) => view(t, { label: 'Deshacer', onClick() {} }));
+      for (const v of all) { expect(v.box).toContain('bg-ic-line'); expect(v.box).toContain('text-ic-text'); expect(v.html).not.toMatch(/sky-|bg-red|bg-emerald|bg-slate/); expect(v.btn).toContain('text-volt'); expect(v.btn).not.toMatch(/\sbg-/); expect(v.btn).toContain('min-h-[44px]'); }
+      const [info, ok, error, warn] = all;
+      expect(error.icon).toContain('lucide-circle-alert'); expect(error.icon).toContain('text-int-red'); expect(error.box).toContain('border-int-red');
+      expect(warn.icon).toContain('lucide-triangle-alert'); expect(warn.icon).toContain('text-int-yellow'); expect(warn.box).toContain('border-int-yellow');
+      expect(info.icon).toContain('lucide-info'); expect(ok.icon).toContain('text-int-green');
+      expect(new Set(all.map((v) => v.icon.match(/lucide-[a-z0-9-]+/)[0])).size).toBe(4);
+    } finally { useDesignStore.setState({ newDesign: false }); }
   });
   it('el botón de acción cierra PRIMERO y después ejecuta su onClick, sin disparar el cierre del contenedor dos veces', () => {
     const calls = [];

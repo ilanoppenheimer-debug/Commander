@@ -53,6 +53,17 @@ describe('PiP del descanso: tema', () => {
     expect(sets('fillStyle')).not.toContain('#f59e0b'); expect(sets('fillStyle')).not.toContain('#0f172a');
   });
 
+  it.each([[54, 60, 252], [6, 60, 28], [60, 60, 280], [0, 60, 0], [75, 60, 280]])('barra con %i s de %i: encendido mide lo que QUEDA; apagado, lo que pasó', (remainingSecs, totalSecs, left) => {
+    const bar = (newDesign) => run(drawFrame, { remainingSecs, totalSecs, name: 'X', newDesign }, false).filter((c) => c[0] === 'fillRect').at(-1);
+    expect(bar(true)).toEqual(['fillRect', 20, 152, left, 8]);
+    expect(bar(false)).toEqual(['fillRect', 20, 152, 280 - left, 8]);
+  });
+
+  it.each([[11, '#C8F031'], [10, '#D7262B'], [1, '#D7262B']])('barra a %i s: volt, y en los últimos 10 roja como la fila', (remainingSecs, color) => {
+    const bar = (newDesign) => { const log = run(drawFrame, { remainingSecs, totalSecs: 60, name: 'X', newDesign }, false); return log.slice(0, log.length - 1).filter((c) => c[0] === 'set' && c[1] === 'fillStyle').at(-1)[2]; };
+    expect(bar(true)).toBe(color); expect(bar(false)).toBe('#f59e0b');
+  });
+
   it('encendido, últimos 10 s: el tiempo en el rojo de la intensidad (no #ef4444)', () => {
     const log = run(drawFrame, { remainingSecs: 8, totalSecs: 120, name: 'X', newDesign: true }, false);
     expect(log.filter((c) => c[0] === 'set' && c[1] === 'fillStyle').map((c) => c[2])).toContain('#D7262B');

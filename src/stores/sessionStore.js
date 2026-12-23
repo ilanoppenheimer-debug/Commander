@@ -276,7 +276,11 @@ export const useSessionStore = create((set, get) => ({
     const { session: s, lastDeleted: rec } = get();
     if (!s || !rec || rec.token !== token) return null;
     let next;
-    if (rec.kind === 'exercise') {
+    if (rec.kind === 'cut') {
+      // Si desde el corte cambió alguna hora (se reabrió y se terminó), ya no hay nada que deshacer.
+      if (s.exercises.some(e => e.id in rec.stamps && (e.finishedAt ?? null) !== rec.stamps[e.id])) return null;
+      next = { ...s };
+    } else if (rec.kind === 'exercise') {
       if (s.exercises.some(e => e.id === rec.exercise.id)) return null;
       const exercises = [...s.exercises];
       exercises.splice(Math.min(rec.index, exercises.length), 0, rec.exercise);
@@ -420,6 +424,17 @@ export const useSessionStore = create((set, get) => ({
     };
     set({ session: next });
     persistToDb(next);
+  },
+
+  // Corte a mano («Diseño nuevo»): finaliza y anota lo que tenía cada miembro, para «Deshacer». Comparte el hueco de los borrados: vale el último.
+  cutByHand: (exId, supersetId = null) => {
+    const s = get().session;
+    if (!s) return null;
+    const closes = closesOf(s.exercises, exId);
+    if (supersetId) get().finishSupersetGroup(supersetId); else get().finishExercise(exId);
+    const record = { token: ++_deleteToken, kind: 'cut', exId, closes, stamps: closesOf(get().session.exercises, exId), memory: get().closeMemory };
+    set({ lastDeleted: record });
+    return record;
   },
 
   finishSession: () => {

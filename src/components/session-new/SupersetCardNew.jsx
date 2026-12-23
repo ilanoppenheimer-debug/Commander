@@ -12,6 +12,8 @@ import { getMeasurement } from '../../constants/exerciseMetadata';
 import { shownValue, shownWeight, clock } from './format';
 import { firstPendingSetIndex, groupTurn, groupRoundInfo, turnAfterCompleting } from '../../utils/sessionProgress';
 import { currentEquipment } from '../../utils/exerciseVariant';
+import { FinishedState, ReopenButton } from './DoneMarks';
+import { timedHoldOfExercise } from '../../utils/timedSetTimerStorage';
 
 const LETTERS = 'ABCDEFGH';
 export const groupName = (n) => (n === 2 ? 'DUETO' : n === 3 ? 'TRÍO' : 'SUPERSET');
@@ -33,7 +35,9 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
   const [settings, setSettings] = useState(false);
   const [sheetId, setSheetId] = useState(null); // el miembro cuya hoja de series está abierta
   const [timePad, setTimePad] = useState(null); // { member, i }: teclado de segundos de una serie de tiempo (registrar un tiempo sin el reloj)
-  const due = groupTurn(members);
+  // Un grupo ya finalizado no tiene turno; si le quedó un reloj corriendo, ese miembro se sigue mostrando para poder detenerlo.
+  const held = members.find((m) => m.finishedAt && timedHoldOfExercise(m.id));
+  const due = held || groupTurn(members);
   const target = due || members[members.length - 1];
   const { round, rounds } = groupRoundInfo(members);
   const cur = due ? firstPendingSetIndex(due) : -1;
@@ -113,11 +117,15 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
       </div>
 
       <div className="mt-2.5 text-[13px] text-ic-faint">Descanso al terminar {lastLetter} · {clock(last.restSeconds ?? 90)}</div>
-      <div className="mt-2 grid grid-cols-1">
-        <button type="button" disabled={allFinished && members.every((m) => firstPendingSetIndex(m) < 0)} onClick={() => actions.finishGroup(supersetId)} className="h-11 rounded-xl border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">
-          {allFinished ? 'Finalizado' : 'Finalizar superset'}
-        </button>
-      </div>
+      {allFinished && members.some((m) => firstPendingSetIndex(m) >= 0) ? (
+        <div className="mt-2 grid grid-cols-2 gap-2"><ReopenButton onClick={() => actions.finishGroup(supersetId)} /><FinishedState /></div>
+      ) : (
+        <div className="mt-2 grid grid-cols-1">
+          {allFinished ? <FinishedState /> : (
+            <button type="button" onClick={() => actions.finishGroup(supersetId)} className="h-11 rounded-xl border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">Finalizar superset</button>
+          )}
+        </div>
+      )}
 
       {timePad && timePad.member.sets[timePad.i] && (
         <SecondsNumPad open onClose={() => setTimePad(null)} initialValue={timePad.member.sets[timePad.i].seconds} setIndex={timePad.i + 1} onSave={(val) => actions.updateSet(timePad.member.id, timePad.i, 'seconds', val)} />

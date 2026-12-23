@@ -11,6 +11,8 @@ import { shownValue, shownWeight } from './format';
 import { firstPendingSetIndex } from '../../utils/sessionProgress';
 import { getMeasurement, getCompanion } from '../../constants/exerciseMetadata';
 import { currentEquipment } from '../../utils/exerciseVariant';
+import { FinishedState } from './DoneMarks';
+import { timedHoldOfExercise } from '../../utils/timedSetTimerStorage';
 
 // Tarjeta del ejercicio abierto (ejercicio suelto o miembro de superset de a uno; el grupo como tarjeta única llega en Z1-C).
 export function ExerciseCardNew({ exercise, index, count, history, actions, barUnit, inventory, barWeight }) {
@@ -18,7 +20,10 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
   const [settings, setSettings] = useState(false);
 
   const isTimed = getMeasurement(exercise.name) === 'time';
-  const cur = firstPendingSetIndex(exercise);
+  const pending = firstPendingSetIndex(exercise);
+  // Cortado a mano (finalizado con series pendientes): solo la lista, sin serie actual. Con un reloj corriendo se sigue mostrando, para poder detenerlo.
+  const cut = !!exercise.finishedAt && pending >= 0 && !timedHoldOfExercise(exercise.id);
+  const cur = cut ? -1 : pending;
   const sets = Array.isArray(exercise.sets) ? exercise.sets : [];
   const curSet = cur >= 0 ? sets[cur] : null;
   // HECHA solo con algo que registrar: peso, reps o un sugerido (placeholder). Solo de la vista: no cambia qué se guarda.
@@ -66,11 +71,11 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
       )}
 
       <div className="grid grid-cols-2 gap-2 mt-2">
-        <button type="button" onClick={() => actions.addSet(exercise.id)} className="h-11 rounded-xl border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Serie</button>
-        {/* Cerrado y sin series pendientes: solo informa (tocarlo borraría la hora). Se reabre con «+ Serie» o desmarcando una serie. */}
-        <button type="button" disabled={!!exercise.finishedAt && cur < 0} onClick={() => actions.finishExercise(exercise.id)} className="h-11 rounded-xl border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">
-          {exercise.finishedAt ? 'Finalizado' : 'Finalizar ejercicio'}
-        </button>
+        {/* Cortado a mano con series pendientes, «+ Serie» no agrega: borra la hora y retoma la primera pendiente. Sin pendientes agrega, como siempre. */}
+        <button type="button" onClick={() => (exercise.finishedAt && pending >= 0 ? actions.finishExercise(exercise.id) : actions.addSet(exercise.id))} aria-label={exercise.finishedAt && pending >= 0 ? `Retomar la serie ${pending + 1}` : undefined} className="h-11 rounded-xl border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Serie</button>
+        {exercise.finishedAt ? <FinishedState /> : (
+          <button type="button" onClick={() => actions.finishExercise(exercise.id)} className="h-11 rounded-xl border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">Finalizar ejercicio</button>
+        )}
       </div>
       <div className="h-2" />
 

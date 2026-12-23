@@ -39,7 +39,7 @@ const drivers = {
     done: async () => { await a.clickRole(/^HECHA/); },
     del: (name, i) => a.click(screen.getAllByLabelText('Borrar serie')[i]),
     addSet: () => a.clickRole('+ Serie'),
-    finishEx: () => a.clickRole(/^Finaliz(ar ejercicio|ado)$/),
+    finishEx: () => a.clickRole('Finalizar ejercicio'),
     memberOpen: async (name) => { if (!screen.queryByRole('button', { name: `Series de ${name}` })) await a.click(screen.getByRole('button', { name: new RegExp(name) })); await a.click(screen.getByRole('button', { name: `Series de ${name}` })); },
     memberDel: async function (name, i) { await this.memberOpen(name); await a.click(screen.getAllByLabelText('Borrar serie')[i]); },
     memberAdd: async function (name) { await this.memberOpen(name); await a.clickRole('+ Serie'); },
@@ -68,10 +68,15 @@ const withoutAutoClose = (rec, oldRec, names) => {
     if (!oldRec.store.changed.some((x) => x.name === name)) rec.store.changed = rec.store.changed.filter((x) => x !== e); // el otro miembro del grupo solo cambió por el cierre
   }
 };
-const parity = async (script, mk = routine, closed = {}) => {
+// `newToast`: { [estado]: mensaje } avisos que solo da la vista nueva (cortar con series pendientes, con «Deshacer»). Se exigen y se quitan.
+const parity = async (script, mk = routine, closed = {}, newToast = {}) => {
   const old = await run('old', script, mk); const nw = await run('new', script, mk);
   expect(nw.map(([k]) => k)).toEqual(old.map(([k]) => k));
   old.forEach(([k, r], i) => { if (closed[k]) withoutAutoClose(nw[i][1], r, closed[k]); });
+  old.forEach(([k], i) => {
+    if (!newToast[k]) return;
+    expect(nw[i][1].toasts).toEqual([[newToast[k], 'info', { duration: 8000, action: 'Deshacer' }]]); delete nw[i][1].toasts;
+  });
   old.forEach(([k, r], i) => expect(nw[i][1], k).toEqual(r));
   return nw;
 };
@@ -107,7 +112,7 @@ describe('vista nueva = vista actual (store, eventos de descanso, avisos, llamad
       await a.undo(); await rec('deshacer');
       await d.addSet(PB); await rec('mas_serie');
       await d.finishEx(PB); await rec('finalizar_ejercicio');
-    });
+    }, routine, {}, { finalizar_ejercicio: 'Ejercicio finalizado' });
   }, 120000);
 
   it('borrar el ejercicio y deshacer; mover un ejercicio de lugar', async () => {
