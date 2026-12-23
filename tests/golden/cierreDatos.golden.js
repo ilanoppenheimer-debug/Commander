@@ -351,6 +351,134 @@ export default {
   "sesionAbierta": false,
   "rechazos": []
  },
+ "actualizar_plantilla_superset_roto": {
+  "history": [
+   {
+    "blockIds": [],
+    "completedAt": "2026-11-29T12:00:00.000Z",
+    "durationSec": 2700,
+    "exercises": [
+     {
+      "equipment": "barbell",
+      "id": "x1",
+      "name": "Sentadilla",
+      "restSeconds": 120,
+      "sets": [
+       {
+        "completed": true,
+        "id": "s1",
+        "reps": "5",
+        "rpe": "",
+        "type": "normal",
+        "weight": "85"
+       }
+      ],
+      "tag": "main_lift"
+     },
+     {
+      "equipment": "barbell",
+      "finishedAt": "2026-11-29T12:00:00.000Z",
+      "id": "n1",
+      "name": "Curl",
+      "restSeconds": 120,
+      "sets": [
+       {
+        "completed": true,
+        "id": "c1",
+        "reps": "10",
+        "rpe": "",
+        "type": "normal",
+        "weight": "20"
+       }
+      ],
+      "supersetId": null,
+      "tag": "main_lift"
+     }
+    ],
+    "historyId": "hist-1795953600000",
+    "name": "TORSO",
+    "routineId": "r-torso",
+    "sessionNum": null,
+    "startTime": "2026-11-29T11:15:00.000Z",
+    "updatedAt": "2026-11-29T12:00:00.000Z"
+   }
+  ],
+  "routines": [
+   {
+    "archived": false,
+    "exercises": [
+     {
+      "equipment": "barbell",
+      "id": "x1",
+      "name": "Sentadilla",
+      "notes": "Nota del Coach",
+      "restSeconds": 120,
+      "sets": [
+       {
+        "completed": false,
+        "id": "s1",
+        "reps": 5,
+        "rpe": "",
+        "type": "normal",
+        "weight": 85
+       },
+       {
+        "completed": false,
+        "id": "s2",
+        "reps": 5,
+        "rpe": "",
+        "type": "normal",
+        "weight": 70
+       }
+      ],
+      "tag": "main_lift"
+     },
+     {
+      "equipment": "barbell",
+      "id": "n1",
+      "name": "Curl",
+      "restSeconds": 120,
+      "sets": [
+       {
+        "completed": false,
+        "id": "c1",
+        "reps": 10,
+        "rpe": "",
+        "type": "normal",
+        "weight": 20
+       }
+      ],
+      "supersetId": null,
+      "tag": "main_lift"
+     }
+    ],
+    "id": "r-torso",
+    "lastPerformed": "2026-11-29T12:00:00.000Z",
+    "lastUpdatedAt": "2026-11-29T12:00:00.000Z",
+    "name": "TORSO",
+    "routineId": "r-torso"
+   }
+  ],
+  "trash": [],
+  "backups": [
+   "pre-data-sprint h0 r1",
+   "pre-routine-update-from-session h1 r1",
+   "session-completed h1 r1"
+  ],
+  "writes": [
+   "backups:create(pre-data-sprint)",
+   "history:create",
+   "routines:update",
+   "backups:create(pre-routine-update-from-session)",
+   "routines:update",
+   "backups:create(session-completed)"
+  ],
+  "drive": [
+   "isSignedIn"
+  ],
+  "sesionAbierta": false,
+  "rechazos": []
+ },
  "series_sin_marcar": {
   "history": [
    {

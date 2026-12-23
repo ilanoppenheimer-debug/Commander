@@ -15,6 +15,15 @@ export const ESCENARIOS = {
   plantilla_de_origen: (db) => ({ seed: conTorso(db), active: deTorso(), drive: guardar }),
   guardar_como_plantilla: () => ({ drive: async (ui) => { await ui.plantillaNueva(); ui.guardar(); } }),
   actualizar_plantilla: (db) => ({ seed: conTorso(db), active: deTorso(), drive: async (ui) => { await ui.actualizarPlantilla(); ui.guardar(); } }),
+  // Un ejercicio nuevo cuyo superset quedó de uno: la plantilla lo recibe ya suelto (la actualización usa la sesión podada, no la cruda).
+  actualizar_plantilla_superset_roto: (db) => ({
+    seed: conTorso(db),
+    active: deTorso({ exercises: [
+      ex('x1', 'Sentadilla', [st('s1', '85', '5', true)]),
+      ex('n1', 'Curl', [st('c1', '20', '10', true)], { supersetId: 'Z' }), ex('n2', 'Remo', [st('r1', '60', '8', false)], { supersetId: 'Z' }),
+    ] }),
+    drive: async (ui) => { await ui.actualizarPlantilla(); ui.guardar(); },
+  }),
   series_sin_marcar: () => ({
     active: session({ exercises: [
       ex('e1', 'Sentadilla', [st('a', '100', '5', true), st('b', '90', '5', false), st('c', '', '', true), st('d', '180', '', false)]),
