@@ -68,6 +68,16 @@ describe('ejercicio suelto', () => {
     await open('Sentadilla'); await hecha(); expect(at(0)).toBe(first);
   });
 
+  it('reabrir a mano con «Finalizado» manda: la hora recordada se olvida', async () => {
+    await start([ex('e1', 'Sentadilla', 2), ex('e2', 'Remo', 2)]);
+    await hecha(); await hecha(); const first = at(0);
+    await open('Sentadilla'); await uncheck(1); await hecha(); // queda memoria de la primera hora
+    await hecha(); // Remo
+    minutes(5); await open('Sentadilla'); await a.clickRole('Finalizado'); expect(at(0)).toBeNull();
+    await open('Sentadilla'); await uncheck(1); await open('Sentadilla'); await hecha();
+    expect(at(0)).toBeTruthy(); expect(at(0)).not.toBe(first);
+  });
+
   it('cerrado antes con series pendientes: desmarcar y volver a marcar (con trabajo más abajo) devuelve su hora', async () => {
     await start([ex('e1', 'Sentadilla', 2), ex('e2', 'Remo', 1)]);
     await hecha(); await a.clickRole('Finalizar ejercicio'); const manual = at(0);
