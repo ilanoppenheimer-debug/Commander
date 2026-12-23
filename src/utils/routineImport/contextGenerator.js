@@ -9,6 +9,7 @@ import { collectAppearances, formatLatestEntry, formatShortDate, extractPrefix, 
 import { computeExercise1RM } from '../strengthMath';
 import { createVariantIndex, makeSessionLabeler } from '../exerciseVariant';
 import { confianza1RM } from '../sessionExport';
+import { bestSet } from '../bestSet';
 
 // The "how big was this set" axis for topSet selection below — weight for loaded/
 // bodyweight sets, seconds for time-measured sets (which never carry a real weight).
@@ -195,10 +196,8 @@ export const generateCoachContext = async () => {
       const labelOf = makeSessionLabeler(exes, canonicalExerciseName); // implement suffix when a name repeats with another implement
       for (const ex of exes) {
         if (!ex?.name || !Array.isArray(ex.sets)) continue;
-        const completed = ex.sets.filter(s => s?.completed && bestAxisValue(s) > 0);
-        if (completed.length === 0) continue;
-        const topSet = completed.reduce((best, s) =>
-          bestAxisValue(s) > bestAxisValue(best) ? s : best, completed[0]);
+        const topSet = bestSet(ex);
+        if (!topSet) continue;
         entries.push(`  - ${labelOf(ex)}: ${formatSetSummary(topSet, 'kg', getCompanion(ex.name))}`);
       }
       const skipped = exes.length - entries.length;
