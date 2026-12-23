@@ -12,6 +12,7 @@ import { getMeasurement } from '../../constants/exerciseMetadata';
 import { shownValue, shownWeight, clock } from './format';
 import { firstPendingSetIndex, groupTurn, groupRoundInfo, turnAfterCompleting } from '../../utils/sessionProgress';
 import { currentEquipment } from '../../utils/exerciseVariant';
+import { FinishedState } from './DoneMarks';
 
 const LETTERS = 'ABCDEFGH';
 export const groupName = (n) => (n === 2 ? 'DUETO' : n === 3 ? 'TRÍO' : 'SUPERSET');
@@ -114,9 +115,11 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
 
       <div className="mt-2.5 text-[13px] text-ic-faint">Descanso al terminar {lastLetter} · {clock(last.restSeconds ?? 90)}</div>
       <div className="mt-2 grid grid-cols-1">
-        <button type="button" disabled={allFinished && members.every((m) => firstPendingSetIndex(m) < 0)} onClick={() => actions.finishGroup(supersetId)} className="h-11 rounded-xl border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">
-          {allFinished ? 'Finalizado' : 'Finalizar superset'}
-        </button>
+        {allFinished && members.every((m) => firstPendingSetIndex(m) < 0) ? <FinishedState /> : (
+          <button type="button" onClick={() => actions.finishGroup(supersetId)} className="h-11 rounded-xl border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">
+            {allFinished ? 'Finalizado' : 'Finalizar superset'}
+          </button>
+        )}
       </div>
 
       {timePad && timePad.member.sets[timePad.i] && (

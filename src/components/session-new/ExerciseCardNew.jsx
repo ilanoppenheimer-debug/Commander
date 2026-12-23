@@ -11,6 +11,7 @@ import { shownValue, shownWeight } from './format';
 import { firstPendingSetIndex } from '../../utils/sessionProgress';
 import { getMeasurement, getCompanion } from '../../constants/exerciseMetadata';
 import { currentEquipment } from '../../utils/exerciseVariant';
+import { FinishedState } from './DoneMarks';
 
 // Tarjeta del ejercicio abierto (ejercicio suelto o miembro de superset de a uno; el grupo como tarjeta única llega en Z1-C).
 export function ExerciseCardNew({ exercise, index, count, history, actions, barUnit, inventory, barWeight }) {
@@ -67,10 +68,12 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
 
       <div className="grid grid-cols-2 gap-2 mt-2">
         <button type="button" onClick={() => actions.addSet(exercise.id)} className="h-11 rounded-xl border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Serie</button>
-        {/* Cerrado y sin series pendientes: solo informa (tocarlo borraría la hora). Se reabre con «+ Serie» o desmarcando una serie. */}
-        <button type="button" disabled={!!exercise.finishedAt && cur < 0} onClick={() => actions.finishExercise(exercise.id)} className="h-11 rounded-xl border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">
-          {exercise.finishedAt ? 'Finalizado' : 'Finalizar ejercicio'}
-        </button>
+        {/* A mano con series pendientes sigue siendo botón: reabre. */}
+        {exercise.finishedAt && cur < 0 ? <FinishedState /> : (
+          <button type="button" onClick={() => actions.finishExercise(exercise.id)} className="h-11 rounded-xl border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">
+            {exercise.finishedAt ? 'Finalizado' : 'Finalizar ejercicio'}
+          </button>
+        )}
       </div>
       <div className="h-2" />
 

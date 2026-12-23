@@ -180,7 +180,9 @@ export const drawFrame = (ctx, w, h, { remainingSecs, totalSecs, name, newDesign
   ctx.font = t.font(done ? 40 : (newDesign ? 104 : 84));
   ctx.fillText(done ? '¡FIN!' : fmt(remainingSecs), w / 2, done ? h / 2 + 14 : h / 2 + 30);
   if (!done && totalSecs > 0) {
-    const p = Math.min(1, Math.max(0, 1 - remainingSecs / totalSecs));
+    // «Diseño nuevo»: lo que QUEDA, como la fila de la tarjeta. Clásico: lo que pasó.
+    const left = remainingSecs / totalSecs;
+    const p = Math.min(1, Math.max(0, newDesign ? left : 1 - left));
     ctx.fillStyle = t.track; ctx.fillRect(20, h - 28, w - 40, 8);
     ctx.fillStyle = t.fill; ctx.fillRect(20, h - 28, (w - 40) * p, 8);
   }

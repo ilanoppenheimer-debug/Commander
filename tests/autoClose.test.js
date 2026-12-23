@@ -61,8 +61,8 @@ describe('suelto', () => {
     await a.clickRole('Finalizado'); expect(fins()[0]).toBeNull();
     await hecha(); await hecha(); const at = fins()[0];
     await openCard(A);
-    const b = screen.getByRole('button', { name: 'Finalizado' }); expect(b.disabled).toBe(true);
-    await a.click(b); expect(fins()[0]).toBe(at);
+    expect(screen.queryByRole('button', { name: 'Finalizado' })).toBeNull();
+    await a.click(screen.getByRole('status')); expect(fins()[0]).toBe(at);
   });
 });
 
@@ -101,7 +101,7 @@ describe('superset ya cerrado', () => {
   it('lo hecho por otro miembro no cuenta como «posterior»: volver a marcar da hora nueva; y «Finalizado» no se puede tocar', async () => {
     await start([ex('a', A, 1, { supersetId: 'g' }), ex('b', B, 1, { supersetId: 'g' }), ex('c', C, 1)]);
     await hecha(); await hecha(); const at = fins()[0];
-    await openCard(A); expect(screen.getByRole('button', { name: 'Finalizado' }).disabled).toBe(true);
+    await openCard(A); expect(screen.getByRole('status').textContent).toBe('Finalizado'); expect(screen.queryByRole('button', { name: 'Finalizado' })).toBeNull();
     await unmark(0); expect(screen.getByRole('button', { name: 'Finalizar superset' }).disabled).toBe(false);
     await hecha(); expect(fins()).toEqual([now(), now(), null]); expect(fins()[0]).not.toBe(at);
   });
