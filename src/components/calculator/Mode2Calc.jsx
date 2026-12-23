@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { computeExercise1RM, estimate1RM } from '../../utils/strengthMath';
 import { ExerciseSearchInput } from './ExerciseSearchInput';
 import { WorkSetsTable } from './WorkSetsTable';
+import { isUnsetRpe } from '../../utils/rpe';
 
 export const Mode2Calc = ({ history, barUnit, preselectedExercise, preselected1RM, preselectedEquipment = null, onClearPreselection }) => {
   const [exerciseName, setExerciseName] = useState(preselectedExercise || '');
@@ -18,7 +19,7 @@ export const Mode2Calc = ({ history, barUnit, preselectedExercise, preselected1R
       if (topSet) {
         setWeight(String(topSet.weight ?? ''));
         setReps(String(topSet.reps ?? ''));
-        setRpe(topSet.rpe ? String(topSet.rpe) : '');
+        setRpe(isUnsetRpe(topSet.rpe) ? '' : String(topSet.rpe));
       }
     }
   }, [preselectedExercise]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -28,7 +29,7 @@ export const Mode2Calc = ({ history, barUnit, preselectedExercise, preselected1R
     [weight, reps, rpe]
   );
 
-  const usingEpley = computed1RM !== null && rpe === '';
+  const usingEpley = computed1RM !== null && isUnsetRpe(rpe);
 
   const handleExerciseChange = (name) => {
     setExerciseName(name);
@@ -46,7 +47,7 @@ export const Mode2Calc = ({ history, barUnit, preselectedExercise, preselected1R
     if (topSet) {
       setWeight(String(topSet.weight ?? ''));
       setReps(String(topSet.reps ?? ''));
-      setRpe(topSet.rpe ? String(topSet.rpe) : '');
+      setRpe(isUnsetRpe(topSet.rpe) ? '' : String(topSet.rpe));
     }
   };
 

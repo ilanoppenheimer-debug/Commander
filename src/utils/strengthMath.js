@@ -1,9 +1,7 @@
 import { buildDisplayNameIndex, normalizeExerciseName } from './exerciseName';
 import { makeVariantMatcher, resolveHistoryEquipment, variantLabel, isTimeMeasured } from './exerciseVariant';
 import { isComparable1RMEquipment } from '../constants/gymConstants';
-
-// RPE 0 (número o texto) = sin anotar: las series se crean con 0 y así quedan si el atleta no lo escribe.
-const isUnsetRpe = (rpe) => rpe === null || rpe === undefined || rpe === '' || parseFloat(rpe) === 0;
+import { isUnsetRpe } from './rpe';
 
 export const FORMULAS = {
   epley: (w, r) => w * (1 + r / 30),

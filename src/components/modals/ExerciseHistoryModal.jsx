@@ -4,6 +4,7 @@ import Modal from "../ui/Modal";
 import { makeVariantMatcher } from "../../utils/exerciseVariant";
 import { sendExerciseToCoach, SEND_TO_COACH_MESSAGES } from "../../utils/exerciseHistoryLines";
 import { fmtDate } from '../../utils/dateFormat';
+import { isUnsetRpe } from '../../utils/rpe';
 
 // equipment (optional): variant to show; null/absent = by name only (all implements).
 const ExerciseHistoryModal = ({ exName, equipment = null, label, history, onClose, barUnit, showNotify }) => {
@@ -116,7 +117,7 @@ const ExerciseHistoryModal = ({ exName, equipment = null, label, history, onClos
                         {s?.reps > 0 ? `${s.reps} reps` : "-"}
                       </span>
                       <span className="text-slate-400 text-[10px] w-8 text-right">
-                        {s?.rpe ? `RPE ${s.rpe}` : ""}
+                        {!isUnsetRpe(s?.rpe) ? `RPE ${s.rpe}` : ""}
                       </span>
                     </div>
                   ))}
