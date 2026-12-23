@@ -250,6 +250,57 @@ describe('computeExercise1RM — ventana móvil de 12 semanas', () => {
   });
 });
 
+describe('RPE 0 = sin anotar', () => {
+  const ok = { type: 'normal', weight: '100', reps: '5', completed: true };
+  const press = (iso, sets) => session(iso, [ex('Press Banca', 'barbell', { sets })]);
+  const UNSET = [0, '0', '0.0', '', null, undefined];
+  it.each(UNSET)('%j: la serie cuenta y su estimación es la de sin RPE (Epley)', (rpe) => {
+    expect(isPredictiveSet({ ...ok, rpe })).toBe(true);
+    expect(estimate1RM(100, 5, rpe)).toBeCloseTo(100 * (1 + 5 / 30), 6);
+    expect(calculate1RM(100, 5, rpe)).toBe(calculate1RM(100, 5));
+    const r = computeExercise1RM('Press Banca', [press(daysAgo(2), [st(100, 5, rpe)])]);
+    expect(r.current1RM).toBeCloseTo(116.6667, 3); expect(r.sampleSize).toBe(1);
+  });
+  it.each([0.5, 1, '1', 5, 5.5, '5.5'])('%j sigue fuera', (rpe) => {
+    expect(isPredictiveSet({ ...ok, rpe })).toBe(false);
+    expect(computeExercise1RM('Press Banca', [press(daysAgo(2), [st(100, 5, rpe)])]).current1RM).toBeNull();
+  });
+  it.each([6, '6'])('%j sigue dentro, con su factor de la tabla', (rpe) => {
+    expect(isPredictiveSet({ ...ok, rpe })).toBe(true);
+    expect(computeExercise1RM('Press Banca', [press(daysAgo(2), [st(100, 5, rpe)])]).current1RM).toBeCloseTo(100 / RPE_CHART[5][6], 6);
+  });
+  it('las demás reglas siguen valiendo con RPE 0: calentamiento, drop, incompleta, 13 reps, peso bajo la mitad del máximo', () => {
+    for (const extra of [{ type: 'warmup' }, { type: 'drop' }, { completed: false }, { reps: '13' }, { weight: '0' }]) expect(isPredictiveSet({ ...ok, rpe: 0, ...extra })).toBe(false);
+    expect(isPredictiveSet({ ...ok, rpe: 0, weight: '49' }, 100)).toBe(false);
+  });
+
+  it('historial mixto: ningún 1RM baja respecto de descartar las series con RPE 0', () => {
+    const RPES = [0, '0', '', null, 1, '5.5', 6, '7.5', 8, 10];
+    let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * n); };
+    let rose = 0; let appeared = 0;
+    for (let k = 0; k < 300; k++) {
+      const h = Array.from({ length: 1 + rnd(4) }, (_, i) => press(daysAgo(2 + i * 5), Array.from({ length: 1 + rnd(4) }, () => st(40 + rnd(80), 1 + rnd(13), RPES[rnd(RPES.length)]))));
+      // La regla anterior: un 0 valía como «menor que 6». Un 5 da lo mismo (queda fuera, pero su peso cuenta para el máximo).
+      const before = h.map((s) => ({ ...s, exercises: s.exercises.map((e) => ({ ...e, sets: e.sets.map((x) => (x.rpe === 0 || x.rpe === '0' ? { ...x, rpe: 5 } : x)) })) }));
+      const old = computeExercise1RM('Press Banca', before); const now = computeExercise1RM('Press Banca', h);
+      expect(now.sampleSize).toBeGreaterThanOrEqual(old.sampleSize);
+      if (old.current1RM === null) { if (now.current1RM !== null) appeared += 1; continue; }
+      expect(now.current1RM).toBeGreaterThanOrEqual(old.current1RM);
+      if (now.current1RM > old.current1RM) rose += 1;
+    }
+    expect(rose).toBeGreaterThan(10); expect(appeared).toBeGreaterThan(10); // la muestra ejercita los dos casos
+  });
+
+  it('no modifica el historial', () => {
+    const h = [press(daysAgo(2), [st(100, 5, 0), st(90, 5, '0')])]; const copy = JSON.stringify(h);
+    computeExercise1RM('Press Banca', h); computeAll1RMs(h); getTopHistoricalSet('Press Banca', h);
+    expect(JSON.stringify(h)).toBe(copy);
+  });
+  it.each([0, '0', '', null])('la sugerencia que sale de una serie con RPE %j no sugiere RPE', (rpe) => {
+    expect(getTopHistoricalSet('Press Banca', [press(daysAgo(2), [st(100, 5, rpe)])])).toEqual({ weight: '100', reps: '5', rpe: '' });
+  });
+});
+
 describe('getTopHistoricalSet / getLastLoggedSet', () => {
   const h = [
     session(daysAgo(10), [ex('Press Banca', 'barbell', { sets: [st(100, 5, 8), st(90, 8, 7)] })]),
