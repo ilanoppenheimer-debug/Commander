@@ -49,11 +49,11 @@ describe('App: cuándo va compacta', () => {
     if (withSession) useSessionStore.getState().startSession(routine);
     render(React.createElement(App)); await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
   };
-  it('compacta con el diseño nuevo y sesión activa; normal sin sesión; normal con el interruptor apagado', async () => {
+  it('compacta con el diseño nuevo y sesión activa; cuatro íconos sin sesión; normal con el interruptor apagado', async () => {
     await mount(true, true); await waitFor(() => expect(screen.queryByTestId('bottom-nav-compact')).toBeTruthy(), { timeout: 5000 });
     const main = document.querySelector('main'); expect(main.className).toContain('pb-[calc(4.5rem');
     expect(screen.queryByTestId('go-current')).toBeTruthy(); // con sesión: el botón central siempre
-    await mount(true, false); await waitFor(() => expect(screen.queryByText('Rutinas')).toBeTruthy()); expect(screen.queryByTestId('bottom-nav-compact')).toBeNull(); expect(screen.queryByTestId('go-current')).toBeNull(); // fuera de la sesión no aparece
+    await mount(true, false); await waitFor(() => expect(screen.queryByTestId('bottom-nav-plain')).toBeTruthy()); expect(screen.queryByTestId('bottom-nav-compact')).toBeNull(); expect(screen.queryByTestId('go-current')).toBeNull(); // fuera de la sesión no aparece
     await mount(false, true); await waitFor(() => expect(screen.queryByText('Historial')).toBeTruthy()); expect(screen.queryByTestId('bottom-nav-compact')).toBeNull();
   }, 90000);
 });

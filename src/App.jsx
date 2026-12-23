@@ -44,6 +44,7 @@ import { useAutoBackup } from "./hooks/useAutoBackup";
 import { useSessionClose } from "./hooks/useSessionClose";
 import { useVolumeHint } from "./hooks/useVolumeHint";
 import RoutinesTab from "./components/routines/RoutinesTab";
+import RoutinesNew from "./components/routines/RoutinesNew";
 import SessionDetailModal from "./components/history/SessionDetailModal";
 import SessionEditor from "./components/history/SessionEditor";
 import PreSessionModal from "./components/modals/PreSessionModal";
@@ -178,6 +179,8 @@ function AppMain() {
   const isTraining      = session !== null;
   const fullBleedSession = newDesign && isTraining && activeTab === 'routines' && !!session; // la sesión nueva trae su cabecera y va de borde a borde
 
+  const newRoutines = newDesign && !isTraining && activeTab === 'routines'; // zona 4: trae su encabezado y su fondo
+
   const tabs = [
     { id: 'routines', label: 'Rutinas',   icon: ClipboardList },
     { id: 'history',  label: 'Historial', icon: Clock },
@@ -194,7 +197,7 @@ function AppMain() {
 
   const startRoutineFromTemplate = (routine) => {
     if (!routine) return;
-    if (showPreSessionPreview) {
+    if (showPreSessionPreview && !newDesign) { // diseño nuevo: inicio directo; el valor del ajuste no se toca
       setPreSessionRoutine(routine);
     } else {
       storeStart(routine);
@@ -293,7 +296,7 @@ function AppMain() {
 
       <AdvancedTimer />
 
-      {!fullBleedSession && (
+      {!fullBleedSession && !newRoutines && (
         <AppHeader
           isTraining={isTraining}
           history={safeHistory}
@@ -304,6 +307,8 @@ function AppMain() {
 
       <main className={fullBleedSession
         ? 'flex-1 min-h-0 overflow-y-auto w-full bg-ic-bg pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] relative'
+        : newRoutines
+        ? 'flex-1 overflow-y-auto w-full bg-ic-bg text-ic-text pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] relative'
         : 'flex-1 overflow-y-auto max-w-md md:max-w-5xl lg:max-w-6xl xl:max-w-[88rem] mx-auto w-full p-4 md:px-6 lg:px-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] relative'}>
 
         {isTraining && activeTab === 'routines' && session && (
@@ -328,7 +333,28 @@ function AppMain() {
           </ErrorBoundary>
         )}
 
-        {!isTraining && activeTab === 'routines' && (
+        {newRoutines && (
+          <RoutinesNew
+            activeBlocks={safeActiveBlocks} history={safeHistory}
+            activeRoutines={activeRoutines} archivedRoutines={archivedRoutines}
+            templatesExpanded={templatesExpanded} setTemplatesExpanded={setTemplatesExpanded}
+            showArchivedTemplates={showArchivedTemplates} setShowArchivedTemplates={setShowArchivedTemplates}
+            editingTemplateId={editingTemplateId} setEditingTemplateId={setEditingTemplateId}
+            editingTemplateName={editingTemplateName} setEditingTemplateName={setEditingTemplateName}
+            menuUp={templateMenuUp} setMenuUp={setTemplateMenuUp}
+            rowKey={rowKey}
+            onOpenSettings={() => setShowSettings(true)}
+            onOpenBlockReport={(block) => setReportBlock(block)}
+            onOpenCoachContext={() => setShowCoachContext(true)}
+            onOpenImport={() => setShowImportModal(true)}
+            onStartFreestyle={startFreestyleSession} onOpenSession={setDetailSession}
+            onStartRoutine={startRoutineFromTemplate}
+            onStartEditName={startEditingTemplateName} onSaveName={saveTemplateName}
+            onToggleArchive={toggleArchiveRoutine} onRequestDelete={(id) => setRoutineToDelete(id)}
+          />
+        )}
+
+        {!newDesign && !isTraining && activeTab === 'routines' && (
           <RoutinesTab
             activeBlocks={safeActiveBlocks} history={safeHistory}
             activeRoutines={activeRoutines} archivedRoutines={archivedRoutines}
@@ -421,7 +447,7 @@ function AppMain() {
         )}
       </main>
 
-      <BottomNav tabs={tabs} activeTab={activeTab} isTraining={isTraining} onSelect={setActiveTab} compact={newDesign && isTraining} />
+      <BottomNav tabs={tabs} activeTab={activeTab} isTraining={isTraining} onSelect={setActiveTab} compact={newDesign && isTraining} plain={newDesign && !isTraining} />
 
       {showSettings && (
         <SettingsModal

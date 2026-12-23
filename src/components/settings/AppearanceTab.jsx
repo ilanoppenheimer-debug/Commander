@@ -30,6 +30,7 @@ export default function AppearanceTab({ accent, setAccent, showPreSessionPreview
           </div>
         </div>
         <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 mt-4 space-y-4">
+          {!newDesign && ( // diseño nuevo: las plantillas inician directo (el valor guardado no se toca)
           <div className="flex items-center justify-between">
             <div>
               <div className="text-sm font-bold text-white">Editor antes de iniciar</div>
@@ -43,6 +44,7 @@ export default function AppearanceTab({ accent, setAccent, showPreSessionPreview
               <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-lg transition-transform ${showPreSessionPreview ? 'translate-x-5' : 'translate-x-0'}`} />
             </button>
           </div>
+          )}
           <div>
             <div className="text-sm font-bold text-white">Descanso fuera de la app</div>
             <div className="text-[10px] text-slate-500 mt-0.5 mb-2">Se aplica desde el próximo descanso.</div>

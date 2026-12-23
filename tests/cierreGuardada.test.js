@@ -90,7 +90,7 @@ describe('hoja «Guardada»', () => {
         await guardar(ui);
         click(hoja()); expect(abierta()).toBe(true); // adentro no cierra
         cerrar(); expect(abierta()).toBe(false);
-        await waitFor(() => expect(screen.getByText('Entrenamiento Libre')).toBeTruthy()); // Rutinas
+        await waitFor(() => expect(screen.getByText('ENTRENAMIENTO LIBRE')).toBeTruthy()); // Rutinas
         for (const tab of ['Historial', 'Rutinas']) { click(screen.getByRole('button', { name: tab })); await pausa(50); expect(abierta()).toBe(false); }
         const { useSessionStore } = await import('../src/stores/sessionStore.js');
         await act(async () => { useSessionStore.getState().startSession({ name: 'Otra', exercises: [] }); });

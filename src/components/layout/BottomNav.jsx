@@ -4,8 +4,25 @@ import { clock } from '../session-new/format';
 import { KettlebellIcon } from '../session-new/KettlebellIcon';
 import { requestGoToCurrent } from '../../utils/goToCurrent';
 
-export default function BottomNav({ tabs, activeTab, isTraining, onSelect, compact = false }) {
+export default function BottomNav({ tabs, activeTab, isTraining, onSelect, compact = false, plain = false }) {
   const rest = useRestTimerContext(); // «Diseño nuevo»: con un descanso corriendo, el botón central de la barra compacta (sin proveedor, nada)
+  if (plain) { // «Diseño nuevo» sin sesión: cuatro íconos, con el mismo alto que la barra de la sesión (no salta al iniciar)
+    return (
+      <nav aria-label="Secciones" className="fixed bottom-0 left-0 right-0 bg-ic-bg border-t border-ic-line pb-safe z-40" data-testid="bottom-nav-plain">
+        <div className="max-w-md md:max-w-xl mx-auto flex justify-around">
+          {tabs.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button key={tab.id} type="button" onClick={() => onSelect(tab.id)} aria-label={tab.label} aria-current={isActive ? 'page' : undefined} className={`flex-1 h-[52px] flex items-center justify-center ${isActive ? 'text-ic-text' : 'text-ic-faint'}`}>
+                <Icon className="w-6 h-6" strokeWidth={isActive ? 2.4 : 1.8} />
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    );
+  }
   if (compact) {
     // Dos pestañas a cada lado y un hueco al centro con el botón redondo (SIEMPRE, mientras hay sesión): con un descanso corriendo es el descanso (tiempo en volt; rojo con cuadrado
     // en los últimos 10 s); sin descanso, una pesa rusa que lleva a la serie en curso. La pestaña de la sesión (Rutinas) conserva su ícono, en negrita mientras hay sesión.

@@ -1,0 +1,172 @@
+import { useEffect } from 'react';
+import { Settings, ChevronRight, ChevronDown, Copy, Play, Check } from 'lucide-react';
+import { getSessionTypeBreakdown } from '../../utils/routineImport/contextGenerator';
+import { countSessionSets } from '../../utils/sessionStats';
+import { plural } from '../../utils/plural';
+import { shortBlockName, hace } from './rutinasText';
+
+// Pestaña «Rutinas» del diseño nuevo (zona 4; docs/design/zona4-rutinas/PLAN.md). Como la vieja (RoutinesTab), sin estado propio: el
+// acordeón, el menú y la edición de nombre viven en App y las acciones también. Sin «Editar» ni «+ Nueva» (EDITOR.md).
+
+// El ícono del mockup: portapapeles con una flecha que entra.
+const Pegar = ({ size, strokeWidth }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M9 4H6v17h12V4h-3M9 2.5h6v3.5H9zM12 10v7M9 14l3 3 3-3" />
+  </svg>
+);
+
+const Triangulo = () => (
+  <span className="h-[42px] w-[42px] shrink-0 rounded-full border-[1.5px] border-ic-line flex items-center justify-center"><Play size={14} fill="currentColor" /></span>
+);
+
+const Tarjeta = ({ titulo, detalle, icon: Icon, volt, ...props }) => (
+  <button type="button" {...props} className={`w-full h-[88px] rounded-[20px] flex items-center gap-3 pl-[18px] pr-4 text-left ${volt ? 'bg-volt text-on-volt' : 'bg-ic-surface text-ic-text'}`}>
+    <span className="flex-1 min-w-0">
+      <span className="block truncate font-cond font-extrabold text-[30px] leading-none">{titulo}</span>
+      <span className="block mt-[5px] text-[13px] font-medium opacity-70">{detalle}</span>
+    </span>
+    <span className={`h-[54px] w-[54px] shrink-0 rounded-full bg-ic-bg flex items-center justify-center ${volt ? 'text-volt' : 'text-ic-text'}`}><Icon size={26} strokeWidth={2.4} /></span>
+  </button>
+);
+
+const item = 'w-full min-h-[44px] px-4 text-left text-sm';
+
+function Fila({ routine, rowKey, editingTemplateId, setEditingTemplateId, editingTemplateName, setEditingTemplateName, menuUp, setMenuUp,
+  onStartRoutine, onStartEditName, onSaveName, onToggleArchive, onRequestDelete }) {
+  const key = rowKey(routine);
+  const menu = editingTemplateId === `menu-${key}`;
+  const editing = editingTemplateId === key;
+  const nombre = routine.name || 'Plantilla sin nombre';
+
+  useEffect(() => {
+    if (!menu && !editing) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setEditingTemplateId(null); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [menu, editing]);
+
+  if (editing) {
+    return (
+      <li className="flex items-center gap-2 h-[58px] border-b border-ic-line">
+        <input
+          autoFocus aria-label="Nombre de la plantilla" value={editingTemplateName} onChange={(e) => setEditingTemplateName(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter') onSaveName(e, routine); }}
+          className="flex-1 min-w-0 h-11 rounded-xl bg-ic-surface border-[1.5px] border-ic-line px-3 text-lg text-ic-text outline-none"
+        />
+        <button type="button" aria-label="Guardar nombre" onClick={(e) => onSaveName(e, routine)} className="h-11 w-11 shrink-0 rounded-full bg-ic-line flex items-center justify-center"><Check size={18} /></button>
+      </li>
+    );
+  }
+
+  return (
+    <li className="relative flex items-center gap-2 h-[58px] border-b border-ic-line" data-testid="plantilla">
+      <span className="flex-1 min-w-0 truncate font-cond font-extrabold text-2xl uppercase">{nombre}</span>
+      <span className="shrink-0 text-[13px] text-ic-muted">{hace(routine.lastPerformed)}</span>
+      <button
+        type="button" aria-label={`Opciones de ${nombre}`} aria-expanded={menu}
+        onClick={(e) => {
+          // Lugar libre bajo el botón = hasta la barra de navegación; el menú mide ~140 px.
+          const navH = document.querySelector('nav')?.offsetHeight || 56;
+          setMenuUp(window.innerHeight - navH - e.currentTarget.getBoundingClientRect().bottom < 150);
+          setEditingTemplateId(menu ? null : `menu-${key}`);
+        }}
+        className="h-11 w-9 shrink-0 flex items-center justify-center text-xl leading-none text-ic-faint"
+      >⋯</button>
+      <button type="button" aria-label={`Iniciar ${nombre}`} onClick={() => onStartRoutine(routine)} className="shrink-0"><Triangulo /></button>
+      {menu && (
+        <>
+          <div className="fixed inset-0 z-40" data-testid="menu-fondo" onClick={() => setEditingTemplateId(null)} />
+          <div role="menu" className={`absolute right-[46px] ${menuUp ? 'bottom-12' : 'top-12'} z-50 w-[180px] rounded-xl bg-ic-line py-1 shadow-2xl`}>
+            <button type="button" role="menuitem" className={item} onClick={(e) => onStartEditName(e, routine)}>Cambiar nombre</button>
+            <button type="button" role="menuitem" className={item} onClick={(e) => { onToggleArchive(e, routine); setEditingTemplateId(null); }}>{routine.archived ? 'Desarchivar' : 'Archivar'}</button>
+            <button type="button" role="menuitem" className={`${item} text-[#F87171]`} onClick={() => { onRequestDelete(routine._id); setEditingTemplateId(null); }}>Borrar</button>
+          </div>
+        </>
+      )}
+    </li>
+  );
+}
+
+export default function RoutinesNew({
+  activeBlocks, history, activeRoutines, archivedRoutines,
+  templatesExpanded, setTemplatesExpanded, showArchivedTemplates, setShowArchivedTemplates,
+  onOpenSettings, onOpenBlockReport, onOpenCoachContext, onOpenImport, onStartFreestyle, onOpenSession,
+  ...fila
+}) {
+  const last = history[0];
+  const series = last ? countSessionSets(last) : 0;
+  const meta = last ? [hace(last.completedAt), last.durationSec > 0 ? `${Math.round(last.durationSec / 60)} min` : null, series > 0 ? plural(series, 'serie') : null].filter(Boolean).join(' · ') : '';
+  const sinPlantillas = activeRoutines.length === 0;
+  const Vacio = () => <p className="py-4 text-[13.5px] text-ic-muted">Se crean al importar una rutina o al guardar una sesión</p>;
+  const filas = (lista) => <ul>{lista.map((r) => <Fila key={fila.rowKey(r)} routine={r} {...fila} />)}</ul>;
+
+  return (
+    <div className="mx-auto max-w-[480px] px-[18px] pt-3">
+      <header className="flex items-center justify-between min-h-[44px]">
+        <h1 className="font-cond font-extrabold text-[23px] tracking-[1.5px]">IRON <span className="text-volt">CMDR</span></h1>
+        <button type="button" onClick={onOpenSettings} aria-label="Configuración" title="Configuración" className="h-11 w-11 -mr-2.5 flex items-center justify-center text-ic-muted"><Settings size={22} /></button>
+      </header>
+
+      {activeBlocks.map((block) => {
+        const n = history.filter((s) => Array.isArray(s.blockIds) && s.blockIds.includes(block.id)).length;
+        const tipos = getSessionTypeBreakdown(block.id, history);
+        return (
+          <button key={block.id} type="button" onClick={() => onOpenBlockReport(block)} data-testid="bloque" className="mt-3 w-full min-h-[44px] text-left">
+            <span className="flex items-center gap-[9px] text-sm">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ backgroundColor: block.color || '#475569' }} />
+              <span className="flex-1 min-w-0 flex items-baseline gap-1">
+                <span className="min-w-0 truncate">{shortBlockName(block.name)}</span>
+                <span className="shrink-0 whitespace-nowrap">· {block.sessionsTarget ? `${n}/${block.sessionsTarget}` : `sesión ${n}`}</span>
+              </span>
+              <ChevronRight size={18} className="shrink-0 text-ic-faint" />
+            </span>
+            {tipos.length > 0 && <span className="block mt-1 ml-[19px] text-[13px] text-ic-muted">{tipos.map((t) => `${t.label} ${t.count}`).join(' · ')}</span>}
+          </button>
+        );
+      })}
+
+      <div className="mt-4 space-y-2.5">
+        <Tarjeta titulo="COPIAR CONTEXTO" detalle="Para pedir la próxima rutina" icon={Copy} volt onClick={onOpenCoachContext} />
+        <Tarjeta titulo="PEGAR RUTINA" detalle="La que te mandó el Coach" icon={Pegar} onClick={onOpenImport} />
+        <button type="button" onClick={onStartFreestyle} className="w-full h-[62px] rounded-[18px] border-[1.5px] border-ic-line flex items-center pl-[18px] pr-2.5 text-left">
+          <span className="flex-1 font-cond font-extrabold text-[22px]">ENTRENAMIENTO LIBRE</span><Triangulo />
+        </button>
+      </div>
+
+      {last && (
+        <section className="mt-5">
+          <h2 className="text-xs font-semibold tracking-[1.6px] text-ic-muted">ÚLTIMA SESIÓN</h2>
+          <button type="button" onClick={() => onOpenSession(last)} data-testid="ultima" className="w-full min-h-[44px] flex items-center gap-2 text-left">
+            <span className="flex-1 min-w-0 truncate font-cond font-extrabold text-[21px] uppercase">{last.name || 'Sin nombre'}</span>
+            <span className="shrink-0 text-[13px] text-ic-muted">{meta}</span>
+            <ChevronRight size={18} className="shrink-0 text-ic-faint" />
+          </button>
+        </section>
+      )}
+
+      <section className="mt-3.5 pb-4">
+        {sinPlantillas && archivedRoutines.length === 0 ? <div className="border-t border-ic-line"><Vacio /></div> : (
+          <>
+            <button type="button" aria-expanded={templatesExpanded} onClick={() => setTemplatesExpanded((v) => !v)} className="w-full h-[52px] flex items-center border-y border-ic-line text-left text-[14.5px] font-semibold text-ic-muted">
+              <span className="flex-1">Plantillas ({activeRoutines.length})</span>
+              {templatesExpanded ? <ChevronDown size={18} className="text-ic-faint" /> : <ChevronRight size={18} className="text-ic-faint" />}
+            </button>
+            {templatesExpanded && (
+              <>
+                {sinPlantillas ? <Vacio /> : filas(activeRoutines)}
+                {archivedRoutines.length > 0 && (
+                  <>
+                    <div className="flex justify-end">
+                      <button type="button" aria-expanded={showArchivedTemplates} onClick={() => setShowArchivedTemplates((v) => !v)} className="min-h-[44px] text-[13px] font-semibold text-ic-faint">Archivadas ({archivedRoutines.length})</button>
+                    </div>
+                    {showArchivedTemplates && <div className="text-ic-muted">{filas(archivedRoutines)}</div>}
+                  </>
+                )}
+              </>
+            )}
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
