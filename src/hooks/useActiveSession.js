@@ -26,7 +26,8 @@ import { describeNextSet, isLastInSupersetGroup } from "../utils/sessionFlow";
 import { editedKey, keysOfExercise, shiftAfterRemoval, shiftAfterInsertion } from "../utils/editedDerivedWeight";
 import { markKey, mark, unmark, markedFields, clearExerciseMarks, removeSetMarks, restoreSetMarks } from "../utils/suggestedMarks";
 
-export function useActiveSession({ onFinishMission, onDiscardSession, history, showNotify }) {
+// `autoClose`: HECHA (y borrar la última serie pendiente) cierra el ejercicio solo, ver utils/autoClose. Lo pide la vista nueva.
+export function useActiveSession({ onFinishMission, onDiscardSession, history, showNotify, autoClose = false }) {
   // ── Zustand store ──────────────────────────────────────────────────────────
   const session          = useSessionStore(s => s.session);
   const storeAddEx       = useSessionStore(s => s.addExercise);
@@ -181,7 +182,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
 
   const handleDeleteSet = (ex, i) => {
     const wasEdited = editedDerivedWeightRef.current.has(editedKey(ex.id, i));
-    const rec = storeRemoveSet(ex.id, i);
+    const rec = storeRemoveSet(ex.id, i, { autoClose });
     if (!rec) return;
     dropEditedDerived(ex.id, i);
     const removedMarks = removeSetMarks(suggestedMarks(), ex.id, rec.set, i);
@@ -236,8 +237,8 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     const isTimed = getMeasurement(ex?.name) === 'time';
     storeAddSet(exId, isTimed
       ? { seconds: '', companionValue: '', type: lastSet?.type || 'normal', completed: false, ...(Number(lastSet?.targetSeconds) > 0 ? { targetSeconds: lastSet.targetSeconds } : {}), ...(Number(lastSet?.goalSeconds) > 0 ? { goalSeconds: lastSet.goalSeconds } : {}) }
-      : { weight: '', reps: '', rpe: '', type: lastSet?.type || 'normal', completed: false }
-    );
+      : { weight: '', reps: '', rpe: '', type: lastSet?.type || 'normal', completed: false },
+    { autoClose });
   };
 
   const handleCompleteSet = useCallback((ex, setIdx) => {
@@ -251,19 +252,21 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     // Rule: empty field (null/undefined/''/0) + placeholder has a value → write it.
     // Already-typed values (e.g. '107.5') are never overwritten.
     // Bodyweight case: weight placeholder is '' or 0 → skipped; reps/rpe still commit.
+    const values = {};
     if (!wasCompleted && set?.placeholder) {
       const ph = set.placeholder;
       for (const f of ['weight', 'reps', 'rpe']) {
         const fieldEmpty = set[f] === null || set[f] === undefined || set[f] === '' || set[f] === 0;
         const phHasValue = ph[f] !== null && ph[f] !== undefined && ph[f] !== '' && ph[f] !== 0;
         if (fieldEmpty && phHasValue) {
-          storeUpdateSet(ex.id, setIdx, f, String(ph[f]));
+          if (autoClose) values[f] = String(ph[f]);
+          else storeUpdateSet(ex.id, setIdx, f, String(ph[f]));
         }
       }
     }
 
     if (!wasCompleted) suggestedMarks().delete(markKey(ex.id, set, setIdx)); // HECHA = aceptar lo que se ve
-    storeToggleCompleted(ex.id, setIdx);
+    storeToggleCompleted(ex.id, setIdx, { autoClose, values });
 
     if (!wasCompleted) {
       if (navigator.vibrate) navigator.vibrate(50);
@@ -275,7 +278,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
         }));
       }
     }
-  }, [storeToggleCompleted, storeUpdateSet, exercises]);
+  }, [storeToggleCompleted, storeUpdateSet, exercises, autoClose]);
 
   // Timed-set counterpart of handleCompleteSet — same completion + rest-timer trigger,
   // but skips the placeholder-commit block above: that block is hardcoded to
@@ -287,7 +290,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     const safeSets = Array.isArray(ex.sets) ? ex.sets : [];
     const wasCompleted = safeSets[setIdx]?.completed;
 
-    storeToggleCompleted(ex.id, setIdx);
+    storeToggleCompleted(ex.id, setIdx, { autoClose });
 
     if (!wasCompleted) {
       if (navigator.vibrate) navigator.vibrate(50);
@@ -299,7 +302,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
         }));
       }
     }
-  }, [storeToggleCompleted, exercises]);
+  }, [storeToggleCompleted, exercises, autoClose]);
 
   // ── Metadata (único punto de escritura) ────────────────────────────────────
   const setExerciseTag = (exName, newTag) => {
