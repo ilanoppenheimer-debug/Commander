@@ -118,8 +118,9 @@ describe('Top sets: «mejor» usa solo series hechas', () => {
 
   it('datos viejos sin el campo completed: cuentan', async () => {
     const viejo = (w, r) => ({ type: 'normal', weight: w, reps: r });
-    expect(await lineas([sess(3, [main('Press Banca', 'barbell', [viejo(100, 5), viejo(90, 8)]), main('Push-Ups', 'bodyweight', [viejo('', 20)])])]))
-      .toEqual(['  - Press Banca: 100 kg × 5 (12-jun)', '  - Push-Ups: PC × 20 (12-jun)']);
+    expect(await lineas([sess(3, [main('Press Banca', 'barbell', [viejo(100, 5), viejo(90, 8)]), main('Push-Ups', 'bodyweight', [viejo('', 20)]), main('Sentadilla', 'barbell', [s(80, 5)])])]))
+      // con peso, ordenados por peso: el dato viejo compite como hecha
+      .toEqual(['  - Press Banca: 100 kg × 5 (12-jun)', '  - Sentadilla: 80 kg × 5 (12-jun)', '  - Push-Ups: PC × 20 (12-jun)']);
   });
 
   it.each(['warmup', 'drop'])('%s: no le gana a una de trabajo de otra sesión de la ventana', async (type) => {
