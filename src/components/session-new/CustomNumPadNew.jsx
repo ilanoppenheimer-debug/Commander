@@ -7,6 +7,7 @@ import { useLongPress } from '../../hooks/useLongPress';
 import { fmtEs, typeBadge } from './format';
 import { typeDigit, typeDot } from './keypadRules';
 import { DiscPanel, DISC_EQUIPMENT } from './DiscPanel';
+import { ForcePanel } from './ForcePanel';
 
 const FIELDS = [['weight', 'KG'], ['reps', 'REPS'], ['rpe', 'RPE']];
 const signed = (sign, v) => `${sign}${String(v).replace('.', ',')}`;
@@ -14,7 +15,7 @@ const buzz = (ms) => { if (navigator.vibrate) navigator.vibrate(ms); };
 
 // Teclado de «Diseño nuevo» (zona 2). Habla el mismo API del hook que CustomNumPad, con dos cosas más: `replaceOnType` (la primera tecla reemplaza lo que
 // puso la app) y la papelera de la serie. El de la vista actual no cambia.
-export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOverrides, activeField, setIndex, prevSet, replaceOnType = [], onChange, onSave, onClose, onNext, onSwitchField, onDelete, onSaveIncrement, barUnit = 'kg', inventory, barWeight, discsOff = [], onToggleDisc }) {
+export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOverrides, activeField, setIndex, prevSet, replaceOnType = [], onChange, onSave, onClose, onNext, onSwitchField, onDelete, onSaveIncrement, barUnit = 'kg', inventory, barWeight, discsOff = [], onToggleDisc, oneRM = null }) {
   const [shouldRender, setShouldRender] = useState(false);
   const [animateIn, setAnimateIn] = useState(false);
   const [selector, setSelector] = useState(null); // 'small' | 'large' | null
@@ -80,7 +81,8 @@ export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOver
   if (!shouldRender) return null;
 
   const badge = typeBadge(set?.type);
-  const hasCalculator = activeField === 'weight' && DISC_EQUIPMENT.includes(equipment);
+  // KG → discos; REPS y RPE → fuerza (solo con 1RM de referencia).
+  const calculator = activeField === 'weight' ? (DISC_EQUIPMENT.includes(equipment) ? 'discs' : null) : (oneRM > 0 ? 'force' : null);
   const chip = (sign, size, press) => {
     const { wasTriggered, ...handlers } = press;
     return (
@@ -112,9 +114,10 @@ export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOver
           </span>
         </div>
 
-        {panel && hasCalculator && <DiscPanel equipment={equipment} weight={set?.weight} unit={barUnit} inventory={inventory} barWeight={barWeight} off={discsOff} onToggle={onToggleDisc} />}
+        {panel && calculator === 'discs' && <DiscPanel equipment={equipment} weight={set?.weight} unit={barUnit} inventory={inventory} barWeight={barWeight} off={discsOff} onToggle={onToggleDisc} />}
+        {panel && calculator === 'force' && <ForcePanel oneRM={oneRM} reps={set?.reps} rpe={set?.rpe} equipment={equipment} onPick={(w) => { onChange('weight', w); onSwitchField('weight'); }} />}
 
-        <div className={`grid grid-cols-3 gap-2 ${panel && hasCalculator ? 'mt-2' : 'mt-3'}`}>
+        <div className={`grid grid-cols-3 gap-2 ${panel && calculator ? 'mt-2' : 'mt-3'}`}>
           {FIELDS.map(([field, label]) => {
             const active = field === activeField;
             const raw = String(set?.[field] ?? '');
@@ -128,7 +131,7 @@ export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOver
                   <span data-value>{text || '—'}</span>{active && <span aria-hidden="true" className="inline-block w-0.5 h-8 bg-volt ml-1 -mb-1 animate-pulse" />}
                 </span>
               </button>
-              {active && hasCalculator && (
+              {active && calculator && (
                 // Zona de toque de 44 px en la esquina; el círculo (28 px) queda a la derecha de la etiqueta. Es hermano del campo: no lo cambia.
                 <button type="button" onClick={() => setPanel((v) => !v)} aria-label="Calculadora" aria-expanded={panel} className="absolute top-0 right-0 w-11 h-11 flex items-start justify-end p-1">
                   <span className={`w-7 h-7 rounded-full flex items-center justify-center ${panel ? 'bg-volt text-ic-bg' : 'bg-ic-surface text-ic-text'}`}><Calculator size={15} aria-hidden="true" /></span>
