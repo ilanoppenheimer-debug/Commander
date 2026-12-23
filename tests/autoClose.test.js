@@ -311,6 +311,8 @@ describe('cambios de grupo: cada unidad que queda se vuelve a mirar', () => {
       await put(base); await a.act(async () => op(st_())); await a.settle();
       expect(fins().every((f) => f === null)).toBe(true);
     }
+    await put([done(l[0], 0), done(l[1], 0), l[2]]); await a.act(async () => st_().swapExercise('b', 'Zancada', 'barbell')); await a.settle();
+    expect(fins()).toEqual([null, null, null]); // grupo terminado y sin hora: sustituir tampoco cierra
   });
 });
 
