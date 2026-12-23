@@ -24,6 +24,7 @@ describe('Toast', () => {
     expect(cls('error')).toMatch(/bg-red-600/);
     expect(cls('success')).toMatch(/bg-emerald-600/);
     expect(cls('info')).toMatch(/border-sky-500/);
+    for (const type of ['info', 'success', 'error']) { const { container } = render(h(Toast, { notification: { msg: type, type }, onDismiss: () => {} })); expect(container.querySelector('svg').getAttribute('class')).toContain('lucide-info'); cleanup(); } // diseño viejo: siempre el mismo ícono
   });
   it('«Diseño nuevo»: ic-line + ic-text sin celeste; error y advertencia con su ícono y color; la acción en volt sin relleno', async () => {
     const { useDesignStore } = await import('../src/stores/designStore.js');
