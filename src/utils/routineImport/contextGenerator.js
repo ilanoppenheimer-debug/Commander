@@ -9,19 +9,7 @@ import { collectAppearances, formatLatestEntry, formatShortDate, extractPrefix, 
 import { computeExercise1RM } from '../strengthMath';
 import { createVariantIndex, makeSessionLabeler } from '../exerciseVariant';
 import { confianza1RM } from '../sessionExport';
-import { bestSet } from '../bestSet';
-
-// The "how big was this set" axis for topSet selection below — weight for loaded/
-// bodyweight sets, seconds for time-measured sets (which never carry a real weight).
-// A single exercise is one measurement type per its exerciseMetadata, so in practice
-// this never has to compare weight against seconds within the same exercise's sets —
-// same accepted caveat as blockReport.js's bestSetForExercise for a mid-stream
-// reconfigured exercise.
-const bestAxisValue = (s) => {
-  const w = parseFloat(s?.weight) || 0;
-  if (w > 0) return w;
-  return parseFloat(s?.seconds) || 0;
-};
+import { bestSet, compareSets, isTimedExercise } from '../bestSet';
 
 // Naive singular normalization on the first word only, so "Piernas A" and "Pierna A"
 // group together without hardcoding any vocabulary. Guarded by a minimum length so
@@ -225,16 +213,46 @@ export const generateCoachContext = async () => {
       const topByEx = {};
       const lastTopByEx = {}; // the most recent session's top (same criterion, work sets only)
       const latestNameAt = {};
+      // What each variant is compared by: weight ('peso', the section's own criterion), or, when there is no weight to compare,
+      // reps or seconds with bestSet's criterion. Seconds are never compared with kilos.
+      const setsByKey = new Map();
+      for (const session of recent) {
+        for (const ex of (Array.isArray(session.exercises) ? session.exercises : [])) {
+          if (!ex?.name || resolveExerciseTag(ex) !== 'main_lift') continue;
+          const { key } = vIndex.keyOf(ex);
+          if (!setsByKey.has(key)) setsByKey.set(key, { name: ex.name, sets: [] });
+          setsByKey.get(key).sets.push(...(Array.isArray(ex.sets) ? ex.sets : []).filter(s => parseFloat(s?.reps) > 0 || parseFloat(s?.weight) > 0 || parseFloat(s?.seconds) > 0));
+        }
+      }
+      const kindOf = (key) => {
+        const { name, sets } = setsByKey.get(key);
+        if (isTimedExercise(name, sets)) return 'tiempo';
+        return sets.some(s => parseFloat(s.weight) > 0) ? 'peso' : 'reps';
+      };
+      const noWeight = {}; // 'reps' and 'tiempo' variants: listed after the loaded ones, so they never push one out
       for (const session of recent) {
         const sessionTime = Date.parse(session.completedAt || session.createdAt || '') || 0;
         for (const ex of (Array.isArray(session.exercises) ? session.exercises : [])) {
           if (!ex?.name || resolveExerciseTag(ex) !== 'main_lift') continue;
           const { key, equipment: variantEq } = vIndex.keyOf(ex);
           if (!(key in latestNameAt) || sessionTime >= latestNameAt[key].t) latestNameAt[key] = { name: ex.name, t: sessionTime, equipment: variantEq };
+          const kind = kindOf(key);
+          if (kind !== 'peso') {
+            const timed = kind === 'tiempo';
+            const top = bestSet({ name: ex.name, sets: (Array.isArray(ex.sets) ? ex.sets : [])
+              .filter(s => s?.completed !== false && parseFloat(timed ? s.seconds : s.reps) > 0).map(s => ({ ...s, completed: true })) });
+            if (!top) continue;
+            const iso = session.completedAt || session.createdAt;
+            const cur = noWeight[key];
+            const diff = cur ? compareSets(top, cur, timed) : 1;
+            if (diff > 0 || (diff === 0 && sessionTime > cur.t)) noWeight[key] = { ...top, t: sessionTime, iso };
+            if (top.type !== 'warmup' && top.type !== 'drop' && (!lastTopByEx[key] || sessionTime > lastTopByEx[key].t)) lastTopByEx[key] = { set: top, t: sessionTime, iso };
+            continue;
+          }
           const target = topByEx;
           let sessionTop = null;
           for (const s of (Array.isArray(ex.sets) ? ex.sets : [])) {
-            const value = bestAxisValue(s);
+            const value = parseFloat(s.weight) || 0;
             if (value <= 0) continue;
             if (s.type !== 'warmup' && s.type !== 'drop' && s.completed !== false) {
               const r = parseInt(s.reps, 10) || 0;
@@ -259,11 +277,11 @@ export const generateCoachContext = async () => {
           if (sessionTop && (!lastTopByEx[key] || sessionTime > lastTopByEx[key].t)) lastTopByEx[key] = sessionTop;
         }
       }
-      for (const key of Object.keys(topByEx)) {
+      for (const [key, top] of [...Object.entries(topByEx), ...Object.entries(noWeight)]) {
         const { name, equipment } = latestNameAt[key];
-        topByEx[key].name = name;
-        topByEx[key].equipment = equipment;
-        topByEx[key].label = vIndex.labelFor(canonicalExerciseName(name), equipment);
+        top.name = name;
+        top.equipment = equipment;
+        top.label = vIndex.labelFor(canonicalExerciseName(name), equipment);
       }
 
       const rankedEntries = (byEx) => Object.entries(byEx)
@@ -274,7 +292,7 @@ export const generateCoachContext = async () => {
       // different set — "best" can sit weeks back and hide where the lift is today. Then
       // the 1RM estimate, reusing computeExercise1RM (12-week window, not the 8 of this
       // section — said in the text).
-      const entries = rankedEntries(topByEx);
+      const entries = [...rankedEntries(topByEx), ...Object.entries(noWeight).sort((a, b) => b[1].t - a[1].t)];
       if (entries.length > 0) {
         lines.push('## Top sets recientes (últimas 8 semanas)');
         for (const [key, s] of entries) {

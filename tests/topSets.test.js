@@ -50,3 +50,49 @@ describe('Top sets: los ejercicios con peso no cambian', () => {
     expect(texto).toBe(golden.conPeso);
   });
 });
+
+describe('Top sets: sin peso', () => {
+  const lineas = async (historia) => ((await seccion(historia)) ?? '').split('\n').slice(1);
+
+  it('un main lift de peso corporal sin lastre sale, con mejor y último top', async () => {
+    expect(await lineas([
+      sess(20, [main('Push-Ups', 'bodyweight', [s('', 25), s('', 10)])]),
+      sess(3, [main('Push-Ups', 'bodyweight', [s('', 40, '', { type: 'warmup' }), s('', 20), s('', 15)])]),
+    ])).toEqual(['  - Push-Ups: mejor PC × 25 (26-may) · último PC × 20 (12-jun)']);
+  });
+
+  it('empate: gana la más reciente; dentro de la sesión, la última', async () => {
+    expect(await lineas([sess(3, [main('Push-Ups', 'bodyweight', [s('', 20, 7), s('', 20, 9)])]), sess(20, [main('Push-Ups', 'bodyweight', [s('', 20, 6)])])]))
+      .toEqual(['  - Push-Ups: PC × 20 @ RPE 9 (12-jun)']);
+  });
+
+  it('solo warmup o drop: sale como mejor (no hay otra), sin «último»; una serie sin marcar no cuenta', async () => {
+    expect(await lineas([
+      sess(20, [main('Push-Ups', 'bodyweight', [s('', 30, '', { type: 'warmup' })])]),
+      sess(3, [main('Push-Ups', 'bodyweight', [s('', 8), s('', 99, '', { completed: false })])]),
+    ])).toEqual(['  - Push-Ups: PC × 8 (12-jun)']);
+  });
+
+  it('de tiempo: la de más segundos aunque otra lleve peso; nunca segundos contra kilos', async () => {
+    expect(await lineas([
+      sess(20, [main('Plancha', 'bodyweight', [s('', '', '', { seconds: 90 })])]),
+      sess(3, [main('Plancha', 'bodyweight', [s(100, '', '', { seconds: 30 })])]),
+    ])).toEqual(['  - Plancha: mejor 1:30 (26-may) · último 30 s (12-jun)']);
+  });
+
+  it('con peso, una fila solo de segundos no le gana a los kilos', async () => {
+    expect(await lineas([sess(3, [main('Sentadilla', 'barbell', [s(100, 5), s('', '', '', { seconds: 300 })])])])).toEqual(expect.arrayContaining(['  - Sentadilla: 100 kg × 5 (12-jun)']));
+  });
+
+  it('los sin peso van después de los con peso y no sacan a ninguno del corte de 10', async () => {
+    const l = (await lineas([sess(3, [main('Push-Ups', 'bodyweight', [s('', 500)]), main('Plancha', 'bodyweight', [s('', '', '', { seconds: 900 })]),
+      ...Array.from({ length: 10 }, (_, i) => main(`Levantamiento ${String.fromCharCode(65 + i)}`, 'barbell', [s(20 + i, 5)]))])])).filter((x) => x.startsWith('  - '));
+    expect(l).toHaveLength(12);
+    expect(l[0]).toContain('Levantamiento J'); expect(l[9]).toContain('Levantamiento A'); expect(l.slice(10).join()).toContain('Push-Ups'); expect(l.slice(10).join()).toContain('Plancha');
+  });
+
+  it('dos sesiones, la mejor es de trabajo aunque un warmup tenga más reps', async () => {
+    expect(await lineas([sess(20, [main('Push-Ups', 'bodyweight', [s('', 30, '', { type: 'warmup' })])]), sess(3, [main('Push-Ups', 'bodyweight', [s('', 12)])])]))
+      .toEqual(['  - Push-Ups: PC × 12 (12-jun)']);
+  });
+});
