@@ -4,7 +4,6 @@ import { getIncrementsFor } from './keypad/keypadConfig';
 import { computeExercise1RM } from '../utils/strengthMath';
 import { isComparable1RMEquipment } from '../constants/gymConstants';
 import { useDiscsOffStore, offOf } from '../stores/discsOffStore';
-import { FinishMissionModal } from './session/FinishMissionModal';
 import ExerciseSelectorModal from './modals/ExerciseSelectorModal';
 import { SessionHeaderNew } from './session-new/SessionHeaderNew';
 import { CoachPlanRow } from './session-new/CoachPlanRow';
@@ -38,9 +37,10 @@ export default function ActiveSessionNew({
   globalIncrementOverrides = {},
   setGlobalIncrementOverrides,
   onOpenSettings,
+  onRequestFinish,
 }) {
   const s = useActiveSession({ onFinishMission, onDiscardSession, history, showNotify, autoClose: true });
-  const { session, exercises, exercisesWithPlaceholders, keypad, exerciseSelector, finish, activeBlocks } = s;
+  const { session, exercises, exercisesWithPlaceholders, keypad, exerciseSelector, activeBlocks } = s;
 
   // Ejercicio abierto = el que el atleta tocó; si no, el «en curso» (ver utils/sessionProgress). Cuando el en curso cambia (se avanzó de
   // serie/ejercicio, se borró algo, se agregó uno), la elección manual se suelta y la vista vuelve a seguir al en curso.
@@ -136,6 +136,9 @@ export default function ActiveSessionNew({
     else run();
   };
 
+  // El cierre es la hoja «Antes de guardar», que monta App (tiene que sobrevivir a esta vista): acá solo se pide, con el teclado cerrado.
+  const requestFinish = () => { if (keypad.open) keypad.close(); onRequestFinish?.(); };
+
   const actions = {
     ...s,
     editSet: (ex, i, set, field = 'weight') => keypad.openFor(ex.id, i, field, set),
@@ -159,22 +162,9 @@ export default function ActiveSessionNew({
           history={history}
         />
       )}
-      {finish.open && (
-        <FinishMissionModal
-          sessionName={session.name}
-          onConfirm={finish.confirm}
-          onDiscard={finish.discard}
-          onCancel={finish.closeModal}
-          barUnit={barUnit}
-          origin={finish.origin}
-          hadOrigin={finish.hadOrigin}
-          routines={finish.routines}
-          exercises={exercises}
-        />
-      )}
 
       <SessionHeaderNew
-        name={session.name} startTime={session.startTime} done={done} total={total} onFinish={finish.openModal} onMenu={() => setMenuOpen(true)}
+        name={session.name} startTime={session.startTime} done={done} total={total} onFinish={requestFinish} onMenu={() => setMenuOpen(true)}
         block={activeBlocks.length > 0 ? activeBlocks[0].name : null}
       />
       <CoachPlanRow sessionId={session.id} contextNotes={session.contextNotes} closingNotes={session.closingNotes} />
@@ -214,7 +204,7 @@ export default function ActiveSessionNew({
       </div>
       {allClosed && !openHasHecha && <RestRow standalone />}
       {allClosed && (
-        <button type="button" onClick={finish.openModal} className="mt-4 h-14 w-full rounded-[28px] bg-volt text-on-volt font-cond font-extrabold text-2xl tracking-[0.08em]">FINALIZAR SESIÓN</button>
+        <button type="button" onClick={requestFinish} className="mt-4 h-14 w-full rounded-[28px] bg-volt text-on-volt font-cond font-extrabold text-2xl tracking-[0.08em]">FINALIZAR SESIÓN</button>
       )}
       {menuOpen && <SessionMenuSheet onClose={() => setMenuOpen(false)} onOrder={() => setOrderOpen(true)} onSettings={onOpenSettings ? onOpenSettings : null} />}
       {orderOpen && <OrderSheet exercises={exercises} onMove={s.moveExercise} onClose={() => setOrderOpen(false)} />}

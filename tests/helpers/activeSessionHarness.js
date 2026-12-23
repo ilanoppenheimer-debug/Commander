@@ -88,10 +88,28 @@ export const boot = async ({ routine, history = [], blocks = [], dbRoutines = []
   const showNotify = (message, type, opts) => { toasts.push([message, type, opts ? { duration: opts.duration, action: opts.action?.label } : undefined]); lastAction = opts?.action ?? null; };
   const onFinishMission = async (name, exercises, saveAsTemplate) => { calls.push(['finish', name, saveAsTemplate, (exercises || []).length]); };
   const onDiscardSession = () => { calls.push(['discard']); };
-  const sessionView = React.createElement(ActiveSession, {
+  const viewProps = {
     onFinishMission, onDiscardSession, history, customExercises: [], addCustomExercise: () => {}, removeCustomExercise: () => {},
     barUnit: 'kg', showNotify, globalIncrementOverrides: {}, ...props,
-  });
+  };
+  let sessionView = React.createElement(ActiveSession, viewProps);
+  // Vista nueva: el cierre es la hoja que monta App (no la vista). Acá, el mismo montaje.
+  if (view === 'new') {
+    const { CloseSheet } = await import('../../src/components/session-new/CloseSheet.jsx');
+    const { useRoutines } = await import('../../src/db/hooks.js');
+    const Host = () => {
+      const [open, setOpen] = React.useState(false);
+      const session = useSessionStore((s) => s.session);
+      const routines = useRoutines();
+      return React.createElement(React.Fragment, null,
+        React.createElement(ActiveSession, { ...viewProps, onRequestFinish: () => setOpen(true) }),
+        open && session && React.createElement(CloseSheet, {
+          session, routines: routines || [], onClose: () => setOpen(false), onDiscard: viewProps.onDiscardSession,
+          onSave: async (name, exercises, saveAsTemplate) => { await viewProps.onFinishMission(name, exercises, saveAsTemplate); return { estado: 'guardada' }; },
+        }));
+    };
+    sessionView = React.createElement(Host);
+  }
   // `withRest`: como en App, UN proveedor del descanso con la burbuja / overlay (AdvancedTimer) y la barra inferior compacta al lado de la vista.
   let tree = sessionView;
   if (withRest) {

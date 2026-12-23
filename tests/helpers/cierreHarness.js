@@ -34,6 +34,28 @@ export const UI_ACTUAL = {
   async responderBloques(boton) { fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: boton })); },
 };
 
+// «Diseño nuevo»: la hoja «Antes de guardar» (C1). El interruptor se enciende con su setting (ver `seedUi`).
+const hoja = () => within(screen.getByRole('dialog', { name: 'Antes de guardar' }));
+export const UI_NUEVA = {
+  async seedUi(setSetting) { await setSetting('newDesign', true); },
+  async abrir() { fireEvent.click(await screen.findByRole('button', { name: 'Finalizar' })); await screen.findByRole('dialog', { name: 'Antes de guardar' }); },
+  sesionAbierta: () => !!screen.queryByRole('button', { name: 'Finalizar' }),
+  guardar() { fireEvent.click(hoja().getByRole('button', { name: 'GUARDAR' })); },
+  descartar() { fireEvent.click(hoja().getByRole('button', { name: 'Descartar' })); },
+  async plantillaNueva() { fireEvent.click(hoja().getByRole('button', { name: 'Plantilla' })); fireEvent.click(hoja().getByRole('menuitem', { name: 'Guardar como plantilla' })); },
+  async actualizarPlantilla() {
+    await waitFor(() => { if (!hoja().queryByRole('menuitem')) fireEvent.click(hoja().getByRole('button', { name: 'Plantilla' })); hoja().getByRole('menuitem', { name: /^Actualizar plantilla / }); });
+    fireEvent.click(hoja().getByRole('menuitem'));
+  },
+  async duracionGuardarAsi() { fireEvent.click(await screen.findByRole('button', { name: 'Dejarla así' })); },
+  async duracionSinRegistrar() { fireEvent.click(await screen.findByRole('button', { name: 'Guardar sin duración' })); },
+  async duracionCorregir(min) {
+    fireEvent.change(await screen.findByRole('spinbutton', { name: 'Minutos reales' }), { target: { value: String(min) } });
+    fireEvent.click(screen.getByRole('button', { name: 'Usar' }));
+  },
+  async responderBloques(boton) { fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: boton })); },
+};
+
 const stable = (v) => JSON.parse(JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((q) => [q, x[q]])) : x)));
 export const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -50,6 +72,7 @@ export async function cierre({ App, db, L, ui = UI_ACTUAL, seed = async () => {}
   try {
     await seed();
     await setSetting('activeSession', active);
+    await ui.seedUi?.(setSetting);
     render(createElement(App));
     await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
     await pausa(400); // lo del arranque (migraciones con sus backups)
