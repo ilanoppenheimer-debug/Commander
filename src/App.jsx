@@ -477,7 +477,7 @@ function AppMain() {
           session={session}
           routines={safeRoutines}
           onSave={handleFinishMission}
-          onDiscard={() => { setCloseSheetOpen(false); storeDiscard(); showNotify("Sesión descartada.", "info"); }}
+          onDiscard={() => { storeDiscard(); showNotify("Sesión descartada.", "info"); }}
           onClose={() => setCloseSheetOpen(false)}
         />
       )}
