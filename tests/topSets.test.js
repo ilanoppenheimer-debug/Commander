@@ -66,6 +66,16 @@ describe('Top sets: sin peso', () => {
       .toEqual(['  - Push-Ups: PC × 20 @ RPE 9 (12-jun)']);
   });
 
+  it('empate: la más reciente aunque se haya guardado después', async () => {
+    expect(await lineas([sess(20, [main('Push-Ups', 'bodyweight', [s('', 20, 6)])]), sess(3, [main('Push-Ups', 'bodyweight', [s('', 20, 9)])])]))
+      .toEqual(['  - Push-Ups: PC × 20 @ RPE 9 (12-jun)']);
+  });
+
+  it('una última sesión solo de calentamiento no es el «último» top', async () => {
+    expect(await lineas([sess(20, [main('Push-Ups', 'bodyweight', [s('', 12)])]), sess(3, [main('Push-Ups', 'bodyweight', [s('', 30, '', { type: 'warmup' })])])]))
+      .toEqual(['  - Push-Ups: PC × 12 (26-may)']);
+  });
+
   it('solo warmup o drop: sale como mejor (no hay otra), sin «último»; una serie sin marcar no cuenta', async () => {
     expect(await lineas([
       sess(20, [main('Push-Ups', 'bodyweight', [s('', 30, '', { type: 'warmup' })])]),
