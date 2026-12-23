@@ -9,16 +9,24 @@ const hasData = (s) => !!s && !!s.completed && (num(s.reps) > 0 || num(s.weight)
 // Una serie con solo peso (sin reps ni tiempo) no dice qué se hizo: se usa únicamente si no hay otra.
 const hasWork = (s) => num(s.reps) > 0 || num(s.seconds) > 0;
 const prefer = (list, ok) => { const some = list.filter(ok); return some.length ? some : list; };
-// El último de los máximos según las claves, en orden.
-const lastMax = (list, keys) => list.reduce((best, s) => {
-  for (const key of keys) { const d = key(s) - key(best); if (d !== 0) return d > 0 ? s : best; }
-  return s;
-});
+const isWork = (s) => s?.type !== 'warmup' && s?.type !== 'drop';
+
+// Ejercicio de tiempo: declarado, o sus series con datos solo traen segundos.
+export const isTimedExercise = (name, sets) => sets.some((s) => num(s.seconds) > 0) && (isTimeMeasured(name) || sets.every((s) => num(s.reps) <= 0));
+
+// Con qué se compara una serie: segundos (tiempo) o peso y reps. Nunca segundos con kilos.
+const keysFor = (timed) => (timed ? [(s) => num(s.seconds)] : [(s) => num(s.weight), (s) => num(s.reps)]);
+const compare = (a, b, keys) => {
+  for (const key of keys) { const d = key(a) - key(b); if (d !== 0) return d; }
+  return 0;
+};
+// Para comparar mejores series de distintas sesiones: una de trabajo le gana a warmup/drop, y después las mismas claves.
+export const compareSets = (a, b, timed) => compare(a, b, [(s) => (isWork(s) ? 1 : 0), ...keysFor(timed)]);
 
 export const bestSet = (exercise) => {
   const withData = (Array.isArray(exercise?.sets) ? exercise.sets : []).filter(hasData);
   if (!withData.length) return null;
-  const sets = prefer(prefer(withData, (s) => s.type !== 'warmup' && s.type !== 'drop'), hasWork);
-  const timed = sets.some((s) => num(s.seconds) > 0) && (isTimeMeasured(exercise.name) || sets.every((s) => num(s.reps) <= 0));
-  return lastMax(sets, timed ? [(s) => num(s.seconds)] : [(s) => num(s.weight), (s) => num(s.reps)]);
+  const sets = prefer(prefer(withData, isWork), hasWork);
+  const keys = keysFor(isTimedExercise(exercise.name, sets));
+  return sets.reduce((best, s) => (compare(s, best, keys) >= 0 ? s : best)); // empate: la última
 };
