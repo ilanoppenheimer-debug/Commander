@@ -184,7 +184,7 @@ export const drawFrame = (ctx, w, h, { remainingSecs, totalSecs, name, newDesign
     const left = remainingSecs / totalSecs;
     const p = Math.min(1, Math.max(0, newDesign ? left : 1 - left));
     ctx.fillStyle = t.track; ctx.fillRect(20, h - 28, w - 40, 8);
-    ctx.fillStyle = t.fill; ctx.fillRect(20, h - 28, (w - 40) * p, 8);
+    ctx.fillStyle = newDesign && remainingSecs <= 10 ? t.timeRed : t.fill; ctx.fillRect(20, h - 28, (w - 40) * p, 8);
   }
 };
 

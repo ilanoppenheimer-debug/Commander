@@ -123,9 +123,22 @@ export default function ActiveSessionNew({
     });
   };
 
+  // La tarjeta que se toca se queda abierta aunque cambie el ejercicio en curso (Reabrir, y Deshacer de un corte).
+  const keepOpen = (id) => { keepOpenRef.current = true; setStickyId(null); setManualId(id); };
+  // Finalizar / Reabrir. Cortar con series pendientes avisa y se puede deshacer; el cierre automático no pasa por aquí.
+  const finishUnit = (members, run, supersetId, title) => {
+    const [first] = members;
+    const id = members.some((m) => m.id === openId) ? openId : first.id;
+    if (members.every((m) => m.finishedAt)) { keepOpen(id); run(); return; }
+    if (members.some((m) => firstPendingSetIndex(m) >= 0)) s.cutByHand(first.id, supersetId, title, () => keepOpen(id));
+    else run();
+  };
+
   const actions = {
     ...s,
     editSet: (ex, i, set, field = 'weight') => keypad.openFor(ex.id, i, field, set),
+    finishExercise: (id) => finishUnit(exercises.filter((e) => e?.id === id), () => s.finishExercise(id), null, 'Ejercicio finalizado'),
+    finishGroup: (supersetId) => finishUnit(groupMembers(exercises, supersetId), () => s.finishGroup(supersetId), supersetId, 'Superset finalizado'),
     replaceExercise: (id) => exerciseSelector.openToReplace(id),
     deleteSet: (ex, i) => { keepOpenRef.current = true; setStickyId(null); setManualId(openId); s.deleteSet(ex, i); },
   };

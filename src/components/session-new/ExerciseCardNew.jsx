@@ -11,7 +11,8 @@ import { shownValue, shownWeight } from './format';
 import { firstPendingSetIndex } from '../../utils/sessionProgress';
 import { getMeasurement, getCompanion } from '../../constants/exerciseMetadata';
 import { currentEquipment } from '../../utils/exerciseVariant';
-import { FinishedState } from './DoneMarks';
+import { FinishedState, ReopenButton } from './DoneMarks';
+import { timedHoldOfExercise } from '../../utils/timedSetTimerStorage';
 
 // Tarjeta del ejercicio abierto (ejercicio suelto o miembro de superset de a uno; el grupo como tarjeta única llega en Z1-C).
 export function ExerciseCardNew({ exercise, index, count, history, actions, barUnit, inventory, barWeight }) {
@@ -19,7 +20,10 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
   const [settings, setSettings] = useState(false);
 
   const isTimed = getMeasurement(exercise.name) === 'time';
-  const cur = firstPendingSetIndex(exercise);
+  const pending = firstPendingSetIndex(exercise);
+  // Cortado a mano (finalizado con series pendientes): solo la lista, sin serie actual. Con un reloj corriendo se sigue mostrando, para poder detenerlo.
+  const cut = !!exercise.finishedAt && pending >= 0 && !timedHoldOfExercise(exercise.id);
+  const cur = cut ? -1 : pending;
   const sets = Array.isArray(exercise.sets) ? exercise.sets : [];
   const curSet = cur >= 0 ? sets[cur] : null;
   // HECHA solo con algo que registrar: peso, reps o un sugerido (placeholder). Solo de la vista: no cambia qué se guarda.
@@ -67,12 +71,11 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
       )}
 
       <div className="grid grid-cols-2 gap-2 mt-2">
-        <button type="button" onClick={() => actions.addSet(exercise.id)} className="h-11 rounded-xl border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Serie</button>
-        {/* A mano con series pendientes sigue siendo botón: reabre. */}
-        {exercise.finishedAt && cur < 0 ? <FinishedState /> : (
-          <button type="button" onClick={() => actions.finishExercise(exercise.id)} className="h-11 rounded-xl border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">
-            {exercise.finishedAt ? 'Finalizado' : 'Finalizar ejercicio'}
-          </button>
+        {exercise.finishedAt && pending >= 0
+          ? <ReopenButton onClick={() => actions.finishExercise(exercise.id)} />
+          : <button type="button" onClick={() => actions.addSet(exercise.id)} className="h-11 rounded-xl border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Serie</button>}
+        {exercise.finishedAt ? <FinishedState /> : (
+          <button type="button" onClick={() => actions.finishExercise(exercise.id)} className="h-11 rounded-xl border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">Finalizar ejercicio</button>
         )}
       </div>
       <div className="h-2" />

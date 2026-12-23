@@ -39,6 +39,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
   const storeUpdateSet   = useSessionStore(s => s.updateSet);
   const storeRemoveSet         = useSessionStore(s => s.removeSet);
   const storeUndoDelete        = useSessionStore(s => s.undoLastDelete);
+  const storeCutByHand         = useSessionStore(s => s.cutByHand);
   const storeToggleCompleted   = useSessionStore(s => s.toggleSetCompleted);
   const storeCycleType         = useSessionStore(s => s.cycleSetType);
   const storeFinishEx          = useSessionStore(s => s.finishExercise);
@@ -202,6 +203,16 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
   const moveExercise = (index, direction) => storeMoveEx(index, direction, { autoClose });
   const toggleSuperset = (index) => storeToggleSS(index, { autoClose });
 
+  // «Finalizar» con series pendientes («Diseño nuevo»): aviso con «Deshacer», como al borrar.
+  const cutByHand = (exId, supersetId, title, onUndone) => {
+    const rec = storeCutByHand(exId, supersetId);
+    if (!rec) return;
+    showNotify?.(title, 'info', {
+      duration: 8000,
+      action: { label: 'Deshacer', onClick: () => { if (storeUndoDelete(rec.token)) onUndone?.(); } },
+    });
+  };
+
   const handleDeleteExercise = (ex) => {
     const stashed = keysOfExercise(editedDerivedWeightRef.current, ex.id);
     const rec = storeRemoveEx(ex.id, { autoClose });
@@ -353,6 +364,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     moveExercise,
     toggleSuperset,
     finishExercise: storeFinishEx,
+    cutByHand,
     finishGroup: storeFinishGroup,
 
     // Metadata

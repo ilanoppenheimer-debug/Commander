@@ -40,7 +40,7 @@ describe('suelto', () => {
   it('nunca pisa un finishedAt que ya existe: cortado a mano, completar lo que faltaba conserva la hora', async () => {
     await start([ex('a', A, 1), ex('b', B, 1)]);
     await a.clickRole('Finalizar ejercicio'); const cut = now(); expect(fins()[0]).toBe(cut);
-    await openCard(A); await hecha();
+    await a.act(async () => store.useSessionStore.getState().toggleSetCompleted('a', 0, { autoClose: true }));
     expect(fins()[0]).toBe(cut);
   });
 
@@ -53,12 +53,11 @@ describe('suelto', () => {
     expect(fins()).toEqual([now(), null]); expect(a.store().exercises[0].sets[0]).toMatchObject({ seconds: '40', completed: true });
   });
 
-  it('«Finalizado» sin series pendientes no se puede tocar; con pendientes sigue abriendo y cerrando', async () => {
+  it('«Finalizado» no es un botón: cortado se reabre con «Reabrir»; completo, no se puede tocar', async () => {
     await start([ex('a', A, 2)]);
     await a.clickRole('Finalizar ejercicio'); expect(fins()[0]).toBeTruthy();
     await openCard(A);
-    expect(screen.getByRole('button', { name: 'Finalizado' }).disabled).toBe(false);
-    await a.clickRole('Finalizado'); expect(fins()[0]).toBeNull();
+    await a.clickRole('Reabrir'); expect(fins()[0]).toBeNull();
     await hecha(); await hecha(); const at = fins()[0];
     await openCard(A);
     expect(screen.queryByRole('button', { name: 'Finalizado' })).toBeNull();

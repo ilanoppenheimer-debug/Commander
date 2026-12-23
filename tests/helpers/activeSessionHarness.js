@@ -128,7 +128,7 @@ export const boot = async ({ routine, history = [], blocks = [], dbRoutines = []
     undo: async () => { a.tick(); await act(async () => { lastAction?.onClick(); }); await settle(); },
     move: (name, dir) => a.click(within(a.card(name)).getByLabelText(dir < 0 ? 'Subir ejercicio' : 'Bajar ejercicio')),
     link: (name) => a.click(within(a.card(name)).getByLabelText('Encadenar con el de abajo (superset)')),
-    finishEx: (name) => a.click(within(a.card(name)).getByRole('button', { name: /Finalizar ejercicio|Finalizar superset|min$|Finalizado/ })),
+    finishEx: (name) => a.click(within(a.card(name)).getByRole('button', { name: /Finalizar ejercicio|Finalizar superset|min$|Finalizado|Reabrir/ })),
     cycleType: (name, i) => a.click(within(a.card(name)).getAllByLabelText('Cambiar tipo de serie')[i]),
     rest: (name) => a.click(within(a.card(name)).getByTitle('Toca para cambiar descanso')),
     open: (name, label) => a.click(within(a.card(name)).getByLabelText(label)),
