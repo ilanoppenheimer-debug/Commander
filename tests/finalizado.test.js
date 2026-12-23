@@ -64,6 +64,18 @@ describe('tarjeta abierta', () => {
     expect(open().querySelector('h2').textContent).toBe(B);
   }, 60000);
 
+  it('Deshacer después de irse a otra tarjeta: vuelve a abrir la cortada', async () => {
+    await start([ex('a', A, 2), ex('b', B, 2)]);
+    await openCard(B); await a.clickRole('Finalizar ejercicio'); await openCard(A); await a.undo();
+    expect(open().querySelector('h2').textContent).toBe(B);
+  }, 60000);
+
+  it('finalizar sin series pendientes (hecho todo y sin hora) no avisa', async () => {
+    await start([ex('a', A, 1), ex('b', B, 1)]);
+    await a.act(async () => { store = await import('../src/stores/sessionStore.js'); store.useSessionStore.getState().updateSession((s) => ({ ...s, exercises: s.exercises.map((e, i) => (i === 0 ? { ...e, sets: e.sets.map((x) => ({ ...x, completed: true })) } : e)) })); });
+    await openCard(A); await a.clickRole('Finalizar ejercicio'); expect(fins()[0]).toBeTruthy(); expect(a.toasts).toEqual([]);
+  }, 60000);
+
   it('cortar → Reabrir → terminar con HECHA cierra con la hora nueva', async () => {
     await start([ex('a', A, 2), ex('b', B, 2)]);
     await a.clickRole('Finalizar ejercicio'); const cut = fins()[0]; await openCard(A); a.tick(60); await a.clickRole('Reabrir');

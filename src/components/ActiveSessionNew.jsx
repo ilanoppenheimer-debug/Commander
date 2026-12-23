@@ -123,13 +123,13 @@ export default function ActiveSessionNew({
     });
   };
 
-  // La tarjeta que se toca se queda abierta aunque cambie el ejercicio en curso (Reabrir, y Deshacer de un corte).
+  // «Deshacer» de un corte deja abierta esa tarjeta, esté donde esté el atleta.
   const keepOpen = (id) => { keepOpenRef.current = true; setStickyId(null); setManualId(id); };
   // Finalizar / Reabrir. Cortar con series pendientes avisa y se puede deshacer; el cierre automático no pasa por aquí.
   const finishUnit = (members, run, supersetId, title) => {
     const [first] = members;
     const id = members.some((m) => m.id === openId) ? openId : first.id;
-    if (members.every((m) => m.finishedAt)) { keepOpen(id); run(); return; }
+    if (members.every((m) => m.finishedAt)) { run(); return; } // Reabrir: la tarjeta abierta sigue siendo la misma
     if (members.some((m) => firstPendingSetIndex(m) >= 0)) s.cutByHand(first.id, supersetId, title, () => keepOpen(id));
     else run();
   };
