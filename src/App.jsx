@@ -45,6 +45,7 @@ import { useSessionClose } from "./hooks/useSessionClose";
 import { useVolumeHint } from "./hooks/useVolumeHint";
 import RoutinesTab from "./components/routines/RoutinesTab";
 import RoutinesNew from "./components/routines/RoutinesNew";
+import { useContextCopy } from "./hooks/useContextCopy";
 import SessionDetailModal from "./components/history/SessionDetailModal";
 import SessionEditor from "./components/history/SessionEditor";
 import PreSessionModal from "./components/modals/PreSessionModal";
@@ -180,6 +181,13 @@ function AppMain() {
   const fullBleedSession = newDesign && isTraining && activeTab === 'routines' && !!session; // la sesión nueva trae su cabecera y va de borde a borde
 
   const newRoutines = newDesign && !isTraining && activeTab === 'routines'; // zona 4: trae su encabezado y su fondo
+
+  // «Ver» (o una copia fallida) abre el modal con el texto ya generado; null = lo genera el modal.
+  const [coachContext, setCoachContext] = useState({ text: null, failed: false });
+  const contextCopy = useContextCopy({
+    onCopyFailed: (text) => { setCoachContext({ text, failed: true }); setShowCoachContext(true); },
+    onError: () => showNotify('No se pudo generar el contexto', 'error'),
+  });
 
   const tabs = [
     { id: 'routines', label: 'Rutinas',   icon: ClipboardList },
@@ -345,7 +353,8 @@ function AppMain() {
             rowKey={rowKey}
             onOpenSettings={() => setShowSettings(true)}
             onOpenBlockReport={(block) => setReportBlock(block)}
-            onOpenCoachContext={() => setShowCoachContext(true)}
+            copiedAt={contextCopy.copiedAt} copying={contextCopy.busy} onCopyContext={contextCopy.copy}
+            onViewContext={() => { setCoachContext({ text: contextCopy.copiedText, failed: false }); setShowCoachContext(true); }}
             onOpenImport={() => setShowImportModal(true)}
             onStartFreestyle={startFreestyleSession} onOpenSession={setDetailSession}
             onStartRoutine={startRoutineFromTemplate}
@@ -496,7 +505,7 @@ function AppMain() {
       )}
 
       {showCoachContext && (
-        <CoachContextModal onClose={() => setShowCoachContext(false)} />
+        <CoachContextModal initialText={newDesign ? coachContext.text : null} copyFailed={newDesign && coachContext.failed} onCopied={newDesign ? contextCopy.markCopied : undefined} onClose={() => setShowCoachContext(false)} />
       )}
       {newDesign && closeSheet && (
         <CloseSheet

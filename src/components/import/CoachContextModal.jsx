@@ -4,10 +4,16 @@ import Modal from '../ui/Modal';
 import { generateCoachContext } from '../../utils/routineImport/contextGenerator';
 import { generateExerciseTimeReport } from '../../utils/exerciseTimeReport';
 import { db } from '../../db/database';
+import { useNewDesign } from '../../hooks/useNewDesign';
+import { copyText } from '../routines/copyCycle';
 
-export default function CoachContextModal({ onClose }) {
-  const [text, setText] = useState('');
-  const [loading, setLoading] = useState(true);
+// Diseño nuevo (zona 4): `initialText` es el contexto ya generado (no se vuelve a generar al abrir), `copyFailed` avisa que no se
+// pudo copiar solo y `onCopied` marca el paso del ciclo. Con el diseño viejo no llega ninguno.
+export default function CoachContextModal({ onClose, initialText = null, copyFailed = false, onCopied }) {
+  const newDesign = useNewDesign();
+  const [failed, setFailed] = useState(copyFailed);
+  const [text, setText] = useState(initialText ?? '');
+  const [loading, setLoading] = useState(initialText == null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState(null);
   const [view, setView] = useState('context'); // 'context' | 'times' — times is on demand, never part of the context export
@@ -27,15 +33,25 @@ export default function CoachContextModal({ onClose }) {
     }
   };
 
-  useEffect(() => { generate('context'); }, []);
+  useEffect(() => { if (initialText == null) generate('context'); }, []);
 
   const switchView = (next) => {
     if (next === view || loading) return;
     setView(next);
+    if (next === 'context' && initialText != null) { setText(initialText); setError(null); return; }
     generate(next);
   };
 
   const handleCopy = async () => {
+    if (newDesign) { // solo dice «copiado» si se copió
+      const ok = await copyText(text);
+      setFailed(!ok);
+      if (!ok) return;
+      if (view === 'context') onCopied?.(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+      return;
+    }
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
@@ -112,6 +128,7 @@ export default function CoachContextModal({ onClose }) {
           <p className="text-[10px] text-slate-500 text-center">
             {view === 'times' ? 'Para planificar la duración de las sesiones.' : 'Pégalo al Coach antes de pedir la próxima rutina.'}
           </p>
+          {failed && <p role="alert" className="text-xs text-red-300 text-center">No se pudo copiar. Toca «Copiar todo» o selecciona el texto.</p>}
           <button
             onClick={handleCopy}
             disabled={loading || !!error || !text}
