@@ -34,6 +34,8 @@ const drivers = {
     memberAdd: (name) => a.addSet(name),
     move: (name, dir) => a.move(name, dir),
     openFinish: () => a.clickText('Finalizar sesión', { selector: 'button' }),
+    save: () => a.clickText('Guardar en Historial'),
+    discard: () => a.clickText('Descartar sesión'),
   }),
   new: (a) => ({
     done: async () => { await a.clickRole(/^HECHA/); },
@@ -47,6 +49,8 @@ const drivers = {
     delEx: async () => { await a.clickRole('Más opciones'); await a.clickText('Borrar ejercicio'); }, // el ejercicio abierto (el primero, en curso)
     move: async (name, dir) => { await a.clickRole('Opciones de la sesión'); await a.clickText('Ordenar ejercicios'); await a.clickRole(`${dir < 0 ? 'Subir' : 'Bajar'} ${name}`); },
     openFinish: () => a.clickRole('Finalizar'),
+    save: () => a.clickRole('GUARDAR'),
+    discard: async () => { await a.clickRole('Descartar'); const d2 = a.screen.queryByRole('alertdialog'); if (d2) await a.click(a.within(d2).getByRole('button', { name: 'Descartar' })); },
   }),
 };
 
@@ -149,11 +153,11 @@ describe('vista nueva = vista actual (store, eventos de descanso, avisos, llamad
   it('finalizar la sesión (guardar) y descartarla: mismas llamadas', async () => {
     await parity(async (a, d, rec) => {
       await d.done(PB, 0); await rec('pb_top');
-      await d.openFinish(); await a.clickText('Guardar en Historial'); await rec('guardar');
+      await d.openFinish(); await d.save(); await rec('guardar');
     });
     await parity(async (a, d, rec) => {
       await d.done(PB, 0); await rec('pb_top');
-      await d.openFinish(); await a.clickText('Descartar sesión'); await rec('descartar');
+      await d.openFinish(); await d.discard(); await rec('descartar');
     });
   }, 120000);
 });

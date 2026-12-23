@@ -8,7 +8,7 @@ import {
 import { calculatePlates } from "./utils/plateMath";
 import { roundToIncrement, toKg, toLb, formatNum } from "./utils/weightUtils";
 import { playTacticalAlarm } from "./services/audioService";
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import InputGroup from "./components/ui/InputGroup";
 import ToggleSwitch from "./components/ui/ToggleSwitch";
@@ -27,6 +27,7 @@ import Toast from "./components/ui/Toast";
 import AppHeader from "./components/layout/AppHeader";
 import BottomNav from "./components/layout/BottomNav";
 import PostSessionBanner from "./components/PostSessionBanner";
+import { CloseSheet } from "./components/session-new/CloseSheet";
 import DurationAlarmModal from "./components/modals/DurationAlarmModal";
 import { ConfirmProvider, useConfirm } from "./components/ui/ConfirmDialog";
 import { trashRoutine } from "./db/trash";
@@ -116,6 +117,7 @@ function AppMain() {
   const [exportSession, setExportSession] = useState(null);
   const [driveBackupOffer, setDriveBackupOffer] = useState(false); // sesión de Drive vencida al cerrar: el banner ofrece "Respaldar en Drive"
   const [pendingDurationSave,   setPendingDurationSave]   = useState(null);
+  const [closeSheetOpen, setCloseSheetOpen] = useState(false); // hoja «Antes de guardar» (diseño nuevo): vive acá, no en la vista de la sesión
   const [templatesExpanded,     setTemplatesExpanded]     = useState(false);
   const [showArchivedTemplates, setShowArchivedTemplates] = useState(false);
 
@@ -173,6 +175,7 @@ function AppMain() {
     return map;
   }, [dbAllBlocks]);
   const isTraining      = session !== null;
+  useEffect(() => { if (!session) setCloseSheetOpen(false); }, [session]); // sin sesión no hay nada que cerrar
   const fullBleedSession = newDesign && isTraining && activeTab === 'routines' && !!session; // la sesión nueva trae su cabecera y va de borde a borde
 
   const tabs = [
@@ -307,6 +310,7 @@ function AppMain() {
             <ActiveSessionView
               key={session.id || 'active-session'}
               onFinishMission={handleFinishMission}
+              {...(newDesign ? { onRequestFinish: () => setCloseSheetOpen(true) } : {})}
               onDiscardSession={() => { storeDiscard(); showNotify("Sesión descartada.", "info"); }}
               history={safeHistory}
               customExercises={safeCustomExs}
@@ -467,6 +471,16 @@ function AppMain() {
       {showCoachContext && (
         <CoachContextModal onClose={() => setShowCoachContext(false)} />
       )}
+      {newDesign && closeSheetOpen && session && (
+        <CloseSheet
+          key={session.id || 'close'}
+          session={session}
+          routines={safeRoutines}
+          onSave={handleFinishMission}
+          onDiscard={() => { setCloseSheetOpen(false); storeDiscard(); showNotify("Sesión descartada.", "info"); }}
+          onClose={() => setCloseSheetOpen(false)}
+        />
+      )}
       {exportSession && <SessionExportModal open session={exportSession} onClose={() => setExportSession(null)} />}
 
       {reportBlock && (
@@ -474,7 +488,7 @@ function AppMain() {
       )}
 
 
-      {pendingDurationSave && (
+      {!newDesign && pendingDurationSave && (
         <DurationAlarmModal
           durationSec={pendingDurationSave.completedSession.durationSec}
           onKeepAsIs={resolveDurationKeep}

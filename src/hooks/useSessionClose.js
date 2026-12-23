@@ -20,6 +20,15 @@ import { DURATION_ALARM_THRESHOLD_SEC } from '../constants/sessionConstants';
 //   · si falla la lectura de bloques se pregunta antes de guardar sin bloque (no se guarda en silencio con blockIds: []).
 // Sigue sin haber transacción: una falla a mitad deja la sesión abierta (con lo ya escrito), y el reintento lo converge.
 // El backup local y el de Drive posteriores corren sin esperarse; el de Drive registra su fallo (línea de estado y Logs) u ofrece reconectar.
+// La fila con la duración elegida para una sesión que quedó abierta demasiado.
+const withDuration = (row, { modo, minutos }) => {
+  if (modo === 'corregir') return { ...row, durationSec: Math.round(minutos * 60) };
+  if (modo !== 'sin') return row;
+  const next = { ...row };
+  delete next.durationSec;
+  return next;
+};
+
 export function useSessionClose({
   session, safeRoutines, showNotify, storeFinish, setShowPostSessionBanner, pendingDurationSave, setPendingDurationSave, confirm,
   setDriveBackupOffer, setClosedSession,
@@ -96,14 +105,16 @@ export function useSessionClose({
     })();
   };
 
-  const handleFinishMission = guarded(async (sessionName, finalExercises, saveAsTemplate) => {
+  // Devuelve { estado: 'guardada' | 'cancelada' }. `hoja` solo lo pasa la hoja «Antes de guardar»: { duracion } con lo ya elegido para una
+  // duración inusual ({ modo: 'dejar' | 'sin' | 'corregir', minutos }). No cambia el orden de las escrituras.
+  const cerrar = guarded(async (sessionName, finalExercises, saveAsTemplate, hoja) => {
     const allExercises = Array.isArray(finalExercises) ? finalExercises : [];
     // Solo se guardan los ejercicios con al menos una serie completada; sin ninguno, no se guarda nada
     // (el modal ya no ofrece guardar; esta es la red de seguridad).
     const safeFinalExercises = pruneUnperformedExercises(allExercises);
     if (safeFinalExercises.length === 0) {
       showNotify("Sin series: no se guardó", "info");
-      return;
+      return { estado: 'cancelada' };
     }
 
     // Backup before any writes
@@ -124,7 +135,7 @@ export function useSessionClose({
         confirmLabel: 'Guardar sin bloque',
         cancelLabel: 'Volver',
       });
-      if (!seguir) return;
+      if (!seguir) return { estado: 'cancelada' };
     }
 
     const { historyId, newRoutineId } = closeIdsFor(session);
@@ -135,13 +146,32 @@ export function useSessionClose({
     // Edge case: session left open way too long — pause and ask before trusting
     // durationSec. The session itself is saved in full either way; only this one
     // field is in question.
+    let fila = completedSession;
     if (completedSession.durationSec > DURATION_ALARM_THRESHOLD_SEC) {
-      setPendingDurationSave({ completedSession, extras });
-      return;
+      const elegida = hoja?.duracion;
+      if (!elegida) {
+        // La hoja pregunta en el mismo lugar (y vuelve a llamar con la elección); el diseño viejo abre su diálogo.
+        if (hoja) return { estado: 'cancelada', motivo: 'duracion' };
+        setPendingDurationSave({ completedSession, extras });
+        return { estado: 'cancelada', motivo: 'duracion' };
+      }
+      fila = withDuration(completedSession, elegida);
     }
 
-    await finalizeAndSave(completedSession, extras);
+    await finalizeAndSave(fila, extras);
+    return { estado: 'guardada' };
   });
+
+  // Con `hoja`, una escritura que falla no queda sin capturar: se informa como { estado: 'fallo' }. Sin ella (diseño viejo), como siempre.
+  const handleFinishMission = async (sessionName, finalExercises, saveAsTemplate, hoja) => {
+    if (!hoja) return cerrar(sessionName, finalExercises, saveAsTemplate);
+    try {
+      return (await cerrar(sessionName, finalExercises, saveAsTemplate, hoja)) ?? { estado: 'cancelada' };
+    } catch (error) {
+      logger.warn('No se pudo guardar la sesión', { error: String(error?.message ?? error) });
+      return { estado: 'fallo' };
+    }
+  };
 
   const resolveDurationKeep = guarded(async () => {
     if (!pendingDurationSave) return;
@@ -153,8 +183,7 @@ export function useSessionClose({
   const resolveDurationDiscard = guarded(async () => {
     if (!pendingDurationSave) return;
     const { completedSession, extras } = pendingDurationSave;
-    const next = { ...completedSession };
-    delete next.durationSec;
+    const next = withDuration(completedSession, { modo: 'sin' });
     setPendingDurationSave(null);
     await finalizeAndSave(next, extras);
   });
@@ -162,7 +191,7 @@ export function useSessionClose({
   const resolveDurationCorrect = guarded(async (minutes) => {
     if (!pendingDurationSave) return;
     const { completedSession, extras } = pendingDurationSave;
-    const next = { ...completedSession, durationSec: Math.round(minutes * 60) };
+    const next = withDuration(completedSession, { modo: 'corregir', minutos: minutes });
     setPendingDurationSave(null);
     await finalizeAndSave(next, extras);
   });

@@ -496,8 +496,8 @@ describe('vista nueva · Z1-E: cabecera fija, ⋯ de la sesión y FINALIZAR SESI
     await a.clickRole(/^HECHA/); await a.clickRole(/^HECHA/); expect(progress()).toBe(2); expect(final()).toBeNull(); // 2 de 3
     await a.clickRole(/^HECHA/); expect(progress()).toBe(3);
     expect(final()).toBeTruthy(); expect(final().className).toContain('bg-volt');
-    await a.click(final()); expect(screen.getByText('Guardar en Historial')).toBeTruthy(); // el mismo cierre
-    await a.clickText('Descartar sesión'); expect(a.calls.at(-1)).toEqual(['discard']);
+    await a.click(final()); expect(screen.getByRole('dialog', { name: 'Antes de guardar' })).toBeTruthy(); // el mismo cierre
+    await a.clickRole('Descartar'); await a.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Descartar' })); expect(a.calls.at(-1)).toEqual(['discard']);
     a.stop();
   }, 60000);
 

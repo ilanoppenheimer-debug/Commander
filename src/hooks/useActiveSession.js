@@ -20,6 +20,7 @@ import { useRoutines } from "../db/hooks";
 import { useActiveBlocks } from "./useActiveBlocks";
 import { getExerciseMeta, saveExerciseMeta, getMeasurement, setMeasurement, setCompanion, setTimedMode } from "../constants/exerciseMetadata";
 import { sameExercise } from "../utils/exerciseName";
+import { originRow } from "../utils/originRoutine";
 import { isTimedHoldRunning } from "../utils/timedSetTimerStorage";
 import { recalculatePlaceholdersForExercise } from "../utils/sessionPlaceholders";
 import { describeNextSet, isLastInSupersetGroup } from "../utils/sessionFlow";
@@ -52,12 +53,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
   const [showFinishModal, setShowFinishModal] = useState(false);
   // Plantilla de origen de la sesión (la fila de mayor _id si hubiera repetidas): sale de la lista en vivo.
   const allRoutines = useRoutines();
-  const originRoutine = useMemo(() => {
-    if (!session?.routineId || !Array.isArray(allRoutines)) return null;
-    return allRoutines
-      .filter(r => (r.routineId ?? r.id) === session.routineId)
-      .reduce((best, r) => (!best || r._id > best._id ? r : best), null);
-  }, [allRoutines, session?.routineId]);
+  const originRoutine = useMemo(() => originRow(allRoutines, session?.routineId), [allRoutines, session?.routineId]);
 
   // ── Selector de ejercicios ─────────────────────────────────────────────────
   const [showExSelector, setShowExSelector] = useState(false);
