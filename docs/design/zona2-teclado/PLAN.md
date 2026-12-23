@@ -1,6 +1,6 @@
 # Zona 2 · Teclado y calculadora contextual — plan
 
-**Estado:** aprobado por Ilan (22 diciembre 2026). Mockups en esta carpeta: `teclado`, `teclado-discos` y `teclado-fuerza` (`.png` y `.html`, a 390 px). **En lo visual manda el mockup; en el comportamiento, este texto.** Probar también a 360 px.
+**Estado: terminado** (G0 a G4: PR #202, #204, #205, #206, #207 y el de limpieza). Aprobado por Ilan el 22 diciembre 2026. Mockups en esta carpeta: `teclado`, `teclado-discos` y `teclado-fuerza` (`.png` y `.html`, a 390 px). **En lo visual manda el mockup; en el comportamiento, este texto.** Probar también a 360 px.
 
 ## Qué cubre
 Teclado + calculadora contextual (KG → discos; REPS / RPE → fuerza; tocar una carga propuesta llena KG), papelera de la serie en la cabecera del teclado, y que la primera tecla sobre un valor sugerido lo reemplace (el bug «908»).
@@ -54,6 +54,7 @@ Cada corte: tests de paridad contra el teclado actual (mismas escrituras en el s
 - **REPS / RPE → fuerza:** el 1RM de referencia del historial (`computeExercise1RM`), nunca el de la serie que se está escribiendo, y la tabla de cargas (`calcWorkWeight`). **Tocar una carga escribe ese peso en KG** (vía `change`, igual que teclearlo) y el foco vuelve a KG. Sin 1RM de referencia, o implemento sin 1RM comparable (`isComparable1RMEquipment`): sin ícono. **Sin comparaciones ni juicios.**
 
 **G4 — Pulido y retiro.** README de la zona 1 → zona 2; retirar del teclado nuevo lo que sobre (p. ej. el evento `keypad-opened/closed` si nadie lo escucha: en la vista nueva no hay burbuja).
+- Hecho: el teclado nuevo ya no emite `keypad-opened/closed`. Su único oyente es la burbuja del descanso, que con el diseño nuevo no se monta. El teclado de la vista vieja los sigue emitiendo.
 
 ## Fuera de alcance
 Comparar el 1RM de la serie con el historial (análisis: el Coach). Cambiar datos o schema. Tocar el teclado de la vista vieja. `SecondsNumPad` (solo el grid, por tema).
