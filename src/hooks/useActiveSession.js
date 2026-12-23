@@ -24,9 +24,16 @@ import { isTimedHoldRunning } from "../utils/timedSetTimerStorage";
 import { recalculatePlaceholdersForExercise } from "../utils/sessionPlaceholders";
 import { describeNextSet, isLastInSupersetGroup } from "../utils/sessionFlow";
 import { editedKey, keysOfExercise, shiftAfterRemoval, shiftAfterInsertion } from "../utils/editedDerivedWeight";
+import * as closing from "../utils/autoClose";
 import { markKey, mark, unmark, markedFields, clearExerciseMarks, removeSetMarks, restoreSetMarks } from "../utils/suggestedMarks";
 
-export function useActiveSession({ onFinishMission, onDiscardSession, history, showNotify }) {
+let closedCache = { sessionId: null, map: new Map() };
+const closedMemoryOf = (sessionId) => {
+  if (closedCache.sessionId !== sessionId) closedCache = { sessionId, map: new Map() };
+  return closedCache.map;
+};
+
+export function useActiveSession({ onFinishMission, onDiscardSession, history, showNotify, autoClose = false }) {
   // ── Zustand store ──────────────────────────────────────────────────────────
   const session          = useSessionStore(s => s.session);
   const storeAddEx       = useSessionStore(s => s.addExercise);
@@ -39,6 +46,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
   const storeRemoveSet         = useSessionStore(s => s.removeSet);
   const storeUndoDelete        = useSessionStore(s => s.undoLastDelete);
   const storeToggleCompleted   = useSessionStore(s => s.toggleSetCompleted);
+  const storeSetFinishedAt     = useSessionStore(s => s.setFinishedAt);
   const storeCycleType         = useSessionStore(s => s.cycleSetType);
   const storeFinishEx          = useSessionStore(s => s.finishExercise);
   const storeFinishGroup       = useSessionStore(s => s.finishSupersetGroup);
@@ -146,6 +154,10 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     advanceKeypad();
   };
 
+  // Hora con la que estaba cerrado cada ejercicio antes de reabrirlo: solo en memoria y por sesión (la vista se desmonta al cambiar de pestaña).
+  const closedMemory = () => closedMemoryOf(useSessionStore.getState().session?.id);
+  const liveExercises = () => useSessionStore.getState().session?.exercises ?? [];
+
   const updateSetField = useCallback((exId, setIdx, field, value) => {
     if (field === 'weight') editedDerivedWeightRef.current.add(editedKey(exId, setIdx));
     storeUpdateSet(exId, setIdx, field, value);
@@ -181,8 +193,10 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
 
   const handleDeleteSet = (ex, i) => {
     const wasEdited = editedDerivedWeightRef.current.has(editedKey(ex.id, i));
+    const finishedBefore = autoClose ? closing.snapshotFinished(liveExercises(), ex.id) : null;
     const rec = storeRemoveSet(ex.id, i);
     if (!rec) return;
+    if (autoClose) storeSetFinishedAt(closing.closeAfterDelete(liveExercises(), ex.id, new Date().toISOString()));
     dropEditedDerived(ex.id, i);
     const removedMarks = removeSetMarks(suggestedMarks(), ex.id, rec.set, i);
     showNotify?.('Serie borrada', 'info', {
@@ -191,6 +205,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
         label: 'Deshacer',
         onClick: () => {
           if (!storeUndoDelete(rec.token)) return;
+          if (finishedBefore) storeSetFinishedAt(finishedBefore);
           insertEditedDerived(ex.id, i, wasEdited);
           restoreSetMarks(suggestedMarks(), ex.id, rec.set, i, removedMarks);
         },
@@ -234,11 +249,25 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     const safeSets = Array.isArray(ex?.sets) ? ex.sets : [];
     const lastSet = safeSets.length > 0 ? safeSets[safeSets.length - 1] : null;
     const isTimed = getMeasurement(ex?.name) === 'time';
+    if (autoClose) {
+      closing.forgetClose(closedMemory(), liveExercises(), exId);
+      storeSetFinishedAt(closing.reopen(liveExercises(), exId));
+    }
     storeAddSet(exId, isTimed
       ? { seconds: '', companionValue: '', type: lastSet?.type || 'normal', completed: false, ...(Number(lastSet?.targetSeconds) > 0 ? { targetSeconds: lastSet.targetSeconds } : {}), ...(Number(lastSet?.goalSeconds) > 0 ? { goalSeconds: lastSet.goalSeconds } : {}) }
       : { weight: '', reps: '', rpe: '', type: lastSet?.type || 'normal', completed: false }
     );
   };
+
+  // Marcar / desmarcar, con el cierre automático en la misma pasada (una sola escritura a disco).
+  const toggleAndClose = useCallback((exId, setIdx, wasCompleted) => {
+    if (autoClose && wasCompleted) closing.rememberClose(closedMemory(), liveExercises(), exId);
+    storeToggleCompleted(exId, setIdx);
+    if (!autoClose) return;
+    storeSetFinishedAt(wasCompleted
+      ? closing.reopen(liveExercises(), exId)
+      : closing.closeAfterComplete(closedMemory(), liveExercises(), exId, new Date().toISOString()));
+  }, [autoClose, storeToggleCompleted, storeSetFinishedAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleCompleteSet = useCallback((ex, setIdx) => {
     const safeSets = Array.isArray(ex.sets) ? ex.sets : [];
@@ -263,7 +292,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     }
 
     if (!wasCompleted) suggestedMarks().delete(markKey(ex.id, set, setIdx)); // HECHA = aceptar lo que se ve
-    storeToggleCompleted(ex.id, setIdx);
+    toggleAndClose(ex.id, setIdx, wasCompleted);
 
     if (!wasCompleted) {
       if (navigator.vibrate) navigator.vibrate(50);
@@ -275,7 +304,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
         }));
       }
     }
-  }, [storeToggleCompleted, storeUpdateSet, exercises]);
+  }, [toggleAndClose, storeUpdateSet, exercises]);
 
   // Timed-set counterpart of handleCompleteSet — same completion + rest-timer trigger,
   // but skips the placeholder-commit block above: that block is hardcoded to
@@ -287,7 +316,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     const safeSets = Array.isArray(ex.sets) ? ex.sets : [];
     const wasCompleted = safeSets[setIdx]?.completed;
 
-    storeToggleCompleted(ex.id, setIdx);
+    toggleAndClose(ex.id, setIdx, wasCompleted);
 
     if (!wasCompleted) {
       if (navigator.vibrate) navigator.vibrate(50);
@@ -299,7 +328,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
         }));
       }
     }
-  }, [storeToggleCompleted, exercises]);
+  }, [toggleAndClose, exercises]);
 
   // ── Metadata (único punto de escritura) ────────────────────────────────────
   const setExerciseTag = (exName, newTag) => {
@@ -346,8 +375,12 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     updateExercise: storeUpdateEx,
     moveExercise: storeMoveEx,
     toggleSuperset: storeToggleSS,
-    finishExercise: storeFinishEx,
-    finishGroup: storeFinishGroup,
+    // Cerrar o reabrir a mano manda: se olvida la hora recordada.
+    finishExercise: (exId) => { if (autoClose) closing.forgetClose(closedMemory(), liveExercises(), exId); storeFinishEx(exId); },
+    finishGroup: (supersetId) => {
+      if (autoClose) liveExercises().filter((e) => e.supersetId === supersetId).forEach((e) => closedMemory().delete(e.id));
+      storeFinishGroup(supersetId);
+    },
 
     // Metadata
     setExerciseTag,

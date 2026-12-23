@@ -371,6 +371,15 @@ export const useSessionStore = create((set, get) => ({
     persistToDb(next);
   },
 
+  // Cierre automático (utils/autoClose): { [exId]: finishedAt | null }, en una sola actualización.
+  setFinishedAt: (changes) => {
+    const s = get().session;
+    if (!s || !Object.keys(changes).length) return;
+    const next = { ...s, exercises: s.exercises.map(e => (e.id in changes ? { ...e, finishedAt: changes[e.id] } : e)) };
+    set({ session: next });
+    persistToDb(next);
+  },
+
   finishSession: () => {
     clearAllTimedSetTimers();
     clearRestTimerStorage();

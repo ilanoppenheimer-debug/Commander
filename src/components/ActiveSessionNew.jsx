@@ -39,7 +39,7 @@ export default function ActiveSessionNew({
   setGlobalIncrementOverrides,
   onOpenSettings,
 }) {
-  const s = useActiveSession({ onFinishMission, onDiscardSession, history, showNotify });
+  const s = useActiveSession({ onFinishMission, onDiscardSession, history, showNotify, autoClose: true });
   const { session, exercises, exercisesWithPlaceholders, keypad, exerciseSelector, finish, activeBlocks } = s;
 
   // Ejercicio abierto = el que el atleta tocó; si no, el «en curso» (ver utils/sessionProgress). Cuando el en curso cambia (se avanzó de

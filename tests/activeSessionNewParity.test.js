@@ -5,7 +5,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
-import { boot, T0 } from './helpers/activeSessionHarness.js';
+import { boot, compact, T0 } from './helpers/activeSessionHarness.js';
 
 const PB = 'Press Banca'; const DO = 'Dominadas'; const KA = 'Extensión Katana'; const BA = 'Curl Bayesiano';
 const BLOCK = { id: 'b1', name: 'Bloque', type: 'intensification', status: 'active', appliesTo: ['main_lift'], color: '#a855f7', sessionsTarget: 12, startedAt: '2026-12-01T00:00:00.000Z', params: { backoffPctOfTop: 0.9, repsRange: [3, 6], rpeRange: [7.5, 8.5] } };
@@ -50,19 +50,25 @@ const drivers = {
   }),
 };
 
-const run = async (view, script, mk = routine) => {
+const run = async (view, script, mk = routine, full = false) => {
   const a = await boot({ routine: mk(), history: HISTORY, blocks: [BLOCK], before, view });
   const d = drivers[view](a); const recs = [];
-  const rec = async (k) => { const r = await a.snap(k); delete r.html; delete r.portals; recs.push([k, r]); };
+  const rec = async (k) => { const r = await a.snap(k); delete r.html; delete r.portals; if (full) r.store = compact(a.store()); recs.push([k, r]); };
   await rec('inicio');
   await script(a, d, rec);
   a.stop();
   return recs;
 };
-const parity = async (script, mk = routine) => {
-  const old = await run('old', script, mk); const nw = await run('new', script, mk);
+// Única diferencia permitida en el store: la vista nueva cierra sola el ejercicio (finishedAt) al marcar su última serie.
+const stripClose = (r) => JSON.parse(JSON.stringify(r, (k, v) => (k === 'fin' ? undefined : v)));
+const parity = async (script, mk = routine, { autoCloses = false } = {}) => {
+  const old = await run('old', script, mk, autoCloses); const nw = await run('new', script, mk, autoCloses);
   expect(nw.map(([k]) => k)).toEqual(old.map(([k]) => k));
-  old.forEach(([k, r], i) => expect(nw[i][1], k).toEqual(r));
+  old.forEach(([k, r], i) => {
+    if (!autoCloses) return expect(nw[i][1], k).toEqual(r);
+    expect(stripClose(nw[i][1]), k).toEqual(stripClose(r));
+    expect(JSON.stringify(r), k).not.toContain('"fin":'); // la actual nunca cierra sola
+  });
   return nw;
 };
 
@@ -85,7 +91,11 @@ describe('vista nueva = vista actual (store, eventos de descanso, avisos, llamad
       await d.done(BA, 0); await rec('superset_b_ronda_1_con_descanso');
       await d.done(KA, 1); await rec('superset_a_ronda_2');
       await d.done(BA, 1); await rec('superset_b_ronda_2');
-    });
+    }, routine, { autoCloses: true });
+    const closed = (k) => recs.find(([n]) => n === k)[1].store.exercises.map((e) => !!e.fin);
+    expect(closed('pb_back_2')).toEqual([true, false, false, false]);
+    expect(closed('superset_a_ronda_2')).toEqual([true, true, false, false]);
+    expect(closed('superset_b_ronda_2')).toEqual([true, true, true, true]);
     // sanidad: el descanso solo salió tras PB, DO y el cierre de cada ronda del superset
     expect(recs.filter(([, r]) => r.events?.length).map(([k]) => k)).toEqual(['pb_top', 'pb_back_1', 'pb_back_2', 'dominadas_1', 'dominadas_2', 'superset_b_ronda_1_con_descanso', 'superset_b_ronda_2']);
   }, 120000);
