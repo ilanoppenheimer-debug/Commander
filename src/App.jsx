@@ -28,6 +28,7 @@ import AppHeader from "./components/layout/AppHeader";
 import BottomNav from "./components/layout/BottomNav";
 import PostSessionBanner from "./components/PostSessionBanner";
 import { CloseSheet } from "./components/session-new/CloseSheet";
+import { useDriveRetry } from "./hooks/useDriveRetry";
 import DurationAlarmModal from "./components/modals/DurationAlarmModal";
 import { ConfirmProvider, useConfirm } from "./components/ui/ConfirmDialog";
 import { trashRoutine } from "./db/trash";
@@ -117,7 +118,7 @@ function AppMain() {
   const [exportSession, setExportSession] = useState(null);
   const [driveBackupOffer, setDriveBackupOffer] = useState(false); // sesión de Drive vencida al cerrar: el banner ofrece "Respaldar en Drive"
   const [pendingDurationSave,   setPendingDurationSave]   = useState(null);
-  const [closeSheetOpen, setCloseSheetOpen] = useState(false); // hoja «Antes de guardar» (diseño nuevo): vive acá, no en la vista de la sesión
+  const [closeSheet, setCloseSheet] = useState(null); // hoja de cierre (diseño nuevo): vive acá porque sigue abierta después de guardar; el valor es su key
   const [templatesExpanded,     setTemplatesExpanded]     = useState(false);
   const [showArchivedTemplates, setShowArchivedTemplates] = useState(false);
 
@@ -175,7 +176,6 @@ function AppMain() {
     return map;
   }, [dbAllBlocks]);
   const isTraining      = session !== null;
-  useEffect(() => { if (!session) setCloseSheetOpen(false); }, [session]); // sin sesión no hay nada que cerrar
   const fullBleedSession = newDesign && isTraining && activeTab === 'routines' && !!session; // la sesión nueva trae su cabecera y va de borde a borde
 
   const tabs = [
@@ -205,6 +205,7 @@ function AppMain() {
     storeStart(null);
   };
 
+  const drive = useDriveRetry(newDesign && driveBackupOffer); // diseño nuevo: un solo estado para la hoja y la tarjeta
   // Cierre de la sesión activa (guardar, plantilla, duración inusual): ver src/hooks/useSessionClose.js
   const confirm = useConfirm();
   const { handleFinishMission, resolveDurationKeep, resolveDurationDiscard, resolveDurationCorrect } = useSessionClose({
@@ -310,7 +311,7 @@ function AppMain() {
             <ActiveSessionView
               key={session.id || 'active-session'}
               onFinishMission={handleFinishMission}
-              {...(newDesign ? { onRequestFinish: () => setCloseSheetOpen(true) } : {})}
+              {...(newDesign ? { onRequestFinish: () => setCloseSheet(session.id || 'close') } : {})}
               onDiscardSession={() => { storeDiscard(); showNotify("Sesión descartada.", "info"); }}
               history={safeHistory}
               customExercises={safeCustomExs}
@@ -471,14 +472,17 @@ function AppMain() {
       {showCoachContext && (
         <CoachContextModal onClose={() => setShowCoachContext(false)} />
       )}
-      {newDesign && closeSheetOpen && session && (
+      {newDesign && closeSheet && (
         <CloseSheet
-          key={session.id || 'close'}
+          key={closeSheet}
           session={session}
           routines={safeRoutines}
           onSave={handleFinishMission}
           onDiscard={() => { storeDiscard(); showNotify("Sesión descartada.", "info"); }}
-          onClose={() => setCloseSheetOpen(false)}
+          onClose={() => setCloseSheet(null)}
+          driveOffer={driveBackupOffer}
+          drive={drive}
+          onDriveDone={() => setDriveBackupOffer(false)}
         />
       )}
       {exportSession && <SessionExportModal open session={exportSession} onClose={() => setExportSession(null)} />}
@@ -498,10 +502,11 @@ function AppMain() {
         />
       )}
 
-      {!isTraining && (showPostSessionBanner || driveBackupOffer) && (
+      {!isTraining && !closeSheet && (showPostSessionBanner || driveBackupOffer) && (
         <PostSessionBanner
           showReport={showPostSessionBanner}
           driveOffer={driveBackupOffer}
+          drive={newDesign ? drive : undefined}
           onSend={() => { setExportSession(closedSession); setShowPostSessionBanner(false); }}
           onClose={() => setShowPostSessionBanner(false)}
           onCloseDrive={() => setDriveBackupOffer(false)}

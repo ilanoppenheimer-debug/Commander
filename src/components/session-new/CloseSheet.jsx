@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, AlertCircle, Check, Pencil } from 'lucide-react';
+import { AlertTriangle, AlertCircle, Check, Pencil, Share } from 'lucide-react';
+import { SessionExportModal } from '../history/SessionExportModal';
+import { useDismissWhenDone } from '../../hooks/useDriveRetry';
 import { getSessionById } from '../../db/repository';
 import { bestSet } from '../../utils/bestSet';
 import { closeIdsFor, countUnsavedSets, pruneUnperformedExercises } from '../../utils/sessionCompletion';
@@ -10,8 +12,9 @@ import { planRoutineUpdate } from '../../utils/routineUpdate';
 import { DURATION_ALARM_THRESHOLD_SEC } from '../../constants/sessionConstants';
 import { clock, setLine } from './format';
 
-// Hoja «Antes de guardar» (zona 3, C1; docs/design/zona3-cierre/PLAN.md). Cambia cómo se ve el cierre, no lo que se guarda: llama a
-// onSave con los mismos argumentos que el modal del diseño viejo. La monta App, para que no se desmonte con la vista de la sesión.
+// Hoja de cierre: «Antes de guardar» y, si el guardado terminó bien, «Guardada» (zona 3; docs/design/zona3-cierre/PLAN.md). Cambia cómo se ve el cierre, no lo que se guarda: llama a
+// onSave con los mismos argumentos que el modal del diseño viejo. La monta App, para que no se desmonte con la vista de la sesión: al
+// guardar, `session` pasa a null y el resumen sale de la copia tomada antes (`foto`).
 // Sin arrastre ni «atrás» de Android: van en un frente aparte para todas las hojas.
 
 const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -34,11 +37,14 @@ const Volt = ({ children, ...props }) => (
 );
 const borde = 'h-[46px] rounded-[23px] border-[1.5px] text-sm font-semibold disabled:opacity-40';
 
-export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose }) {
-  const exercises = session.exercises ?? [];
-  const row = originRow(routines, session.routineId);
+export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose, driveOffer = false, drive, onDriveDone }) {
+  const ultima = useRef(session); // al guardar, `session` pasa a null antes de que llegue el resultado: la hoja sigue con la última
+  if (session) ultima.current = session;
+  const actual = ultima.current;
+  const exercises = actual?.exercises ?? [];
+  const row = originRow(routines, actual?.routineId);
   const origin = row && !row.archived ? row : null;
-  const defaultName = origin ? session.name : session.name || 'Entrenamiento Libre';
+  const defaultName = origin ? actual.name : actual?.name || 'Entrenamiento Libre';
 
   const [name, setName] = useState(defaultName);
   const [draft, setDraft] = useState(null); // nombre en edición (null = no se está editando)
@@ -51,6 +57,15 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose 
   const [confirmar, setConfirmar] = useState(null); // confirmación de descarte: { escrita }
   const [saving, setSaving] = useState(false);
   const [fallo, setFallo] = useState(false);
+  const [foto, setFoto] = useState(null); // el resumen tomado justo antes de guardar
+  const [guardada, setGuardada] = useState(null); // { sesion, sinTipo } cuando el guardado terminó bien
+  const [reporte, setReporte] = useState(false);
+  const pregunta = useRef(null);
+  useDismissWhenDone(drive?.phase, onDriveDone);
+  // Si la sesión desaparece sin haber guardado desde acá (descartada, p. ej.), la hoja no tiene qué mostrar.
+  useEffect(() => { if (!session && !foto) onClose(); });
+  // La pregunta de GUARDAR se lleva a la vista aunque la lista esté desplazada.
+  useEffect(() => { if (panel === 'guardar') pregunta.current?.scrollIntoView?.({ block: 'nearest' }); }, [panel]);
   const busy = useRef(false);
   const ref = useRef(null);
 
@@ -59,11 +74,22 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose 
   const vacia = kept.length === 0;
   const sinGuardar = countUnsavedSets(exercises);
   const total = new Map(exercises.filter(Boolean).map((e) => [e.id, Array.isArray(e.sets) ? e.sets.length : 0]));
-  const abierta = session.startTime ? Math.round((Date.now() - new Date(session.startTime).getTime()) / 1000) : null;
+  const abierta = actual?.startTime ? Math.round((Date.now() - new Date(actual.startTime).getTime()) / 1000) : null;
   const larga = abierta != null && abierta > DURATION_ALARM_THRESHOLD_SEC;
   const minReal = abierta == null ? null : Math.round(abierta / 60);
   const elegida = larga ? duracion : null;
-  const min = elegida?.modo === 'corregir' ? elegida.minutos : elegida?.modo === 'sin' ? null : minReal;
+  const minutosDe = (choice) => (choice?.modo === 'corregir' ? choice.minutos : choice?.modo === 'sin' ? null : minReal);
+  // Lo que muestran los cuadros y la lista.
+  const resumir = (choice) => ({
+    nombre: name, min: minutosDe(larga ? choice : null), series, ejercicios: kept.length,
+    filas: kept.map((ex, i) => {
+      const best = bestSet(ex);
+      const hechas = ex.sets.length;
+      const habia = total.get(ex.id) ?? hechas;
+      return { key: ex.id || i, nombre: ex.name, mejor: best ? linea(best, ex.equipment) : '—', cuenta: hechas < habia ? `${hechas} de ${habia}` : hechas };
+    }),
+  });
+  const vista = foto ?? resumir(elegida);
 
   const conflicto = !origin && plantilla === 'nueva' ? findActiveByName(name, routines) : null;
   const fusion = plantilla?.fusion ? routines.find((r) => (r.id ?? r.routineId) === plantilla.fusion) : null;
@@ -77,7 +103,8 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose 
   const escape = useRef(null);
   escape.current = () => {
     if (saving) return;
-    if (confirmar) setConfirmar(null);
+    if (reporte) setReporte(false);
+    else if (confirmar) setConfirmar(null);
     else if (menu) setMenu(false);
     else if (panel) setPanel(null);
     else if (draft !== null) setDraft(null);
@@ -98,10 +125,12 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose 
     if (larga && !conDuracion) { setPanel('guardar'); return; } // nunca se guarda en silencio una duración sospechosa
     busy.current = true;
     setSaving(true); setFallo(false); setMenu(false); setPanel(null);
+    setFoto(resumir(conDuracion));
     const result = await onSave(name, exercises, templateChoice, { duracion: conDuracion });
     busy.current = false;
-    if (result?.estado === 'guardada') { onClose(); return; }
     setSaving(false);
+    if (result?.estado === 'guardada') { setGuardada({ sesion: result.sesion, sinTipo: result.sinTipo || 0 }); return; }
+    setFoto(null);
     if (result?.estado === 'fallo') setFallo(true);
     else if (result?.motivo === 'duracion') setPanel('guardar');
   };
@@ -117,7 +146,7 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose 
   const descartar = async () => {
     if (busy.current) return;
     busy.current = true;
-    const { historyId } = closeIdsFor(session);
+    const { historyId } = closeIdsFor(actual);
     const escrita = !!(await getSessionById(historyId).catch(() => null));
     busy.current = false;
     if (!escrita && series === 0) { onDiscard(); return; }
@@ -128,15 +157,79 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose 
     : elegida.modo === 'sin' ? 'Se guarda sin duración' : `Se guarda con ${elegida.minutos} min`;
   const parsed = parseInt(minutos, 10);
 
-  return createPortal(
+  if (!session && !foto) return null;
+
+  const cuadros = [[vista.min ?? '—', 'min'], [vista.series, 'series'], [vista.ejercicios, vista.ejercicios === 1 ? 'ejercicio' : 'ejercicios']];
+  const tiles = (
+    <div className="grid grid-cols-3 gap-2 mt-3 shrink-0">
+      {cuadros.map(([n, label]) => (
+        <div key={label} className="rounded-xl bg-ic-bg px-3 py-2.5">
+          <div className="font-cond font-extrabold text-[32px] leading-none tabular-nums">{n}</div>
+          <div className="text-xs text-ic-muted">{label}</div>
+        </div>
+      ))}
+    </div>
+  );
+  const lista = (
+    <ul className="mt-2">
+      {vista.filas.map((f) => (
+        <li key={f.key} className="flex items-center gap-3 min-h-[42px] border-b border-ic-line last:border-0 font-cond font-extrabold text-lg">
+          <span className="flex-1 min-w-0 truncate uppercase">{f.nombre}</span>
+          <span className="shrink-0 whitespace-nowrap text-ic-muted tabular-nums">{f.mejor}</span>
+          <span className="shrink-0 whitespace-nowrap text-ic-faint tabular-nums">{f.cuenta}</span>
+        </li>
+      ))}
+    </ul>
+  );
+  const marco = (etiqueta, contenido) => createPortal(
     <div className="fixed inset-0 z-[200] bg-black/70 flex items-end justify-center" onClick={() => { if (!saving) onClose(); }} data-testid="close-sheet-backdrop">
       <div
-        ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Antes de guardar"
+        ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={etiqueta}
         className="relative w-full max-w-[480px] max-h-[calc(100dvh-2.5rem)] flex flex-col rounded-t-3xl bg-ic-surface text-ic-text px-[18px] pt-3 outline-none"
         style={{ paddingBottom: 'calc(1.125rem + env(safe-area-inset-bottom, 0px))' }}
         onClick={(e) => { e.stopPropagation(); setMenu(false); }}
       >
         <div className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-ic-line" />
+        {contenido}
+      </div>
+    </div>,
+    document.body,
+  );
+
+  if (guardada) {
+    const { phase, error } = drive ?? {};
+    return (
+      <>
+        {marco('Sesión guardada', (
+          <>
+            <div className="flex items-center gap-2 shrink-0 min-h-[44px]">
+              <h2 className="min-w-0 truncate font-cond font-extrabold text-[32px] leading-none uppercase">{vista.nombre}</h2>
+              <span role="status" className="ml-auto shrink-0 flex items-center gap-1.5 text-sm font-semibold text-volt"><Check size={18} strokeWidth={3} />Guardada</span>
+            </div>
+            {tiles}
+            <div className="flex-1 min-h-0 overflow-y-auto">
+              {driveOffer && phase === 'done' && <Aviso icon={Check} tono="text-volt">Respaldo subido a Drive</Aviso>}
+              {driveOffer && phase !== 'done' && (
+                <Aviso accion={phase === 'saving' ? null : phase === 'error' ? 'Reintentar' : 'Respaldar'} onAccion={drive?.backup}>
+                  {phase === 'saving' ? 'Respaldando…' : phase === 'error' ? error : 'Falta el respaldo en Drive'}
+                </Aviso>
+              )}
+              {guardada.sinTipo > 0 && <Aviso>{guardada.sinTipo === 1 ? '1 ejercicio sin tipo: no cuenta para el bloque' : `${guardada.sinTipo} ejercicios sin tipo: no cuentan para el bloque`}</Aviso>}
+              {lista}
+            </div>
+            <div className="shrink-0">
+              <Volt onClick={() => setReporte(true)}><span className="flex items-center justify-center gap-2"><Share size={19} />ENVIAR AL COACH</span></Volt>
+              <button type="button" onClick={onClose} className="mt-1 h-11 w-full text-sm font-semibold text-ic-muted">Listo</button>
+            </div>
+          </>
+        ))}
+        {reporte && <SessionExportModal open session={guardada.sesion} onClose={() => setReporte(false)} />}
+      </>
+    );
+  }
+
+  return marco('Antes de guardar', (
+    <>
 
         <div className="flex items-center gap-1 shrink-0 min-h-[44px]">
           {draft !== null ? (
@@ -164,20 +257,12 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose 
           </div>
         )}
 
-        {!vacia && (
-          <div className="grid grid-cols-3 gap-2 mt-3 shrink-0">
-            {[[min ?? '—', 'min'], [series, 'series'], [kept.length, kept.length === 1 ? 'ejercicio' : 'ejercicios']].map(([n, label]) => (
-              <div key={label} className="rounded-xl bg-ic-bg px-3 py-2.5">
-                <div className="font-cond font-extrabold text-[32px] leading-none tabular-nums">{n}</div>
-                <div className="text-xs text-ic-muted">{label}</div>
-              </div>
-            ))}
-          </div>
-        )}
+        {!vacia && tiles}
 
         <div className="flex-1 min-h-0 overflow-y-auto">
           {vacia && <Aviso>Sin series hechas: no hay nada que guardar</Aviso>}
           {!vacia && sinGuardar > 0 && <Aviso>{sinGuardar === 1 ? '1 serie sin marcar o vacía no se guarda' : `${sinGuardar} series sin marcar o vacías no se guardan`}</Aviso>}
+          <div ref={pregunta}>
           {!vacia && larga && (
             <Aviso accion={panel ? null : elegida ? 'Cambiar' : 'Corregir'} disabled={saving} onAccion={() => setPanel('corregir')}>{textoDuracion}</Aviso>
           )}
@@ -192,8 +277,10 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose 
                 <button type="button" onClick={() => elegirDuracion({ modo: 'sin' })} className="min-h-[44px] rounded-xl bg-ic-line text-sm font-semibold">Guardar sin duración</button>
                 <button type="button" onClick={() => elegirDuracion({ modo: 'dejar' })} className="min-h-[44px] rounded-xl bg-ic-line text-sm font-semibold">Dejarla así</button>
               </div>
+              <button type="button" onClick={() => setPanel(null)} className="mt-1 w-full min-h-[44px] text-sm font-semibold text-ic-muted">Cerrar</button>
             </div>
           )}
+          </div>
           {!vacia && plantilla && !conflicto && (
             <div className="mt-3 flex items-center gap-2 text-[13.5px]">
               <Check size={17} strokeWidth={3} className="shrink-0 text-volt" />
@@ -229,22 +316,7 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose 
             </div>
           )}
 
-          {!vacia && (
-            <ul className="mt-2">
-              {kept.map((ex, i) => {
-                const best = bestSet(ex);
-                const hechas = ex.sets.length;
-                const habia = total.get(ex.id) ?? hechas;
-                return (
-                  <li key={ex.id || i} className="flex items-center gap-3 min-h-[42px] border-b border-ic-line last:border-0 font-cond font-extrabold text-lg">
-                    <span className="flex-1 min-w-0 truncate uppercase">{ex.name}</span>
-                    <span className="shrink-0 whitespace-nowrap text-ic-muted tabular-nums">{best ? linea(best, ex.equipment) : '—'}</span>
-                    <span className="shrink-0 whitespace-nowrap text-ic-faint tabular-nums">{hechas < habia ? `${hechas} de ${habia}` : hechas}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          {!vacia && lista}
         </div>
 
         <div className="shrink-0">
@@ -266,7 +338,7 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose 
             </>
           ) : (
             <>
-              <Volt disabled={saving || !!conflicto} onClick={() => guardar()}>{saving ? 'GUARDANDO…' : 'GUARDAR'}</Volt>
+              <Volt disabled={saving || !!conflicto || panel === 'guardar'} onClick={() => guardar()}>{saving ? 'GUARDANDO…' : 'GUARDAR'}</Volt>
               <div className="grid grid-cols-2 gap-2 mt-2">
                 <button type="button" disabled={saving} onClick={onClose} className={`${borde} border-ic-line text-ic-muted`}>Volver a entrenar</button>
                 <button type="button" disabled={saving} onClick={descartar} className={`${borde} border-int-red/40 text-[#F87171]`}>Descartar</button>
@@ -274,8 +346,6 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose 
             </>
           )}
         </div>
-      </div>
-    </div>,
-    document.body,
-  );
+    </>
+  ));
 }
