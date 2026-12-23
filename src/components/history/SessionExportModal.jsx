@@ -5,6 +5,8 @@ import { generateSessionReport } from '../../utils/sessionExport';
 import { localDateStr } from '../../utils/localDate';
 import { getActiveBlocks, getSessionCountsByBlock } from '../../db/blocks';
 import { db } from '../../db/database';
+import { useNewDesign } from '../../hooks/useNewDesign';
+import { ReportSheet } from './ReportSheet';
 
 // The coach confirmed the sub-mode only changed the shape of their reply, never the
 // analysis content, and that "análisis profundo" is a safe default — so the selector
@@ -13,7 +15,11 @@ import { db } from '../../db/database';
 const PEDIDO_TEXT = 'Análisis profundo de esta sesión: progresión por ejercicio, flags de RPE, y recomendaciones para la próxima sesión.';
 
 export const SessionExportModal = ({ open, onClose, session }) => {
+  const newDesign = useNewDesign();
   const [editedText, setEditedText] = useState('');
+  const [copyFailed, setCopyFailed] = useState(false);
+  const generated = useRef(''); // el texto tal como salió, para saber si lo editaron
+  const copiedTimer = useRef(null);
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sharing, setSharing] = useState(false);
@@ -23,6 +29,7 @@ export const SessionExportModal = ({ open, onClose, session }) => {
   useEffect(() => {
     if (!open || !session) return;
     setLoading(true);
+    setCopied(false); setCopyFailed(false);
 
     Promise.all([
       getActiveBlocks().catch(() => []),
@@ -35,6 +42,7 @@ export const SessionExportModal = ({ open, onClose, session }) => {
         pedidoText: PEDIDO_TEXT,
         blockSessionCounts,
       });
+      generated.current = report;
       setEditedText(report);
       setLoading(false);
     });
@@ -43,9 +51,11 @@ export const SessionExportModal = ({ open, onClose, session }) => {
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(editedText);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopied(true); setCopyFailed(false);
+      clearTimeout(copiedTimer.current);
+      copiedTimer.current = setTimeout(() => setCopied(false), 2000);
     } catch (e) {
+      setCopied(false); setCopyFailed(true); // a la vista solo en el diseño nuevo
       console.error('Clipboard error', e);
     }
   };
@@ -66,6 +76,15 @@ export const SessionExportModal = ({ open, onClose, session }) => {
   };
 
   if (!open) return null;
+
+  if (newDesign) {
+    return (
+      <ReportSheet
+        text={editedText} onText={setEditedText} edited={!loading && editedText !== generated.current} loading={loading}
+        copied={copied} copyFailed={copyFailed} onCopy={handleCopy} canShare={canShare} sharing={sharing} onShare={handleShare} onClose={onClose}
+      />
+    );
+  }
 
   // En un portal al <body>: dentro de la lista del Historial, el contenedor con animate-fade-in deja un transform que
   // convierte a ese contenedor en el bloque de `fixed` (el velo medía lo que la lista y el panel quedaba fuera de pantalla).

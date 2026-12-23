@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { AlertTriangle, AlertCircle, Check, Pencil, Share } from 'lucide-react';
+import { SheetFrame } from './SheetFrame';
 import { SessionExportModal } from '../history/SessionExportModal';
 import { useDismissWhenDone } from '../../hooks/useDriveRetry';
 import { getSessionById } from '../../db/repository';
@@ -103,8 +103,7 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose,
   const escape = useRef(null);
   escape.current = () => {
     if (saving) return;
-    if (reporte) setReporte(false);
-    else if (confirmar) setConfirmar(null);
+    if (confirmar) setConfirmar(null);
     else if (menu) setMenu(false);
     else if (panel) setPanel(null);
     else if (draft !== null) setDraft(null);
@@ -181,19 +180,13 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose,
       ))}
     </ul>
   );
-  const marco = (etiqueta, contenido) => createPortal(
-    <div className="fixed inset-0 z-[200] bg-black/70 flex items-end justify-center" onClick={() => { if (!saving) onClose(); }} data-testid="close-sheet-backdrop">
-      <div
-        ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={etiqueta}
-        className="relative w-full max-w-[480px] max-h-[calc(100dvh-2.5rem)] flex flex-col rounded-t-3xl bg-ic-surface text-ic-text px-[18px] pt-3 outline-none"
-        style={{ paddingBottom: 'calc(1.125rem + env(safe-area-inset-bottom, 0px))' }}
-        onClick={(e) => { e.stopPropagation(); setMenu(false); }}
-      >
-        <div className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-ic-line" />
-        {contenido}
-      </div>
-    </div>,
-    document.body,
+  const marco = (etiqueta, contenido) => (
+    <SheetFrame
+      label={etiqueta} dialogRef={ref} testid="close-sheet-backdrop"
+      onBackdrop={() => { if (!saving) onClose(); }} onInside={(e) => { e.stopPropagation(); setMenu(false); }}
+    >
+      {contenido}
+    </SheetFrame>
   );
 
   if (guardada) {
