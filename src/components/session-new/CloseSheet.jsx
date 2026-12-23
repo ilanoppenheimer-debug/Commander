@@ -249,7 +249,7 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose 
 
         <div className="shrink-0">
           {fallo && !saving && (
-            <div role="alert"><Aviso icon={AlertCircle} tono="text-int-red">No se pudo guardar. La sesión sigue abierta.</Aviso></div>
+            <div role="alert"><Aviso icon={AlertCircle} tono="text-int-red"><span className="text-ic-text">No se pudo guardar. La sesión sigue abierta.</span></Aviso></div>
           )}
           {confirmar ? (
             <div className="mt-3" role="alertdialog" aria-label="Descartar la sesión">
