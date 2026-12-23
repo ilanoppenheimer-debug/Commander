@@ -2,6 +2,9 @@ import { buildDisplayNameIndex, normalizeExerciseName } from './exerciseName';
 import { makeVariantMatcher, resolveHistoryEquipment, variantLabel, isTimeMeasured } from './exerciseVariant';
 import { isComparable1RMEquipment } from '../constants/gymConstants';
 
+// RPE 0 (número o texto) = sin anotar: las series se crean con 0 y así quedan si el atleta no lo escribe.
+const isUnsetRpe = (rpe) => rpe === null || rpe === undefined || rpe === '' || parseFloat(rpe) === 0;
+
 export const FORMULAS = {
   epley: (w, r) => w * (1 + r / 30),
   brzycki: (w, r) => w * (36 / (37 - r)),
@@ -11,7 +14,7 @@ export const FORMULAS = {
 export const calculate1RM = (weight, reps, rpe, formulaType = 'epley') => {
   const w = parseFloat(weight) || 0;
   const r = parseFloat(reps) || 0;
-  const rpeVal = rpe ? parseFloat(rpe) : 10;
+  const rpeVal = isUnsetRpe(rpe) ? 10 : parseFloat(rpe);
   const effectiveReps = r + (10 - rpeVal);
   if (effectiveReps <= 1) return w;
   return FORMULAS[formulaType](w, effectiveReps);
@@ -96,7 +99,7 @@ export const isPredictiveSet = (set, exerciseMaxWeight) => {
 
   if (!w || w <= 0) return false;
   if (!r || r < 1 || r > 12) return false;
-  if (!isNaN(rpe) && rpe < 6) return false;
+  if (!isUnsetRpe(set.rpe) && rpe < 6) return false; // sin anotar cuenta (Epley); NaN < 6 es false
   if (set.completed === false) return false;
   if (exerciseMaxWeight && w < exerciseMaxWeight * 0.5) return false;
 
@@ -235,7 +238,7 @@ export const getTopHistoricalSet = (exerciseName, history, options = {}) => {
   return {
     weight: top.weight != null && top.weight !== 0 ? String(top.weight) : '',
     reps:   top.reps   != null && top.reps   !== 0 ? String(top.reps)   : '',
-    rpe:    top.rpe    != null && top.rpe    !== 0 ? String(top.rpe)    : '',
+    rpe:    isUnsetRpe(top.rpe) ? '' : String(top.rpe),
   };
 };
 
