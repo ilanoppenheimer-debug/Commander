@@ -1,6 +1,6 @@
 # Zona 3 — Cierre de sesión
 
-**Estado:** aprobado por Ilan (23 diciembre 2026). C0, C1 y C2 hechos. Mockup: `cierre.png` / `cierre.html` (5 estados, 360 px). En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo»; con el diseño viejo, 0 diff.
+**Estado: terminada.** Aprobado por Ilan (23 diciembre 2026). C0, C1, C2 y la hoja del reporte hechos. Fuera de la zona, pendiente para todas las hojas: arrastrar para cerrar y «atrás» de Android. Mockup: `cierre.png` / `cierre.html` (5 estados, 360 px). En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo»; con el diseño viejo, 0 diff.
 
 ## Regla de datos
 **Cambia cómo se ve, no lo que se guarda.** `useSessionClose` escribe el historial: su orden, el backup previo, el upsert por `historyId`, `blockIds`, la plantilla y los backups posteriores quedan iguales. Para los mismos datos y elecciones, la fila guardada debe ser idéntica con los dos diseños. Sin schema ni campos nuevos. Volver atrás = apagar el interruptor.
@@ -31,9 +31,19 @@ La misma hoja (vive en `App.jsx` desde C1), sin cerrarse, cuando el guardado **t
 - Mientras guarda: todo bloqueado (sigue en «Antes de guardar»). **Si falla:** la hoja sigue en «Antes de guardar», con el error y la posibilidad de reintentar; la sesión sigue abierta.
 - Si la app se cierra aquí no se pierde nada: ya está en el Historial.
 
+## Hoja «Reporte»
+`SessionExportModal` con «Diseño nuevo» (desde «Guardada» y desde el Historial); el viejo queda igual. **El texto generado no cambia.**
+- Mismo marco que la hoja de cierre (`session-new/SheetFrame.jsx`), por encima de ella y del detalle del Historial. «REPORTE» y ✕. Sin «Cancelar», rótulo ni instrucciones.
+- Texto editable monoespaciado de 12 px sobre `ic-bg`, con el alto disponible. «Generando…» mientras se genera.
+- **COPIAR** (volt, 56 px) copia lo que está en el editor; «✓ COPIADO» por 2 segundos. Si falla: «No se pudo copiar. Selecciona el texto y cópialo a mano.»
+- «Compartir…» debajo, solo si el teléfono lo permite.
+- Cierran ✕, tocar fuera y Escape (solo el reporte). Con el texto editado, tocar fuera no cierra.
+- Con el teclado abierto la hoja ocupa la parte visible (`visualViewport`), así COPIAR queda a la vista.
+
 ## Cortes (un PR cada uno, base main)
 - **C0 — Red de seguridad (solo tests).** Fijar la fila de historial, la plantilla y el orden de escrituras para: plantilla de origen, sesión libre, guardar como plantilla, actualizar, series sin marcar, ejercicio cortado, superset, tiempo, duración sospechosa (las tres salidas), falla de lectura de bloques y falla a mitad con reintento. Reusar lo que ya cubren `sessionClose` y `sessionCloseHook`.
 - **C1 — Hoja «Antes de guardar»** (`session-new/CloseSheet.jsx`). Mismos argumentos de guardado, más la duración elegida como cuarto argumento. `handleFinishMission` informa guardada, cancelada o falló. Después de guardar, lo de hoy. El diseño viejo queda igual, incluidos sus errores. No muestra el aviso «la plantilla de origen ya no está activa»: solo ofrece «Guardar como plantilla».
 - **C2 — Hoja «Guardada».** En `App.jsx`: no cerrar la hoja al guardar (guardar antes una copia de los ejercicios, para el «2 de 3»), que `handleFinishMission` devuelva la sesión y los sin tipo y no muestre el aviso, y la tarjeta del reporte solo con el diseño viejo (la de Drive sigue en los dos).
+- **Reporte.** La hoja de arriba.
 
 En C1 y C2: prueba de paridad (misma sesión y elecciones con los dos diseños → misma fila guardada), mutaciones, capturas a 360 × 640 y 360 × 760 (sesión de 9 ejercicios incluida).
