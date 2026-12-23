@@ -119,6 +119,14 @@ describe('reporte como hoja (diseño nuevo)', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it('dentro de algo que escucha clics, ni el fondo ni la hoja se los pasan', async () => {
+    const arriba = vi.fn();
+    render(h('div', { onClick: arriba }, h(SessionExportModal, { open: true, onClose: () => {}, session: SESSION })));
+    const ta = await area();
+    fireEvent.click(ta); fireEvent.click(fondo()); fireEvent.click(btn('COPIAR'));
+    expect(arriba).not.toHaveBeenCalled();
+  });
+
   it('sobre el detalle del Historial: queda encima, y Escape o tocar fuera no cierran el detalle', async () => {
     const cerrarDetalle = vi.fn(); const onClose = vi.fn();
     render(h(Modal, { isOpen: true, onClose: cerrarDetalle }, h(SessionExportModal, { open: true, onClose, session: SESSION })));
