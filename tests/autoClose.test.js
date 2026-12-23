@@ -2,7 +2,7 @@
 // Cierre automático del ejercicio en «Diseño nuevo»: HECHA de la última serie pone finishedAt. Por la UI de la vista nueva, con el reporte real al final.
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, within, fireEvent } from '@testing-library/react';
 import { boot, T0 } from './helpers/activeSessionHarness.js';
 import { afterToggle, closeIfDone } from '../src/utils/autoClose.js';
 import { generateSessionReport } from '../src/utils/sessionExport.js';
@@ -108,18 +108,49 @@ describe('superset ya cerrado', () => {
 });
 
 describe('«+ Serie» y desmarcar', () => {
-  it('«+ Serie» borra la hora y al completarla cierra con la nueva, aunque ya se fuera en el siguiente', async () => {
+  it('«+ Serie» con un ejercicio posterior ya empezado: al completarla recupera la hora que tenía', async () => {
     await start([ex('a', A, 1), ex('b', B, 2)]);
-    await hecha(); await hecha(); // Sentadilla, Prensa 1
+    await hecha(); const at = fins()[0]; await hecha(); // Sentadilla, Prensa 1
     await openCard(A); await a.clickRole('+ Serie'); expect(fins()[0]).toBeNull();
-    await hecha(); expect(fins()[0]).toBe(now());
+    await hecha(); expect(fins()[0]).toBe(at);
   });
 
-  it('desmarcar + «+ Serie»: ya no es una corrección, cierra con la hora nueva', async () => {
+  it('«+ Serie» sin nada hecho más abajo: hora nueva', async () => {
+    await start([ex('a', A, 1), ex('b', B, 1)]);
+    await hecha(); const at = fins()[0];
+    await openCard(A); await a.clickRole('+ Serie'); await hecha();
+    expect(fins()[0]).toBe(now()); expect(fins()[0]).not.toBe(at);
+  });
+
+  it('desmarcar + «+ Serie» (y dos «+ Serie»): sigue valiendo la primera hora', async () => {
     await start([ex('a', A, 1), ex('b', B, 2)]);
-    await hecha(); await hecha();
-    await openCard(A); await unmark(0); await a.clickRole('+ Serie');
-    await hecha(); await hecha(); expect(fins()[0]).toBe(now());
+    await hecha(); const at = fins()[0]; await hecha();
+    await openCard(A); await unmark(0); await a.clickRole('+ Serie'); await a.clickRole('+ Serie');
+    await hecha(); await hecha(); expect(fins()[0]).toBeNull();
+    await hecha(); expect(fins()[0]).toBe(at);
+  });
+
+  it('borrar la serie que se agregó, o desmarcar y borrar una suya, también devuelve la hora; Deshacer la vuelve a abrir y completarla la recupera', async () => {
+    await start([ex('a', A, 2), ex('b', B, 2)]);
+    await hecha(); await hecha(); const at = fins()[0]; await hecha();
+    await openCard(A); await a.clickRole('+ Serie'); await del(2); expect(fins()[0]).toBe(at);
+    await openCard(A); await unmark(1); await openCard(A); await del(1); expect(fins()[0]).toBe(at);
+    await a.undo(); expect(fins()[0]).toBeNull();
+    await openCard(A); await hecha(); expect(fins()[0]).toBe(at);
+  });
+
+  it('desmarcar y borrar sin nada hecho más abajo: hora del borrado', async () => {
+    await start([ex('a', A, 2), ex('b', B, 1)]);
+    await hecha(); await hecha(); const at = fins()[0];
+    await openCard(A); await unmark(1); await openCard(A); await del(1);
+    expect(fins()[0]).toBe(now()); expect(fins()[0]).not.toBe(at);
+  });
+
+  it('en un superset vale para todo el grupo', async () => {
+    await start([ex('a', A, 1, { supersetId: 'g' }), ex('b', B, 1, { supersetId: 'g' }), ex('c', C, 2)]);
+    await hecha(); await hecha(); const at = fins()[0]; await hecha();
+    await openCard(A); await a.clickRole(`Series de ${A}`); await a.clickRole('+ Serie'); expect(fins()).toEqual([null, null, null]);
+    await hecha(); expect(fins()).toEqual([at, at, null]);
   });
 
   it('volver a marcar sin nada hecho después: hora nueva', async () => {
@@ -217,6 +248,72 @@ describe('consistencia si la app se cierra justo después de HECHA', () => {
   });
 });
 
+describe('cambios de grupo: cada unidad que queda se vuelve a mirar', () => {
+  const trio = (extra = {}) => [ex('a', A, 1, { supersetId: 'g' }), ex('b', B, 1, { supersetId: 'g' }), ex('c', C, 1)].map((e) => ({ ...e, ...extra[e.id] }));
+  const st_ = () => store.useSessionStore.getState();
+
+  it('borrar al único miembro pendiente cierra a los que quedan; Deshacer los deja como estaban', async () => {
+    const l = [ex('a', A, 1, { supersetId: 'g' }), ex('b', B, 1, { supersetId: 'g' }), ex('c', C, 1)];
+    await start(l); await put([done(l[0], 0), l[1], l[2]]);
+    await a.clickRole('Más opciones'); await a.clickText('Borrar ejercicio'); // el miembro abierto es el que toca: Prensa
+    expect(a.store().exercises.map((e) => e.id)).toEqual(['a', 'c']); expect(fins()).toEqual([now(), null]);
+    await a.undo(); expect(fins()).toEqual([null, null, null]);
+  });
+
+  it('separar: el que queda terminado cierra, el pendiente sigue abierto', async () => {
+    await start(trio()); await hecha(); expect(fins()).toEqual([null, null, null]);
+    await a.clickRole('Separar superset'); expect(fins()).toEqual([now(), null, null]);
+  });
+
+  it('el que sale terminado se cierra solo aunque el grupo siga con pendientes; sin series hechas no cierra', async () => {
+    const l = [ex('a', A, 1, { supersetId: 'g' }), ex('b', B, 1, { supersetId: 'g' }), ex('c', C, 1, { supersetId: 'g' })];
+    await start(l); await put([l[0], l[1], done(l[2], 0)]);
+    await a.act(async () => st_().toggleSuperset(1, { autoClose: true })); await a.settle(); // sale Remo, el último
+    expect(fins()).toEqual([null, null, now()]);
+    await put([{ ...l[0], sets: [] }, l[1], l[2]]);
+    await a.act(async () => st_().toggleSuperset(0, { autoClose: true })); await a.settle();
+    expect(fins()).toEqual([null, null, null]); // sin ninguna hecha
+  });
+
+  it('reordenar puede separar el grupo: misma regla', async () => {
+    await start(trio()); await hecha();
+    await a.clickRole('Opciones de la sesión'); await a.clickText('Ordenar ejercicios'); await a.clickRole(`Subir ${C}`);
+    expect(a.store().exercises.map((e) => [e.id, e.supersetId ?? null])).toEqual([['a', null], ['c', null], ['b', null]]);
+    expect(fins()).toEqual([now(), null, null]);
+  });
+
+  it('sustituir: con series pendientes el grupo sigue abierto; con todo hecho y sin hora, cierra', async () => {
+    const l = trio(); await start(l); await put([done(l[0], 0), l[1], l[2]]);
+    await a.act(async () => st_().swapExercise('b', 'Zancada', 'barbell', { autoClose: true })); await a.settle();
+    expect(fins()).toEqual([null, null, null]);
+    await put([done(l[0], 0), done(l[1], 0), l[2]]);
+    await a.act(async () => st_().swapExercise('b', 'Zancada', 'barbell', { autoClose: true })); await a.settle();
+    expect(fins()).toEqual([now(), now(), null]);
+  });
+
+  it('sustituir desde la vista (con su selector) aplica la regla', async () => {
+    const l = trio(); await start(l); await put([done(l[0], 0), done(l[1], 0), l[2]]);
+    await openCard(A); await a.clickRole('Más opciones'); await a.clickText('Reemplazar ejercicio');
+    fireEvent.change(await screen.findByPlaceholderText('Buscar ejercicio...'), { target: { value: 'Press Banca con Pausa' } }); await a.settle();
+    await a.click((await screen.findAllByText('Press Banca con Pausa')).at(-1));
+    expect(fins()).toEqual([now(), now(), null]);
+  });
+
+  it('nunca pisa: la hora que ya tenía el que queda o el que sale se conserva', async () => {
+    const l = trio(); await start(l); await put([{ ...done(l[0], 0), finishedAt: EARLY }, done(l[1], 0), l[2]]);
+    await a.act(async () => st_().toggleSuperset(0, { autoClose: true })); await a.settle();
+    expect(fins()).toEqual([EARLY, now(), null]);
+  });
+
+  it('sin la opción (vista actual), separar, borrar, reordenar y sustituir no cierran', async () => {
+    const l = trio(); await start(l); const base = [done(l[0], 0), l[1], l[2]];
+    for (const op of [(s) => s.toggleSuperset(0), (s) => s.removeExercise('b'), (s) => s.moveExercise(2, -1), (s) => s.swapExercise('a', 'Zancada', 'barbell')]) {
+      await put(base); await a.act(async () => op(st_())); await a.settle();
+      expect(fins().every((f) => f === null)).toBe(true);
+    }
+  });
+});
+
 describe('sin la opción (vista actual) el store no cierra ni reabre', () => {
   it('marcar, desmarcar, agregar, borrar y deshacer dejan finishedAt como estaba', async () => {
     await start([ex('a', A, 2)]); const s = () => store.useSessionStore.getState();
@@ -245,4 +342,14 @@ it('de punta a punta: 3 ejercicios hechos solo con HECHA → el reporte trae el 
   expect(report.split('\n').filter((l) => l.startsWith('  Tiempo:'))).toEqual(['  Tiempo: 9 min', '  Tiempo: 7 min', '  Tiempo: 5 min']);
   const times = generateExerciseTimeReport([s]);
   for (const n of [A, B, C]) expect(times).toContain(`${n} [main_lift] · n=1`);
+}, 60000);
+
+it('de punta a punta: «+ Serie» en el primero con el segundo ya cerrado → el reporte mantiene el «Tiempo» de los tres', async () => {
+  await start([ex('a', A, 1, { tag: 'main_lift' }), ex('b', B, 2, { tag: 'main_lift' }), ex('c', C, 1, { tag: 'main_lift' })]);
+  const after = async (min) => { a.tick(min * 60 - 1); await hecha(); };
+  await after(4); await after(5); await after(3); // Sentadilla (4 min) y Prensa (8 min), cerradas
+  await openCard(A); await a.clickRole('+ Serie'); await after(6); // la serie extra
+  await after(2); // Remo
+  const report = generateSessionReport({ ...a.store(), historyId: 'h', completedAt: now() }, { allSessions: [] });
+  expect(report.split('\n').filter((l) => l.startsWith('  Tiempo:'))).toEqual(['  Tiempo: 4 min', '  Tiempo: 8 min', '  Tiempo: 8 min']);
 }, 60000);

@@ -10,7 +10,7 @@ import { stopBackground } from '../features/restBackground';
 import { releaseAllWakeLocks } from '../utils/wakeLock';
 import { clearAllTimedSetTimers, clearTimedSetTimersForExercise, shiftTimedSetTimersAfterInsertion, shiftTimedSetTimersAfterRemoval } from '../utils/timedSetTimerStorage';
 import { withCoachPlan } from '../utils/coachPlan';
-import { afterToggle, closeIfDone, closesOf, forget, reopen, restoreCloses } from '../utils/autoClose';
+import { afterRegroup, afterToggle, closesOf, remember, reopen, restoreCloses, settle } from '../utils/autoClose';
 
 let _debounceTimer = null;
 let _deleteToken = 0;
@@ -132,7 +132,7 @@ export const useSessionStore = create((set, get) => ({
 
   // "Cambiar ejercicio": el plan del original no viaja al nuevo (ver utils/exerciseSwap.js). `equipment`: el implemento que eligió el selector
   // (undefined → el de la ficha del ejercicio nuevo).
-  swapExercise: (exId, newName, equipment) => {
+  swapExercise: (exId, newName, equipment, { autoClose = false } = {}) => {
     const s = get().session;
     if (!s) return;
     const meta = getExerciseMeta(newName) || {};
@@ -141,11 +141,15 @@ export const useSessionStore = create((set, get) => ({
     // ofrece —quedó así por el cambio de ejercicio de antes de arreglarlo: Remo Mancuerna guardado como peso corporal—, se usa el primero que ofrece.
     eq = fitImplement(newName, eq); // la misma regla que usa el selector al agregar (defaultImplement)
     const next = { ...s, exercises: s.exercises.map(e => e.id === exId ? swapExerciseData(e, newName, { equipment: eq, tag: meta.defaultTag || null, baselines: s.baselines?.[exId] }) : e) };
-    set({ session: next });
+    if (autoClose) {
+      const r = afterRegroup(s.exercises, next.exercises, { memory: get().closeMemory, now: new Date().toISOString(), alsoIds: [exId] });
+      next.exercises = r.exercises;
+      set({ session: next, closeMemory: r.memory });
+    } else set({ session: next });
     persistToDb(next);
   },
 
-  removeExercise: (exId) => {
+  removeExercise: (exId, { autoClose = false } = {}) => {
     const s = get().session;
     if (!s) return;
     const index = s.exercises.findIndex(e => e.id === exId);
@@ -163,12 +167,20 @@ export const useSessionStore = create((set, get) => ({
       exercises: s.exercises.filter(e => e.id !== exId),
       phaseEnabledExIds: s.phaseEnabledExIds.filter(id => id !== exId),
     };
+    if (autoClose) {
+      const memory = get().closeMemory;
+      const r = afterRegroup(s.exercises, next.exercises, { memory, now: new Date().toISOString() });
+      // Si el borrado cerró a alguien, «Deshacer» le devuelve lo que tenía.
+      if (r.exercises !== next.exercises) { record.closes = closesOf(s.exercises, exId); record.memory = memory; }
+      next.exercises = r.exercises;
+      set({ closeMemory: r.memory });
+    }
     set({ session: next, lastDeleted: record });
     persistToDb(next);
     return record;
   },
 
-  moveExercise: (index, direction) => {
+  moveExercise: (index, direction, { autoClose = false } = {}) => {
     const s = get().session;
     if (!s) return;
     const target = index + direction;
@@ -185,6 +197,11 @@ export const useSessionStore = create((set, get) => ({
     });
 
     const next = { ...s, exercises: cleanedExs };
+    if (autoClose) { // reordenar puede separar un superset
+      const r = afterRegroup(s.exercises, next.exercises, { memory: get().closeMemory, now: new Date().toISOString() });
+      next.exercises = r.exercises;
+      set({ closeMemory: r.memory });
+    }
     set({ session: next });
     persistToDb(next);
   },
@@ -200,8 +217,9 @@ export const useSessionStore = create((set, get) => ({
         return { ...e, sets: [...(Array.isArray(e.sets) ? e.sets : []), setData || { weight: 0, reps: 0, rpe: 0, type: 'normal', completed: false }] };
       }),
     };
+    const closeMemory = autoClose ? remember(get().closeMemory, s.exercises, exId) : null;
     if (autoClose) next.exercises = reopen(next.exercises, exId);
-    set(autoClose ? { session: next, closeMemory: forget(get().closeMemory, next.exercises, exId) } : { session: next });
+    set(autoClose ? { session: next, closeMemory } : { session: next });
     persistToDb(next);
   },
 
@@ -228,7 +246,7 @@ export const useSessionStore = create((set, get) => ({
     if (!ex || !Array.isArray(ex.sets) || idx < 0 || idx >= ex.sets.length) return;
     const record = { token: ++_deleteToken, kind: 'set', exId, idx, set: ex.sets[idx] };
     const closes = autoClose && ex.sets[idx] && !ex.sets[idx].completed; // borrar una serie pendiente puede cerrar el ejercicio
-    if (closes) record.closes = closesOf(s.exercises, exId);
+    if (closes) { record.closes = closesOf(s.exercises, exId); record.memory = get().closeMemory; }
     shiftTimedSetTimersAfterRemoval(exId, idx, ex.sets.length);
     const next = {
       ...s,
@@ -239,7 +257,11 @@ export const useSessionStore = create((set, get) => ({
         return { ...e, sets: newSets };
       }),
     };
-    if (closes) next.exercises = closeIfDone(next.exercises, exId, new Date().toISOString());
+    if (closes) {
+      const r = settle(next.exercises, exId, get().closeMemory, new Date().toISOString());
+      next.exercises = r.exercises;
+      set({ closeMemory: r.memory });
+    }
     set({ session: next, lastDeleted: record });
     persistToDb(next);
     return record;
@@ -271,7 +293,10 @@ export const useSessionStore = create((set, get) => ({
       sets.splice(at, 0, rec.set);
       shiftTimedSetTimersAfterInsertion(rec.exId, at, sets.length);
       next = { ...s, exercises: s.exercises.map(e => (e.id === rec.exId ? { ...e, sets } : e)) };
-      if (rec.closes) next.exercises = restoreCloses(next.exercises, rec.closes);
+    }
+    if (rec.closes) {
+      next.exercises = restoreCloses(next.exercises, rec.closes);
+      set({ closeMemory: rec.memory });
     }
     set({ session: next, lastDeleted: null });
     persistToDb(next);
@@ -322,7 +347,7 @@ export const useSessionStore = create((set, get) => ({
     persistToDb(next);
   },
 
-  toggleSuperset: (index) => {
+  toggleSuperset: (index, { autoClose = false } = {}) => {
     const s = get().session;
     if (!s || index >= s.exercises.length - 1) return;
     const newExs = [...s.exercises];
@@ -342,6 +367,11 @@ export const useSessionStore = create((set, get) => ({
     newExs[index + 1] = next2;
 
     const nextState = { ...s, exercises: newExs };
+    if (autoClose) {
+      const r = afterRegroup(s.exercises, newExs, { memory: get().closeMemory, now: new Date().toISOString() });
+      nextState.exercises = r.exercises;
+      set({ closeMemory: r.memory });
+    }
     set({ session: nextState });
     persistToDb(nextState);
   },
