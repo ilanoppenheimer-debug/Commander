@@ -2,7 +2,7 @@
 // Zona 3, C2: la hoja pasa a «Guardada». Lo que se escribe ya lo fija cierreHoja.test.js contra el golden de C0.
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
-import { screen, fireEvent, within, waitFor, act } from '@testing-library/react';
+import { screen, fireEvent, within, waitFor, act, renderHook } from '@testing-library/react';
 import { cierre, UI_NUEVA, pausa, st, ex, session, routine, LARGA } from './helpers/cierreHarness.js';
 
 const L = vi.hoisted(() => ({ drive: [], failBlocks: false, signedIn: null, subida: null }));
@@ -49,6 +49,20 @@ describe('hoja «Guardada»', () => {
       expect(q().queryByRole('button', { name: 'Editar nombre' })).toBeNull(); expect(q().queryByRole('button', { name: 'Plantilla' })).toBeNull();
       expect(screen.queryByText('Sesión guardada')).toBeNull(); expect(screen.queryByText('¿Enviar el reporte al Coach?')).toBeNull();
       expect(q().queryByText(/sin tipo/)).toBeNull(); expect(q().queryByText(FALTA)).toBeNull();
+    } });
+  }, 30000);
+
+  it('el resumen queda como al guardar: los minutos no siguen corriendo, y nunca parpadea «sin series»', async () => {
+    await ver({ active: una(), drive: async (ui) => {
+      let parpadeo = false;
+      const mira = new MutationObserver(() => { if (document.body.textContent.includes('Sin series hechas')) parpadeo = true; });
+      mira.observe(document.body, { childList: true, subtree: true, characterData: true });
+      await guardar(ui); mira.disconnect();
+      expect(parpadeo).toBe(false);
+      const antes = tiles();
+      vi.setSystemTime(new Date(Date.now() + 10 * 60000));
+      click(q().getByRole('button', { name: 'ENVIAR AL COACH' })); // cualquier repintado
+      expect(tiles()).toEqual(antes);
     } });
   }, 30000);
 
@@ -150,6 +164,23 @@ describe('hoja «Guardada» y Drive', () => {
   }, 30000);
 });
 
+describe('useDriveRetry', () => {
+  it('dos toques seguidos suben una vez; un nuevo ofrecimiento en plena subida no la reinicia', async () => {
+    const { useDriveRetry } = await import('../src/hooks/useDriveRetry.js');
+    L.drive.length = 0;
+    let soltar; L.subida = new Promise((res) => { soltar = res; });
+    const h = renderHook(({ activo }) => useDriveRetry(activo), { initialProps: { activo: true } });
+    await act(async () => { h.result.current.backup(); h.result.current.backup(); await pausa(100); });
+    h.rerender({ activo: false }); h.rerender({ activo: true });
+    expect(h.result.current.phase).toBe('saving');
+    await act(async () => { soltar(); await pausa(50); });
+    expect(h.result.current.phase).toBe('done');
+    expect(L.drive.filter((d) => d === 'performDriveBackup')).toHaveLength(1);
+    h.rerender({ activo: false }); h.rerender({ activo: true });
+    expect(h.result.current.phase).toBe('idle'); // ya terminada: el siguiente empieza de cero
+  });
+});
+
 describe('pregunta por la duración al tocar GUARDAR (corrección de C1)', () => {
   it('se lleva a la vista y bloquea GUARDAR hasta elegir o cerrarla', async () => {
     const vista = vi.fn(); Element.prototype.scrollIntoView = vista;
@@ -157,7 +188,8 @@ describe('pregunta por la duración al tocar GUARDAR (corrección de C1)', () =>
       const boton = () => screen.getByRole('button', { name: 'GUARDAR' });
       expect(boton().disabled).toBe(false);
       ui.guardar(); await waitFor(() => expect(screen.getByRole('group', { name: 'Duración' })).toBeTruthy());
-      expect(vista).toHaveBeenCalledWith({ block: 'nearest' }); expect(boton().disabled).toBe(true);
+      expect(vista.mock.contexts.some((el) => el.querySelector('[aria-label="Duración"]'))).toBe(true); // lo que se desplaza es la pregunta
+      expect(boton().disabled).toBe(true);
       click(within(screen.getByRole('group', { name: 'Duración' })).getByRole('button', { name: 'Cerrar' }));
       expect(screen.queryByRole('group', { name: 'Duración' })).toBeNull(); expect(boton().disabled).toBe(false);
       vista.mockClear();
