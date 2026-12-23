@@ -1,9 +1,10 @@
 # Iron Commander — Catálogo de ejercicios y lógica de nombres
-**v2.0.2 · 23 noviembre 2026 · Sección 8 del Contrato YAML app ↔ Coach (v1.8.4)**
+**v2.1 · 23 diciembre 2026 · Sección 8 del Contrato YAML app ↔ Coach (v1.8.8)**
 
 > Se agrega al documento "Iron Commander — Contrato YAML app ↔ Coach".
 > El Coach se mueve por este catálogo. Si necesita un movimiento que no está, lo declara explícitamente y lo manda con `familia:` (8.5).
 > **v2.0 (taxonomía):** el catálogo se reorganiza en **familia → variante → implemento**. Los nombres ya no llevan el implemento (va en `equipo`). La app separa los números por nombre **e** implemento. Muchos nombres cambiaron: ver la tabla de equivalencias (8.4). La lista viva está en la app (Ajustes → Datos → **Exportar ejercicios**); este documento fija las reglas.
+> **v2.1 (23-dic):** variantes nuevas **Fondos** y **Dominadas Supinas**; «multipower» pasa a llamarse «smith» en la app; 8.8 al día con la línea `Plan:` del Contrato v1.8.7.
 > **v2.0.2 (23-nov):** fila "Front Lever" en 8.4.
 > **v2.0.1 (17-nov):** el wizard reconduce nombres viejos y nombres de familia (8.1, 8.4); Pájaros, muñeca, rotaciones y encogimientos con su implemento real.
 
@@ -49,7 +50,7 @@ Para máquina y polea el peso no es comparable entre gimnasios. El 1RM de máqui
 
 ---
 
-## 8.3 Catálogo canónico (lista al 16-nov-2026)
+## 8.3 Catálogo canónico (lista al 23-dic-2026)
 
 Nombres que el Coach usa **tal cual**. Columna Implementos: los que la app ofrece para esa variante (en el YAML van en inglés, ver tabla de valores al final). **Unilateral** según 8.6. ● = con historial.
 
@@ -57,19 +58,19 @@ Nombres que el Coach usa **tal cual**. Columna Implementos: los que la app ofrec
 
 | Familia | Variante | Implementos | Unilateral |
 |---|---|---|---|
-| Sentadilla | ● **Sentadilla** | barra, multipower | |
-| | **Sentadilla Frontal** | barra, multipower | |
+| Sentadilla | ● **Sentadilla** | barra, smith | |
+| | **Sentadilla Frontal** | barra, smith | |
 | | **Sentadilla Goblet** | mancuerna, kettlebell | |
 | | ● **Sentadilla Hack** | máquina | |
 | | ● **Sentadilla Péndulo** | máquina | |
 | | ● **V Squat** | máquina | |
 | | **Sissy Squat** | peso corporal, máquina | |
-| Split Squat | **Sentadilla Búlgara** | mancuerna, barra, multipower, peso corporal | sí |
+| Split Squat | **Sentadilla Búlgara** | mancuerna, barra, smith, peso corporal | sí |
 | Prensa | ● **Prensa de Piernas** | máquina | |
 | | ● **Prensa de Piernas Unilateral** | máquina | sí |
 | Peso Muerto | ● **Peso Muerto** | barra | |
-| RDL | ● **RDL** | barra, mancuerna, multipower | |
-| | ● **Buenos Días** | barra, multipower | |
+| RDL | ● **RDL** | barra, mancuerna, smith | |
+| | ● **Buenos Días** | barra, smith | |
 | | **Buenos Días en Hack** | máquina | |
 | | **Buenos Días en V Squat** | máquina | |
 | | **RDL en Belt Squat** | máquina | |
@@ -86,21 +87,25 @@ Nombres que el Coach usa **tal cual**. Columna Implementos: los que la app ofrec
 
 | Familia | Variante | Implementos | Unilateral |
 |---|---|---|---|
-| Press Banca | ● **Press Banca** | barra, mancuerna, multipower | |
+| Press Banca | ● **Press Banca** | barra, mancuerna, smith | |
 | | ● **Press Banca con Pausa** | barra | |
 | | ● **Press Banca Agarre Cerrado** | barra | |
-| Press Inclinado | ● **Press Inclinado** | barra, mancuerna, multipower | |
+| Press Inclinado | ● **Press Inclinado** | barra, mancuerna, smith | |
 | Aperturas | ● **Aperturas** | polea, mancuerna | |
 | Flexiones | ● **Push-Ups** | peso corporal (lastre) | |
 | | **Push-Ups en Paralelas** | peso corporal (lastre) | |
 | Flexiones Declinadas | ● **Decline Push-Ups** | peso corporal (lastre) | |
 | | ● **Decline Push-Ups en Paralelas** | peso corporal (lastre) | |
+| Fondos | **Fondos** | peso corporal (lastre) | |
+
+*Fondos:* en barras paralelas (dips). Este atleta no los hace: están para otros usuarios, no prescribirlos. **Push-Ups en Paralelas** no son fondos.
 
 ### Espalda
 
 | Familia | Variante | Implementos | Unilateral |
 |---|---|---|---|
 | Dominadas | ● **Dominadas** | peso corporal (lastre) | |
+| | **Dominadas Supinas** | peso corporal (lastre) | |
 | Muscle-Up | ● **Muscle-Up** | peso corporal (lastre) | |
 | Jalón | ● **Jalón al Pecho** | máquina, polea | |
 | | ● **Jalón a una mano** | polea, máquina | sí |
@@ -187,7 +192,7 @@ Nombres que el Coach usa **tal cual**. Columna Implementos: los que la app ofrec
 | mancuerna | `dumbbell` |
 | polea | `cable` |
 | máquina | `machine` |
-| multipower | `smith` |
+| smith | `smith` |
 | kettlebell | `kettlebell` |
 | landmine | `landmine` |
 | banda elástica | `band` |
@@ -284,7 +289,7 @@ Dos campos viven en la configuración del ejercicio en la app:
 
 **El Coach nunca declara estos campos en el YAML.** Prescribe el tiempo en Reps; si el ejercicio es nuevo, la app lo autoconfigura como Tiempo y lo muestra en el wizard; si ya tenía otra configuración, alerta en vez de sobreescribir.
 
-**Qué ve el Coach:** el tiempo real (ej. `42 s`) más el compañero, sin línea "Plan:", y el sufijo de plan cuando se aparta (`25 s · Media · plan 38s`). El volumen no incluye estos sets. La escala de dificultad mide qué tan difícil fue la variante o la ejecución, no la calidad técnica (Esqueleto §5).
+**Qué ve el Coach:** el tiempo real (ej. `42 s`) más el compañero (`25 s · Media`), y la línea `Plan:` del ejercicio (`Plan: Normal 38s (3 series)`). El volumen no incluye estos sets. La escala de dificultad mide qué tan difícil fue la variante o la ejecución, no la calidad técnica (Esqueleto §5).
 
 ---
 
