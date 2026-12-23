@@ -67,7 +67,8 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
 
       <div className="grid grid-cols-2 gap-2 mt-2">
         <button type="button" onClick={() => actions.addSet(exercise.id)} className="h-11 rounded-xl border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Serie</button>
-        <button type="button" onClick={() => actions.finishExercise(exercise.id)} className="h-11 rounded-xl border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">
+        {/* Cerrado y sin series pendientes: solo informa (tocarlo borraría la hora). Se reabre con «+ Serie» o desmarcando una serie. */}
+        <button type="button" disabled={!!exercise.finishedAt && cur < 0} onClick={() => actions.finishExercise(exercise.id)} className="h-11 rounded-xl border-[1.5px] border-ic-line text-ic-muted text-sm font-semibold">
           {exercise.finishedAt ? 'Finalizado' : 'Finalizar ejercicio'}
         </button>
       </div>

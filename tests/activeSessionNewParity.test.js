@@ -59,9 +59,19 @@ const run = async (view, script, mk = routine) => {
   a.stop();
   return recs;
 };
-const parity = async (script, mk = routine) => {
+// `closed`: { [estado]: [ejercicios] } que la vista nueva cierra sola en ese paso (cierre automático, tests/autoClose.test.js). Es la ÚNICA diferencia permitida:
+// se exige que `fin` esté justo ahí, se quita, y lo demás tiene que ser igual.
+const withoutAutoClose = (rec, oldRec, names) => {
+  for (const name of names) {
+    const e = rec.store.changed.find((x) => x.name === name);
+    expect(e?.fin, `${name} cerrado`).toBeTruthy(); delete e.fin;
+    if (!oldRec.store.changed.some((x) => x.name === name)) rec.store.changed = rec.store.changed.filter((x) => x !== e); // el otro miembro del grupo solo cambió por el cierre
+  }
+};
+const parity = async (script, mk = routine, closed = {}) => {
   const old = await run('old', script, mk); const nw = await run('new', script, mk);
   expect(nw.map(([k]) => k)).toEqual(old.map(([k]) => k));
+  old.forEach(([k, r], i) => { if (closed[k]) withoutAutoClose(nw[i][1], r, closed[k]); });
   old.forEach(([k, r], i) => expect(nw[i][1], k).toEqual(r));
   return nw;
 };
@@ -85,7 +95,7 @@ describe('vista nueva = vista actual (store, eventos de descanso, avisos, llamad
       await d.done(BA, 0); await rec('superset_b_ronda_1_con_descanso');
       await d.done(KA, 1); await rec('superset_a_ronda_2');
       await d.done(BA, 1); await rec('superset_b_ronda_2');
-    });
+    }, routine, { pb_back_2: [PB], dominadas_2: [DO], superset_b_ronda_2: [KA, BA] });
     // sanidad: el descanso solo salió tras PB, DO y el cierre de cada ronda del superset
     expect(recs.filter(([, r]) => r.events?.length).map(([k]) => k)).toEqual(['pb_top', 'pb_back_1', 'pb_back_2', 'dominadas_1', 'dominadas_2', 'superset_b_ronda_1_con_descanso', 'superset_b_ronda_2']);
   }, 120000);

@@ -10,22 +10,26 @@ import { stopBackground } from '../features/restBackground';
 import { releaseAllWakeLocks } from '../utils/wakeLock';
 import { clearAllTimedSetTimers, clearTimedSetTimersForExercise, shiftTimedSetTimersAfterInsertion, shiftTimedSetTimersAfterRemoval } from '../utils/timedSetTimerStorage';
 import { withCoachPlan } from '../utils/coachPlan';
+import { afterToggle, closeIfDone, closesOf, forget, reopen, restoreCloses } from '../utils/autoClose';
 
 let _debounceTimer = null;
 let _deleteToken = 0;
 
+const writeToDb = async (session) => {
+  try {
+    if (session) {
+      await setSetting('activeSession', session);
+    } else {
+      await deleteSetting('activeSession');
+    }
+  } catch { /* non-critical */ }
+};
 const persistToDb = (session) => {
   clearTimeout(_debounceTimer);
-  _debounceTimer = setTimeout(async () => {
-    try {
-      if (session) {
-        await setSetting('activeSession', session);
-      } else {
-        await deleteSetting('activeSession');
-      }
-    } catch { /* non-critical */ }
-  }, 500);
+  _debounceTimer = setTimeout(() => writeToDb(session), 500);
 };
+// Sin esperar los 500 ms: HECHA con cierre automático (la app puede cerrarse justo después).
+const persistNow = (session) => { clearTimeout(_debounceTimer); writeToDb(session); };
 
 // Solo para tests: descarta la escritura diferida (500 ms) pendiente. Sin esto, la que dejó el test anterior (p. ej. el
 // borrado de finishSession) cae sobre la sesión activa que el test siguiente acaba de guardar. En la app no se usa.
@@ -42,6 +46,8 @@ export const useSessionStore = create((set, get) => ({
   // The single undoable delete (a set or a whole exercise); a new delete replaces it. Not
   // persisted and not part of `session` — it only lives while the toast is on screen.
   lastDeleted: null,
+  // Cierre automático: la hora que tenía un ejercicio antes de desmarcarle una serie (ver utils/autoClose). Solo en memoria.
+  closeMemory: {},
 
   hydrateFromDb: async () => {
     try {
@@ -84,7 +90,7 @@ export const useSessionStore = create((set, get) => ({
     // (`imp-set-<ms>-<n°>`) se repiten entre ejercicios, así que una tabla plana por id de serie se pisaba.
     session.baselines = Object.fromEntries(session.exercises.filter((e) => e?.id != null).map((e) => [e.id, Object.fromEntries(
       (Array.isArray(e.sets) ? e.sets : []).filter((st) => st?.id != null).map((st) => [st.id, { weight: st.weight ?? '', reps: st.reps ?? '', rpe: st.rpe ?? '' }]))]));
-    set({ session, volumeHintNonce: get().volumeHintNonce + 1, lastDeleted: null });
+    set({ session, volumeHintNonce: get().volumeHintNonce + 1, lastDeleted: null, closeMemory: {} });
     persistToDb(session);
   },
 
@@ -183,7 +189,8 @@ export const useSessionStore = create((set, get) => ({
     persistToDb(next);
   },
 
-  addSet: (exId, setData) => {
+  // `autoClose` (addSet, removeSet, toggleSetCompleted): cierre automático del ejercicio; solo lo pide la vista nueva. Sin él, todo queda como siempre.
+  addSet: (exId, setData, { autoClose = false } = {}) => {
     const s = get().session;
     if (!s) return;
     const next = {
@@ -193,7 +200,8 @@ export const useSessionStore = create((set, get) => ({
         return { ...e, sets: [...(Array.isArray(e.sets) ? e.sets : []), setData || { weight: 0, reps: 0, rpe: 0, type: 'normal', completed: false }] };
       }),
     };
-    set({ session: next });
+    if (autoClose) next.exercises = reopen(next.exercises, exId);
+    set(autoClose ? { session: next, closeMemory: forget(get().closeMemory, next.exercises, exId) } : { session: next });
     persistToDb(next);
   },
 
@@ -213,12 +221,14 @@ export const useSessionStore = create((set, get) => ({
     persistToDb(next);
   },
 
-  removeSet: (exId, idx) => {
+  removeSet: (exId, idx, { autoClose = false } = {}) => {
     const s = get().session;
     if (!s) return;
     const ex = s.exercises.find(e => e.id === exId);
     if (!ex || !Array.isArray(ex.sets) || idx < 0 || idx >= ex.sets.length) return;
     const record = { token: ++_deleteToken, kind: 'set', exId, idx, set: ex.sets[idx] };
+    const closes = autoClose && ex.sets[idx] && !ex.sets[idx].completed; // borrar una serie pendiente puede cerrar el ejercicio
+    if (closes) record.closes = closesOf(s.exercises, exId);
     shiftTimedSetTimersAfterRemoval(exId, idx, ex.sets.length);
     const next = {
       ...s,
@@ -229,6 +239,7 @@ export const useSessionStore = create((set, get) => ({
         return { ...e, sets: newSets };
       }),
     };
+    if (closes) next.exercises = closeIfDone(next.exercises, exId, new Date().toISOString());
     set({ session: next, lastDeleted: record });
     persistToDb(next);
     return record;
@@ -260,13 +271,15 @@ export const useSessionStore = create((set, get) => ({
       sets.splice(at, 0, rec.set);
       shiftTimedSetTimersAfterInsertion(rec.exId, at, sets.length);
       next = { ...s, exercises: s.exercises.map(e => (e.id === rec.exId ? { ...e, sets } : e)) };
+      if (rec.closes) next.exercises = restoreCloses(next.exercises, rec.closes);
     }
     set({ session: next, lastDeleted: null });
     persistToDb(next);
     return rec;
   },
 
-  toggleSetCompleted: (exId, idx) => {
+  // `values`: campos que se escriben junto con la marca (los sugeridos aceptados al tocar HECHA): valor, completed y finishedAt van en UN solo cambio.
+  toggleSetCompleted: (exId, idx, { autoClose = false, values = null } = {}) => {
     const s = get().session;
     if (!s) return;
     const next = {
@@ -274,10 +287,18 @@ export const useSessionStore = create((set, get) => ({
       exercises: s.exercises.map(e => {
         if (e.id !== exId) return e;
         const newSets = [...(Array.isArray(e.sets) ? e.sets : [])];
-        newSets[idx] = { ...newSets[idx], completed: !newSets[idx]?.completed };
+        newSets[idx] = { ...newSets[idx], ...values, completed: !newSets[idx]?.completed };
         return { ...e, sets: newSets };
       }),
     };
+    if (autoClose) {
+      const completed = !!next.exercises.find(e => e.id === exId)?.sets?.[idx]?.completed;
+      const r = afterToggle(s.exercises, next.exercises, exId, { completed, memory: get().closeMemory, now: new Date().toISOString() });
+      next.exercises = r.exercises;
+      set({ session: next, closeMemory: r.memory });
+      persistNow(next);
+      return;
+    }
     set({ session: next });
     persistToDb(next);
   },
@@ -376,7 +397,7 @@ export const useSessionStore = create((set, get) => ({
     clearRestTimerStorage();
     stopBackground(); // audio, PiP and Media Session of the rest timer die with the session
     releaseAllWakeLocks(); // and so does every screen wake lock (rest timer, timed-set holds)
-    set({ session: null, lastDeleted: null });
+    set({ session: null, lastDeleted: null, closeMemory: {} });
     persistToDb(null);
   },
 
@@ -385,7 +406,7 @@ export const useSessionStore = create((set, get) => ({
     clearRestTimerStorage();
     stopBackground(); // audio, PiP and Media Session of the rest timer die with the session
     releaseAllWakeLocks(); // and so does every screen wake lock (rest timer, timed-set holds)
-    set({ session: null, lastDeleted: null });
+    set({ session: null, lastDeleted: null, closeMemory: {} });
     persistToDb(null);
   },
 }));
