@@ -1,5 +1,5 @@
 # Iron Commander — Contrato YAML app ↔ Coach
-**v1.8.8 · 23 diciembre 2026** *(v1.3: 4 oct, una fase = un bloque. v1.4: 5 oct, header y notas de `backoff_pct` / `aplica_a`. v1.5: `backoff_pct` por ejercicio; back-off que sigue al top; identidad de nombres sin mayúsculas ni tildes; "Tiempo" es por ejercicio; 1RM por ventana móvil. v1.6: secciones del CONTEXTO PARA COACH y "Enviar al Coach". v1.7: formato único; dónde se ve cada texto del Coach; rangos de RPE y plan por set; Top sets con último top y 1RM; sufijo "plan". v1.7.1: ejercicios por tiempo. v1.7.2: tipo de set y variantes de `máx s`; unilaterales por tiempo.)*
+**v1.8.9 · 23 diciembre 2026** *(v1.3: 4 oct, una fase = un bloque. v1.4: 5 oct, header y notas de `backoff_pct` / `aplica_a`. v1.5: `backoff_pct` por ejercicio; back-off que sigue al top; identidad de nombres sin mayúsculas ni tildes; "Tiempo" es por ejercicio; 1RM por ventana móvil. v1.6: secciones del CONTEXTO PARA COACH y "Enviar al Coach". v1.7: formato único; dónde se ve cada texto del Coach; rangos de RPE y plan por set; Top sets con último top y 1RM; sufijo "plan". v1.7.1: ejercicios por tiempo. v1.7.2: tipo de set y variantes de `máx s`; unilaterales por tiempo.)*
 
 > **Qué cambió en v1.8 (taxonomía de ejercicios):**
 > - El nombre es la **variante sin implemento**; el implemento va en `equipo` y **separa los números** (§3, Catálogo 8.1). Nombres nuevos: Catálogo 8.4.
@@ -24,6 +24,8 @@
 > **v1.8.7 (15-dic):** el plan del Coach se guarda **por ejercicio**, no por set: borrar, agregar o reordenar series, o armar un superset, ya no lo altera (§4). El reporte lo muestra en una línea **`Plan:`** por ejercicio y **desaparece el sufijo `· plan …`** por set (§5). La línea del bloque pasa a llamarse **`Rango del bloque:`**. Un ejercicio sustituido lleva `Sustituye a: X` y no trae plan. Verificado en producción.
 >
 > **v1.8.8 (23-dic):** «multipower» pasa a llamarse **«smith»** en la app y en los reportes (`· smith`); en el YAML ya era `smith`, no cambia. **`Tiempo`:** el ejercicio se cierra solo al marcar su última serie (§5). **RPE sin anotar:** ya no sale `@ RPE 0`, y esas series ahora cuentan para el 1RM (§5): algún 1RM puede haber subido sin que cambie el rendimiento. Catálogo v2.1: **Fondos** y **Dominadas Supinas**.
+>
+> **v1.8.9 (23-dic, misma fecha):** corrección del CONTEXTO (§5). Los ejercicios de **peso corporal sin lastre** ya aparecen en «Última sesión» y en «Top sets recientes»; antes se omitían como «sin datos», aunque se hubieran hecho. El **mejor set** usa solo series hechas. El reporte de sesión no cambia.
 
 > Documento de referencia única para el formato de rutinas que el Coach entrega y la app importa.
 > Vive en dos lugares: el repo de la app (`docs/`) y el conocimiento del Project del Coach.
@@ -364,8 +366,8 @@ Lo que el atleta pega al pedir una sesión. Todos los nombres salen con la graf�
 
 | Sección | Qué trae |
 |---|---|
-| **Última sesión** | Todos los ejercicios de la última sesión con su mejor set. |
-| **Top sets recientes (últimas 8 semanas)** | Solo main lifts. Por lift (e implemento, si en esas 8 semanas hubo más de uno, como "Press Banca · mancuerna"): **mejor** set y **último** top; debajo, el **1RM estimado** con N, confianza y "ventana 12 semanas". |
+| **Última sesión** | Todos los ejercicios de la última sesión con su mejor set: el de más peso (empate: más reps); sin lastre, el de más reps; por tiempo, el más largo. Warmup y drop solo si no hubo otros. «Sin datos» significa que de verdad no se registró nada. En CONTEXTOS anteriores a v1.8.9 podía ser un ejercicio de peso corporal que sí se hizo. |
+| **Top sets recientes (últimas 8 semanas)** | Solo main lifts. Por lift (e implemento, si en esas 8 semanas hubo más de uno, como "Press Banca · mancuerna"): **mejor** set (mismo criterio que «Última sesión», solo series hechas) y **último** top; los que van sin lastre o por tiempo salen al final; debajo, el **1RM estimado** con N, confianza y "ventana 12 semanas". |
 | **Últimos registros por ejercicio (últimas 8 semanas, sin main lifts)** | Una línea por ejercicio (e implemento, si en esas 8 semanas hubo más de uno; los de tiempo nunca se separan) con su última aparición: sets de trabajo (máx. 4), fecha y tipo de sesión. Ejercicios de tiempo con su compañero. Si la última aparición de un ejercicio con lastre fue sin carga, se agrega la última con carga. |
 | **Bloques activos** | Bloque, tipo, params, sesiones, fase, tags de `aplica_a`. |
 | **Sesiones del bloque por tipo** | Conteo por tipo de sesión. Debajo, **«Fuera del bloque»**: sesiones desde el inicio del bloque que no quedaron asociadas a él porque no tienen ningún ejercicio con tag de `aplica_a` (hoy, las ACCESORIOS), con conteo y última fecha. Solo lectura. |
@@ -399,4 +401,4 @@ No puede detectar bugs de interfaz ni de persistencia. Pero las incoherencias en
 
 ---
 
-**Fin del contrato v1.8.8**
+**Fin del contrato v1.8.9**
