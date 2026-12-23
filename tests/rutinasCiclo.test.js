@@ -130,7 +130,8 @@ describe('copiar con un toque', () => {
   it('mientras genera: desactivado, no dice «copiado» y dos toques no generan dos veces', async () => {
     await montar();
     let soltar; freno.espera = new Promise((r) => { soltar = r; });
-    click(boton(/COPIAR CONTEXTO/));
+    const tarjeta = boton(/COPIAR CONTEXTO/);
+    await act(async () => { tarjeta.click(); tarjeta.click(); }); // los dos antes de que React desactive el botón
     const espera = await waitFor(() => boton(/COPIANDO…/));
     expect(espera.disabled).toBe(true); expect(espera.getAttribute('aria-busy')).toBe('true');
     click(espera);
