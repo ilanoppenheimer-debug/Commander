@@ -1,6 +1,8 @@
 # Fase 3 · Zona 1 — Sesión activa (diseño nuevo)
 
-**v1.2 · 17 diciembre 2026** (lo decidido en Z1-B a Z1-E; ver «Cambios de la v1.2» al final). Fuente: decisiones del rediseño (proyecto de la app, `IRON_COMMANDER_REDISENO.md` v1.5) y mockups validados a ojo en el gym el 14-dic. Las imágenes (`png/`) y el HTML de cada mockup están en esta carpeta; el HTML trae medidas y colores exactos (390 px de ancho = teléfono).
+**v1.2 · 17 diciembre 2026** (lo decidido en Z1-B a Z1-E; ver «Cambios de la v1.2» al final).
+
+> **Teclado:** desde la zona 2, «Diseño nuevo» usa su propio teclado con calculadora contextual. Manda `../zona2-teclado/PLAN.md`. Fuente: decisiones del rediseño (proyecto de la app, `IRON_COMMANDER_REDISENO.md` v1.5) y mockups validados a ojo en el gym el 14-dic. Las imágenes (`png/`) y el HTML de cada mockup están en esta carpeta; el HTML trae medidas y colores exactos (390 px de ancho = teléfono).
 
 > Los mockups usan números de ejemplo. Donde un mockup y este texto no coincidan, manda este texto.
 
@@ -41,13 +43,13 @@
 
 **⋯ del ejercicio (`png/HoyMenu.png`, hoja que sube):** **Nota del ejercicio** (el mockup dice "de la sesión": error del mockup) · Reemplazar ejercicio · Implemento, descanso y tipo · **Borrar ejercicio** (rojo). Sin "Mover" (va en Ordenar).
 
-**Borrar serie:** obligatorio que exista. Diseño: papelera roja en la cabecera del teclado de esa serie. Como el teclado es la zona 2, en la zona 1 propón dónde queda mientras tanto (puede seguir como hoy).
+**Borrar serie:** obligatorio que exista. Diseño: papelera roja en la cabecera del teclado de esa serie. Está en el teclado (zona 2); la papelera de la fila se mantiene.
 
 ## Qué entra en la zona 1 (vista sobre `useActiveSession`, sin cambios de datos)
 Cabecera, avance, plan del Coach, plegado, tarjeta abierta, serie actual con dibujo, HECHA, lista de series, notas por serie a un toque, + Serie, Finalizar ejercicio, superset en curso, + Ejercicio, Ordenar (con `moveExercise` tal como existe hoy), ⋯ como hoja, cadena con el comportamiento actual de `toggleSuperset`.
 
 ## Fuera de la zona 1 (cada uno con su plan)
-- **Teclado + calculadora contextual** (`png/` no incluido): zona 2. En la zona 1 se usa el teclado actual.
+- **Teclado + calculadora contextual:** zona 2, ya implementada (`../zona2-teclado/PLAN.md`). La vista actual conserva su teclado.
 - **Descanso nuevo** (`png/AppDescanso.png`; implementado en Z1-D2, ver «Descanso nuevo (Z1-D2)» abajo): fila dentro del ejercicio + hoja + el tiempo en la pestaña de la sesión; solo cuenta regresiva, sin «Cambiar», sin pausa, sin atajos. Con el interruptor apagado, la burbuja de siempre.
 - **Cierre de sesión** (hoja con dos estados): zona 3. En la zona 1, Finalizar abre el cierre actual.
 - **Frentes de datos (Fase 4):** nota fija (`png/HoyNotaFija.png`; la chincheta no se muestra hasta que exista el dato), superset como unidad en Ordenar y la hoja de cadena Unir / Separar (`png/HoyMover.png`, `png/HoyUnir.png`, `png/HoySeparar.png`), finalizar ejercicio automático, kg/lb por ejercicio.
@@ -55,7 +57,7 @@ Cabecera, avance, plan del Coach, plegado, tarjeta abierta, serie actual con dib
 
 ## Decisiones tomadas para la zona 1
 - Solo Barlow Condensed 800 (los 600 del mockup salen en 800); no se aloja otro peso.
-- Mientras el teclado no tenga la papelera (zona 2), cada fila lleva un 🗑 tenue.
+- Cada fila lleva un 🗑 tenue (además de la papelera del teclado).
 - La barra inferior de la app sigue del diseño viejo hasta su zona (la cabecera vieja se esconde durante la sesión).
 - **Una sola columna**, centrada con ancho máximo, también en tablet/escritorio (la app se usa en el teléfono).
 - Modales y pickers compartidos se reusan sin tocar, aunque se vean del diseño viejo.

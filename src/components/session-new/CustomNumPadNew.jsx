@@ -29,13 +29,6 @@ export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOver
   }, [open]);
 
   useEffect(() => {
-    if (open) {
-      window.dispatchEvent(new CustomEvent('iron-cmdr:keypad-opened'));
-      return () => window.dispatchEvent(new CustomEvent('iron-cmdr:keypad-closed'));
-    }
-  }, [open]);
-
-  useEffect(() => {
     if (!shouldRender) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
