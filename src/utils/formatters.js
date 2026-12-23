@@ -1,4 +1,5 @@
 import { fmtExportNumber } from './dateFormat';
+import { isUnsetRpe } from './rpe';
 
 export const formatWeight = (weight, unit = 'kg') => {
   if (weight === null || weight === undefined || weight === '') return '—';
@@ -16,7 +17,7 @@ export const formatReps = (reps) => {
 };
 
 export const formatRpe = (rpe) => {
-  if (rpe === null || rpe === undefined || rpe === '') return '—';
+  if (isUnsetRpe(rpe)) return '—';
   const n = parseFloat(rpe);
   if (isNaN(n)) return '—';
   return n % 1 === 0 ? String(n) : n.toFixed(1);

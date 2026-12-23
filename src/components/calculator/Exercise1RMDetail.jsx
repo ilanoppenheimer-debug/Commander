@@ -3,6 +3,7 @@ import { ArrowLeft, TrendingUp, Calculator } from 'lucide-react';
 import { computeExercise1RM } from '../../utils/strengthMath';
 import TrendModal from '../modals/TrendModal';
 import { fmtDate } from '../../utils/dateFormat';
+import { isUnsetRpe } from '../../utils/rpe';
 
 // equipment / label: the variant listed in Mis 1RM (null = by name only).
 export const Exercise1RMDetail = ({ exerciseName, equipment = null, label, history, timeframe, barUnit, onBack, onCalcRequest }) => {
@@ -63,7 +64,7 @@ export const Exercise1RMDetail = ({ exerciseName, equipment = null, label, histo
                       <span className="tabular-nums font-medium">{set.weight}</span>{barUnit}
                       {' × '}
                       <span className="tabular-nums font-medium">{set.reps}</span>
-                      {set.rpe ? (
+                      {!isUnsetRpe(set.rpe) ? (
                         <span className="text-slate-500"> @ RPE {set.rpe}</span>
                       ) : null}
                     </div>
