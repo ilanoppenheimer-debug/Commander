@@ -31,7 +31,7 @@ const CON_PESO = () => [
   sess(40, [main('Press Banca', 'barbell', [s(100, 5, 8), s(100, 5, 9)])]),
   sess(20, [main('Press Banca', 'barbell', [s(60, 8, '', { type: 'warmup' }), s(100, 5, 7), s(100, 5, 8), s(90, 8, 8, { type: 'drop' })])]),
   sess(3, [main('Press Banca', 'barbell', [s(95, 6, 8), s('', 12), s(200, 1, '', { completed: false })]), main('Press Banca', 'dumbbell', [s(40, 8, 8)])]),
-  // warmup y drop más pesados que el trabajo, y una serie sin marcar: hoy cuentan para «mejor», no para «último»
+  // warmup y drop más pesados que el trabajo, y una serie sin marcar: no cuentan ni para «mejor» ni para «último»
   sess(25, [main('Sentadilla', 'barbell', [s(180, 1, '', { type: 'warmup' }), s(140, 5, 8)])]),
   sess(10, [main('Sentadilla', 'barbell', [s(150, 3, '', { type: 'drop' }), s(130, 5, 8), s(160, 1, '', { completed: false })])]),
   // lastre: la última vez fue sin peso, y en el historial hay series sin peso mezcladas
@@ -104,5 +104,46 @@ describe('Top sets: sin peso', () => {
   it('dos sesiones, la mejor es de trabajo aunque un warmup tenga más reps', async () => {
     expect(await lineas([sess(20, [main('Push-Ups', 'bodyweight', [s('', 30, '', { type: 'warmup' })])]), sess(3, [main('Push-Ups', 'bodyweight', [s('', 12)])])]))
       .toEqual(['  - Push-Ups: PC × 12 (12-jun)']);
+  });
+});
+
+describe('Top sets: «mejor» usa solo series hechas', () => {
+  const lineas = async (historia) => ((await seccion(historia)) ?? '').split('\n').slice(1).filter((l) => l.startsWith('  - '));
+  const sinMarcar = { completed: false };
+
+  it('una serie sin marcar no es «mejor», aunque sea la única pesada; sin ninguna hecha, el ejercicio no sale', async () => {
+    expect(await lineas([sess(3, [main('Press Banca', 'barbell', [s(200, 1, '', sinMarcar), s(100, 5)])]), sess(3, [main('Sentadilla', 'barbell', [s(150, 5, '', sinMarcar)])])]))
+      .toEqual(['  - Press Banca: 100 kg × 5 (12-jun)']);
+  });
+
+  it('datos viejos sin el campo completed: cuentan', async () => {
+    const viejo = (w, r) => ({ type: 'normal', weight: w, reps: r });
+    expect(await lineas([sess(3, [main('Press Banca', 'barbell', [viejo(100, 5), viejo(90, 8)]), main('Push-Ups', 'bodyweight', [viejo('', 20)])])]))
+      .toEqual(['  - Press Banca: 100 kg × 5 (12-jun)', '  - Push-Ups: PC × 20 (12-jun)']);
+  });
+
+  it.each(['warmup', 'drop'])('%s: no le gana a una de trabajo de otra sesión de la ventana', async (type) => {
+    expect(await lineas([sess(20, [main('Press Banca', 'barbell', [s(120, 3, '', { type })])]), sess(3, [main('Press Banca', 'barbell', [s(100, 5)])])]))
+      .toEqual(['  - Press Banca: 100 kg × 5 (12-jun)']);
+  });
+
+  it.each(['warmup', 'drop'])('%s: si no hay otras en la ventana, sale', async (type) => {
+    expect(await lineas([sess(3, [main('Press Banca', 'barbell', [s(60, 8, '', { type }), s(100, 5, '', sinMarcar)])])]))
+      .toEqual(['  - Press Banca: 60 kg × 8 (12-jun)']);
+  });
+
+  it('una de trabajo fuera de la ventana no cuenta como «otra»', async () => {
+    expect(await lineas([sess(70, [main('Press Banca', 'barbell', [s(100, 5)])]), sess(3, [main('Press Banca', 'barbell', [s(60, 8, '', { type: 'warmup' })])])]))
+      .toEqual(['  - Press Banca: 60 kg × 8 (12-jun)']);
+  });
+
+  it('warmup con peso y trabajo sin peso: manda el trabajo', async () => {
+    expect(await lineas([sess(3, [main('Dominadas', 'bodyweight', [s(5, 5, '', { type: 'warmup' }), s('', 12)])])]))
+      .toEqual(['  - Dominadas: PC × 12 (12-jun)']);
+  });
+
+  it('el único peso quedó sin marcar: se compara por reps y el ejercicio no desaparece', async () => {
+    expect(await lineas([sess(3, [main('Dominadas', 'bodyweight', [s(10, 5, '', sinMarcar), s('', 12)])])]))
+      .toEqual(['  - Dominadas: PC × 12 (12-jun)']);
   });
 });

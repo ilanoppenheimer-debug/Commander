@@ -224,8 +224,17 @@ export const generateCoachContext = async () => {
           setsByKey.get(key).sets.push(...(Array.isArray(ex.sets) ? ex.sets : []).filter(s => parseFloat(s?.reps) > 0 || parseFloat(s?.weight) > 0 || parseFloat(s?.seconds) > 0));
         }
       }
+      // «Mejor» uses done sets only (completed !== false; old data without the field counts, like the 1RM). Warmup and drop
+      // only compete when the variant has no other done set in the window.
+      const isDone = (s) => s?.completed !== false;
+      const isWork = (s) => s?.type !== 'warmup' && s?.type !== 'drop';
+      const eligibleByKey = new Map([...setsByKey].map(([key, { name, sets }]) => {
+        const done = sets.filter(isDone);
+        const work = done.filter(isWork);
+        return [key, { name, sets: work.length ? work : done, onlyWork: work.length > 0 }];
+      }));
       const kindOf = (key) => {
-        const { name, sets } = setsByKey.get(key);
+        const { name, sets } = eligibleByKey.get(key);
         if (isTimedExercise(name, sets)) return 'tiempo';
         return sets.some(s => parseFloat(s.weight) > 0) ? 'peso' : 'reps';
       };
@@ -253,13 +262,14 @@ export const generateCoachContext = async () => {
           let sessionTop = null;
           for (const s of (Array.isArray(ex.sets) ? ex.sets : [])) {
             const value = parseFloat(s.weight) || 0;
-            if (value <= 0) continue;
-            if (s.type !== 'warmup' && s.type !== 'drop' && s.completed !== false) {
+            if (value <= 0 || !isDone(s)) continue;
+            if (isWork(s)) {
               const r = parseInt(s.reps, 10) || 0;
               if (!sessionTop || value > sessionTop.value || (value === sessionTop.value && r > sessionTop.repsNum)) {
                 sessionTop = { value, repsNum: r, t: sessionTime, set: s, iso: session.completedAt || session.createdAt };
               }
             }
+            if (!isWork(s) && eligibleByKey.get(key).onlyWork) continue;
             // Best = heaviest; same weight -> more reps; same reps -> most recent. The
             // history array comes in key order, not chronological, so without the
             // explicit tiebreak the winner of a tie was whichever session came first.
