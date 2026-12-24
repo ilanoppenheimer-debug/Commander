@@ -47,6 +47,7 @@ describe('historial: lo puro', () => {
     // lunes 00:00 local: todavía esta semana
     expect(agrupar([{ completedAt: '2026-12-21T00:00:00-03:00' }, { completedAt: '2026-12-20T23:59:00-03:00' }], AHORA).map((g) => g.titulo)).toEqual(['Esta semana', 'Semana pasada']);
     expect(fechaFila('2026-12-22T18:40:00-03:00')).toEqual(['Mar', '22 dic']);
+    for (const vacio of [null, undefined, '']) expect(fechaFila(vacio)).toEqual(['—', '']);
   });
   it('ejercicios a mano: lo marcado en «Mis 1RM»; sin marcas, los tres más repetidos de barra o mancuerna', () => {
     const comparable = (ex) => ex.equipment === 'barbell';

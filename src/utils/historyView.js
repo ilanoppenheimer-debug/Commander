@@ -53,7 +53,7 @@ export const agrupar = (sesiones, now = Date.now()) => {
 
 const CORTOS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 export const fechaFila = (iso) => {
-  const d = new Date(iso);
+  const d = new Date(iso ?? NaN); // `new Date(null)` sería 1970
   if (Number.isNaN(d.getTime())) return ['—', ''];
   return [CORTOS[d.getDay()], `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3).toLowerCase()}`];
 };
