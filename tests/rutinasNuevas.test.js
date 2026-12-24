@@ -69,7 +69,6 @@ describe('Rutinas, diseño nuevo', () => {
     expect(screen.getByRole('heading', { name: 'IRON CMDR' })).toBeTruthy(); expect(screen.queryByText('Iron Cmdr')).toBeNull();
     expect(screen.getByTestId('bloque').textContent).toBe('6A · Resiliencia· sesión 3LEGS 2 · TORSO 1');
     expect(boton(/COPIAR CONTEXTO/).className).toContain('bg-volt'); expect(boton(/PEGAR RUTINA/).className).not.toContain('bg-volt');
-    expect(boton(/COPIAR CONTEXTO/).className).toContain('h-[88px]');
     expect(screen.getByTestId('ultima').textContent).toBe('TORSOAyer · 74 min · 2 series');
     expect(screen.queryByText(/Respaldo completo/)).toBeNull();
     expect((await db.blocks.toArray())[0].name).toBe('Bloque 6A — Resiliencia'); // el dato no cambia
@@ -174,15 +173,28 @@ describe('Rutinas, diseño nuevo', () => {
     expect(screen.queryByText('Agregar ejercicio')).toBeNull();
   });
 
-  it('sin plantillas: una línea, sin botones; con solo archivadas se puede llegar a ellas', async () => {
-    const linea = 'Se crean al importar una rutina o al guardar una sesión';
+  it('sin plantillas activas ni archivadas no se muestra nada', async () => {
     await montar({ datos: {} });
-    expect(screen.getByText(linea)).toBeTruthy(); expect(screen.queryByRole('button', { name: /Plantillas/ })).toBeNull();
-    cleanup();
+    expect(screen.queryByRole('button', { name: /Plantillas/ })).toBeNull();
+    expect(screen.queryByText(/Se crean al importar/)).toBeNull();
+    expect(boton(/ENTRENAMIENTO LIBRE/).closest('div').parentElement.querySelectorAll('section')).toHaveLength(0);
+  });
+
+  it('solo con archivadas sigue «Plantillas (0)» y al abrirla van directo, sin texto', async () => {
     await montar({ datos: { routines: [rt('r3', 'DL VIEJA', { archived: true })] } });
     await abrirPlantillas(0);
-    expect(screen.getByText(linea)).toBeTruthy();
-    click(boton('Archivadas (1)')); expect(filas()).toEqual(['DL VIEJA']);
+    expect(filas()).toEqual(['DL VIEJA']);
+    expect(screen.queryByRole('button', { name: /Archivadas/ })).toBeNull();
+    expect(screen.queryByText(/Se crean al importar/)).toBeNull();
+  });
+
+  it('las tarjetas miden 80 px, muestran solo el título y los lectores de pantalla oyen la descripción', async () => {
+    await montar();
+    for (const [titulo, detalle] of [['COPIAR CONTEXTO', 'Para pedir la próxima rutina'], ['PEGAR RUTINA', 'La que te mandó el Coach']]) {
+      const b = boton(new RegExp(`^${titulo}\\s*${detalle}$`));
+      expect(b.className).toContain('h-20');
+      expect(screen.getByText(detalle).className).toBe('sr-only');
+    }
   });
 });
 
