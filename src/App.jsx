@@ -35,6 +35,8 @@ import { trashRoutine } from "./db/trash";
 import SettingsModal from "./components/settings/SettingsModal";
 import Modal from "./components/ui/Modal";
 import HistoryTab from "./components/history/HistoryTab";
+import HistoryNew from "./components/history/HistoryNew";
+import { SIN_FILTROS } from "./utils/historyView";
 import { useAccentCssVar } from "./hooks/useAccentCssVar";
 import { useNewDesign, useDesignCssVar } from "./hooks/useNewDesign";
 import { useDesignStore } from "./stores/designStore";
@@ -110,6 +112,7 @@ function AppMain() {
   const [historyExFilter,    setHistoryExFilter]    = useState('');
   const [historyPeriod,      setHistoryPeriod]      = useState('all');
   const [historySort,        setHistorySort]        = useState('newest');
+  const [historyFiltros,     setHistoryFiltros]     = useState(SIN_FILTROS); // diseño nuevo (zona 6)
   const [platesSubTab,       setPlatesSubTab]       = useState('target');
   const [workSubTab,         setWorkSubTab]         = useState('strength');
   const [showPreSessionPreview,    setShowPreSessionPreview]    = useState(false);
@@ -180,10 +183,13 @@ function AppMain() {
     (Array.isArray(dbAllBlocks) ? dbAllBlocks : []).filter(Boolean).forEach(b => map.set(b.id, b));
     return map;
   }, [dbAllBlocks]);
+  const activeBlockIds  = useMemo(() => safeActiveBlocks.map((b) => b.id), [safeActiveBlocks]);
   const isTraining      = session !== null;
   const fullBleedSession = newDesign && isTraining && activeTab === 'routines' && !!session; // la sesión nueva trae su cabecera y va de borde a borde
 
   const newRoutines = newDesign && !isTraining && activeTab === 'routines'; // zona 4: trae su encabezado y su fondo
+  const newHistory = newDesign && activeTab === 'history'; // zona 6
+  const historyFull = newHistory && !isTraining; // con una sesión en curso quedan el encabezado y los márgenes de siempre
 
   // «Ver» (o una copia fallida) abre el modal con el texto ya generado; null = lo genera el modal.
   const coach = useCoachImport({ notify: showNotify }); // diseño nuevo: pegar → nombres → revisión → iniciar (zona 5)
@@ -313,7 +319,7 @@ function AppMain() {
 
       <AdvancedTimer />
 
-      {!fullBleedSession && !newRoutines && (
+      {!fullBleedSession && !newRoutines && !historyFull && (
         <AppHeader
           isTraining={isTraining}
           history={safeHistory}
@@ -324,7 +330,7 @@ function AppMain() {
 
       <main className={fullBleedSession
         ? 'flex-1 min-h-0 overflow-y-auto w-full bg-ic-bg pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] relative'
-        : newRoutines
+        : newRoutines || historyFull
         ? 'flex-1 overflow-y-auto w-full bg-ic-bg text-ic-text pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] relative'
         : 'flex-1 overflow-y-auto max-w-md md:max-w-5xl lg:max-w-6xl xl:max-w-[88rem] mx-auto w-full p-4 md:px-6 lg:px-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] relative'}>
 
@@ -394,7 +400,21 @@ function AppMain() {
           />
         )}
 
-        {activeTab === 'history' && (
+        {newHistory && (
+          <div className={historyFull ? undefined : '-mx-4 md:-mx-6 lg:-mx-8'}>
+          <HistoryNew
+            history={safeHistory} blocksById={blocksById} activeBlockIds={activeBlockIds}
+            mode={historyMode} setMode={setHistoryMode} search={historySearch} setSearch={setHistorySearch}
+            filtros={historyFiltros} setFiltros={setHistoryFiltros}
+            onOpenSession={setDetailSession}
+            onOpenTrend={(name, equipment) => { setTrendEquipment(equipment); setTrendExercise(name); }}
+            onOpenSettings={() => setShowSettings(true)}
+            onStartTraining={() => { setActiveTab('routines'); startFreestyleSession(); }}
+          />
+          </div>
+        )}
+
+        {!newDesign && activeTab === 'history' && (
           <HistoryTab
             history={safeHistory} blocksById={blocksById} barUnit={barUnit}
             historyMode={historyMode} setHistoryMode={setHistoryMode}
