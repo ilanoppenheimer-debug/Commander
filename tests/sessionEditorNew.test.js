@@ -174,10 +174,20 @@ describe('editor en pantalla', () => {
     expect(fila.exercises[0]).toMatchObject({ equipment: 'smith', exerciseNotes: 'pausa' });
   });
 
-  it('+ Ejercicio y Cambiar ejercicio abren el selector', async () => {
-    await abrir();
-    click(boton('+ Ejercicio'));
-    expect(screen.getAllByRole('dialog').length).toBeGreaterThan(1);
+  it('+ Ejercicio y Cambiar ejercicio pasan por el selector', async () => {
+    const { cb } = await abrir();
+    const elegir = async () => {
+      fireEvent.change(await screen.findByPlaceholderText('Buscar ejercicio...'), { target: { value: 'Press Banca Inclinado' } });
+      const titulo = screen.getByRole('heading', { name: /Seleccionar ejercicio/ });
+      click((await screen.findAllByText('Press Banca Inclinado')).at(-1));
+      await waitFor(() => expect(titulo.isConnected).toBe(false));
+    };
+    click(boton('+ Ejercicio')); await elegir();
+    click(boton('Opciones de Press Banca')); click(boton('Cambiar ejercicio')); await elegir();
+    await guardar(cb);
+    const ex = (await guardada()).exercises;
+    expect(ex.map((e) => e.name)).toEqual(['Press Banca Inclinado', 'Bicicleta', 'Press Banca Inclinado']);
+    expect(ex[0].replacedFrom).toEqual({ name: 'Press Banca', equipment: 'barbell', tag: null });
   });
 
   it('doble toque: un solo guardado y un solo respaldo', async () => {
