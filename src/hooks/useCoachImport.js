@@ -1,15 +1,28 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { readRoutine, applyRoutine, defaultSaveMode } from '../utils/routineImport/flow';
 import { looksLikeRoutine, namesToAsk } from '../components/coach/coachText';
 import { useSessionStore } from '../stores/sessionStore';
+import { readReady, writeReady, clearReady, subscribeReady, withReadyLock, shownState, needsReview, validDecisions } from '../utils/routineImport/readyRoutine';
 
 const CLOSED = { step: null };
+const ACTIVE = 'Hay una sesión en curso. Termínala antes de iniciar otra.';
+const GONE = 'Esta rutina ya no está lista: se inició o se descartó en otra ventana.';
+const unique = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
-// Estado del flujo «pegar → nombres → revisión → iniciar» (zona 5, F2). Vive en App. Nada de esto se guarda ni se registra: el
-// texto pegado solo está en memoria, y lo único que escribe es applyRoutine al tocar INICIAR.
+const reviewState = (reading, queue, extra = {}) => ({
+  step: queue.length ? 'names' : 'review', reading, queue, index: 0, overrides: {}, measurement: {}, equipment: {},
+  saveMode: defaultSaveMode(reading), applying: false, error: null, replacing: null, ...extra,
+});
+
+// Estado del flujo «pegar → nombres → revisión → iniciar» y de la rutina lista (zona 5). Vive en App. El texto pegado solo está
+// en memoria salvo que el atleta la deje lista; en la base solo escribe applyRoutine al iniciar.
 export function useCoachImport({ notify }) {
   const [state, setState] = useState(CLOSED);
   const [reading, setReading] = useState(false);
+  const [ready, setReady] = useState(readReady);
+  const [readyBusy, setReadyBusy] = useState(false);
+  const readyRunning = useRef(false);
+  useEffect(() => subscribeReady(() => setReady(readReady())), []);
   const seq = useRef(0); // cerrar el flujo descarta lo que se estaba leyendo
   const busy = useRef(false);
   const patch = (p) => setState((s) => ({ ...s, ...p }));
@@ -25,8 +38,7 @@ export function useCoachImport({ notify }) {
       else openPaste({ text: raw, errors: r.errors });
       return;
     }
-    const queue = namesToAsk(r);
-    setState({ step: queue.length ? 'names' : 'review', reading: r, queue, index: 0, overrides: {}, measurement: {}, equipment: {}, saveMode: defaultSaveMode(r), applying: false, error: null });
+    setState(reviewState(r, namesToAsk(r), { source: raw, readyId: null }));
   };
 
   // `readText` se llama en el mismo toque (antes de cualquier espera). `focusOnFail`: el botón PEGAR de la hoja.
@@ -68,24 +80,83 @@ export function useCoachImport({ notify }) {
   // En la revisión.
   const setOverride = (coachName, name) => setState((s) => ({ ...s, overrides: { ...s.overrides, [coachName]: name }, error: null }));
 
-  const start = async () => {
-    if (state.applying) return;
-    const mine = seq.current;
-    patch({ applying: true, error: null });
+  // Aplica y parte la sesión. Con `readyId`, primero vuelve a leer lo guardado (otra copia pudo iniciarla) y la borra solo si partió.
+  const apply = async (r, decisions, readyId) => {
     // Un solo aviso con lo del bloque, DESPUÉS de partir: al iniciar sale el aviso de volumen y el toast es uno solo.
     const messages = [];
     let settled = false;
     const flush = () => setTimeout(() => { if (messages.length) notify(messages.splice(0).join(' · '), 'info', 6000); }, 100);
     const onBlockMessage = (m) => { messages.push(m); if (settled) flush(); };
-    const { reading: r, saveMode, overrides, measurement, equipment } = state;
-    const result = await applyRoutine(r, { saveMode, overrides, measurement, equipment }, { onBlockMessage });
+    const run = async () => {
+      if (readyId && readReady()?.id !== readyId) return { ok: false, reason: 'gone' };
+      const result = await applyRoutine(r, decisions, { onBlockMessage });
+      if (result.ok && readyId) clearReady(readyId);
+      return result;
+    };
+    const result = await (readyId ? withReadyLock(run) : run());
     settled = true;
     flush();
+    return result;
+  };
+  const failure = (result) => ({ 'active-session': ACTIVE, gone: GONE }[result.reason] || `No se pudo iniciar: ${result.message}`);
+
+  const start = async () => {
+    if (state.applying) return;
+    const mine = seq.current;
+    patch({ applying: true, error: null, replacing: null });
+    const { reading: r, saveMode, overrides, measurement, equipment, readyId } = state;
+    const result = await apply(r, { saveMode, overrides, measurement, equipment }, readyId);
     if (mine !== seq.current) return;
     if (result.ok) { close(); return; }
     if (result.reason === 'busy') { patch({ applying: false }); return; }
-    patch({ applying: false, error: result.reason === 'active-session' ? 'Hay una sesión en curso. Termínala antes de iniciar otra.' : `No se pudo iniciar: ${result.message}` });
+    patch({ applying: false, error: failure(result) });
   };
 
-  return { ...state, loading: reading, paste, review, close, choose, setOverride, patch, start };
+  // «Dejar lista para después»: lo único que escribe es localStorage. Si ya hay otra, primero pregunta.
+  const saveForLater = ({ replace = false } = {}) => {
+    const { reading: r, source, saveMode, overrides, measurement, equipment, readyId } = state;
+    const other = readReady();
+    if (other && other.id !== readyId && !replace) { patch({ replacing: other.name }); return; }
+    const routineId = r.parsed.id;
+    const saved = writeReady({
+      id: readyId || unique(), savedAt: new Date().toISOString(), text: source, name: r.parsed.name, count: r.parsed.exercises.length,
+      routineId, decisions: { saveMode, overrides, measurement, equipment }, seen: shownState(r, { overrides, routineId }),
+    });
+    if (saved) close();
+    else patch({ replacing: null, error: 'No se pudo guardar la rutina para después' });
+  };
+
+  // Tocar la rutina lista: se vuelve a leer contra los datos de ahora. Si algo cambió y toca decidirlo, abre la revisión.
+  const startReady = async () => {
+    if (readyRunning.current || busy.current) return;
+    const stored = readReady();
+    if (!stored || stored.id !== ready?.id) { setReady(stored); return; }
+    if (useSessionStore.getState().session) { notify(ACTIVE, 'error'); return; }
+    readyRunning.current = true;
+    setReadyBusy(true);
+    const mine = seq.current;
+    try {
+      const r = await readRoutine(stored.text);
+      if (mine !== seq.current || useSessionStore.getState().session) return;
+      if (!r.ok) { openPaste({ text: stored.text, errors: r.errors }); return; }
+      r.parsed = { ...r.parsed, id: stored.routineId }; // reintentar no crea otra plantilla
+      const { decisions, lost } = await validDecisions(r, stored.decisions);
+      const queue = namesToAsk(r).filter((n) => !decisions.overrides[n]);
+      if (lost || queue.length || needsReview(stored.seen, shownState(r, { overrides: decisions.overrides, routineId: stored.routineId }))) {
+        setState(reviewState(r, queue, { ...decisions, source: stored.text, readyId: stored.id }));
+        return;
+      }
+      const result = await apply(r, decisions, stored.id);
+      if (!result.ok && result.reason !== 'busy') notify(failure(result), 'error');
+    } catch (e) {
+      notify(`No se pudo iniciar: ${e.message}`, 'error');
+    } finally {
+      readyRunning.current = false;
+      setReadyBusy(false);
+    }
+  };
+
+  const discardReady = (id) => clearReady(id);
+
+  return { ...state, loading: reading, paste, review, close, choose, setOverride, patch, start, saveForLater, ready, readyBusy, startReady, discardReady };
 }

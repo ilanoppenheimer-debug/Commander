@@ -24,6 +24,7 @@ import {
   createAutoBackup, listAutoBackups, restoreFromAutoBackup, downloadAutoBackupAsFile,
 } from '../services/backupService';
 import { getDatabaseCounts, clearAllData } from '../db/repository';
+import { clearReady } from '../utils/routineImport/readyRoutine';
 import { getSetting, getCustomExercises, getAllHistory } from '../db/repository';
 import { getRecentLogs, exportLogsAsText } from '../services/logger';
 import { buildExerciseExport } from '../utils/exerciseExport';
@@ -190,6 +191,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
     try {
       await downloadBackupAsFile(); // safety backup first
       await clearAllData();
+      clearReady(); // la rutina lista vive fuera de la base
       showNotify?.('Listo. Recarga la app.', 'success');
     } catch (e) {
       showNotify?.('Error: ' + String(e), 'error');
