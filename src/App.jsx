@@ -36,6 +36,7 @@ import SettingsModal from "./components/settings/SettingsModal";
 import Modal from "./components/ui/Modal";
 import HistoryTab from "./components/history/HistoryTab";
 import HistoryNew from "./components/history/HistoryNew";
+import { PROGRESO_INICIAL } from "./components/history/ProgresoNew";
 import { SIN_FILTROS } from "./utils/historyView";
 import { useAccentCssVar } from "./hooks/useAccentCssVar";
 import { useNewDesign, useDesignCssVar } from "./hooks/useNewDesign";
@@ -116,6 +117,7 @@ function AppMain() {
   const [historyPeriod,      setHistoryPeriod]      = useState('all');
   const [historySort,        setHistorySort]        = useState('newest');
   const [historyFiltros,     setHistoryFiltros]     = useState(SIN_FILTROS); // diseño nuevo (zona 6)
+  const [progreso,           setProgreso]           = useState(PROGRESO_INICIAL); // zona 7: ejercicio, período y lista
   const [platesSubTab,       setPlatesSubTab]       = useState('target');
   const [workSubTab,         setWorkSubTab]         = useState('strength');
   const [showPreSessionPreview,    setShowPreSessionPreview]    = useState(false);
@@ -425,7 +427,7 @@ function AppMain() {
             mode={historyMode} setMode={setHistoryMode} search={historySearch} setSearch={setHistorySearch}
             filtros={historyFiltros} setFiltros={setHistoryFiltros}
             onOpenSession={setDetailSession}
-            onOpenTrend={(name, equipment) => { setTrendEquipment(equipment); setTrendExercise(name); }}
+            progreso={progreso} setProgreso={setProgreso} onAviso={showNotify}
             onOpenSettings={() => setShowSettings(true)}
             onStartTraining={() => { setActiveTab('routines'); startFreestyleSession(); }}
           />

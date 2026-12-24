@@ -132,7 +132,7 @@ describe('historial en pantalla', () => {
     expect(within(hoja()).queryByRole('button', { name: 'Este bloque' })).toBeNull();
   });
 
-  it('búsqueda y filtros siguen puestos al cambiar de pestaña; «Progreso» muestra las tendencias', async () => {
+  it('búsqueda y filtros siguen puestos al cambiar de pestaña; pasar por «Progreso» no los borra', async () => {
     await montar();
     click(boton('Filtrar')); click(enHoja('1 año')); click(enHoja('Ver 5 sesiones'));
     buscar('legs'); expect(filas()).toHaveLength(2);
