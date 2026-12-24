@@ -51,6 +51,7 @@ import { useContextCopy } from "./hooks/useContextCopy";
 import { useCoachImport } from "./hooks/useCoachImport";
 import CoachImport from "./components/coach/CoachImport";
 import SessionDetailModal from "./components/history/SessionDetailModal";
+import SessionDetailNew from "./components/history/SessionDetailNew";
 import SessionEditor from "./components/history/SessionEditor";
 import PreSessionModal from "./components/modals/PreSessionModal";
 import { useHistory, useRoutines, useCustomExercises, useActiveBlocksLive, useAllBlocksLive } from "./db/hooks";
@@ -435,7 +436,19 @@ function AppMain() {
           <TrendModal exName={trendExercise} equipment={trendEquipment} label={variantLabel(trendExercise, trendEquipment)} history={safeHistory} barUnit={barUnit} onClose={() => { setTrendExercise(null); setTrendEquipment(null); }} />
         )}
 
-        {detailSession && !editingSession && (
+        {newDesign && detailSession && !editingSession && (
+          <SessionDetailNew
+            session={detailSession} blocksById={blocksById} barUnit={barUnit} covered={!!trendExercise}
+            onClose={() => setDetailSession(null)}
+            onEdit={(s) => { setDetailSession(null); setEditingSession(s); }}
+            onDeleted={() => setDetailSession(null)}
+            onOpenTrend={(name, equipment = null) => { setTrendEquipment(equipment); setTrendExercise(name); }} // el detalle queda debajo
+            onGoToRoutines={(name) => { setDetailSession(null); setActiveTab('routines'); showNotify(`Plantilla creada: ${name}`, 'success'); }}
+            onError={(msg) => showNotify(msg, 'error')}
+          />
+        )}
+
+        {!newDesign && detailSession && !editingSession && (
           <SessionDetailModal
             session={detailSession}
             barUnit={barUnit}

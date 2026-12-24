@@ -1,12 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
 import { X, Edit3, Trash2, Save, FileText, TrendingUp, AlertTriangle, Check, Share2, FilePenLine } from 'lucide-react';
 import Modal from '../ui/Modal';
-import { saveRoutine, getAllRoutines } from '../../db/repository';
-import { nextTemplateName } from '../../utils/routineNaming';
-import { trashSession } from '../../db/trash';
+import { useSessionActions } from '../../hooks/useSessionActions';
 import { SessionExportModal } from './SessionExportModal';
 import { UpdateRoutineModal } from '../routineUpdate/UpdateRoutineModal';
-import { db } from '../../db/database';
 import { getMeasurement, getCompanion } from '../../constants/exerciseMetadata';
 import { formatSetSummary } from '../../utils/formatters';
 import { companionKind } from '../../utils/companion';
@@ -33,78 +30,16 @@ const SET_TYPE_COLORS = {
 
 export default function SessionDetailModal({ session, barUnit = 'kg', onClose, onEdit, onDeleted, onOpenTrend, onGoToRoutines }) {
   const [confirmDelete,      setConfirmDelete]      = useState(false);
-  const [deleting,           setDeleting]           = useState(false);
   const [showExportModal,    setShowExportModal]    = useState(false);
   const [showUpdateRoutine,  setShowUpdateRoutine]  = useState(false);
-  const [originRoutine,      setOriginRoutine]      = useState(null);
-  const [allRoutines,        setAllRoutines]        = useState([]);
   const [showRoutinePicker,  setShowRoutinePicker]  = useState(false);
-  const [savingTemplate,     setSavingTemplate]     = useState(false);
-  const savingRef = useRef(false); // guarda de reentrada: un segundo toque antes de que termine el guardado no crea otra plantilla
-
-  useEffect(() => {
-    if (session?.routineId) {
-      db.routines.where('routineId').equals(session.routineId).first()
-        .then(r => setOriginRoutine(r ?? null)).catch(() => {});
-    }
-    getAllRoutines().then(setAllRoutines).catch(() => {});
-  }, [session?.routineId]);
+  const { originRoutine, setOriginRoutine, allRoutines, savingTemplate, deleting, remove: handleDelete, saveAsTemplate: handleDuplicateAsTemplate } = useSessionActions(session, { onClose, onDeleted, onGoToRoutines });
 
   const exercises = Array.isArray(session?.exercises) ? session.exercises : [];
   const totalSets = exercises.reduce((sum, ex) => sum + (Array.isArray(ex?.sets) ? ex.sets.length : 0), 0);
   const totalVolume = exercises.reduce((sum, ex) =>
     sum + (Array.isArray(ex?.sets) ? ex.sets.reduce((s2, s) => s2 + (s.weight || 0) * (s.reps || 0), 0) : 0), 0
   );
-
-  // Borrar manda la sesión a la Papelera (Ajustes → Datos): se puede restaurar durante 30 días, así que ya no hace
-  // falta el backup previo. Actúa por fila (_id), no por historyId.
-  const handleDelete = async () => {
-    setDeleting(true);
-    try {
-      let key = session._id;
-      if (key == null) key = (await db.history.where('historyId').equals(session.historyId).first())?._id;
-      await trashSession(key);
-      onDeleted?.();
-      onClose();
-    } catch (e) {
-      console.error('Delete failed', e);
-    } finally {
-      setDeleting(false);
-    }
-  };
-
-  const handleDuplicateAsTemplate = async () => {
-    if (savingRef.current) return;
-    savingRef.current = true;
-    setSavingTemplate(true);
-    try {
-      // La lista se relee al tocar (la del modal puede estar vieja): el nombre no debe chocar con una plantilla recién creada.
-      const current = await getAllRoutines().catch(() => allRoutines);
-      const newRoutine = {
-        id: `routine-${crypto.randomUUID()}`,
-        name: nextTemplateName(session.name, current),
-        lastPerformed: null,
-        exercises: exercises.map((ex, i) => ({
-          id: `ex-${i}-${Date.now()}`,
-          name: ex.name,
-          equipment: ex.equipment ?? null,
-          sets: Array.isArray(ex.sets) ? ex.sets.map(s => ({
-            weight: 0,
-            reps: s.reps || 0,
-            rpe: 0,
-            type: 'normal',
-          })) : [],
-        })),
-      };
-      await saveRoutine(newRoutine);
-      onClose();
-      onGoToRoutines?.(newRoutine.name);
-    } catch (e) {
-      console.error('Guardar como plantilla falló', e);
-      savingRef.current = false;
-      setSavingTemplate(false);
-    }
-  };
 
   return (
     <Modal isOpen onClose={onClose} size="xl">
