@@ -9,7 +9,7 @@ import ProgresoNew, { PROGRESO_INICIAL } from '../src/components/history/Progres
 import { db } from '../src/db/database.js';
 import { setSetting } from '../src/db/repository.js';
 import * as sessions from '../src/stores/sessionStore.js';
-import { saveExerciseMeta, getTracked1RM } from '../src/constants/exerciseMetadata.js';
+import { saveExerciseMeta, getTracked1RM, setTracked1RM } from '../src/constants/exerciseMetadata.js';
 import { buildExerciseShareText } from '../src/utils/exerciseHistoryLines.js';
 import { textoSerie, textoSeries, fechaCorta } from '../src/utils/progresoData.js';
 
@@ -76,6 +76,13 @@ describe('Progreso en pantalla', () => {
     expect(filas()[0]).toMatch(/^21 dic100 × 4@8\d+(,5)?$/);
     click(boton('Mejores'));
     expect(filas()[0]).toContain('130 × 3@9');
+  });
+
+  it('al entrar abre el primer fijado, no el que más sesiones tiene', () => {
+    setTracked1RM('Press Banca', true);
+    abrir();
+    expect(boton('Press Banca').getAttribute('aria-pressed')).toBe('true');
+    expect(chips()).toEqual(['Press Banca', 'Otros ▾']);
   });
 
   it('tocar la curva muestra el punto más cercano y no abre nada', () => {
