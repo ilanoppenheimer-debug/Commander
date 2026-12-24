@@ -222,8 +222,29 @@ describe('seguridad al iniciar', () => {
   it('«Solo iniciar» no espera al bloque', async () => {
     await preparar();
     const l = await readRoutine(md);
-    vi.spyOn(blocks, 'upsertBlockFromCoach').mockReturnValue(new Promise(() => {}));
+    let soltar;
+    vi.spyOn(blocks, 'upsertBlockFromCoach').mockReturnValue(new Promise((r) => { soltar = r; }));
     expect((await applyRoutine(l, { saveMode: 'temporary' }, { start: inicia })).ok).toBe(true);
+    soltar({ action: 'created', block: null, archived: [], warnings: [] });
+  });
+
+  it('«Solo iniciar» con el bloque demorado: si no parte, el reintento espera ese guardado y queda un solo bloque', async () => {
+    await preparar({});
+    const l = await readRoutine(md);
+    const real = blocks.upsertBlockFromCoach;
+    let soltar; const freno = new Promise((r) => { soltar = r; });
+    const upsert = vi.spyOn(blocks, 'upsertBlockFromCoach').mockImplementation(async (m) => { await freno; return real(m); });
+    const falla = () => { throw new Error('no partió'); };
+    expect(await applyRoutine(l, { saveMode: 'temporary' }, { start: falla })).toMatchObject({ ok: false, reason: 'error' });
+    const start = vi.fn(inicia);
+    const reintento = applyRoutine(l, { saveMode: 'temporary' }, { start });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(start).not.toHaveBeenCalled(); expect(upsert).toHaveBeenCalledTimes(1);
+    soltar();
+    expect((await reintento).ok).toBe(true);
+    await waitFor(async () => expect(upsert.mock.results).toHaveLength(2));
+    await Promise.all(upsert.mock.results.map((r) => r.value));
+    expect(await db.blocks.count()).toBe(1);
   });
 });
 

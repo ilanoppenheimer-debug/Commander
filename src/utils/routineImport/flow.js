@@ -72,6 +72,9 @@ const blockMessages = (result) => [...(result.archived?.length ? [archivedMessag
 const hasActiveSession = () => useSessionStore.getState().session != null;
 
 let running = false;
+// El guardado del bloque que «Solo iniciar» deja corriendo: la sesión no lo espera, pero otro intento no escribe hasta que termine
+// (bien o mal). Sin esto, un reintento podía no ver el bloque todavía y crearlo dos veces.
+let pendingBlock = Promise.resolve();
 
 // Aplica las decisiones y parte la sesión. Mismo orden que el asistente viejo: ejercicios nuevos → metadatos → medición →
 // bloque (con su respaldo) → plantilla con blockId → sesión. Con «Solo iniciar» no se espera al bloque: la sesión manda.
@@ -84,6 +87,8 @@ export const applyRoutine = async (reading, decisions = {}, { start, onBlockMess
   if (hasActiveSession()) return { ok: false, reason: 'active-session' };
   running = true;
   try {
+    await pendingBlock;
+    if (hasActiveSession()) return { ok: false, reason: 'active-session' };
     const { mappings, existing } = reading;
     const { overrides = {}, measurement = {}, equipment = {}, saveMode = defaultSaveMode(reading) } = decisions;
     const parsed = {
@@ -106,7 +111,8 @@ export const applyRoutine = async (reading, decisions = {}, { start, onBlockMess
         (result) => { blockMessages(result).forEach((m) => onBlockMessage(m)); return result; },
         (e) => { onBlockMessage(`Bloque no procesado: ${e.message}`); return null; },
       );
-      if (!temporary) {
+      if (temporary) pendingBlock = upsert; // nunca rechaza
+      else {
         const result = await upsert;
         if (result && result.action !== 'skipped-closed') blockId = result.block?.id ?? null;
       }
