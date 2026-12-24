@@ -106,7 +106,7 @@ const mayor = (series, comparar) => series.reduce((m, s) => (!m || comparar(s, m
 
 /**
  * Una fila por sesión, la más reciente primero: { sesion, t, series, mejor, est, rpe }.
- * `series`: las hechas, sin calentamiento salvo que no haya otra cosa. `mejor`: la del estimado del día (la misma cuenta de la
+ * `series`: las hechas (las de solo peso no, si hay alguna con reps o tiempo), sin calentamiento salvo que no haya otra cosa. `mejor`: la del estimado del día (la misma cuenta de la
  * curva); sin estimado, la de más peso y reps; por tiempo, la más larga.
  */
 export const filas = (history, entrada, puntos = curva(history, entrada)) => {
@@ -116,8 +116,10 @@ export const filas = (history, entrada, puntos = curva(history, entrada)) => {
   for (const sesion of lista(history)) {
     const todas = lista(sesion?.exercises).filter((ex) => ex?.name && coincide(ex)).flatMap((ex) => lista(ex.sets).filter(hecha));
     if (!todas.length) continue;
-    const trabajo = todas.filter((s) => s.type !== 'warmup');
-    const series = trabajo.length ? trabajo : todas;
+    const conRepsOTiempo = todas.filter((s) => num(s.reps) > 0 || num(s.seconds) > 0);
+    const validas = conRepsOTiempo.length ? conRepsOTiempo : todas;
+    const trabajo = validas.filter((s) => s.type !== 'warmup');
+    const series = trabajo.length ? trabajo : validas;
     let est = estimados.get(tiempo(sesion)) ?? null;
     let mejor;
     if (entrada.kind === 'tiempo') mejor = mayor(series, (a, b) => num(a.seconds) - num(b.seconds));

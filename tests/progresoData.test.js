@@ -128,6 +128,12 @@ describe('curva y listas', () => {
     expect(filas.map((f) => [f.mejor.weight, f.est == null])).toEqual([[75, false], [70, false], ['', true], [80, true]]); // la importada sin implemento no está en la curva, como hoy
   });
 
+  it('una serie con peso y sin reps no le gana a una hecha', () => {
+    const h = [sesion(1, ex('Dominadas', 'bodyweight', s(5, 6), s(20, '')))];
+    const [f] = P.filas(h, P.ejercicios(h)[0]);
+    expect([f.mejor.reps, f.series.length]).toEqual([6, 1]);
+  });
+
   it('solo calentamiento: se muestra igual', () => {
     const h = [sesion(1, ex('X', 'barbell', s(20, 10, 0, { type: 'warmup' })))];
     expect(P.filas(h, P.ejercicios(h)[0])[0].series).toHaveLength(1);
