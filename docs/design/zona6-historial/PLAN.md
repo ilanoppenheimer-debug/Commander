@@ -1,6 +1,6 @@
 # Zona 6 — Historial: sesiones, detalle y edición
 
-**Estado: por implementar.** Aprobado por Ilan (24 diciembre 2026). Mockups: `historial.png` (sesiones, detalle, filtros, ⋯) y `historial-editar.png` (edición). En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo», salvo el corte H1.
+**Estado: H1 a H3 en `main`; H4 en revisión.** Aprobado por Ilan (24 diciembre 2026). Mockups: `historial.png` (sesiones, detalle, filtros, ⋯) y `historial-editar.png` (edición). En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo», salvo el corte H1.
 
 **Para qué se usa:** abrir una sesión y mandársela al Coach; a veces, mirar un ejercicio; al editar, casi siempre corregir un peso, reps o RPE.
 
@@ -61,12 +61,29 @@ Es la misma pantalla del detalle. **Todo es un borrador hasta GUARDAR.**
 3. Se escribe **la misma fila**, con el mismo `_id` e `historyId`. Solo cambia lo editado y `updatedAt`: fecha, duración, `blockIds`, número de sesión, `finishedAt`, plan del Coach y cualquier campo desconocido se conservan.
 4. Doble toque: un solo guardado. Si falla, el borrador sigue abierto.
 5. Después de guardar, el detalle muestra lo nuevo, y ENVIAR AL COACH también.
+6. Si la sesión cambió en otra ventana o ya no existe, no se guarda: se avisa y el borrador queda abierto.
+7. Antes de escribir se compara la fila anterior con la nueva. Ejercicios y series se emparejan por `id` cuando es único y, si no, por su posición original. Un cambio que no se pidió impide guardar; al logger van solo las rutas, sin valores.
+8. Vaciar un campo guarda «» (como la sesión), nunca 0.
+9. **Deshacer**, 10 s desde el aviso, y ningún otro aviso lo tapa (los demás esperan). En su propia transacción repone la fila anterior completa solo si la actual es exactamente la guardada; no recrea una sesión borrada.
+10. La subida a Drive (el respaldo previo) va después de guardar y nadie la espera.
+
+El respaldo se restaura en Ajustes → Datos y **restaura toda la base**. Una versión anterior de la app contaría los respaldos de edición en su grupo «previos».
 
 ## Cortes (un PR cada uno, base main)
 - **H1 — FC o dificultad** (sección 1), en los dos diseños.
 - **H2 — Sesiones y filtros** (sección 2).
 - **H3 — Detalle** (sección 3). «Editar» abre el editor de hoy.
 - **H4 — Editar** (sección 4). Toca datos: último, y con su propia revisión.
+
+## Lo que no calzaba con el plan (aprobado por Ilan)
+- No hay «favoritos de Mis 1RM»: se ofrecen los ejercicios marcados para mostrarse ahí; sin marcas, los tres de barra o mancuerna más repetidos.
+- Historial no tiene engranaje: Ajustes se abre desde Rutinas. Con una sesión en curso, el encabezado se queda.
+- Una sesión con dos bloques no lleva cuadradito; «Este bloque» junta todos los bloques activos.
+- Drop y AMRAP se ven como D y A.
+- El botón atrás de Android no se maneja en ninguna pantalla: «atrás» es el de la app.
+- La línea de contexto «· último …» sigue sin dificultad ni FC.
+- En el diseño nuevo ya no están los períodos semana, mes y 6 meses ni el orden por volumen. «Actualizar plantilla» usa la ventana de antes.
+- El teclado del mockup de edición no es el de la sesión (orden 1-2-3 y tecla C). Se usó el de la sesión, como dice el texto: 7-8-9 arriba y mantener ⌫ borra todo.
 
 ## Pruebas
 - Diseño viejo: goldens 0 diff (en H1, solo las series mal leídas).

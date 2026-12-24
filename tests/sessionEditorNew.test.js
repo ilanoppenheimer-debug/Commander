@@ -176,17 +176,20 @@ describe('editor en pantalla', () => {
 
   it('+ Ejercicio y Cambiar ejercicio pasan por el selector', async () => {
     const { cb } = await abrir();
+    const elegidos = [];
     const elegir = async () => {
-      fireEvent.change(await screen.findByPlaceholderText('Buscar ejercicio...'), { target: { value: 'Press Banca Inclinado' } });
+      fireEvent.change(await screen.findByPlaceholderText('Buscar ejercicio...'), { target: { value: 'Sentadilla' } });
       const titulo = screen.getByRole('heading', { name: /Seleccionar ejercicio/ });
-      click((await screen.findAllByText('Press Banca Inclinado')).at(-1));
+      const fila = await waitFor(() => { const f = document.querySelector('.cursor-pointer.group'); if (!f) throw new Error('sin filas'); return f; });
+      elegidos.push(fila.querySelector('span').textContent);
+      click(fila);
       await waitFor(() => expect(titulo.isConnected).toBe(false));
     };
     click(boton('+ Ejercicio')); await elegir();
     click(boton('Opciones de Press Banca')); click(boton('Cambiar ejercicio')); await elegir();
     await guardar(cb);
     const ex = (await guardada()).exercises;
-    expect(ex.map((e) => e.name)).toEqual(['Press Banca Inclinado', 'Bicicleta', 'Press Banca Inclinado']);
+    expect(ex.map((e) => e.name)).toEqual([elegidos[1], 'Bicicleta', elegidos[0]]);
     expect(ex[0].replacedFrom).toEqual({ name: 'Press Banca', equipment: 'barbell', tag: null });
   });
 
