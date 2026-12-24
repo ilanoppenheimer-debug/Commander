@@ -180,7 +180,7 @@ function Revision({ flow, onBuscar }) {
         )}
       </div>
 
-      <div className="mt-3 min-h-0 flex-1 overflow-y-auto">
+      <div className="mt-3 min-h-0 overflow-y-auto" data-testid="lista">
         {avisos.length > 0 && (
           <ul className="border-t border-ic-line pt-2 pb-2 space-y-2" data-testid="avisos">
             {(todos ? avisos : avisos.slice(0, 3)).map((a, i) => (
