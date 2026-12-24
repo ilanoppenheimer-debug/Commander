@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, ChevronDown, TrendingUp, StickyNote, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, TrendingUp, FileText, X } from 'lucide-react';
 import { useSessionActions } from '../../hooks/useSessionActions';
 import { SheetFrame } from '../session-new/SheetFrame';
 import { typeBadge } from '../session-new/format';
@@ -40,7 +40,7 @@ function Serie({ set, opciones }) {
           {insignia && <span data-testid="tipo" className={`w-6 h-6 rounded-[6px] border-[1.5px] inline-flex items-center justify-center text-xs font-semibold ${insignia.cls} ${linea.hecha ? '' : 'opacity-40'}`}>{insignia.label}</span>}
         </span>
         <span className="flex-1 min-w-0 truncate font-cond font-extrabold text-[21px]">{linea.texto}</span>
-        {nota && <StickyNote size={17} className="shrink-0" role="img" aria-label="Con nota" />}
+        {nota && <FileText size={17} className="shrink-0" role="img" aria-label="Con nota" />}
         {linea.dificultad && (
           <span className="shrink-0 flex items-center gap-2 font-cond font-extrabold text-[17px] text-ic-muted">
             <span className={`w-2.5 h-2.5 rounded-full ${PUNTO[linea.dificultad.nivel]}`} />{linea.dificultad.texto}
@@ -60,8 +60,8 @@ function Ejercicio({ ex, onOpenTrend }) {
   return (
     <div>
       <div className="flex items-center gap-2">
-        <h3 className="min-w-0 font-cond font-extrabold text-[21px] leading-tight uppercase break-words">{nombre}</h3>
-        {implemento && <span className="shrink-0 text-[13px] text-ic-muted">{implemento}</span>}
+        <h3 className="min-w-0 font-cond font-extrabold text-[20px] leading-tight uppercase break-words">{nombre}</h3>
+        {implemento && <span className="shrink-0 text-[13px] text-ic-muted first-letter:uppercase inline-block">{implemento}</span>}
         <button type="button" onClick={() => onOpenTrend(ex.name, ex.equipment || null)} aria-label={`Progreso de ${nombre}`} className="ml-auto h-11 w-11 -mr-3 shrink-0 flex items-center justify-center text-ic-muted"><TrendingUp size={18} /></button>
       </div>
       {ex?.exerciseNotes?.trim() && <Nota texto={ex.exerciseNotes.trim()} />}
@@ -99,7 +99,7 @@ export default function SessionDetailNew({ session, blocksById, barUnit = 'kg', 
   const { originRoutine, setOriginRoutine, allRoutines, savingTemplate, deleting, remove, saveAsTemplate } = useSessionActions(session, { onClose, onDeleted, onGoToRoutines, onError });
   const nombre = session.name || 'Entrenamiento Libre';
   const bloque = session.blockIds?.length === 1 ? blocksById?.get(session.blockIds[0]) : null;
-  const tapado = covered || !!hoja || reporte || actualizar;
+  const tapado = covered || !!hoja || actualizar; // el reporte se queda él con el Escape
 
   useEffect(() => { raiz.current?.focus(); }, []);
   useEffect(() => {
