@@ -19,7 +19,8 @@ function useVisibleArea() {
   return area;
 }
 
-export function ReportSheet({ text, onText, edited, loading, copied, copyFailed, onCopy, canShare, sharing, onShare, onClose }) {
+// El Contexto (zona 5) reutiliza la hoja con `title`, `textLabel`, `tabs` y `error`; sin ellos es el reporte de siempre.
+export function ReportSheet({ title = 'Reporte', textLabel = 'Reporte de la sesión', tabs = null, error = null, text, onText, edited, loading, copied, copyFailed, onCopy, canShare, sharing, onShare, onClose }) {
   const ref = useRef(null);
   const area = useVisibleArea();
   const close = useRef(onClose); close.current = onClose;
@@ -35,25 +36,28 @@ export function ReportSheet({ text, onText, edited, loading, copied, copyFailed,
 
   return (
     <SheetFrame
-      label="Reporte" dialogRef={ref} capa="z-[210]" alto="h-[calc(100%-2.5rem)]" estilo={area} testid="report-backdrop"
+      label={title} dialogRef={ref} capa="z-[210]" alto="h-[calc(100%-2.5rem)]" estilo={area} testid="report-backdrop"
       // Los eventos de un portal suben por el árbol de React: sin frenarlos llegan a la tarjeta o al detalle que abrieron el reporte.
       onBackdrop={(e) => { e.stopPropagation(); if (!edited) onClose(); }} // editado: solo ✕ o Escape, para no perderlo de un toque
       onInside={(e) => e.stopPropagation()}
     >
       <div className="flex items-center shrink-0 min-h-[44px]">
-        <h2 className="flex-1 font-cond font-extrabold text-[32px] leading-none uppercase">Reporte</h2>
+        <h2 className="flex-1 font-cond font-extrabold text-[32px] leading-none uppercase">{title}</h2>
         <button type="button" aria-label="Cerrar" onClick={onClose} className="h-11 w-11 -mr-2 shrink-0 flex items-center justify-center text-ic-muted"><X size={22} /></button>
       </div>
-      {loading ? (
+      {tabs}
+      {error ? (
+        <div role="alert" className="mt-2 flex-1 min-h-0 flex items-center justify-center rounded-xl bg-ic-bg p-3 text-sm text-int-yellow">{error}</div>
+      ) : loading ? (
         <div className="mt-2 flex-1 min-h-0 flex items-center justify-center rounded-xl bg-ic-bg text-sm text-ic-muted">Generando…</div>
       ) : (
         <textarea
-          aria-label="Reporte de la sesión" value={text} onChange={(e) => onText(e.target.value)}
+          aria-label={textLabel} value={text} onChange={(e) => onText(e.target.value)}
           className="mt-2 flex-1 min-h-0 w-full resize-none rounded-xl bg-ic-bg p-3 font-mono text-[12px] leading-snug text-ic-text outline-none"
         />
       )}
       {copyFailed && <p role="alert" className="mt-2 shrink-0 text-[13.5px] text-int-yellow">No se pudo copiar. Selecciona el texto y cópialo a mano.</p>}
-      <button type="button" onClick={onCopy} disabled={loading} className="mt-3 h-14 w-full shrink-0 flex items-center justify-center gap-2 rounded-[28px] bg-volt text-on-volt font-cond font-extrabold text-2xl tracking-[0.08em] disabled:opacity-40">
+      <button type="button" onClick={onCopy} disabled={loading || !!error} className="mt-3 h-14 w-full shrink-0 flex items-center justify-center gap-2 rounded-[28px] bg-volt text-on-volt font-cond font-extrabold text-2xl tracking-[0.08em] disabled:opacity-40">
         {copied ? <><Check size={20} strokeWidth={3} />COPIADO</> : 'COPIAR'}
       </button>
       {canShare && (

@@ -54,6 +54,7 @@ import PreSessionModal from "./components/modals/PreSessionModal";
 import { useHistory, useRoutines, useCustomExercises, useActiveBlocksLive, useAllBlocksLive } from "./db/hooks";
 import RoutineImportWizard from "./components/import/RoutineImportWizard";
 import CoachContextModal from "./components/import/CoachContextModal";
+import ContextSheet from "./components/import/ContextSheet";
 import { SessionExportModal } from "./components/history/SessionExportModal";
 import { buildRoutineClone, findActiveByName, uniqueRoutineName } from "./utils/routineNaming";
 import { saveRoutine, addCustomExercise, removeCustomExercise } from "./db/repository";
@@ -510,7 +511,9 @@ function AppMain() {
       {newDesign && <CoachImport flow={coach} history={safeHistory} customExercises={safeCustomExs} />}
 
       {showCoachContext && (
-        <CoachContextModal initialText={newDesign ? coachContext.text : null} copyFailed={newDesign && coachContext.failed} onCopied={newDesign ? contextCopy.markCopied : undefined} onClose={() => setShowCoachContext(false)} />
+        newDesign
+          ? <ContextSheet initialText={coachContext.text} copyFailed={coachContext.failed} onCopied={contextCopy.markCopied} onClose={() => setShowCoachContext(false)} />
+          : <CoachContextModal onClose={() => setShowCoachContext(false)} />
       )}
       {newDesign && closeSheet && (
         <CloseSheet
