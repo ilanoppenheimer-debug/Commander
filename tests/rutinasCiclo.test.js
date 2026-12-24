@@ -100,7 +100,7 @@ describe('copiar con un toque', () => {
     await copiar();
     expect(screen.queryByText('Contexto para Coach')).toBeNull();
     expect(portapapeles).toHaveLength(1);
-    expect(copiado().textContent).toBe('CONTEXTO COPIADOHace un momento ·Ver');
+    expect(copiado().textContent).toBe('CONTEXTO COPIADOHace un momento ·Ver'); expect(copiado().className).toContain('h-20'); // la pantalla no salta
     expect(volt()).toEqual(['PEGAR RUTINA']);
     expect(localStorage.getItem(COPIED_AT_KEY)).toBe(String(AHORA));
   });
@@ -133,7 +133,7 @@ describe('copiar con un toque', () => {
     const tarjeta = boton(/COPIAR CONTEXTO/);
     await act(async () => { tarjeta.click(); tarjeta.click(); }); // los dos antes de que React desactive el botón
     const espera = await waitFor(() => boton(/COPIANDO…/));
-    expect(espera.disabled).toBe(true); expect(espera.getAttribute('aria-busy')).toBe('true');
+    expect(espera.disabled).toBe(true); expect(espera.className).toContain('h-20'); expect(screen.getByText('Un momento').className).toBe('sr-only'); expect(espera.getAttribute('aria-busy')).toBe('true');
     click(espera);
     expect(copiado()).toBeNull(); expect(portapapeles).toEqual([]); expect(freno.llamadas).toBe(1);
     // cambiar de pestaña no lo cancela

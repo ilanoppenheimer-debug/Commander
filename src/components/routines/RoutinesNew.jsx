@@ -21,10 +21,10 @@ const Triangulo = () => (
 );
 
 const Tarjeta = ({ titulo, detalle, icon: Icon, volt, ...props }) => (
-  <button type="button" {...props} className={`w-full h-[88px] rounded-[20px] flex items-center gap-3 pl-[18px] pr-4 text-left ${volt ? 'bg-volt text-on-volt' : 'bg-ic-surface text-ic-text'}`}>
+  <button type="button" {...props} className={`w-full h-20 rounded-[20px] flex items-center gap-3 pl-[18px] pr-4 text-left ${volt ? 'bg-volt text-on-volt' : 'bg-ic-surface text-ic-text'}`}>
     <span className="flex-1 min-w-0">
       <span className="block truncate font-cond font-extrabold text-[30px] leading-none">{titulo}</span>
-      <span className="block mt-[5px] text-[13px] font-medium opacity-70">{detalle}</span>
+      <span className="sr-only">{detalle}</span>
     </span>
     <span className={`h-[54px] w-[54px] shrink-0 rounded-full bg-ic-bg flex items-center justify-center ${volt ? 'text-volt' : 'text-ic-text'}`}><Icon size={26} strokeWidth={2.4} /></span>
   </button>
@@ -44,7 +44,7 @@ function useReloj() {
 
 // Con el contexto copiado: tocar la tarjeta copia de nuevo; «Ver» abre el texto.
 const Copiado = ({ hace: cuando, onCopy, onVer }) => (
-  <div className="relative w-full h-[88px] rounded-[20px] bg-ic-surface flex items-center gap-3 pl-[18px] pr-4" data-testid="copiado">
+  <div className="relative w-full h-20 rounded-[20px] bg-ic-surface flex items-center gap-3 pl-[18px] pr-4" data-testid="copiado">
     <button type="button" aria-label="Copiar de nuevo" onClick={onCopy} className="absolute inset-0 rounded-[20px]" />
     <span className="relative flex-1 min-w-0 pointer-events-none">
       <span className="block truncate font-cond font-extrabold text-[30px] leading-none text-ic-muted">CONTEXTO COPIADO</span>
@@ -126,8 +126,7 @@ export default function RoutinesNew({
   const last = history[0];
   const series = last ? countSessionSets(last) : 0;
   const meta = last ? [hace(last.completedAt), last.durationSec > 0 ? `${Math.round(last.durationSec / 60)} min` : null, series > 0 ? plural(series, 'serie') : null].filter(Boolean).join(' · ') : '';
-  const sinPlantillas = activeRoutines.length === 0;
-  const Vacio = () => <p className="py-4 text-[13.5px] text-ic-muted">Se crean al importar una rutina o al guardar una sesión</p>;
+  const sinActivas = activeRoutines.length === 0;
   const filas = (lista) => <ul>{lista.map((r) => <Fila key={fila.rowKey(r)} routine={r} {...fila} />)}</ul>;
 
   return (
@@ -178,29 +177,27 @@ export default function RoutinesNew({
         </section>
       )}
 
-      <section className="mt-3.5 pb-4">
-        {sinPlantillas && archivedRoutines.length === 0 ? <div className="border-t border-ic-line"><Vacio /></div> : (
-          <>
-            <button type="button" aria-expanded={templatesExpanded} onClick={() => setTemplatesExpanded((v) => !v)} className="w-full h-[52px] flex items-center border-y border-ic-line text-left text-[14.5px] font-semibold text-ic-muted">
-              <span className="flex-1">Plantillas ({activeRoutines.length})</span>
-              {templatesExpanded ? <ChevronDown size={18} className="text-ic-faint" /> : <ChevronRight size={18} className="text-ic-faint" />}
-            </button>
-            {templatesExpanded && (
-              <>
-                {sinPlantillas ? <Vacio /> : filas(activeRoutines)}
-                {archivedRoutines.length > 0 && (
-                  <>
-                    <div className="flex justify-end">
-                      <button type="button" aria-expanded={showArchivedTemplates} onClick={() => setShowArchivedTemplates((v) => !v)} className="min-h-[44px] text-[13px] font-semibold text-ic-faint">Archivadas ({archivedRoutines.length})</button>
-                    </div>
-                    {showArchivedTemplates && <div className="text-ic-muted">{filas(archivedRoutines)}</div>}
-                  </>
-                )}
-              </>
-            )}
-          </>
-        )}
-      </section>
+      {!(sinActivas && archivedRoutines.length === 0) && (
+        <section className="mt-3.5 pb-4">
+          <button type="button" aria-expanded={templatesExpanded} onClick={() => setTemplatesExpanded((v) => !v)} className="w-full h-[52px] flex items-center border-y border-ic-line text-left text-[14.5px] font-semibold text-ic-muted">
+            <span className="flex-1">Plantillas ({activeRoutines.length})</span>
+            {templatesExpanded ? <ChevronDown size={18} className="text-ic-faint" /> : <ChevronRight size={18} className="text-ic-faint" />}
+          </button>
+          {templatesExpanded && (sinActivas ? <div className="text-ic-muted">{filas(archivedRoutines)}</div> : (
+            <>
+              {filas(activeRoutines)}
+              {archivedRoutines.length > 0 && (
+                <>
+                  <div className="flex justify-end">
+                    <button type="button" aria-expanded={showArchivedTemplates} onClick={() => setShowArchivedTemplates((v) => !v)} className="min-h-[44px] text-[13px] font-semibold text-ic-faint">Archivadas ({archivedRoutines.length})</button>
+                  </div>
+                  {showArchivedTemplates && <div className="text-ic-muted">{filas(archivedRoutines)}</div>}
+                </>
+              )}
+            </>
+          ))}
+        </section>
+      )}
     </div>
   );
 }
