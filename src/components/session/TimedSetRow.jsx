@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { CheckCircle2, Circle, X as XIcon, StickyNote, Play, Square, XCircle, Pencil, Maximize2 } from 'lucide-react';
 import { formatSeconds } from '../../utils/formatters';
+import { companionKind, isValidHr, HR_MIN, HR_MAX } from '../../utils/companion';
 import { NoteModal } from './NoteModal';
 import { SecondsNumPad } from '../keypad/SecondsNumPad';
 import { markHoldMinimized, unmarkHoldMinimized, isHoldMinimized } from '../../utils/timedSetTimerStorage';
@@ -65,6 +66,7 @@ export const TimedSetRow = ({
   const [showNoteModal, setShowNoteModal] = useState(false);
   const [hrEditing, setHrEditing] = useState(false);
   const [hrDraft, setHrDraft] = useState('');
+  const [hrFuera, setHrFuera] = useState(false);
 
   // Full-screen view of the hold (countdown + running). Presentation only: the state
   // machine, the persisted timestamps and the ■ logic live in useTimedSetHold.
@@ -99,7 +101,9 @@ export const TimedSetRow = ({
   const commitHr = () => {
     setHrEditing(false);
     const n = parseFloat(hrDraft);
-    if (!isNaN(n) && n > 0) onUpdateField('companionValue', hrDraft);
+    if (isNaN(n) || n <= 0) return;
+    if (isValidHr(n)) onUpdateField('companionValue', hrDraft);
+    else { setHrFuera(true); setTimeout(() => setHrFuera(false), 3000); } // un 2 se leería como dificultad
   };
 
   // ── Seconds cell content ─────────────────────────────────────────────────────
@@ -156,7 +160,11 @@ export const TimedSetRow = ({
 
   // ── Companion cell content ───────────────────────────────────────────────────
   let companionContent = <span className="text-slate-700 font-normal">—</span>;
-  if (companion === 'difficulty') {
+  // Una serie hecha muestra lo que tiene guardado; una por hacer ofrece lo que diga la configuración.
+  const shownKind = (isDone && companionKind(set?.companionValue, companion)) || companion;
+  if (hrFuera) {
+    companionContent = <span role="alert" className="text-red-400">{HR_MIN}–{HR_MAX}</span>;
+  } else if (shownKind === 'difficulty') {
     companionContent = (
       <div className="flex items-center justify-center gap-1.5">
         {DIFFICULTY_LEVELS.map(lvl => (
@@ -171,7 +179,7 @@ export const TimedSetRow = ({
         ))}
       </div>
     );
-  } else if (companion === 'hr') {
+  } else if (shownKind === 'hr') {
     if (hrEditing) {
       companionContent = (
         <input
@@ -235,9 +243,9 @@ export const TimedSetRow = ({
       {/* Companion — plain div, not <button>: the 'difficulty' branch renders its own
           nested <button> dots, and a <button> can't legally contain another <button>. */}
       <div
-        onClick={companion === 'hr' && !hrEditing ? () => { setHrDraft(set?.companionValue || ''); setHrEditing(true); } : undefined}
-        role={companion === 'hr' ? 'button' : undefined}
-        tabIndex={companion === 'hr' ? 0 : undefined}
+        onClick={shownKind === 'hr' && !hrEditing ? () => { setHrDraft(set?.companionValue || ''); setHrEditing(true); } : undefined}
+        role={shownKind === 'hr' ? 'button' : undefined}
+        tabIndex={shownKind === 'hr' ? 0 : undefined}
         className={`h-10 rounded-lg text-xs font-bold tabular-nums flex items-center justify-center transition-colors ${fieldBtnClass}`}
         aria-label="Compañero (dificultad / FC)"
       >

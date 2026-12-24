@@ -9,6 +9,7 @@ import { UpdateRoutineModal } from '../routineUpdate/UpdateRoutineModal';
 import { db } from '../../db/database';
 import { getMeasurement, getCompanion } from '../../constants/exerciseMetadata';
 import { formatSetSummary } from '../../utils/formatters';
+import { companionKind } from '../../utils/companion';
 import { EQUIPMENT_LABEL_ES } from '../../utils/exerciseVariant';
 import { fmtDateTime, fmtNumber } from '../../utils/dateFormat';
 import { plural } from '../../utils/plural';
@@ -147,6 +148,9 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
             // — same table as always, untouched.
             const isTime = getMeasurement(ex?.name) === 'time';
             const companion = isTime ? getCompanion(ex?.name) : undefined;
+            // El encabezado dice lo que hay guardado; sin valores, lo configurado; si hay de los dos, solo «Tiempo».
+            const kinds = [...new Set(isTime ? sets.map((s) => companionKind(s?.companionValue, companion)).filter(Boolean) : [])];
+            const header = kinds.length === 0 ? companion : kinds.length === 1 ? kinds[0] : undefined;
             return (
               <div key={ex?.id || exIdx} className="bg-slate-800 border border-slate-700 rounded-xl overflow-hidden">
                 <div className="px-4 pt-3 pb-2 border-b border-slate-700/60">
@@ -184,7 +188,7 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
                           <th className="py-2 text-left">Tipo</th>
                           {isTime ? (
                             <th className="py-2 text-right">
-                              Tiempo{companion === 'difficulty' ? ' · Dificultad' : companion === 'hr' ? ' · FC' : ''}
+                              Tiempo{header === 'difficulty' ? ' · Dificultad' : header === 'hr' ? ' · FC' : ''}
                             </th>
                           ) : (
                             <>
