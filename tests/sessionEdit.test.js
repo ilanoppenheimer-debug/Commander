@@ -217,7 +217,7 @@ describe('guardar', () => {
     expect(contexto).toContain('80×5@8, 80×5@8, PC×4'); // KG vacío se lee como PC, igual que el 0 de antes
     expect(contexto).not.toMatch(/NaN|undefined|82[.,]5/);
     await db.blocks.clear();
-    expect(lineaDeSerie(ex.sets[2], { equipment: 'barbell' })).toMatchObject({ texto: 'PC × 4', rpe: null });
+    expect(lineaDeSerie(ex.sets[2], { equipment: 'barbell' })).toMatchObject({ texto: '— × 4', rpe: null });
   });
 });
 

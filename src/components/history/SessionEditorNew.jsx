@@ -13,6 +13,7 @@ import { getMeasurement, getCompanion } from '../../constants/exerciseMetadata';
 import { EQUIPMENT_TYPES, SET_TYPES } from '../../constants/gymConstants';
 import { EQUIPMENT_LABEL_ES, offeredImplements } from '../../utils/exerciseVariant';
 import { leerSesion, guardarEdicion } from '../../services/sessionEditSave';
+import { logger } from '../../services/logger';
 import * as edit from '../../utils/sessionEdit';
 
 // Editar una sesión guardada, diseño nuevo (zona 6, H4). Todo es un borrador hasta GUARDAR: aquí no arrancan descansos, no se
@@ -71,7 +72,10 @@ export default function SessionEditorNew({ session, history, customExercises, ad
     leerSesion(session._id).then((fila) => {
       if (!vivo) return;
       if (!fila) { onCancel(null); return; }
-      setBase(fila); setBorrador(edit.crearBorrador(fila));
+      setBorrador(edit.crearBorrador(fila)); setBase(fila);
+    }).catch((e) => {
+      logger.error('No se pudo abrir la sesión para editar', { error: String(e?.name || 'Error') });
+      if (vivo) setAviso('No se pudo abrir la sesión. Toca Cancelar para volver.');
     });
     raiz.current?.focus();
     return () => { vivo = false; };
@@ -82,7 +86,8 @@ export default function SessionEditorNew({ session, history, customExercises, ad
 
   const cancelar = async () => {
     if (cambios && !(await confirm({ title: '¿Descartar los cambios?', message: 'La sesión queda como estaba.', confirmLabel: 'Descartar', danger: true }))) return;
-    onCancel(await leerSesion(session._id));
+    // Cancelar cierra siempre: sin borrador no hace falta leer, y si la lectura falla se vuelve con lo que había.
+    onCancel(borrador ? await leerSesion(session._id).catch(() => base) : session);
   };
 
   const tapado = !!teclado || !!menu || !!nota || !!selector;
