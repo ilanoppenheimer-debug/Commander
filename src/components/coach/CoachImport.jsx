@@ -6,7 +6,7 @@ import { EQUIPMENT_TYPES, SET_TYPES } from '../../constants/gymConstants';
 import { measurementNotices } from '../../utils/routineImport/flow';
 import { plural } from '../../utils/plural';
 import {
-  candidatesOf, blockLine, reviewNotices, supersetOf, setWeight, setReps, setRpe, templateLine, nameShownFor,
+  candidatesOf, blockLine, reviewNotices, supersetOf, suggestedEquipmentFor, setWeight, setReps, setRpe, templateLine, nameShownFor,
 } from './coachText';
 
 // Las hojas del flujo con el Coach (docs/design/zona5-coach/PLAN.md, secciones 1 a 3). El estado vive en useCoachImport.
@@ -73,7 +73,7 @@ const equipo = (id) => EQUIPMENT_TYPES.find((e) => e.id === id)?.label || id;
 const MEDICION = { reps: 'Reps', time: 'Tiempo' };
 const chip = (on) => `min-h-[44px] px-4 rounded-full text-sm font-semibold ${on ? 'bg-ic-text text-ic-bg' : 'bg-ic-bg text-ic-muted'}`;
 
-function Ejercicio({ flow, i, notices, open, onToggle, onBuscar }) {
+function Ejercicio({ flow, i, notices, primero, open, onToggle, onBuscar }) {
   const { reading, overrides } = flow;
   const ex = reading.parsed.exercises[i];
   const m = reading.mappings[ex.name] || { type: 'none' };
@@ -82,20 +82,18 @@ function Ejercicio({ flow, i, notices, open, onToggle, onBuscar }) {
   const notice = notices.find((n) => n.exerciseName === nombre);
   const conflicto = notice?.type === 'conflict' ? notice : null;
   const medicion = notice && (flow.measurement[nombre] ?? (conflicto ? conflicto.currentMeasurement : notice.measurementDetected));
-  const sugerido = m.suggestedEquipment && !ex.equipment && (!overrides[ex.name] || overrides[ex.name] === m.exerciseName) ? m.suggestedEquipment : null;
+  const sugerido = suggestedEquipmentFor(reading, ex, overrides);
   const usado = !!flow.equipment[ex.name];
-  const superserie = supersetOf(reading.parsed.exercises, i);
   const opciones = m.type === 'exact' ? [] : [...new Set([m.exerciseName, ...(m.alternatives || []), ...(m.type === 'fuzzy' ? candidatesOf(m) : [])].filter(Boolean))];
   if (overrides[ex.name] && overrides[ex.name] !== ex.name && m.type !== 'exact' && !opciones.includes(overrides[ex.name])) opciones.push(overrides[ex.name]);
   const notaQuitada = m.strippedNote && overrides[ex.name] !== ex.name ? m.strippedNote : null;
 
   return (
-    <li className={`border-t border-ic-line ${superserie ? 'border-l-2 border-l-volt pl-2.5' : ''}`} data-testid="ejercicio" data-superserie={superserie || undefined}>
+    <li className={primero ? '' : 'border-t border-ic-line'} data-testid="ejercicio">
       <button type="button" aria-expanded={open} onClick={onToggle} className="w-full min-h-[50px] py-1.5 flex items-center gap-2 text-left">
         <span className="flex-1 min-w-0">
           <span className="block break-words font-cond font-extrabold text-lg uppercase leading-tight" data-testid="nombre">{nombre}</span>
           {m.type === 'probable' && nombre !== ex.name && <span className="block text-xs text-ic-faint">Coach: {ex.name}</span>}
-          {superserie && <span className="block text-xs text-ic-muted">Superserie {superserie}</span>}
           {conflicto && <span className="block text-xs font-semibold text-int-yellow">La tenías en {MEDICION[conflicto.currentMeasurement].toLowerCase()} · viene en {MEDICION[conflicto.measurementDetected].toLowerCase()}</span>}
           {sugerido && !usado && <span className="block text-xs font-semibold text-int-yellow">Sin equipo · ¿{equipo(sugerido)}?</span>}
         </span>
@@ -120,6 +118,8 @@ function Ejercicio({ flow, i, notices, open, onToggle, onBuscar }) {
           {Array.isArray(ex.decisionAdaptativa) && ex.decisionAdaptativa.length > 0 && (
             <ul className="text-ic-muted">{ex.decisionAdaptativa.map((d, n) => <li key={n}>· {d}</li>)}</ul>
           )}
+          {/* Con «INICIANDO…» las decisiones ya se tomaron: cambiarlas no contaría. */}
+          <fieldset disabled={flow.applying} className="min-w-0 space-y-2.5 disabled:opacity-50">
           {notice && (
             <div role="radiogroup" aria-label={`Medición de ${nombre}`} className="flex gap-2">
               {Object.entries(MEDICION).map(([id, label]) => (
@@ -148,6 +148,7 @@ function Ejercicio({ flow, i, notices, open, onToggle, onBuscar }) {
               </button>
             </div>
           )}
+          </fieldset>
         </div>
       )}
     </li>
@@ -159,18 +160,33 @@ function Revision({ flow, onBuscar }) {
   const { parsed, existing } = reading;
   const [abierto, setAbierto] = useState(null);
   const [todos, setTodos] = useState(false);
-  const [nombres, setNombres] = useState(false);
+  const [viendo, setViendo] = useState({}); // cada «Ver» abre solo lo suyo
   const [cambiar, setCambiar] = useState(false);
   const bloque = blockLine(reading);
-  const avisos = reviewNotices(reading, saveMode);
+  const avisos = reviewNotices(reading, saveMode, flow.overrides);
   const notices = measurementNotices(parsed.exercises, reading.mappings, flow.overrides);
-  const detalle = [parsed.focus, parsed.duration ? `${parsed.duration} min` : null].filter(Boolean).join(' · ');
+  const duracion = parsed.duration ? `${parsed.duration} min` : '';
+  // Ejercicios seguidos de la misma superserie van juntos en una caja.
+  const grupos = [];
+  parsed.exercises.forEach((_, i) => {
+    const g = supersetOf(parsed.exercises, i);
+    const last = grupos[grupos.length - 1];
+    if (g && last?.g === g) last.items.push(i); else grupos.push({ g, items: [i] });
+  });
+  const ejercicio = (i, primero) => (
+    <Ejercicio key={i} flow={flow} i={i} notices={notices} primero={primero} open={abierto === i} onToggle={() => setAbierto(abierto === i ? null : i)} onBuscar={() => onBuscar(parsed.exercises[i].name)} />
+  );
   const opciones = [existing ? ['replace', 'Reemplazar'] : null, ['new', 'Nueva'], ['temporary', 'Solo iniciar']].filter(Boolean);
   return (
     <>
       <div className="shrink-0">
         <div className="flex items-start gap-2"><h2 className={`flex-1 min-w-0 ${titulo}`}>{parsed.name}</h2><Cerrar onClose={flow.close} disabled={flow.applying} /></div>
-        {detalle && <p className="mt-1 text-[13px] text-ic-muted">{detalle}</p>}
+        {(parsed.focus || duracion) && (
+          <p className="mt-1 flex text-[13px] text-ic-muted" data-testid="detalle">
+            {parsed.focus && <span className="min-w-0 truncate">{parsed.focus}</span>}
+            {duracion && <span className="shrink-0 whitespace-pre">{parsed.focus ? ' · ' : ''}{duracion}</span>}
+          </p>
+        )}
         {bloque && (
           <p className="mt-2.5 flex items-center gap-[9px] text-sm" data-testid="bloque">
             <span className="h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ backgroundColor: bloque.color }} />
@@ -187,9 +203,9 @@ function Revision({ flow, onBuscar }) {
               <li key={`${i}-${a.text}`}>
                 <div className="flex items-start gap-2">
                   <div className="flex-1 min-w-0"><Aviso>{a.text}</Aviso></div>
-                  {a.names && <button type="button" aria-expanded={nombres} onClick={() => setNombres((v) => !v)} className="-my-3 min-h-[44px] min-w-[44px] text-[13px] font-semibold">Ver</button>}
+                  {a.names && <button type="button" aria-expanded={!!viendo[a.text]} onClick={() => setViendo((v) => ({ ...v, [a.text]: !v[a.text] }))} className="-my-3 min-h-[44px] min-w-[44px] text-[13px] font-semibold">Ver</button>}
                 </div>
-                {a.names && nombres && <ul className="ml-[23px] mt-1 text-[13px] text-ic-muted">{a.names.map((n, i) => <li key={i}>{n}</li>)}</ul>}
+                {a.names && viendo[a.text] && <ul className="ml-[23px] mt-1 text-[13px] text-ic-muted">{a.names.map((n, i) => <li key={i}>{n}</li>)}</ul>}
               </li>
             ))}
             {avisos.length > 3 && (
@@ -198,9 +214,12 @@ function Revision({ flow, onBuscar }) {
           </ul>
         )}
         <ul>
-          {parsed.exercises.map((ex, i) => (
-            <Ejercicio key={i} flow={flow} i={i} notices={notices} open={abierto === i} onToggle={() => setAbierto(abierto === i ? null : i)} onBuscar={() => onBuscar(ex.name)} />
-          ))}
+          {grupos.map(({ g, items }) => (g ? (
+            <li key={items[0]} data-testid="superserie" className="my-2 rounded-[14px] bg-white/[0.04] px-3 py-2">
+              <p className="text-[11px] font-semibold tracking-[1.5px] text-ic-muted">SUPERSERIE</p>
+              <ul>{items.map((i, n) => ejercicio(i, n === 0))}</ul>
+            </li>
+          ) : ejercicio(items[0])))}
         </ul>
       </div>
 

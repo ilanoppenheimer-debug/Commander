@@ -4,7 +4,8 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { createElement } from 'react';
 import { render, screen, fireEvent, waitFor, cleanup, act, within } from '@testing-library/react';
-import { looksLikeRoutine, reviewNotices, blockLine } from '../src/components/coach/coachText.js';
+import { looksLikeRoutine, reviewNotices, blockLine, parserWarning } from '../src/components/coach/coachText.js';
+import { parseRoutineMarkdown } from '../src/utils/routineImport/parser.js';
 import { routineMd, exBlock } from './fixtures/builders.js';
 
 vi.mock('../src/services/logger', () => ({ logger: { debug() {}, info() {}, warn() {}, error() {} } }));
@@ -69,7 +70,7 @@ describe('pegar', () => {
     expect(boton(/PEGAR RUTINA/).disabled).toBe(true);
     await screen.findByRole('dialog', { name: 'Revisar rutina' });
     expect(screen.getByRole('heading', { name: 'LEGS' })).toBeTruthy();
-    expect(screen.getByText('Fuerza de base · 75 min')).toBeTruthy();
+    expect(screen.getByTestId('detalle').textContent).toBe('Fuerza de base · 75 min');
     expect(within(hoja()).queryByTestId('bloque')).toBeNull(); expect(screen.queryByTestId('avisos')).toBeNull();
     expect(screen.queryByText(/Dejar lista/)).toBeNull();
     expect(screen.getByTestId('plantilla').textContent).toBe('Se guarda como plantilla');
@@ -108,14 +109,20 @@ describe('pegar', () => {
   });
 
   it('rutina con errores: queda en el cuadro con los errores del parser; se corrige y REVISAR la procesa', async () => {
-    const roto = md().replace(/^---\n/, '\n---\n');
+    const roto = md({ header: 'fecha: 2026-11-30' });
     await montar({ texto: roto });
     await pegar('Pegar rutina');
     expect(cuadro().value).toBe(roto);
-    expect(screen.getByRole('alert').textContent).toBe('Falta bloque YAML inicial entre --- separadores');
+    expect(screen.getByRole('alert').textContent).toBe('Falta campo "nombre" en YAML');
     click(document.querySelector('[data-testid="coach-import"]')); expect(hoja()).toBeTruthy(); // con texto, tocar fuera no lo pierde
     fireEvent.change(cuadro(), { target: { value: md() } }); expect(screen.queryByRole('alert')).toBeNull();
     click(boton('REVISAR')); await screen.findByRole('dialog', { name: 'Revisar rutina' });
+  });
+
+  it('con cosas alrededor (frase, cercas, CRLF) va igual a la revisión', async () => {
+    await montar({ texto: `Aquí va:\r\n\`\`\`markdown\r\n${md().replace(/\n/g, '\r\n')}\r\n\`\`\`` });
+    await revisar();
+    expect(ejercicios()).toEqual(['Press Banca']);
   });
 
   it('✕, Escape o tocar fuera con el cuadro vacío cierran; lo que se estaba leyendo se descarta', async () => {
@@ -199,7 +206,7 @@ describe('revisión', () => {
     await revisar();
     expect(within(hoja()).getByTestId('bloque').textContent).toBe('4A · FuerzaNuevo · cierra 3A');
     expect(avisos()[0]).toBe('Se archiva 1 plantilla de 3A');
-    click(boton('Ver')); expect(screen.getByTestId('avisos').textContent).toContain('PULL');
+    click(screen.getAllByRole('button', { name: 'Ver' })[0]); expect(screen.getByTestId('avisos').textContent).toContain('PULL');
     expect(screen.getByTestId('plantilla').textContent).toBe('Reemplaza la plantilla LEGS');
     click(boton('Cambiar'));
     expect(within(screen.getByRole('radiogroup', { name: 'Plantilla' })).getAllByRole('radio').map((r) => [r.textContent, r.getAttribute('aria-checked')])).toEqual([['Reemplazar', 'true'], ['Nueva', 'false'], ['Solo iniciar', 'false']]);
@@ -209,8 +216,8 @@ describe('revisión', () => {
   });
 
   it('más de 3 avisos: 3 y «+N más»', async () => {
-    const vacio = (n) => exBlock({ name: n, rows: [] });
-    await montar({ datos, texto: conBloque([press, vacio('A1'), vacio('A2'), vacio('A3'), vacio('A4')]) });
+    const sinDescanso = (n) => exBlock({ name: n, bullets: ['equipo: barbell'], rows: [fila] });
+    await montar({ datos, texto: conBloque([press, sinDescanso('Press Banca'), sinDescanso('Sentadilla'), sinDescanso('Peso Muerto')]) });
     await revisar();
     expect(avisos()).toHaveLength(3);
     const mas = boton(/^\+\d más$/); click(mas); expect(avisos().length).toBeGreaterThan(3);
@@ -272,17 +279,71 @@ describe('revisión', () => {
   });
 
   it('superseries marcadas; las sueltas no', async () => {
-    await montar({ texto: md({ exercises: [raro, par, press] }), datos: { customExercises: [{ name: 'Molinete Zzyzx' }] } });
+    const letra = (l, name) => exBlock({ name, bullets: ['equipo: barbell', `superset: ${l}`, D], rows: [fila] });
+    const cajas = () => screen.queryAllByTestId('superserie').map((c) => [c.querySelector('p').textContent, within(c).getAllByTestId('nombre').length]);
+    await montar({ texto: md({ exercises: [letra('A', 'Press Banca'), letra('A', 'Sentadilla'), letra('B', 'Press Banca'), letra('B', 'Sentadilla'), press] }) });
     await revisar();
-    expect(screen.getAllByTestId('ejercicio').map((e) => e.dataset.superserie || '')).toEqual(['A', 'A', '']);
+    expect(cajas()).toEqual([['SUPERSERIE', 2], ['SUPERSERIE', 2]]);
+    expect(screen.getAllByTestId('ejercicio')).toHaveLength(5);
+    expect(hoja().textContent).not.toMatch(/Superserie [A-Z]/);
     cleanup();
     await montar({ texto: md({ exercises: [raro, press] }), datos: { customExercises: [{ name: 'Molinete Zzyzx' }] } });
     await revisar();
-    expect(screen.getAllByTestId('ejercicio').map((e) => e.dataset.superserie || '')).toEqual(['', '']); // una sola no es superserie
+    expect(cajas()).toEqual([]); // una sola no es superserie
+  });
+});
+
+describe('avisos del parser', () => {
+  const sinEquipo = (name) => exBlock({ name, bullets: [D], rows: [fila] });
+  const sinTabla = (name) => `# EJERCICIO: ${name}\n- equipo: barbell\n`;
+
+  it('reconoce los textos reales del parser', () => {
+    const { warnings } = parseRoutineMarkdown(md({ exercises: [press, sinEquipo('Con "comillas"'), sinTabla('Vacío Uno')] }));
+    expect(warnings.map(parserWarning).filter((w) => w.kind !== 'other')).toEqual([{ kind: 'no-equipment', name: 'Con "comillas"' }, { kind: 'omitted', name: 'Vacío Uno' }]);
+  });
+
+  it('«sin equipo» no se repite si la fila ya lo dice; sin sugerencia, queda', async () => {
+    await montar({ texto: md({ exercises: [sinEquipo('Press Inclinado Mancuernas'), sinEquipo('Molinete Zzyzx')] }), datos: { customExercises: [{ name: 'Molinete Zzyzx' }] } });
+    await revisar();
+    expect(screen.getByText('Sin equipo · ¿Mancuernas?')).toBeTruthy();
+    expect(avisos()).toEqual(['Ejercicio "Molinete Zzyzx" sin equipo — queda sin definir (el Coach debe declararlo)']);
+    abrir('Press Inclinado');
+    click(boton('Usar Mancuernas')); expect(avisos()).toHaveLength(1); // ya tiene equipo
+    click(boton('Crear «Press Inclinado Mancuernas» como nuevo'));
+    expect(avisos()).toHaveLength(2); // sin sugerencia, el aviso vuelve
+  });
+
+  it('los omitidos van juntos y antes que los demás; cada «Ver» abre lo suyo', async () => {
+    await montar({ datos: { blocks: [b3], routines: [plantilla('pull', 'PULL', { blockId: 'b3' })] }, texto: conBloque([sinEquipo('Molinete Zzyzx'), sinTabla('Vacío Uno'), press, sinTabla('Vacío Dos')]) });
+    await pegar('Nombre del ejercicio'); click(boton('CREAR'));
+    expect(avisos().slice(0, 2)).toEqual(['Se archiva 1 plantilla de 3A', 'Se omiten 2 ejercicios']);
+    const [archivo, omitidos] = screen.getAllByRole('button', { name: 'Ver' });
+    click(omitidos);
+    expect(screen.getByTestId('avisos').textContent).toMatch(/Vacío Uno.*Vacío Dos/);
+    expect(screen.getByTestId('avisos').textContent).not.toContain('PULL');
+    click(archivo); expect(screen.getByTestId('avisos').textContent).toContain('PULL');
+    click(omitidos); expect(screen.getByTestId('avisos').textContent).not.toContain('Vacío Uno');
   });
 });
 
 describe('iniciar', () => {
+  it('con «INICIANDO…» no se cambian nombres, medición ni equipo', async () => {
+    const iso = exBlock({ name: 'Press Inclinado Mancuernas', bullets: [D], rows: [['normal', 'PC', '30s', '-', '60s']] });
+    await montar({ texto: md({ exercises: [iso] }) });
+    await revisar(); abrir('Press Inclinado');
+    let soltar; vi.spyOn(db.routines, 'put').mockImplementation(() => new Promise((_, no) => { soltar = no; }));
+    const controles = () => ['Usar Mancuernas', 'Buscar otro', 'Press Inclinado', 'Crear «Press Inclinado Mancuernas» como nuevo'].map(boton).concat(screen.getAllByRole('radio'));
+    expect(controles().length).toBeGreaterThan(4);
+    click(boton('INICIAR'));
+    await screen.findByRole('button', { name: 'INICIANDO…' });
+    for (const c of controles()) expect(c.closest('fieldset').disabled).toBe(true);
+    act(() => { boton('Usar Mancuernas').click(); boton('Crear «Press Inclinado Mancuernas» como nuevo').click(); });
+    expect(ejercicios()).toEqual(['Press Inclinado']); expect(screen.queryByText(/Equipo: /)).toBeNull();
+    await waitFor(() => expect(soltar).toBeTruthy());
+    await act(async () => { soltar(new Error('x')); });
+    for (const c of controles()) expect(c.closest('fieldset').disabled).toBe(false);
+  });
+
   it('mientras trabaja «INICIANDO…»; dos toques, una sola sesión', async () => {
     await montar(); await revisar();
     const b = boton('INICIAR');

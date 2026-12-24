@@ -1,6 +1,7 @@
 // Zona 5, F1: el import de una rutina fuera del componente, en dos pasos. `readRoutine` solo LEE (texto, ejercicios, plantillas,
 // bloques); `applyRoutine` es lo único que escribe. El asistente viejo no usa esto: queda como está y es la referencia de paridad.
 import { parseRoutineMarkdown } from './parser';
+import { cleanRoutineText } from './cleanText';
 import { matchRoutineExercises } from './exerciseMatching';
 import { convertImportedToRoutine, findExistingTemplate, createExerciseFromImport, syncExerciseMetadataFromImport, detectMeasurementSignals } from './converter';
 import { setMeasurement } from '../../constants/exerciseMetadata';
@@ -31,7 +32,7 @@ const CLOSED = ['completed', 'archived'];
 
 export const readRoutine = async (text) => {
   try {
-    const result = parseRoutineMarkdown(text);
+    const result = parseRoutineMarkdown(cleanRoutineText(text));
     if (!result.success) return { ok: false, errors: result.errors, warnings: result.warnings || [] };
     const parsed = result.routine;
     const { mappings } = await matchRoutineExercises(parsed);

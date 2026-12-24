@@ -32,8 +32,23 @@ export const blockLine = (reading) => {
   };
 };
 
+// Los avisos del parser son texto: este es el ÚNICO lugar que los reconoce (probado contra el parser real).
+export const parserWarning = (text) => {
+  let m = /^Ejercicio "(.*)" sin tabla de series, se omite$/.exec(text);
+  if (m) return { kind: 'omitted', name: m[1] };
+  m = /^Ejercicio "(.*)" sin equipo — queda sin definir \(el Coach debe declararlo\)$/.exec(text);
+  return m ? { kind: 'no-equipment', name: m[1] } : { kind: 'other' };
+};
+
+// El implemento que la fila ofrece usar («Sin equipo · ¿X?»), o null.
+export const suggestedEquipmentFor = (reading, exercise, overrides) => {
+  const m = reading.mappings[exercise.name];
+  const same = !overrides[exercise.name] || overrides[exercise.name] === m?.exerciseName;
+  return m?.suggestedEquipment && !exercise.equipment && same ? m.suggestedEquipment : null;
+};
+
 // Avisos de una línea, primero los que cambian datos. Con el bloque ya cerrado no se cierra ni archiva nada: solo se dice eso.
-export const reviewNotices = (reading, saveMode) => {
+export const reviewNotices = (reading, saveMode, overrides = {}) => {
   const { parsed, existing, close, blockClosed, duplicate, warnings } = reading;
   const meta = parsed.blockMeta;
   const out = [];
@@ -47,7 +62,16 @@ export const reviewNotices = (reading, saveMode) => {
     if (duplicate) out.push({ text: `Ya hay una sesión ${parsed.sessionNum} de este bloque` });
     if (close && !close.target) out.push({ text: `No se encontró el bloque ${meta.closesCoachId} para cerrar` });
   }
-  return [...out, ...warnings.map((text) => ({ text }))];
+  const omitted = [];
+  const rest = [];
+  for (const text of warnings) {
+    const w = parserWarning(text);
+    if (w.kind === 'omitted') omitted.push(w.name);
+    // La fila ya lo dice, con su botón.
+    else if (!(w.kind === 'no-equipment' && parsed.exercises.some((e) => e.name === w.name && suggestedEquipmentFor(reading, e, overrides)))) rest.push({ text });
+  }
+  if (omitted.length) out.push({ text: `${omitted.length === 1 ? 'Se omite' : 'Se omiten'} ${plural(omitted.length, 'ejercicio')}`, names: omitted });
+  return [...out, ...rest];
 };
 
 // Grupos de superserie tal como se van a guardar: la misma letra en ejercicios seguidos (dos o más).
