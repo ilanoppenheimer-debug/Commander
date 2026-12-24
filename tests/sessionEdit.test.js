@@ -247,14 +247,16 @@ describe('respaldos de edición', () => {
 
   it('Drive: sin conexión no sube; conectado sube el respaldo previo, y el error vuelve como valor', async () => {
     const base = await poner(FILA());
-    await guardarEdicion(base, E.cambiarNombre(E.crearBorrador(base), 'N'));
-    expect(await subirRespaldoADrive()).toBeNull();
+    const primero = await guardarEdicion(base, E.cambiarNombre(E.crearBorrador(base), 'N'));
+    await guardarEdicion(primero.guardada, E.cambiarNombre(E.crearBorrador(primero.guardada), 'M')); // otro guardado antes de subir
+    const subir = () => subirRespaldoADrive(primero.respaldoId);
+    expect(await subir()).toBeNull();
     expect(drive.performDriveBackup).not.toHaveBeenCalled();
     drive.isSignedIn.mockResolvedValue(true);
-    expect(await subirRespaldoADrive()).toBeNull();
+    expect(await subir()).toBeNull();
     expect(drive.performDriveBackup.mock.calls[0][0].data.history[0].name).toBe('TORSO PRUEBA');
     drive.performDriveBackup.mockRejectedValueOnce(new Error('red'));
-    expect((await subirRespaldoADrive()).message).toBe('red');
+    expect((await subir()).message).toBe('red');
     drive.isSignedIn.mockResolvedValue(false);
   });
 });

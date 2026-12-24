@@ -27,7 +27,7 @@ export const guardarEdicion = async (base, borrador, { now = new Date() } = {}) 
       const rutas = inesperados(fresca, fila, borrador);
       if (rutas.length) return { ok: false, reason: 'unexpected', rutas };
       await db.history.put({ ...fila, updatedAt: now.toISOString() });
-      return { ok: true, previa: fresca, guardada: await db.history.get(base._id) };
+      return { ok: true, previa: fresca, guardada: await db.history.get(base._id), respaldoId: respaldo.id };
     }).then((r) => {
       if (r.reason === 'unexpected') logger.warn('Edición de sesión no guardada: cambios inesperados', { rutas: r.rutas });
       return r;
@@ -55,10 +55,10 @@ export const deshacerEdicion = async ({ previa, guardada }) => {
 };
 
 // Con Drive conectado, sube el respaldo previo a la edición. Va después de guardar y nadie lo espera. Devuelve el error, si lo hay.
-export const subirRespaldoADrive = async () => {
+export const subirRespaldoADrive = async (respaldoId) => {
   if (!(await isSignedIn().catch(() => false))) return null;
   try {
-    const copia = await db.backups.where('trigger').equals(MOTIVO_RESPALDO).last();
+    const copia = await db.backups.get(respaldoId); // la de ESTE guardado, aunque ya haya otra más nueva
     if (!copia) return await performDriveBackup(await createBackup()).then(() => null);
     const { id, trigger, createdAt, ...respaldo } = copia; // eslint-disable-line no-unused-vars
     await performDriveBackup(respaldo);

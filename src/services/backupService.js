@@ -186,7 +186,7 @@ export const createAutoBackup = async (trigger = 'manual') => {
   try {
     const snapshot = await createBackup();
     const entry = { ...snapshot, trigger, createdAt: new Date().toISOString() };
-    await db.backups.add(entry);
+    const id = await db.backups.add(entry);
 
     const all = await db.backups.orderBy('createdAt').toArray();
     const toDelete = [];
@@ -197,7 +197,7 @@ export const createAutoBackup = async (trigger = 'manual') => {
     await Promise.all(toDelete.map(b => db.backups.delete(b.id)));
 
     logger.info('Auto-backup created', { trigger });
-    return { success: true };
+    return { success: true, id };
   } catch (e) {
     logger.error('Auto-backup failed', { error: String(e) });
     return { success: false, error: String(e) };

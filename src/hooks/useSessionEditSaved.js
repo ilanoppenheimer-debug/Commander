@@ -16,6 +16,6 @@ export const useSessionEditSaved = ({ showNotify, setSession }) => {
   };
   return (resultado) => {
     showNotify('Cambios guardados', 'success', { duration: 10000, fijo: true, action: { label: 'Deshacer', onClick: () => deshacer(resultado) } });
-    subirRespaldoADrive().then((error) => { if (error) showNotify(userMessage(error), 'info'); }).catch(() => {});
+    subirRespaldoADrive(resultado.respaldoId).then((error) => { if (error) showNotify(userMessage(error), 'info'); }).catch(() => {});
   };
 };
