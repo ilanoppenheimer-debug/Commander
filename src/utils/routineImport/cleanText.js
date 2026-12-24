@@ -20,11 +20,8 @@ export const cleanRoutineText = (text) => {
     const closing = new RegExp(`^[ \\t]*${open[0]}{${open.length},}[ \\t]*$`);
     const lastExercise = body.reduce((last, l, i) => (l.startsWith('# EJERCICIO:') ? i : last), -1);
     const end = body.findIndex((l, i) => i > lastExercise && closing.test(l));
-    if (end >= 0) body = [...body.slice(0, end), '']; // lo que venga después ya no es la rutina
-    else {
-      const only = body.findIndex((l) => closing.test(l)); // la cerca envolvía solo el encabezado
-      if (only >= 0) body = body.filter((_, i) => i !== only);
-    }
+    // Lo que venga después ya no es la rutina. Una cerca que envuelve solo el encabezado queda: el parser la ignora.
+    if (end >= 0) body = [...body.slice(0, end), ''];
   }
   return body.join('\n');
 };
