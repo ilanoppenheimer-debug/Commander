@@ -323,12 +323,17 @@ describe('lo propio de la tarjeta nueva', () => {
     a.stop();
   }, 60000);
 
-  it('FC: campo nativo numérico; escribe al salir y solo si es > 0', async () => {
+  it('FC: campo nativo numérico; escribe al salir y solo entre 30 y 250', async () => {
     const a = await bootV('new', { rt: () => ({ id: null, name: 'B', exercises: [{ id: 'e-bi', name: BI, equipment: 'machine', restSeconds: 60, sets: [st('b1', { targetSeconds: 600 })] }] }) }); window.__a = a;
     const input = screen.getByLabelText('FC media');
     expect(input.getAttribute('inputmode')).toBe('numeric'); expect(bigText()).toBe('10:00');
     fireEvent.change(input, { target: { value: '0' } }); fireEvent.blur(input); await a.settle();
     expect(window.__a.store().exercises[0].sets[0].companionValue || '').toBe('');
+    for (const fuera of ['2', '29', '251']) {
+      fireEvent.change(input, { target: { value: fuera } }); fireEvent.blur(input); await a.settle();
+      expect(window.__a.store().exercises[0].sets[0].companionValue || '').toBe('');
+      expect(screen.getByRole('alert').textContent).toBe('La FC va de 30 a 250. No se guardó.');
+    }
     fireEvent.change(input, { target: { value: '132' } }); fireEvent.blur(input); await a.settle();
     expect(window.__a.store().exercises[0].sets[0].companionValue).toBe('132');
     a.stop();

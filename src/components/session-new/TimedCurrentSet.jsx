@@ -1,3 +1,4 @@
+import { HR_MIN, HR_MAX, isValidHr } from '../../utils/companion';
 import { useState } from 'react';
 import { Heart } from 'lucide-react';
 import { useTimedSetHold, hasRealValue } from '../../hooks/useTimedSetHold';
@@ -16,8 +17,15 @@ const stepWords = (step) => (step >= 60 ? `${step / 60} minuto${step >= 120 ? 's
 // «FC media ___ lpm»: input nativo con teclado numérico; escribe al salir del campo o con Enter, y solo si es > 0 (como la FC de la vista actual).
 function HrField({ value, onCommit }) {
   const [draft, setDraft] = useState(value ?? '');
-  const commit = () => { const n = parseFloat(draft); if (!Number.isNaN(n) && n > 0) onCommit(String(draft)); };
+  const [fuera, setFuera] = useState(false); // fuera de 30–250 no se guarda: un 2 se leería como dificultad
+  const commit = () => {
+    const n = parseFloat(draft);
+    if (Number.isNaN(n) || n <= 0) { setFuera(false); return; }
+    setFuera(!isValidHr(n));
+    if (isValidHr(n)) onCommit(String(draft));
+  };
   return (
+    <>
     <label className="mt-3 h-14 rounded-2xl border-[1.5px] border-ic-line flex items-center gap-3 px-4">
       <Heart size={22} className="text-int-red fill-current shrink-0" aria-hidden="true" />
       <span className="flex-1 text-[17px] text-ic-muted">FC media</span>
@@ -28,6 +36,8 @@ function HrField({ value, onCommit }) {
       />
       <span className="text-[17px] text-ic-muted">lpm</span>
     </label>
+    {fuera && <p role="alert" className="mt-1 text-[13px] text-int-red">La FC va de {HR_MIN} a {HR_MAX}. No se guardó.</p>}
+    </>
   );
 }
 

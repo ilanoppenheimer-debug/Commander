@@ -3,6 +3,7 @@ import { Heart } from 'lucide-react';
 import { SetRowNew } from './SetListNew';
 import { SecondsNumPad } from '../keypad/SecondsNumPad';
 import { clock, hasValue } from './format';
+import { companionKind } from '../../utils/companion';
 
 const DOT = { 1: 'bg-int-green', 2: 'bg-int-yellow', 3: 'bg-int-red' };
 
@@ -15,15 +16,16 @@ export const timedTime = (set) => {
 function TimedLine({ set, companion }) {
   const time = timedTime(set);
   const level = parseInt(set.companionValue, 10);
+  const kind = companionKind(set.companionValue, companion);
   return (
     <span className="inline-flex items-center gap-2.5">
       <span>{time}</span>
-      {companion === 'difficulty' && level >= 1 && level <= 3 && (
+      {kind === 'difficulty' && level >= 1 && level <= 3 && (
         <span className="inline-flex gap-1" aria-label={`Dificultad ${level}`}>
           {[1, 2, 3].map((n) => <span key={n} className={`w-2.5 h-2.5 rounded-full ${n <= level ? DOT[level] : 'bg-ic-faint'}`} />)}
         </span>
       )}
-      {companion === 'hr' && hasValue(set.companionValue) && (
+      {kind === 'hr' && hasValue(set.companionValue) && (
         <span className="inline-flex items-center gap-1 text-base text-ic-muted font-sans font-medium"><Heart size={14} className="fill-current" aria-hidden="true" />{parseInt(set.companionValue, 10)}</span>
       )}
     </span>

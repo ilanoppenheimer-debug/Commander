@@ -1,5 +1,6 @@
 import { fmtExportNumber } from './dateFormat';
 import { isUnsetRpe } from './rpe';
+import { companionKind } from './companion';
 
 export const formatWeight = (weight, unit = 'kg') => {
   if (weight === null || weight === undefined || weight === '') return '—';
@@ -46,9 +47,8 @@ export const formatVolume = (volume) => {
 // visual consistency across the app.
 const DIFFICULTY_SET_LABELS = { '1': 'Baja', '2': 'Media', '3': 'Alta' };
 
-// companion ('difficulty'|'hr'|undefined) is the exercise-level getCompanion() value —
-// callers that already resolved it (blockReport.js, per-exercise) pass it through;
-// omitting it just means the companion suffix doesn't print, time still does.
+// companion ('difficulty'|'hr'|undefined) is the exercise-level getCompanion() value. What the stored number IS gets decided by
+// companionKind (utils/companion.js); the config only settles values that say nothing by themselves. `false` = never print it.
 export const formatSetSummary = (set, unit = 'kg', companion) => {
   const repsNum = parseInt(set?.reps, 10);
   if (isNaN(repsNum) || repsNum <= 0) {
@@ -60,10 +60,11 @@ export const formatSetSummary = (set, unit = 'kg', companion) => {
     if (isNaN(secsNum) || secsNum <= 0) return '—';
     const timeStr = formatSeconds(secsNum);
     let companionStr = '';
-    if (companion === 'difficulty') {
-      const label = DIFFICULTY_SET_LABELS[String(set?.companionValue)];
+    const kind = companion === false ? null : companionKind(set?.companionValue, companion);
+    if (kind === 'difficulty') {
+      const label = DIFFICULTY_SET_LABELS[String(Number(set.companionValue))];
       if (label) companionStr = ` · ${label}`;
-    } else if (companion === 'hr') {
+    } else if (kind === 'hr') {
       const hrNum = parseInt(set?.companionValue, 10);
       if (!isNaN(hrNum) && hrNum > 0) companionStr = ` · ${hrNum} bpm`;
     }

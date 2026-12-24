@@ -56,7 +56,7 @@ const formatCompactSet = (s, companion, plus = false) => {
 
 // "100 × 3 @ 8" / "PC × 10 @ 7.5" — one set, no unit, for lines that already say kg once.
 export const formatPlainSet = (s) => {
-  if (num(s.reps) <= 0) return formatSetSummary(s, 'kg');
+  if (num(s.reps) <= 0) return formatSetSummary(s, 'kg', false); // esta línea nunca lleva dificultad ni FC
   const rpe = numText(s.rpe);
   return `${hasLoad(s) ? numText(s.weight) : 'PC'} × ${numText(s.reps)}${rpe && Number(rpe) > 0 ? ` @ ${rpe}` : ''}`;
 };
