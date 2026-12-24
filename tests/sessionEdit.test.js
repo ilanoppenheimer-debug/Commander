@@ -12,6 +12,8 @@ import { bestSet } from '../src/utils/bestSet.js';
 import { computeExercise1RM, getTopHistoricalSet } from '../src/utils/strengthMath.js';
 import { generateSessionReport } from '../src/utils/sessionExport.js';
 import { lineaDeSerie } from '../src/utils/sessionView.js';
+import { generateCoachContext } from '../src/utils/routineImport/contextGenerator.js';
+import { generateBlockReport } from '../src/utils/blockReport.js';
 
 vi.mock('../src/services/googleDriveService.js', async (orig) => ({ ...(await orig()), isSignedIn: vi.fn(async () => false), performDriveBackup: vi.fn(async () => {}) }));
 
@@ -192,7 +194,7 @@ describe('guardar', () => {
     expect(await db.backups.count()).toBe(0);
   });
 
-  it('vaciar deja «», nunca 0, y 1RM, «mejor serie», último top y reporte lo leen igual que una serie sin dato', async () => {
+  it('vaciar deja «», nunca 0, y 1RM, «mejor serie», último top, reportes y contexto lo leen igual que una serie sin dato', async () => {
     const base = await poner(FILA());
     let b = E.crearBorrador(base);
     for (const campo of ['weight', 'rpe']) b = E.cambiarSerie(b, ...k(b, 0, 2), campo, '');
@@ -206,6 +208,15 @@ describe('guardar', () => {
     expect(getTopHistoricalSet('Press banca', [nueva])).toEqual(getTopHistoricalSet('Press banca', [sin]));
     const reporte = generateSessionReport(nueva, { allSessions: [nueva] });
     expect(reporte).not.toMatch(/NaN|undefined|82[.,]5/);
+    const bloque = { id: 'b-x', name: 'Bloque de prueba', type: 'fuerza', status: 'active', startedAt: '2026-12-01T00:00:00.000Z', appliesTo: ['T1'] };
+    const informe = generateBlockReport(bloque, [nueva], [bloque]);
+    expect(informe).toMatch(/press banca/i);
+    expect(informe).not.toMatch(/NaN|undefined|82[.,]5/);
+    await db.blocks.put(bloque);
+    const contexto = await generateCoachContext();
+    expect(contexto).toContain('80×5@8, 80×5@8, PC×4'); // KG vacío se lee como PC, igual que el 0 de antes
+    expect(contexto).not.toMatch(/NaN|undefined|82[.,]5/);
+    await db.blocks.clear();
     expect(lineaDeSerie(ex.sets[2], { equipment: 'barbell' })).toMatchObject({ texto: 'PC × 4', rpe: null });
   });
 });
