@@ -35,6 +35,8 @@ function useLongPress(callback, ms = 500) {
     onMouseUp: cancel,
     onMouseLeave: cancel,
     onTouchStart: (e) => { e.preventDefault(); timerRef.current = setTimeout(callback, ms); },
+    onTouchMove: cancel, // desplazar la lista no es mantener apretado
+    onTouchCancel: cancel,
     onTouchEnd: cancel,
   };
 }
@@ -240,7 +242,6 @@ const ExerciseSelectorModal = ({
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={14} />
                 <input
-                  autoFocus
                   type="text"
                   placeholder="Buscar ejercicio..."
                   value={search}
