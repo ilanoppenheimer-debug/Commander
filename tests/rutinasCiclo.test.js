@@ -60,9 +60,12 @@ const boton = (name) => screen.getByRole('button', { name });
 const click = (el) => fireEvent.click(el);
 const volt = () => ['COPIAR CONTEXTO', 'PEGAR RUTINA'].filter((t) => screen.queryByText(t)?.closest('button')?.className.includes('bg-volt'));
 const copiado = () => screen.queryByTestId('copiado');
-const caja = () => document.querySelector('body > div.fixed textarea');
+const caja = () => document.querySelector('[role="dialog"] textarea') || document.querySelector('body > div.fixed textarea');
+const hoja = () => screen.queryByRole('dialog', { name: 'Contexto' });
+const verHoja = () => screen.findByRole('dialog', { name: 'Contexto' });
+const pestaña = (name) => screen.getByRole('tab', { name });
 const copiar = async () => { click(boton(/COPIAR CONTEXTO/)); await waitFor(() => expect(copiado()).toBeTruthy()); };
-const cerrar = async () => { fireEvent.keyDown(document, { key: 'Escape' }); await waitFor(() => expect(screen.queryByText('Contexto para Coach')).toBeNull()); };
+const cerrar = async () => { fireEvent.keyDown(document, { key: 'Escape' }); await waitFor(() => expect(hoja()).toBeNull()); };
 const minutos = async (ms) => { vi.setSystemTime(Date.now() + ms); await act(async () => { document.dispatchEvent(new Event('visibilitychange')); }); };
 
 describe('el ciclo (puro)', () => {
@@ -98,7 +101,7 @@ describe('copiar con un toque', () => {
     await montar();
     expect(volt()).toEqual(['COPIAR CONTEXTO']);
     await copiar();
-    expect(screen.queryByText('Contexto para Coach')).toBeNull();
+    expect(hoja()).toBeNull();
     expect(portapapeles).toHaveLength(1);
     expect(copiado().textContent).toBe('CONTEXTO COPIADOHace un momento ·Ver'); expect(copiado().className).toContain('h-20'); // la pantalla no salta
     expect(volt()).toEqual(['PEGAR RUTINA']);
@@ -153,27 +156,27 @@ describe('copiar con un toque', () => {
   it('si no se puede copiar: abre el texto ya generado, sin decir «copiado»; copiar desde ahí marca el paso', async () => {
     await montar(); permitido = false;
     click(boton(/COPIAR CONTEXTO/));
-    await screen.findByText('Contexto para Coach');
+    await verHoja();
     expect(caja().value).toContain('=== CONTEXTO PARA COACH ==='); expect(freno.llamadas).toBe(1);
-    expect(screen.getByRole('alert').textContent).toBe('No se pudo copiar. Toca «Copiar todo» o selecciona el texto.');
+    expect(screen.getByRole('alert').textContent).toBe('No se pudo copiar. Selecciona el texto y cópialo a mano.');
     expect(copiado()).toBeNull(); expect(localStorage.getItem(COPIED_AT_KEY)).toBeNull();
-    click(boton('Copiar todo')); await act(async () => {});
-    expect(screen.queryByText('¡Copiado!')).toBeNull(); expect(screen.getByRole('alert')).toBeTruthy(); expect(copiado()).toBeNull();
-    permitido = true; click(boton('Copiar todo'));
-    await screen.findByText('¡Copiado!');
+    click(boton('COPIAR')); await act(async () => {});
+    expect(screen.queryByText('COPIADO')).toBeNull(); expect(screen.getByRole('alert')).toBeTruthy(); expect(copiado()).toBeNull();
+    permitido = true; click(boton('COPIAR'));
+    await screen.findByText('COPIADO');
     expect(screen.queryByRole('alert')).toBeNull(); expect(copiado()).toBeTruthy(); expect(volt()).toEqual(['PEGAR RUTINA']);
   });
 
   it('«Ver» abre el mismo texto que se copió, aunque los datos hayan cambiado; las otras pestañas del modal no marcan', async () => {
     await montar(); await copiar();
     await db.history.add({ historyId: 'h0', name: 'TORSO', completedAt: '2026-11-20T15:00:00Z', exercises: [{ ...ex, name: 'Press Banca' }] });
-    click(boton('Ver')); await screen.findByText('Contexto para Coach');
+    click(boton('Ver')); await verHoja();
     expect(caja().value).toBe(portapapeles[0]); expect(freno.llamadas).toBe(1); expect(screen.queryByRole('alert')).toBeNull();
     await minutos(5 * MIN);
-    click(boton('Tiempos por ejercicio')); await waitFor(() => expect(caja()?.value).not.toBe(portapapeles[0]));
-    click(boton('Copiar todo')); await screen.findByText('¡Copiado!');
+    click(pestaña('Tiempos')); await waitFor(() => expect(caja()?.value).toBeTruthy()); expect(caja().value).not.toBe(portapapeles[0]);
+    click(boton('COPIAR')); await screen.findByText('COPIADO');
     expect(localStorage.getItem(COPIED_AT_KEY)).toBe(String(AHORA));
-    click(boton('Contexto')); expect(caja().value).toBe(portapapeles[0]);
+    click(pestaña('Contexto')); expect(caja().value).toBe(portapapeles[0]);
   });
 
   it('al recargar: sigue «copiado», y «Ver» genera el texto de nuevo', async () => {
@@ -183,8 +186,34 @@ describe('copiar con un toque', () => {
     await montar({ conservar: true });
     expect(copiado().textContent).toContain('Hace 10 min'); expect(volt()).toEqual(['PEGAR RUTINA']);
     click(boton('Ver')); await waitFor(() => expect(caja()?.value).toContain('Press Banca'));
-    expect(document.body.textContent).not.toMatch(/que copiaste|¡Copiado!/);
+    expect(document.body.textContent).not.toMatch(/que copiaste|¡Copiado!|COPIADO\b.*Selecciona/);
     expect(freno.llamadas).toBe(2);
+  });
+
+  it('la hoja: lo editado se copia tal cual, no se pierde al cambiar de pestaña, y un toque fuera no la cierra', async () => {
+    await montar(); await copiar();
+    click(boton('Ver')); await verHoja();
+    const fuera = () => click(document.querySelector('[data-testid="report-backdrop"]'));
+    fireEvent.change(caja(), { target: { value: 'mi contexto' } });
+    click(pestaña('Tiempos')); await waitFor(() => expect(caja()?.getAttribute('aria-label')).toBe('Tiempos por ejercicio'));
+    expect(caja().value).not.toBe('mi contexto');
+    fuera(); expect(hoja()).toBeTruthy(); // hay algo editado, aunque sea en la otra pestaña
+    click(pestaña('Contexto')); expect(caja().value).toBe('mi contexto');
+    click(boton('COPIAR')); await screen.findByText('COPIADO');
+    expect(portapapeles.at(-1)).toBe('mi contexto');
+    expect(screen.queryByRole('button', { name: /Compartir|Regenerar/ })).toBeNull();
+    click(boton('Cerrar')); expect(hoja()).toBeNull();
+    click(boton('Ver')); await verHoja(); expect(caja().value).toBe('mi contexto'); // «el mismo que se copió»
+    fuera(); expect(hoja()).toBeNull(); // sin editar, tocar fuera cierra
+  });
+
+  it('copiar «Tiempos» no marca el ciclo', async () => {
+    await montar(); permitido = false;
+    click(boton(/COPIAR CONTEXTO/)); await verHoja();
+    permitido = true;
+    click(pestaña('Tiempos')); await waitFor(() => expect(boton('COPIAR').disabled).toBe(false));
+    click(boton('COPIAR')); await screen.findByText('COPIADO');
+    expect(localStorage.getItem(COPIED_AT_KEY)).toBeNull(); expect(copiado()).toBeNull();
   });
 
   it('a las 24 h vuelve a COPIAR', async () => {
