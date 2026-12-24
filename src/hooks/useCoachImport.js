@@ -131,7 +131,6 @@ export function useCoachImport({ notify }) {
     if (readyRunning.current || busy.current) return;
     const stored = readReady();
     if (!stored || stored.id !== ready?.id) { setReady(stored); return; }
-    if (useSessionStore.getState().session) { notify(ACTIVE, 'error'); return; }
     readyRunning.current = true;
     setReadyBusy(true);
     const mine = seq.current;

@@ -4,7 +4,7 @@ import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { createElement } from 'react';
 import { render, screen, fireEvent, waitFor, cleanup, act, within } from '@testing-library/react';
-import { READY_KEY, readReady, writeReady, needsReview, shownState, validDecisions, withReadyLock } from '../src/utils/routineImport/readyRoutine.js';
+import { READY_KEY, readReady, writeReady, clearReady, needsReview, validDecisions, withReadyLock } from '../src/utils/routineImport/readyRoutine.js';
 import { routineMd, exBlock } from './fixtures/builders.js';
 
 vi.mock('../src/services/logger', () => ({ logger: { debug() {}, info() {}, warn() {}, error() {} } }));
@@ -121,7 +121,7 @@ describe('dejar lista, reemplazar y descartar', () => {
     expect(hoja()).toBeTruthy(); expect(tarjeta()).toBeNull();
   });
 
-  it.each([['ilegible', '{no'], ['de otra versión', JSON.stringify({ v: 2, name: 'X' })], ['incompleto', JSON.stringify({ v: 1, id: 'a' })]])('guardado %s: se ignora', async (_, raw) => {
+  it.each([['ilegible', '{no'], ['de otra versión', JSON.stringify({ v: 2, id: 'a', text: 't', name: 'X', routineId: 'r', count: 1, decisions: {}, seen: { names: [], conflicts: [], archive: [] } })], ['incompleto', JSON.stringify({ v: 1, id: 'a' })]])('guardado %s: se ignora', async (_, raw) => {
     await montar(); localStorage.setItem(READY_KEY, raw);
     cleanup(); await act(async () => {}); render(createElement(App));
     await screen.findByRole('button', { name: /^PEGAR RUTINA/ }); expect(tarjeta()).toBeNull();
@@ -246,11 +246,13 @@ describe('tocarla', () => {
     expect(session()).toBeNull(); expect(await db.routines.count()).toBe(1);
   });
 
-  it('con una sesión en curso no la pisa', async () => {
+  it('si parte una sesión mientras se relee, no la pisa y sigue lista', async () => {
     await lista();
+    click(tarjeta());
     act(() => { sessions.useSessionStore.getState().startSession(null); });
+    await new Promise((r) => setTimeout(r, 200));
     expect(session().name).toBe('Entrenamiento Libre');
-    expect(readReady()).not.toBeNull();
+    expect(await db.routines.count()).toBe(0); expect(readReady()).not.toBeNull();
   });
 
   it('pegar otra e INICIAR directo no toca la que estaba lista', async () => {
@@ -270,6 +272,21 @@ describe('puro', () => {
     [{ names: ['b'] }, true], [{ conflicts: ['b:reps>time'] }, true], [{ blockClosed: true }, true], [{ duplicate: true }, true],
     [{ archive: [1, 2] }, true], [{ missingClose: true }, true], [{ existing: 3 }, true],
   ])('%j → %s', (cambio, esperado) => { expect(needsReview(visto, { ...visto, ...cambio })).toBe(esperado); });
+
+  it('borrar con el id de otra no borra', () => {
+    writeReady({ id: 'a', text: 't', name: 'X', routineId: 'r', count: 1, decisions: {}, seen: visto });
+    clearReady('b'); expect(readReady()?.id).toBe('a');
+    clearReady('a'); expect(readReady()).toBeNull();
+  });
+
+  it('una decisión que ya no vale se quita y se dice', async () => {
+    await db.customExercises.clear();
+    expect(await validDecisions({ existing: null }, { saveMode: 'replace', overrides: { Remo: 'Borrado Zz', Press: 'Press', Curl: 'Press Banca' } }))
+      .toEqual({ lost: true, decisions: { saveMode: 'new', overrides: { Press: 'Press', Curl: 'Press Banca' } } });
+    expect((await validDecisions({ existing: null }, { saveMode: 'new', overrides: { Remo: 'Borrado Zz' } })).lost).toBe(true);
+    expect((await validDecisions({ existing: null }, { saveMode: 'replace', overrides: {} })).lost).toBe(true);
+    expect((await validDecisions({ existing: {} }, { saveMode: 'replace', overrides: {} })).lost).toBe(false);
+  });
 
   it('sin Web Locks corre igual; con el candado tomado no', async () => {
     expect(await withReadyLock(async () => 1)).toBe(1);
