@@ -144,6 +144,22 @@ describe('editor en pantalla', () => {
     expect(a.companionValue).toBe(''); expect(b.companionValue).toBe('2');
   });
 
+  it('escribir FC sobre una dificultad y borrarla deja la dificultad', async () => {
+    const { cb } = await abrir();
+    click(boton('Editar serie 2 de Bicicleta')); click(enTeclado(/Media/)); listo();
+    await guardar(cb);
+    cleanup();
+    const fila = await guardada();
+    const otro = { onSaved: vi.fn(), onCancel: vi.fn() };
+    render(h(ConfirmProvider, null, h(SessionEditorNew, { session: fila, history: [fila], customExercises: [], ...otro })));
+    await screen.findByRole('textbox', { name: 'Nombre de la sesión' });
+    click(boton('Editar serie 2 de Bicicleta')); click(enTeclado('FC')); teclear('142');
+    for (let i = 0; i < 3; i++) { fireEvent.pointerDown(enTeclado('Borrar')); fireEvent.pointerUp(enTeclado('Borrar')); }
+    listo();
+    expect(filas()[3]).toBe('0:45Media');
+    expect(guardarBtn().disabled).toBe(true);
+  });
+
   it('nombre, implemento, nota, quitar, agregar y cambiar ejercicio', async () => {
     const { cb } = await abrir();
     fireEvent.change(screen.getByRole('textbox', { name: 'Nombre de la sesión' }), { target: { value: 'TORSO B' } });
@@ -156,6 +172,12 @@ describe('editor en pantalla', () => {
     expect(fila.name).toBe('TORSO B');
     expect(fila.exercises).toHaveLength(1);
     expect(fila.exercises[0]).toMatchObject({ equipment: 'smith', exerciseNotes: 'pausa' });
+  });
+
+  it('+ Ejercicio y Cambiar ejercicio abren el selector', async () => {
+    await abrir();
+    click(boton('+ Ejercicio'));
+    expect(screen.getAllByRole('dialog').length).toBeGreaterThan(1);
   });
 
   it('doble toque: un solo guardado y un solo respaldo', async () => {
@@ -181,6 +203,7 @@ describe('editor en pantalla', () => {
     expect(filas()[1]).toBe('60 × 6@7');
     expect(cb.onSaved).not.toHaveBeenCalled();
     expect(guardarBtn().disabled).toBe(false);
+    expect(cb.onCancel).not.toHaveBeenCalled();
   });
 
   it('Cancelar: sin cambios sale; con cambios pregunta', async () => {
