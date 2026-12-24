@@ -66,12 +66,8 @@ export const defaultSaveMode = (reading) => (reading.existing ? 'replace' : 'new
 
 const archivedMessage = (archived) => `${plural(archived.length, 'plantilla archivada', 'plantillas archivadas')}: ${archived.map((t) => t.name).join(', ')}`;
 
-// Lo que el atleta tiene que saber del bloque. Vacío si no pasó nada que avisar.
-const blockMessages = (result) => {
-  if (!result) return [];
-  if (result.action === 'skipped-closed') return [result.warnings?.[0]].filter(Boolean);
-  return [...(result.archived?.length ? [archivedMessage(result.archived)] : []), ...(result.warnings || [])];
-};
+// Lo que el atleta tiene que saber del bloque (incluido «está cerrado»). Vacío si no pasó nada que avisar.
+const blockMessages = (result) => [...(result.archived?.length ? [archivedMessage(result.archived)] : []), ...(result.warnings || [])];
 
 const hasActiveSession = () => useSessionStore.getState().session != null;
 

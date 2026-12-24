@@ -48,7 +48,7 @@ const foto = async () => {
   const out = {};
   for (const t of TABLAS) out[t] = (await db[t].toArray()).map(sinClave);
   out.respaldos = (await db.backups.toArray()).map((b) => b.trigger);
-  out.meta = Object.fromEntries(Object.entries(localStorage).filter(([k]) => !k.startsWith('debug')));
+  out.meta = Object.fromEntries(Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).sort().map((k) => [k, localStorage.getItem(k)]));
   const s = useSessionStore.getState().session;
   out.sesion = s;
   return out;
@@ -113,17 +113,20 @@ describe('paridad con el asistente viejo', () => {
     const f = await paridad(texto(), { saveMode });
     expect(f.sesion.exercises.map((e) => e.name)).toEqual(['Press Banca', 'Zancada Inventada', 'Plancha Inventada', 'Remo Inventado']);
     expect(f.customExercises.map((e) => e.name)).toContain('Zancada Inventada');
+    expect(Object.values(f.meta).join()).toMatch(/Zancada Inventada.*coach-import/s);
+    expect(getMeasurement('Plancha Inventada')).toBe('time');
     expect(f.blocks.map((x) => x.status).sort()).toEqual(['active', 'completed']);
     expect(f.routines.filter((r) => r.name.toLowerCase() === 'legs')).toHaveLength(saveMode === 'new' ? 2 : 1);
   });
 
   it('elegir un ejercicio existente, crear el propio, usar el equipo y cambiar la medición', async () => {
-    const remo = exBlock({ name: 'Remo', rows: [fila()] });
+    const remo = exBlock({ name: 'Remo', bullets: ['equipo: cable', 'tag: accessory'], rows: [fila()] });
     const md = texto({ header: 'nombre: TORSO\nfecha: 2026-11-30', exercises: [remo, plancha] });
     await preparar({}); const lectura = await readRoutine(md);
     expect(lectura.mappings.Remo.type).not.toBe('exact');
     const opcion = (lectura.mappings.Remo.candidates || lectura.mappings.Remo.alternatives)[0];
     await paridad(md, { saveMode: 'new', overrides: { Remo: opcion }, measurement: { 'Plancha Inventada': 'reps' } }, { elegir: [['Remo', opcion]], medicion: 'reps' }, {});
+    expect(getMeasurement('Plancha Inventada')).toBe('reps');
   });
 
   it('«Usar» el equipo sugerido', async () => {
