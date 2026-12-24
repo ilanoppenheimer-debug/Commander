@@ -88,7 +88,9 @@ describe('dejar lista, reemplazar y descartar', () => {
     leer.mockImplementation(async () => md({ header: 'nombre: PULL' }));
     click(boton('PEGAR OTRA RUTINA')); await screen.findByRole('dialog', { name: 'Revisar rutina' });
     click(boton('Dejar lista para después'));
-    expect(screen.getByRole('group', { name: '¿Reemplazar LEGS?' })).toBeTruthy(); expect(readReady().name).toBe('LEGS');
+    const aviso = screen.getByRole('group', { name: 'LEGS ya está lista' });
+    expect([...aviso.querySelectorAll('p span')].map((e) => [e.textContent, e.className.includes('truncate')])).toEqual([['LEGS', true], [' ya está lista', false]]);
+    expect([...aviso.querySelectorAll('button')].map((b) => b.textContent)).toEqual(['Cancelar', 'Reemplazar']); expect(readReady().name).toBe('LEGS');
     click(boton('Cancelar')); expect(readReady().name).toBe('LEGS');
     click(boton('Dejar lista para después')); click(boton('Reemplazar'));
     expect(hoja()).toBeNull(); expect(tarjeta().textContent).toContain('PULL');
@@ -253,6 +255,21 @@ describe('tocarla', () => {
     await tocar();
     await waitFor(() => expect(tarjeta()).toBeNull());
     expect(session()).toBeNull(); expect(await db.routines.count()).toBe(0);
+  });
+
+  it.each([
+    ['borrada', () => localStorage.removeItem(READY_KEY), /^PEGAR RUTINA/],
+    ['reemplazada', () => localStorage.setItem(READY_KEY, JSON.stringify({ ...JSON.parse(localStorage.getItem(READY_KEY)), id: 'otra' })), 'PEGAR OTRA RUTINA'],
+  ])('%s sin que la pantalla se entere: avisa y PEGAR sigue funcionando', async (_, cambiar, pegarDespues) => {
+    await lista();
+    cambiar();
+    await tocar();
+    await screen.findByText('Esta rutina ya no está lista: se inició o se descartó en otra ventana.');
+    expect(session()).toBeNull();
+    leer.mockClear();
+    click(await screen.findByRole('button', { name: pegarDespues }));
+    expect(leer).toHaveBeenCalledTimes(1);
+    await screen.findByRole('dialog', { name: 'Revisar rutina' });
   });
 
   it('otra copia la inició con la revisión abierta: INICIAR lo dice y no escribe', async () => {

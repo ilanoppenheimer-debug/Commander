@@ -240,8 +240,10 @@ function Revision({ flow, onBuscar }) {
           {flow.applying ? 'INICIANDO…' : <><Play size={16} fill="currentColor" /> INICIAR</>}
         </button>
         {flow.replacing != null ? (
-          <div role="group" aria-label={`¿Reemplazar ${flow.replacing}?`} className="flex items-center gap-2">
-            <p className="flex-1 min-w-0 truncate text-[13px]">¿Reemplazar {flow.replacing}?</p>
+          <div role="group" aria-label={`${flow.replacing} ya está lista`} className="flex items-center gap-2">
+            <p className="flex-1 min-w-0 flex text-[13px]">
+              <span className="min-w-0 truncate">{flow.replacing}</span><span className="shrink-0 whitespace-pre"> ya está lista</span>
+            </p>
             <button type="button" onClick={() => flow.patch({ replacing: null })} className="min-h-[44px] px-2 text-[13px] font-semibold text-ic-muted">Cancelar</button>
             <button type="button" onClick={() => flow.saveForLater({ replace: true })} className="min-h-[44px] px-2 text-[13px] font-bold">Reemplazar</button>
           </div>
