@@ -138,7 +138,7 @@ function Ejercicio({ flow, i, notices, open, onToggle, onBuscar }) {
             <div className="flex flex-col gap-1.5">
               {opciones.map((o) => (
                 <button key={o} type="button" aria-pressed={nombre === o} className={`${fila} flex items-center justify-between gap-2`}
-                  onClick={() => flow.setOverride(ex.name, m.type === 'probable' && o === m.exerciseName ? null : o)}>
+                  onClick={() => flow.setOverride(ex.name, o)}>
                   {o}{nombre === o && <Check size={15} className="shrink-0" />}
                 </button>
               ))}

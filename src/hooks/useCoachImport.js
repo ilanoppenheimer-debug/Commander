@@ -65,12 +65,8 @@ export function useCoachImport({ notify }) {
     return { ...s, overrides, index: last ? s.index : s.index + 1, step: last ? 'review' : 'names' };
   });
 
-  // En la revisión: null vuelve a lo que propuso el calce (probable).
-  const setOverride = (coachName, name) => setState((s) => {
-    const overrides = { ...s.overrides };
-    if (name == null) delete overrides[coachName]; else overrides[coachName] = name;
-    return { ...s, overrides, error: null };
-  });
+  // En la revisión.
+  const setOverride = (coachName, name) => setState((s) => ({ ...s, overrides: { ...s.overrides, [coachName]: name }, error: null }));
 
   const start = async () => {
     if (state.applying) return;

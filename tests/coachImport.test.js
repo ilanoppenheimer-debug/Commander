@@ -275,6 +275,10 @@ describe('revisión', () => {
     await montar({ texto: md({ exercises: [raro, par, press] }), datos: { customExercises: [{ name: 'Molinete Zzyzx' }] } });
     await revisar();
     expect(screen.getAllByTestId('ejercicio').map((e) => e.dataset.superserie || '')).toEqual(['A', 'A', '']);
+    cleanup();
+    await montar({ texto: md({ exercises: [raro, press] }), datos: { customExercises: [{ name: 'Molinete Zzyzx' }] } });
+    await revisar();
+    expect(screen.getAllByTestId('ejercicio').map((e) => e.dataset.superserie || '')).toEqual(['', '']); // una sola no es superserie
   });
 });
 
