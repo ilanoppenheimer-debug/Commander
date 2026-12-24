@@ -118,7 +118,7 @@ function Fila({ routine, rowKey, editingTemplateId, setEditingTemplateId, editin
 export default function RoutinesNew({
   activeBlocks, history, activeRoutines, archivedRoutines,
   templatesExpanded, setTemplatesExpanded, showArchivedTemplates, setShowArchivedTemplates,
-  onOpenSettings, onOpenBlockReport, copiedAt, copying, onCopyContext, onViewContext, onOpenImport, onStartFreestyle, onOpenSession,
+  onOpenSettings, onOpenBlockReport, copiedAt, copying, onCopyContext, onViewContext, pasting, onOpenImport, onStartFreestyle, onOpenSession,
   ...fila
 }) {
   const now = useReloj();
@@ -160,7 +160,7 @@ export default function RoutinesNew({
           : copied
             ? <Copiado hace={copiadoHace(copiedAt, now)} onCopy={onCopyContext} onVer={onViewContext} />
             : <Tarjeta titulo="COPIAR CONTEXTO" detalle="Para pedir la próxima rutina" icon={Copy} volt={volt === 'copiar'} onClick={onCopyContext} />}
-        <Tarjeta titulo="PEGAR RUTINA" detalle="La que te mandó el Coach" icon={Pegar} volt={volt === 'pegar'} onClick={onOpenImport} />
+        <Tarjeta titulo="PEGAR RUTINA" detalle="La que te mandó el Coach" icon={Pegar} volt={volt === 'pegar'} disabled={pasting} aria-busy={pasting || undefined} onClick={onOpenImport} />
         <button type="button" onClick={onStartFreestyle} className="w-full h-[62px] rounded-[18px] border-[1.5px] border-ic-line flex items-center pl-[18px] pr-2.5 text-left">
           <span className="flex-1 font-cond font-extrabold text-[22px]">ENTRENAMIENTO LIBRE</span><Triangulo />
         </button>

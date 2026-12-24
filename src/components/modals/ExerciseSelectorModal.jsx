@@ -39,8 +39,9 @@ function useLongPress(callback, ms = 500) {
   };
 }
 
-function ExerciseRow({ ex, details, fav, isCustom, onSelect, onFavToggle, onRemove, onLongPress }) {
-  const longPress = useLongPress(onLongPress);
+function ExerciseRow({ ex, details, fav, isCustom, onSelect, onFavToggle, onRemove, onLongPress, pickOnly }) {
+  const press = useLongPress(onLongPress);
+  const longPress = pickOnly ? {} : press;
   return (
     <div
       onClick={() => onSelect(ex)}
@@ -57,13 +58,13 @@ function ExerciseRow({ ex, details, fav, isCustom, onSelect, onFavToggle, onRemo
         </div>
       </div>
       <div className="flex items-center gap-1 shrink-0 ml-2">
-        <button
+        {!pickOnly && <button
           onClick={e => onFavToggle(e, ex)}
           className={`p-1.5 transition ${fav ? 'text-amber-400' : 'text-slate-700 hover:text-slate-500 opacity-0 group-hover:opacity-100'}`}
         >
           <Star size={14} fill={fav ? 'currentColor' : 'none'} />
-        </button>
-        {isCustom && (
+        </button>}
+        {isCustom && !pickOnly && (
           <button onClick={e => { e.stopPropagation(); onRemove(e, ex); }} className="p-1.5 text-slate-700 hover:text-red-500 opacity-0 group-hover:opacity-100 transition">
             <Trash2 size={13} />
           </button>
@@ -81,6 +82,7 @@ const ExerciseSelectorModal = ({
   removeCustomExercise,
   setCustomExercises,
   history = [],
+  pickOnly = false, // solo elegir (import del Coach): sin crear, favorito, editar ni borrar; nada se escribe
 }) => {
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState('recent');
@@ -222,12 +224,12 @@ const ExerciseSelectorModal = ({
                 <Dumbbell className="text-accent-500" size={20} /> Seleccionar ejercicio
               </h2>
               <div className="flex items-center gap-2">
-                <button
+                {!pickOnly && <button
                   onClick={() => setShowCreateModal(true)}
                   className="flex items-center gap-1 px-2.5 py-1.5 bg-accent-600/10 border border-accent-500/40 text-accent-400 text-xs font-bold rounded-lg hover:bg-accent-600/20 transition"
                 >
                   <Plus size={12} /> Crear
-                </button>
+                </button>}
                 <button onClick={onClose} className="p-1.5 rounded-full text-slate-400 hover:text-white hover:bg-slate-800 transition">
                   <X size={20} />
                 </button>
@@ -277,6 +279,7 @@ const ExerciseSelectorModal = ({
                         details={getExerciseDetails(ex)}
                         fav={isFavorite(ex)}
                         isCustom={isCustom}
+                        pickOnly={pickOnly}
                         onSelect={pick}
                         onFavToggle={handleFavToggle}
                         onRemove={removeCustom}
@@ -318,10 +321,10 @@ const ExerciseSelectorModal = ({
               <div className="text-center py-10 px-4 text-slate-500 text-sm">
                 {search.trim()
                   ? <><span className="block mb-3">No se encontró "<span className="text-white font-bold">{search}</span>"</span>
-                      <button onClick={() => setShowCreateModal(true)} className="px-4 py-2 bg-accent-600 hover:bg-accent-500 text-black text-xs font-bold rounded-xl transition">
+                      {!pickOnly && <button onClick={() => setShowCreateModal(true)} className="px-4 py-2 bg-accent-600 hover:bg-accent-500 text-black text-xs font-bold rounded-xl transition">
                         <Plus size={12} className="inline mr-1" /> Crear "{search.trim()}"
-                      </button></>
-                  : activeTab === 'favorites' ? 'No hay favoritos aún. Toca ★ en un ejercicio.'
+                      </button>}</>
+                  : activeTab === 'favorites' ? (pickOnly ? 'No hay favoritos aún.' : 'No hay favoritos aún. Toca ★ en un ejercicio.')
                   : activeTab === 'recent' ? 'Sin sesiones recientes.'
                   : 'Sin ejercicios en este grupo.'
                 }
@@ -330,7 +333,7 @@ const ExerciseSelectorModal = ({
           </div>
 
           <div className="shrink-0 px-4 py-2 border-t border-slate-800/50 text-center">
-            <span className="text-[10px] text-slate-600">{plural(filteredExercises.length, 'ejercicio')} · mantén presionado para editar</span>
+            <span className="text-[10px] text-slate-600">{plural(filteredExercises.length, 'ejercicio')}{pickOnly ? '' : ' · mantén presionado para editar'}</span>
           </div>
         </div>
       </Modal>

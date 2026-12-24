@@ -91,7 +91,7 @@ describe('Rutinas, diseño nuevo', () => {
     await montar();
     click(screen.getByTestId('ultima')); await screen.findByRole('button', { name: /Editar/ });
     fireEvent.keyDown(document, { key: 'Escape' }); await waitFor(() => expect(screen.queryByRole('button', { name: /Editar/ })).toBeNull());
-    click(boton(/PEGAR RUTINA/)); await waitFor(() => expect(document.querySelector('body > div.fixed textarea')).toBeTruthy());
+    click(boton(/PEGAR RUTINA/)); await screen.findByRole('dialog', { name: 'Pegar rutina' });
     cleanup();
     await montar(); click(screen.getByTestId('bloque')); await screen.findByRole('heading', { name: 'Reporte de bloque' }); expect(screen.getByText('Bloque 6A — Resiliencia')).toBeTruthy();
     cleanup();
@@ -162,13 +162,11 @@ describe('Rutinas, diseño nuevo', () => {
     expect(await getSetting('showPreSessionPreview')).toBe(true);
   });
 
-  it.each([['Iniciar sin guardar', []], ['Iniciar sesión ahora', ['Guardar como plantilla']]])('al importar, «%s» también es directo', async (final, antes) => {
+  it('al importar, INICIAR también es directo', async () => {
     await montar({ ajustes: { showPreSessionPreview: true } });
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: async () => '---\nnombre: PUSH\nfecha: 2026-11-29\n---\n\n# EJERCICIO: Press Banca\n- equipo: barbell\n- tag: main_lift\n\n| Set | Tipo | Peso | Reps | RPE | Descanso |\n|-----|------|------|------|-----|----------|\n| 1 | top | 100 | 5 | 8 | 180s |\n' } });
     click(boton(/PEGAR RUTINA/));
-    const caja = await waitFor(() => { const t = document.querySelector('body > div.fixed textarea'); expect(t).toBeTruthy(); return t; });
-    fireEvent.change(caja, { target: { value: '---\nnombre: PUSH\nfecha: 2026-11-29\n---\n\n# EJERCICIO: Press Banca\n- equipo: barbell\n- tag: main_lift\n\n| Set | Tipo | Peso | Reps | RPE | Descanso |\n|-----|------|------|------|-----|----------|\n| 1 | top | 100 | 5 | 8 | 180s |\n' } });
-    click(boton('Procesar'));
-    for (const paso of [...antes, final]) { const b = await screen.findByRole('button', { name: paso }); await act(async () => { click(b); }); }
+    click(await screen.findByRole('button', { name: 'INICIAR' }));
     await waitFor(() => expect(session()?.name).toBe('PUSH'), { timeout: 5000 });
     expect(screen.queryByText('Agregar ejercicio')).toBeNull();
   });

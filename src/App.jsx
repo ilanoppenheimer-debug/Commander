@@ -46,6 +46,8 @@ import { useVolumeHint } from "./hooks/useVolumeHint";
 import RoutinesTab from "./components/routines/RoutinesTab";
 import RoutinesNew from "./components/routines/RoutinesNew";
 import { useContextCopy } from "./hooks/useContextCopy";
+import { useCoachImport } from "./hooks/useCoachImport";
+import CoachImport from "./components/coach/CoachImport";
 import SessionDetailModal from "./components/history/SessionDetailModal";
 import SessionEditor from "./components/history/SessionEditor";
 import PreSessionModal from "./components/modals/PreSessionModal";
@@ -183,6 +185,7 @@ function AppMain() {
   const newRoutines = newDesign && !isTraining && activeTab === 'routines'; // zona 4: trae su encabezado y su fondo
 
   // «Ver» (o una copia fallida) abre el modal con el texto ya generado; null = lo genera el modal.
+  const coach = useCoachImport({ notify: showNotify }); // diseño nuevo: pegar → nombres → revisión → iniciar (zona 5)
   const [coachContext, setCoachContext] = useState({ text: null, failed: false });
   const contextCopy = useContextCopy({
     onCopyFailed: (text) => { setCoachContext({ text, failed: true }); setShowCoachContext(true); },
@@ -355,7 +358,7 @@ function AppMain() {
             onOpenBlockReport={(block) => setReportBlock(block)}
             copiedAt={contextCopy.copiedAt} copying={contextCopy.busy} onCopyContext={contextCopy.copy}
             onViewContext={() => { setCoachContext({ text: contextCopy.copiedText, failed: false }); setShowCoachContext(true); }}
-            onOpenImport={() => setShowImportModal(true)}
+            pasting={coach.loading} onOpenImport={() => coach.paste()}
             onStartFreestyle={startFreestyleSession} onOpenSession={setDetailSession}
             onStartRoutine={startRoutineFromTemplate}
             onStartEditName={startEditingTemplateName} onSaveName={saveTemplateName}
@@ -503,6 +506,8 @@ function AppMain() {
           }}
         />
       )}
+
+      {newDesign && <CoachImport flow={coach} history={safeHistory} customExercises={safeCustomExs} />}
 
       {showCoachContext && (
         <CoachContextModal initialText={newDesign ? coachContext.text : null} copyFailed={newDesign && coachContext.failed} onCopied={newDesign ? contextCopy.markCopied : undefined} onClose={() => setShowCoachContext(false)} />
