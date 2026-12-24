@@ -1,9 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Settings, ChevronRight, ChevronDown, Copy, Play, Check } from 'lucide-react';
 import { getSessionTypeBreakdown } from '../../utils/routineImport/contextGenerator';
 import { countSessionSets } from '../../utils/sessionStats';
 import { plural } from '../../utils/plural';
 import { shortBlockName, hace } from './rutinasText';
+import { cycleState, copiadoHace } from './copyCycle';
 
 // Pestaña «Rutinas» del diseño nuevo (zona 4; docs/design/zona4-rutinas/PLAN.md). Como la vieja (RoutinesTab), sin estado propio: el
 // acordeón, el menú y la edición de nombre viven en App y las acciones también. Sin «Editar» ni «+ Nueva» (EDITOR.md).
@@ -27,6 +28,33 @@ const Tarjeta = ({ titulo, detalle, icon: Icon, volt, ...props }) => (
     </span>
     <span className={`h-[54px] w-[54px] shrink-0 rounded-full bg-ic-bg flex items-center justify-center ${volt ? 'text-volt' : 'text-ic-text'}`}><Icon size={26} strokeWidth={2.4} /></span>
   </button>
+);
+
+// El reloj de la pantalla: «Hace 2 min» y las 24 h avanzan solas, también al volver de la app del Coach.
+function useReloj() {
+  const [, setN] = useState(0);
+  useEffect(() => {
+    const tick = () => setN((n) => n + 1);
+    const id = setInterval(tick, 30000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick); };
+  }, []);
+  return Date.now();
+}
+
+// Con el contexto copiado: tocar la tarjeta copia de nuevo; «Ver» abre el texto.
+const Copiado = ({ hace: cuando, onCopy, onVer }) => (
+  <div className="relative w-full h-[88px] rounded-[20px] bg-ic-surface flex items-center gap-3 pl-[18px] pr-4" data-testid="copiado">
+    <button type="button" aria-label="Copiar de nuevo" onClick={onCopy} className="absolute inset-0 rounded-[20px]" />
+    <span className="relative flex-1 min-w-0 pointer-events-none">
+      <span className="block truncate font-cond font-extrabold text-[30px] leading-none text-ic-muted">CONTEXTO COPIADO</span>
+      <span className="flex items-center gap-1 mt-[5px] text-[13px] font-medium text-ic-muted">
+        {cuando} ·
+        <button type="button" onClick={onVer} className="pointer-events-auto -my-3 min-h-[44px] min-w-[44px] px-1 underline text-ic-text">Ver</button>
+      </span>
+    </span>
+    <span className="relative h-[54px] w-[54px] shrink-0 rounded-full bg-ic-bg flex items-center justify-center text-volt pointer-events-none"><Check size={26} strokeWidth={2.4} /></span>
+  </div>
 );
 
 const item = 'w-full min-h-[44px] px-4 text-left text-sm';
@@ -90,9 +118,11 @@ function Fila({ routine, rowKey, editingTemplateId, setEditingTemplateId, editin
 export default function RoutinesNew({
   activeBlocks, history, activeRoutines, archivedRoutines,
   templatesExpanded, setTemplatesExpanded, showArchivedTemplates, setShowArchivedTemplates,
-  onOpenSettings, onOpenBlockReport, onOpenCoachContext, onOpenImport, onStartFreestyle, onOpenSession,
+  onOpenSettings, onOpenBlockReport, copiedAt, copying, onCopyContext, onViewContext, onOpenImport, onStartFreestyle, onOpenSession,
   ...fila
 }) {
+  const now = useReloj();
+  const { copied, volt } = cycleState({ copiedAt, history, now });
   const last = history[0];
   const series = last ? countSessionSets(last) : 0;
   const meta = last ? [hace(last.completedAt), last.durationSec > 0 ? `${Math.round(last.durationSec / 60)} min` : null, series > 0 ? plural(series, 'serie') : null].filter(Boolean).join(' · ') : '';
@@ -126,8 +156,12 @@ export default function RoutinesNew({
       })}
 
       <div className="mt-4 space-y-2.5">
-        <Tarjeta titulo="COPIAR CONTEXTO" detalle="Para pedir la próxima rutina" icon={Copy} volt onClick={onOpenCoachContext} />
-        <Tarjeta titulo="PEGAR RUTINA" detalle="La que te mandó el Coach" icon={Pegar} onClick={onOpenImport} />
+        {copying
+          ? <Tarjeta titulo="COPIANDO…" detalle="Un momento" icon={Copy} volt={volt === 'copiar'} disabled aria-busy="true" />
+          : copied
+            ? <Copiado hace={copiadoHace(copiedAt, now)} onCopy={onCopyContext} onVer={onViewContext} />
+            : <Tarjeta titulo="COPIAR CONTEXTO" detalle="Para pedir la próxima rutina" icon={Copy} volt={volt === 'copiar'} onClick={onCopyContext} />}
+        <Tarjeta titulo="PEGAR RUTINA" detalle="La que te mandó el Coach" icon={Pegar} volt={volt === 'pegar'} onClick={onOpenImport} />
         <button type="button" onClick={onStartFreestyle} className="w-full h-[62px] rounded-[18px] border-[1.5px] border-ic-line flex items-center pl-[18px] pr-2.5 text-left">
           <span className="flex-1 font-cond font-extrabold text-[22px]">ENTRENAMIENTO LIBRE</span><Triangulo />
         </button>

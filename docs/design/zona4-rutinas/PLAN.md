@@ -1,6 +1,6 @@
 # Zona 4 — Rutinas
 
-**Estado:** aprobado por Ilan (23 diciembre 2026). Mockup: `rutinas.png` / `rutinas.html` (4 estados, 360 px). En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo»; con el viejo, 0 diff. R1 hecho; R2 en su PR; **R3 (editor) postergado**, ver `EDITOR.md`.
+**Estado:** aprobado por Ilan (23 diciembre 2026). Mockup: `rutinas.png` / `rutinas.html` (4 estados, 360 px). En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo»; con el viejo, 0 diff. R1 y R2 hechos; **R3 (editor) postergado**, ver `EDITOR.md`.
 
 **Idea:** el flujo principal es copiar el contexto → el Coach manda la rutina → pegarla. La pantalla muestra ese ciclo primero. La app marca el paso del ciclo, **nunca qué sesión toca** (por eso se descartó «Sigue: DL»).
 

@@ -88,12 +88,10 @@ describe('Rutinas, diseño nuevo', () => {
     expect(screen.queryByText('ÚLTIMA SESIÓN')).toBeNull();
   });
 
-  it('el bloque abre su reporte, la última sesión su detalle, las tarjetas el contexto y el importador, y el engranaje Ajustes', async () => {
+  it('el bloque abre su reporte, la última sesión su detalle, PEGAR el importador, y el engranaje Ajustes', async () => {
     await montar();
     click(screen.getByTestId('ultima')); await screen.findByRole('button', { name: /Editar/ });
     fireEvent.keyDown(document, { key: 'Escape' }); await waitFor(() => expect(screen.queryByRole('button', { name: /Editar/ })).toBeNull());
-    click(boton(/COPIAR CONTEXTO/)); await screen.findByText('Contexto para Coach');
-    fireEvent.keyDown(document, { key: 'Escape' }); await waitFor(() => expect(screen.queryByText('Contexto para Coach')).toBeNull());
     click(boton(/PEGAR RUTINA/)); await waitFor(() => expect(document.querySelector('body > div.fixed textarea')).toBeTruthy());
     cleanup();
     await montar(); click(screen.getByTestId('bloque')); await screen.findByRole('heading', { name: 'Reporte de bloque' }); expect(screen.getByText('Bloque 6A — Resiliencia')).toBeTruthy();
