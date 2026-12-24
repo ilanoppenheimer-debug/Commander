@@ -53,6 +53,8 @@ import CoachImport from "./components/coach/CoachImport";
 import SessionDetailModal from "./components/history/SessionDetailModal";
 import SessionDetailNew from "./components/history/SessionDetailNew";
 import SessionEditor from "./components/history/SessionEditor";
+import SessionEditorNew from './components/history/SessionEditorNew';
+import { useSessionEditSaved } from './hooks/useSessionEditSaved';
 import PreSessionModal from "./components/modals/PreSessionModal";
 import { useHistory, useRoutines, useCustomExercises, useActiveBlocksLive, useAllBlocksLive } from "./db/hooks";
 import RoutineImportWizard from "./components/import/RoutineImportWizard";
@@ -162,12 +164,27 @@ function AppMain() {
   // the new toast early). The 3rd arg is the duration in ms, or `{ duration, action }` where
   // `action: { label, onClick }` adds a button (e.g. "DESHACER"); tapping the text closes it.
   const notifyTimeoutRef = useRef(null);
+  // `fijo` (el «Deshacer» de una edición): nadie lo tapa mientras dura; lo que llegue se muestra después.
+  const fijoRef = useRef(false);
+  const enEsperaRef = useRef(null);
+  const closeNotify = () => {
+    clearTimeout(notifyTimeoutRef.current);
+    fijoRef.current = false;
+    setNotification(null);
+    const siguiente = enEsperaRef.current;
+    enEsperaRef.current = null;
+    if (siguiente) showNotify(...siguiente);
+  };
   const showNotify = (msg, type = 'info', opts = 3000) => {
-    const { duration = 3000, action = null } = typeof opts === 'number' ? { duration: opts } : (opts || {});
+    const { duration = 3000, action = null, fijo = false } = typeof opts === 'number' ? { duration: opts } : (opts || {});
+    if (fijoRef.current && !fijo) { enEsperaRef.current = [msg, type, opts]; return; }
+    fijoRef.current = fijo;
     clearTimeout(notifyTimeoutRef.current);
     setNotification({ msg, type, action });
-    notifyTimeoutRef.current = setTimeout(() => setNotification(null), duration);
+    notifyTimeoutRef.current = setTimeout(closeNotify, duration);
   };
+
+  const avisarEdicion = useSessionEditSaved({ showNotify, setSession: setDetailSession });
 
   // Aviso de volumen al iniciar cada sesión (no al recargar)
   useVolumeHint(showNotify);
@@ -314,7 +331,7 @@ function AppMain() {
       {notification && (
         <Toast
           notification={notification}
-          onDismiss={() => { clearTimeout(notifyTimeoutRef.current); setNotification(null); }}
+          onDismiss={closeNotify}
         />
       )}
 
@@ -460,7 +477,21 @@ function AppMain() {
           />
         )}
 
-        {editingSession && (
+        {newDesign && editingSession && (
+          <SessionEditorNew
+            session={editingSession}
+            customExercises={safeCustomExs}
+            addCustomExercise={addCustomExercise}
+            removeCustomExercise={removeCustomExercise}
+            history={safeHistory}
+            globalIncrementOverrides={globalIncrementOverrides}
+            setGlobalIncrementOverrides={setGlobalIncrementOverrides}
+            onSaved={(r) => { setEditingSession(null); setDetailSession(r.guardada); avisarEdicion(r); }}
+            onCancel={(actual) => { setEditingSession(null); setDetailSession(actual || null); }}
+          />
+        )}
+
+        {!newDesign && editingSession && (
           <SessionEditor
             session={editingSession}
             barUnit={barUnit}

@@ -8,6 +8,7 @@ const EXACT = {
   'pre-block-close': 'Antes de cerrar un bloque',
   'pre-block-import': 'Antes de importar un bloque',
   'pre-rename-exercise': 'Antes de renombrar un ejercicio',
+  'pre-session-edit': 'Antes de editar una sesión',
   'pre-routine-update-from-session': 'Antes de actualizar una plantilla',
   manual: 'Manual',
 };

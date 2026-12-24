@@ -15,7 +15,7 @@ const buzz = (ms) => { if (navigator.vibrate) navigator.vibrate(ms); };
 
 // Teclado de «Diseño nuevo» (zona 2). Habla el mismo API del hook que CustomNumPad, con dos cosas más: `replaceOnType` (la primera tecla reemplaza lo que
 // puso la app) y la papelera de la serie. El de la vista actual no cambia.
-export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOverrides, activeField, setIndex, prevSet, replaceOnType = [], onChange, onSave, onClose, onNext, onSwitchField, onDelete, onSaveIncrement, barUnit = 'kg', inventory, barWeight, discsOff = [], onToggleDisc, oneRM = null }) {
+export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOverrides, activeField, setIndex, prevSet, replaceOnType = [], onChange, onSave, onClose, onNext, onSwitchField, onDelete, onSaveIncrement, barUnit = 'kg', inventory, barWeight, discsOff = [], onToggleDisc, oneRM = null, encabezado = null, acciones = null, sinCalculadora = false }) {
   const [shouldRender, setShouldRender] = useState(false);
   const [animateIn, setAnimateIn] = useState(false);
   const [selector, setSelector] = useState(null); // 'small' | 'large' | null
@@ -75,7 +75,8 @@ export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOver
 
   const badge = typeBadge(set?.type);
   // KG → discos; REPS y RPE → fuerza (solo con 1RM de referencia).
-  const calculator = activeField === 'weight' ? (DISC_EQUIPMENT.includes(equipment) ? 'discs' : null) : (oneRM > 0 ? 'force' : null);
+  // `encabezado`, `acciones` y `sinCalculadora` son del editor del historial (zona 6): sin ellos el teclado es el de la sesión.
+  const calculator = sinCalculadora ? null : activeField === 'weight' ? (DISC_EQUIPMENT.includes(equipment) ? 'discs' : null) : (oneRM > 0 ? 'force' : null);
   const chip = (sign, size, press) => {
     const { wasTriggered, ...handlers } = press;
     return (
@@ -94,14 +95,15 @@ export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOver
         <div className="w-10 h-1 rounded-full bg-ic-line mx-auto mb-2.5" />
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
+            {encabezado ?? <div className="flex items-center gap-2">
               {badge && <span className={`w-[22px] h-[22px] shrink-0 rounded-[5px] border-[1.5px] inline-flex items-center justify-center text-xs font-semibold ${badge.cls}`}>{badge.label}</span>}
               <span className="text-xs font-bold tracking-[0.14em] text-ic-muted whitespace-nowrap">SERIE {setIndex}</span>
               <span className="text-[13px] text-ic-muted truncate">· {prevSet ? `Anterior ${fmtEs(prevSet.weight) || '—'} × ${prevSet.reps || '?'}` : 'Primera serie'}</span>
-            </div>
+            </div>}
             <div className="mt-1 font-cond font-extrabold text-[26px] leading-none uppercase truncate">{exerciseName}</div>
           </div>
           <span className="flex shrink-0 -mr-2.5">
+            {acciones}
             <button type="button" onClick={onDelete} aria-label="Borrar serie" className="w-11 h-11 flex items-center justify-center text-red-400"><Trash2 size={20} /></button>
             <button type="button" onClick={onClose} aria-label="Cerrar" className="w-11 h-11 flex items-center justify-center text-ic-muted"><X size={20} strokeWidth={2.5} /></button>
           </span>

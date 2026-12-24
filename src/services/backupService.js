@@ -9,7 +9,9 @@ const APP_VERSION = '14.1';
 //  - 'session': los de cierre de sesión (trigger 'session-completed')
 //  - 'pre': todos los demás (antes de acciones, migraciones, restaurar…)
 const MAX_AUTO_BACKUPS = 7;
-export const autoBackupGroup = (trigger) => (trigger === 'session-completed' ? 'session' : 'pre');
+export const autoBackupGroup = (trigger) => (trigger === 'session-completed' ? 'session' : trigger === 'pre-session-edit' ? 'edit' : 'pre');
+// Los de editar sesiones van aparte y son menos: corregir varias seguidas no empuja fuera a los demás, ni al revés.
+const MAX_BY_GROUP = { session: MAX_AUTO_BACKUPS, pre: MAX_AUTO_BACKUPS, edit: 3 };
 
 // localStorage preferences worth carrying across devices — small, user-set, and cheap
 // to snapshot as plain strings. Mirrors key names owned by their respective modules
@@ -188,9 +190,9 @@ export const createAutoBackup = async (trigger = 'manual') => {
 
     const all = await db.backups.orderBy('createdAt').toArray();
     const toDelete = [];
-    for (const group of ['session', 'pre']) {
+    for (const [group, max] of Object.entries(MAX_BY_GROUP)) {
       const mine = all.filter((b) => autoBackupGroup(b.trigger) === group);
-      if (mine.length > MAX_AUTO_BACKUPS) toDelete.push(...mine.slice(0, mine.length - MAX_AUTO_BACKUPS));
+      if (mine.length > max) toDelete.push(...mine.slice(0, mine.length - max));
     }
     await Promise.all(toDelete.map(b => db.backups.delete(b.id)));
 

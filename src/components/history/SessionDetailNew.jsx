@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, ChevronDown, TrendingUp, FileText, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, TrendingUp, FileText } from 'lucide-react';
 import { useSessionActions } from '../../hooks/useSessionActions';
-import { SheetFrame } from '../session-new/SheetFrame';
+import { Hoja, opcion } from './Hoja';
 import { typeBadge } from '../session-new/format';
 import { SessionExportModal } from './SessionExportModal';
 import { UpdateRoutineModal } from '../routineUpdate/UpdateRoutineModal';
@@ -69,26 +69,6 @@ function Ejercicio({ ex, onOpenTrend }) {
     </div>
   );
 }
-
-function Hoja({ titulo, onClose, children }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    ref.current?.focus();
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
-  return (
-    <SheetFrame label={titulo} dialogRef={ref} onBackdrop={onClose} onInside={(e) => e.stopPropagation()}>
-      <div className="flex shrink-0 items-center gap-3 pb-2 border-b border-ic-line">
-        <h2 className="flex-1 min-w-0 truncate font-cond font-extrabold text-[30px] leading-tight uppercase">{titulo}</h2>
-        <button type="button" onClick={onClose} aria-label="Cerrar" className="h-11 w-11 -mr-2.5 flex items-center justify-center text-ic-muted"><X size={22} /></button>
-      </div>
-      <div className="min-h-0 overflow-y-auto">{children}</div>
-    </SheetFrame>
-  );
-}
-const opcion = 'w-full min-h-[54px] text-left text-base font-semibold border-b border-ic-line last:border-0';
 
 export default function SessionDetailNew({ session, blocksById, barUnit = 'kg', covered = false, onClose, onEdit, onDeleted, onOpenTrend, onGoToRoutines, onError }) {
   const [hoja, setHoja] = useState(null); // 'menu' | 'plantillas'
