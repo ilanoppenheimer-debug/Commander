@@ -62,7 +62,7 @@ Ni plantilla ni sesión pausada: una sesión ya tiene hora de inicio y ensuciar�
 - **Tocarla inicia**, pero antes vuelve a leer el texto y a resolver contra los datos **de ahora**. Si algo cambió y necesita al atleta (un nombre sin resolver, el bloque se cerró, sesión repetida, otra lista de plantillas a archivar, otra plantilla a reemplazar), abre la revisión en vez de iniciar.
 - Se borra solo cuando la sesión partió. Si falla, sigue lista. No vence.
 - **Descartar:** pide confirmación; no deja rastro.
-- **Hay una sola.** Dejar lista otra pregunta «¿Reemplazar LEGS?». Pegar otra e INICIAR directo no toca la que estaba lista.
+- **Hay una sola.** Dejar lista otra avisa «LEGS ya está lista», con Cancelar | Reemplazar (un nombre largo se trunca; «ya está lista», no). Pegar otra e INICIAR directo no toca la que estaba lista.
 - Dato guardado ilegible o de otra versión: se ignora sin romper la pantalla.
 
 **Quedó así:**

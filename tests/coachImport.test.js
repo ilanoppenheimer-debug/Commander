@@ -72,7 +72,6 @@ describe('pegar', () => {
     expect(screen.getByRole('heading', { name: 'LEGS' })).toBeTruthy();
     expect(screen.getByTestId('detalle').textContent).toBe('Fuerza de base · 75 min');
     expect(within(hoja()).queryByTestId('bloque')).toBeNull(); expect(screen.queryByTestId('avisos')).toBeNull();
-    expect(screen.queryByText(/Dejar lista/)).toBeNull();
     expect(screen.getByTestId('plantilla').textContent).toBe('Se guarda como plantilla');
     abrir('Press Banca');
     expect(screen.getByText('Pausa en el pecho')).toBeTruthy();

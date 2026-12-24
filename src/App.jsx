@@ -227,6 +227,11 @@ function AppMain() {
     session, safeRoutines, showNotify, storeFinish, setShowPostSessionBanner, pendingDurationSave, setPendingDurationSave, confirm, setDriveBackupOffer, setClosedSession,
   });
 
+  const discardReadyRoutine = async () => {
+    const { id, name } = coach.ready || {};
+    if (id && await confirm({ title: `¿Descartar ${name}?`, message: 'La rutina lista se borra. No se guarda nada de ella.', confirmLabel: 'Descartar', danger: true })) coach.discardReady(id);
+  };
+
   const confirmDeleteRoutine = async () => {
     if (routineToDelete) {
       await trashRoutine(routineToDelete); // routineToDelete es el _id de la FILA
@@ -360,6 +365,7 @@ function AppMain() {
             copiedAt={contextCopy.copiedAt} copying={contextCopy.busy} onCopyContext={contextCopy.copy}
             onViewContext={() => { setCoachContext({ text: contextCopy.copiedText, failed: false }); setShowCoachContext(true); }}
             pasting={coach.loading} onOpenImport={() => coach.paste()}
+            ready={coach.ready} readyBusy={coach.readyBusy} onStartReady={coach.startReady} onDiscardReady={discardReadyRoutine}
             onStartFreestyle={startFreestyleSession} onOpenSession={setDetailSession}
             onStartRoutine={startRoutineFromTemplate}
             onStartEditName={startEditingTemplateName} onSaveName={saveTemplateName}

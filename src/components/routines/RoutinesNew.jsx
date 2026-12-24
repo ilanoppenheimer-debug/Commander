@@ -42,6 +42,43 @@ function useReloj() {
   return Date.now();
 }
 
+// Con una rutina lista (zona 5) las otras acciones pasan a filas con borde: el único volt es la lista.
+const Renglon = ({ titulo, icon: Icon, triangulo, ...props }) => (
+  <button type="button" {...props} className="w-full h-[62px] rounded-[18px] border-[1.5px] border-ic-line flex items-center gap-3 pl-[18px] pr-2.5 text-left">
+    <span className="flex-1 min-w-0 truncate font-cond font-extrabold text-[22px]">{titulo}</span>
+    {triangulo ? <Triangulo /> : <span className="h-[42px] w-[42px] shrink-0 rounded-full border-[1.5px] border-ic-line flex items-center justify-center"><Icon size={18} strokeWidth={2.4} /></span>}
+  </button>
+);
+
+const RenglonCopiado = ({ hace: cuando, onCopy, onVer }) => (
+  <div className="relative w-full h-[62px] rounded-[18px] border-[1.5px] border-ic-line flex items-center gap-3 pl-[18px] pr-2.5" data-testid="copiado">
+    <button type="button" aria-label="Copiar de nuevo" onClick={onCopy} className="absolute inset-0 rounded-[18px]" />
+    <span className="relative flex-1 min-w-0 pointer-events-none">
+      <span className="block truncate font-cond font-extrabold text-[22px] leading-none text-ic-muted">CONTEXTO COPIADO</span>
+      <span className="flex items-center gap-1 mt-0.5 text-xs text-ic-muted">
+        {cuando} ·
+        <button type="button" onClick={onVer} className="pointer-events-auto -my-3 min-h-[44px] min-w-[44px] px-1 underline text-ic-text">Ver</button>
+      </span>
+    </span>
+    <span className="relative h-[42px] w-[42px] shrink-0 rounded-full border-[1.5px] border-ic-line flex items-center justify-center text-volt pointer-events-none"><Check size={18} strokeWidth={2.4} /></span>
+  </div>
+);
+
+const Lista = ({ ready, busy, onStart, onDiscard }) => (
+  <div>
+    <button type="button" onClick={onStart} disabled={busy} aria-busy={busy || undefined} data-testid="lista-para-despues" className="w-full h-20 rounded-[20px] bg-volt text-on-volt flex items-center gap-3 pl-[18px] pr-4 text-left">
+      <span className="flex-1 min-w-0">
+        <span className="block truncate font-cond font-extrabold text-[30px] leading-none uppercase">{ready.name}</span>
+        <span className="block mt-1 text-[13px] font-medium">{busy ? 'INICIANDO…' : `Lista · ${plural(ready.count, 'ejercicio')}`}</span>
+      </span>
+      <span className="h-[54px] w-[54px] shrink-0 rounded-full bg-ic-bg text-volt flex items-center justify-center"><Play size={22} fill="currentColor" /></span>
+    </button>
+    <div className="flex justify-end">
+      <button type="button" onClick={onDiscard} disabled={busy} className="min-h-[44px] px-1.5 text-sm font-semibold text-ic-muted">Descartar</button>
+    </div>
+  </div>
+);
+
 // Con el contexto copiado: tocar la tarjeta copia de nuevo; «Ver» abre el texto.
 const Copiado = ({ hace: cuando, onCopy, onVer }) => (
   <div className="relative w-full h-20 rounded-[20px] bg-ic-surface flex items-center gap-3 pl-[18px] pr-4" data-testid="copiado">
@@ -119,6 +156,7 @@ export default function RoutinesNew({
   activeBlocks, history, activeRoutines, archivedRoutines,
   templatesExpanded, setTemplatesExpanded, showArchivedTemplates, setShowArchivedTemplates,
   onOpenSettings, onOpenBlockReport, copiedAt, copying, onCopyContext, onViewContext, pasting, onOpenImport, onStartFreestyle, onOpenSession,
+  ready, readyBusy, onStartReady, onDiscardReady,
   ...fila
 }) {
   const now = useReloj();
@@ -154,6 +192,20 @@ export default function RoutinesNew({
         );
       })}
 
+      {ready ? (
+        <div className="mt-4">
+          <Lista ready={ready} busy={readyBusy} onStart={onStartReady} onDiscard={onDiscardReady} />
+          <div className="space-y-2">
+            {copying
+              ? <Renglon titulo="COPIANDO…" icon={Copy} disabled aria-busy="true" />
+              : copied
+                ? <RenglonCopiado hace={copiadoHace(copiedAt, now)} onCopy={onCopyContext} onVer={onViewContext} />
+                : <Renglon titulo="COPIAR CONTEXTO" icon={Copy} onClick={onCopyContext} />}
+            <Renglon titulo="PEGAR OTRA RUTINA" icon={Pegar} disabled={pasting || readyBusy} aria-busy={pasting || undefined} onClick={onOpenImport} />
+            <Renglon titulo="ENTRENAMIENTO LIBRE" triangulo onClick={onStartFreestyle} />
+          </div>
+        </div>
+      ) : (
       <div className="mt-4 space-y-2.5">
         {copying
           ? <Tarjeta titulo="COPIANDO…" detalle="Un momento" icon={Copy} volt={volt === 'copiar'} disabled aria-busy="true" />
@@ -165,6 +217,7 @@ export default function RoutinesNew({
           <span className="flex-1 font-cond font-extrabold text-[22px]">ENTRENAMIENTO LIBRE</span><Triangulo />
         </button>
       </div>
+      )}
 
       {last && (
         <section className="mt-5">
