@@ -27,6 +27,8 @@ const AVISOS = {
 const PUNTO = { 1: 'bg-int-green', 2: 'bg-int-yellow', 3: 'bg-int-red' };
 const CAMPOS = ['weight', 'reps', 'rpe'];
 const num = (v) => parseFloat(v) || 0;
+// El título crece con el nombre: uno largo se ve entero.
+const ajustarAlto = (el) => { if (el) { el.style.height = 'auto'; el.style.height = `${el.scrollHeight}px`; } };
 const esDeTiempo = (set, nombre) => num(set?.reps) <= 0 && ((parseInt(set?.seconds, 10) || 0) > 0 || getMeasurement(nombre) === 'time');
 
 function Fila({ serie, ejercicio, onOpen, etiqueta }) {
@@ -136,21 +138,16 @@ export default function SessionEditorNew({ session, history, customExercises, ad
 
   const insignia = typeBadge(serie?.data?.type);
   const tipo = Object.values(SET_TYPES).find((t) => t.id === (serie?.data?.type || 'normal'));
+  const borrarSerie = () => { cambiar((b) => edit.quitarSerie(b, teclado.ek, teclado.sk)); setTeclado(null); };
+  // Sobre el nombre: la letra del tipo (se toca para cambiarlo) y la nota; la papelera y cerrar quedan a la derecha.
   const encabezado = serie && (
-    <button type="button" aria-label={`Tipo de serie: ${tipo?.label || 'Normal'}. Cambiar`} onClick={() => cambiar((b) => edit.cambiarTipo(b, teclado.ek, teclado.sk))} className="min-h-[36px] flex items-center gap-2">
-      <span className={`w-[26px] h-[26px] shrink-0 rounded-[6px] border-[1.5px] inline-flex items-center justify-center text-xs font-semibold ${insignia?.cls || 'border-ic-line text-ic-muted'}`}>{insignia?.label || 'N'}</span>
-      <span className="text-xs font-bold tracking-[0.14em] text-ic-muted whitespace-nowrap">SERIE {posicion + 1}</span>
-    </button>
-  );
-  const boton = 'w-11 h-11 flex items-center justify-center';
-  const botonNota = serie && (
-    <button type="button" aria-label="Nota de la serie" onClick={() => { setNota({ ek: teclado.ek, sk: teclado.sk }); setTeclado(null); }} className={`${boton} ${serie.data?.notes?.trim() ? 'text-ic-text' : 'text-ic-muted'}`}><FileText size={20} /></button>
-  );
-  const acciones = serie && (
-    <>
-      {botonNota}
-      <button type="button" aria-label="Borrar serie" onClick={() => { cambiar((b) => edit.quitarSerie(b, teclado.ek, teclado.sk)); setTeclado(null); }} className={`${boton} text-red-400`}><Trash2 size={20} /></button>
-    </>
+    <div className="flex items-center gap-1">
+      <button type="button" aria-label={`Tipo de serie: ${tipo?.label || 'Normal'}. Cambiar`} onClick={() => cambiar((b) => edit.cambiarTipo(b, teclado.ek, teclado.sk))} className="min-h-[36px] flex items-center gap-2">
+        <span className={`w-[26px] h-[26px] shrink-0 rounded-[6px] border-[1.5px] inline-flex items-center justify-center text-xs font-semibold ${insignia?.cls || 'border-ic-line text-ic-muted'}`}>{insignia?.label || 'N'}</span>
+        <span className="text-xs font-bold tracking-[0.14em] text-ic-muted whitespace-nowrap">SERIE {posicion + 1}</span>
+      </button>
+      <button type="button" aria-label="Nota de la serie" onClick={() => { setNota({ ek: teclado.ek, sk: teclado.sk }); setTeclado(null); }} className={`w-11 h-9 flex items-center justify-center ${serie.data?.notes?.trim() ? 'text-ic-text' : 'text-ic-muted'}`}><FileText size={18} /></button>
+    </div>
   );
 
   const enMenu = menu && ejercicio(menu.ek);
@@ -172,8 +169,9 @@ export default function SessionEditorNew({ session, history, customExercises, ad
         </div>
         {borrador && (
           <div className="flex-1 min-h-0 overflow-y-auto -mx-[18px] px-[18px] pb-3">
-            <input aria-label="Nombre de la sesión" value={borrador.name ?? ''} placeholder="Entrenamiento Libre" onChange={(e) => cambiar((b) => edit.cambiarNombre(b, e.target.value))}
-              className="w-full bg-transparent font-cond font-extrabold text-[32px] leading-none uppercase text-ic-text outline-none border-b-2 border-dashed border-transparent focus:border-ic-faint placeholder:text-ic-faint" />
+            <textarea ref={ajustarAlto} rows={1} aria-label="Nombre de la sesión" value={borrador.name ?? ''} placeholder="Entrenamiento Libre"
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} onChange={(e) => cambiar((b) => edit.cambiarNombre(b, e.target.value.replace(/\n/g, ' ')))}
+              className="block w-full resize-none overflow-hidden bg-transparent font-cond font-extrabold text-[32px] leading-none uppercase text-ic-text outline-none border-b-2 border-dashed border-transparent focus:border-ic-faint placeholder:text-ic-faint" />
             <p className="mt-1 text-sm text-ic-muted">{cuando(base)}</p>
             {grupos.map((g, i) => (
               <section key={i} data-testid="tarjeta" className="mt-3 rounded-2xl bg-ic-surface px-[14px] py-2">
@@ -212,18 +210,18 @@ export default function SessionEditorNew({ session, history, customExercises, ad
 
       {serie && !teclado.tiempo && (
         <CustomNumPadNew
-          open sinCalculadora encabezado={encabezado} acciones={botonNota}
+          open sinCalculadora encabezado={encabezado}
           set={teclado.texto === null ? serie.data : { ...serie.data, [teclado.campo]: teclado.texto }}
           exerciseName={actual.data?.name} equipment={actual.data?.equipment ?? null} globalOverrides={globalIncrementOverrides}
           activeField={teclado.campo} setIndex={posicion + 1} replaceOnType={teclado.reemplaza}
           onChange={escribir} onSwitchField={irACampo} onNext={siguiente} onSave={() => setTeclado(null)} onClose={() => setTeclado(null)}
-          onDelete={() => { cambiar((b) => edit.quitarSerie(b, teclado.ek, teclado.sk)); setTeclado(null); }}
+          onDelete={borrarSerie}
           onSaveIncrement={guardarIncremento}
         />
       )}
       {serie && teclado.tiempo && (
         <EditTimeKeypad
-          key={teclado.sk} set={serie.data} configured={getCompanion(actual.data?.name)} encabezado={encabezado} acciones={acciones} nombre={actual.data?.name}
+          key={teclado.sk} set={serie.data} configured={getCompanion(actual.data?.name)} encabezado={encabezado} onDelete={borrarSerie} nombre={actual.data?.name}
           onSeconds={(v) => cambiar((b) => edit.cambiarSerie(b, teclado.ek, teclado.sk, 'seconds', v))}
           original={(serie.original !== undefined ? serie.original : serie.data)?.companionValue ?? ''}
           onCompanion={(v) => cambiar((b) => edit.cambiarSerie(b, teclado.ek, teclado.sk, 'companionValue', v))}

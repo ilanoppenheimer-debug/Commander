@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
-import { X } from 'lucide-react';
+import { Trash2, X } from 'lucide-react';
 import { KeypadGrid } from '../keypad/KeypadGrid';
 import { companionKind, isValidHr, HR_MIN, HR_MAX } from '../../utils/companion';
 
@@ -13,7 +13,7 @@ const deDigitos = (d) => (parseInt(d.slice(0, -2) || '0', 10) * 60) + parseInt(d
 const aDigitos = (s) => (s > 0 ? `${Math.floor(s / 60) || ''}${Math.floor(s / 60) ? dos(s % 60) : s % 60}` : '');
 const signo = (n) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
 
-export function EditTimeKeypad({ set, original = '', configured, encabezado, nombre, acciones, onSeconds, onCompanion, onClose, onNext }) {
+export function EditTimeKeypad({ set, original = '', configured, encabezado, nombre, onDelete, onSeconds, onCompanion, onClose, onNext }) {
   const guardado = companionKind(set?.companionValue, configured);
   const [modo, setModo] = useState(guardado || configured || 'difficulty');
   const [campo, setCampo] = useState('seconds'); // 'seconds' | 'bpm'
@@ -64,10 +64,10 @@ export function EditTimeKeypad({ set, original = '', configured, encabezado, nom
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             {encabezado}
-            <div className="mt-1 font-cond font-extrabold text-[26px] leading-none uppercase truncate">{nombre}</div>
+            <div className="mt-1 font-cond font-extrabold text-[26px] leading-none uppercase line-clamp-2">{nombre}</div>
           </div>
           <span className="flex shrink-0 -mr-2.5">
-            {acciones}
+            <button type="button" onClick={onDelete} aria-label="Borrar serie" className="w-11 h-11 flex items-center justify-center text-red-400"><Trash2 size={20} /></button>
             <button type="button" onClick={onClose} aria-label="Cerrar" className="w-11 h-11 flex items-center justify-center text-ic-muted"><X size={20} strokeWidth={2.5} /></button>
           </span>
         </div>
