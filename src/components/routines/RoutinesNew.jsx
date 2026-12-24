@@ -201,7 +201,7 @@ export default function RoutinesNew({
               : copied
                 ? <RenglonCopiado hace={copiadoHace(copiedAt, now)} onCopy={onCopyContext} onVer={onViewContext} />
                 : <Renglon titulo="COPIAR CONTEXTO" icon={Copy} onClick={onCopyContext} />}
-            <Renglon titulo="PEGAR OTRA RUTINA" icon={Pegar} disabled={pasting} aria-busy={pasting || undefined} onClick={onOpenImport} />
+            <Renglon titulo="PEGAR OTRA RUTINA" icon={Pegar} disabled={pasting || readyBusy} aria-busy={pasting || undefined} onClick={onOpenImport} />
             <Renglon titulo="ENTRENAMIENTO LIBRE" triangulo onClick={onStartFreestyle} />
           </div>
         </div>

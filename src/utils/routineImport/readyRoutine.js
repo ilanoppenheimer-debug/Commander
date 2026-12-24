@@ -64,6 +64,7 @@ export const shownState = (reading, { overrides = {}, routineId }) => {
       .map((n) => `${n.exerciseName}:${n.currentMeasurement}>${n.measurementDetected}`),
     blockClosed: !!blockClosed,
     duplicate: !blockClosed && !!duplicate,
+    closes: !!archives, // aunque no tenga plantillas: iniciar cerraría ese bloque
     archive: archives ? close.templates.map((t) => t._id).sort() : [],
     missingClose: !blockClosed && !!close && !close.target,
     existing: existing && existing.id !== routineId ? existing._id : null,
@@ -74,7 +75,7 @@ export const shownState = (reading, { overrides = {}, routineId }) => {
 export const needsReview = (seen, now) => {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   return !same(seen.names, now.names) || now.conflicts.some((c) => !seen.conflicts.includes(c))
-    || seen.blockClosed !== now.blockClosed || (now.duplicate && !seen.duplicate) || !same(seen.archive, now.archive)
+    || seen.blockClosed !== now.blockClosed || (now.closes && !seen.closes) || (now.duplicate && !seen.duplicate) || !same(seen.archive, now.archive)
     || (now.missingClose && !seen.missingClose) || seen.existing !== now.existing;
 };
 

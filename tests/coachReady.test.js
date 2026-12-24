@@ -171,6 +171,25 @@ describe('tocarla', () => {
     await waitFor(() => expect(localStorage.getItem(READY_KEY)).toBeNull());
   });
 
+  it('el bloque a cerrar se reabrió, aunque no tenga plantillas: abre la revisión', async () => {
+    await lista({ datos: { blocks: [{ ...b3, status: 'completed' }] }, texto: conBloque([press]) });
+    expect(readReady().seen).toMatchObject({ closes: false, archive: [] });
+    await db.blocks.put(b3);
+    await enRevision();
+    expect((await db.blocks.get('b3')).status).toBe('active');
+  });
+
+  it('mientras se relee la lista, «PEGAR OTRA RUTINA» no empieza otra lectura', async () => {
+    await lista();
+    leer.mockClear();
+    click(tarjeta());
+    const otra = boton('PEGAR OTRA RUTINA');
+    expect(otra.disabled).toBe(true);
+    await act(async () => { otra.click(); });
+    await partio();
+    expect(leer).not.toHaveBeenCalled();
+  });
+
   it('medición en conflicto nueva: abre la revisión', async () => {
     const iso = exBlock({ name: 'Molinete Zzyzx', bullets: ['equipo: dumbbell', D], rows: [['normal', 'PC', '30s', '-', '60s']] });
     await lista({ texto: md({ exercises: [iso] }), datos: { customExercises: [{ name: 'Molinete Zzyzx' }] } });
@@ -270,7 +289,7 @@ describe('puro', () => {
   it.each([
     [{}, false], [{ conflicts: [] }, false], [{ duplicate: false }, false],
     [{ names: ['b'] }, true], [{ conflicts: ['b:reps>time'] }, true], [{ blockClosed: true }, true], [{ duplicate: true }, true],
-    [{ archive: [1, 2] }, true], [{ missingClose: true }, true], [{ existing: 3 }, true],
+    [{ archive: [1, 2] }, true], [{ missingClose: true }, true], [{ closes: true }, true], [{ existing: 3 }, true],
   ])('%j → %s', (cambio, esperado) => { expect(needsReview(visto, { ...visto, ...cambio })).toBe(esperado); });
 
   it('borrar con el id de otra no borra', () => {

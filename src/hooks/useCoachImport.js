@@ -129,6 +129,7 @@ export function useCoachImport({ notify }) {
   // Tocar la rutina lista: se vuelve a leer contra los datos de ahora. Si algo cambió y toca decidirlo, abre la revisión.
   const startReady = async () => {
     if (readyRunning.current || busy.current) return;
+    busy.current = true; // mientras se relee la lista no parte otra lectura (PEGAR OTRA), que se perdería al iniciar
     const stored = readReady();
     if (!stored || stored.id !== ready?.id) { setReady(stored); return; }
     readyRunning.current = true;
@@ -151,6 +152,7 @@ export function useCoachImport({ notify }) {
       notify(`No se pudo iniciar: ${e.message}`, 'error');
     } finally {
       readyRunning.current = false;
+      busy.current = false;
       setReadyBusy(false);
     }
   };
