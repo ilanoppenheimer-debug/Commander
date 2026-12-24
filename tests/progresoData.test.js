@@ -110,6 +110,10 @@ describe('curva y listas', () => {
     expect(P.enPeriodo(puntos, 'todo')).toHaveLength(4);
   });
 
+  it('mejor punto a igualdad: el más reciente', () => {
+    expect(P.mejorPunto([{ est1RM: 100, n: 1 }, { est1RM: 100, n: 2 }, { est1RM: 90, n: 3 }]).n).toBe(2);
+  });
+
   it('una fila por sesión, sin calentamiento; la mejor serie es la del estimado del día', () => {
     const { filas, puntos } = de('Sentadilla');
     expect(filas.map((f) => f.series.length)).toEqual([2, 2, 1, 1]);
@@ -120,6 +124,7 @@ describe('curva y listas', () => {
 
   it('sin series no hechas; sin estimado queda la de más peso; sin peso no inventa', () => {
     const { filas } = de('Press Banca');
+    expect(filas[0].series.map((x) => x.weight)).toEqual([75]); // el 80 sin marcar no cuenta
     expect(filas.map((f) => [f.mejor.weight, f.est == null])).toEqual([[75, false], [70, false], ['', true], [80, true]]); // la importada sin implemento no está en la curva, como hoy
   });
 
