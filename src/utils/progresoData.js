@@ -142,3 +142,31 @@ export const mejores = (todas, entrada, n = 10) => {
       : (a, b) => porPeso(a.mejor, b.mejor);
   return [...todas].sort((a, b) => comparar(b, a) || b.t - a.t).slice(0, n);
 };
+
+// ── Textos de las filas (solo pantalla) ─────────────────────────────────────
+const es = (v) => String(v).replace('.', ',');
+export const redondo = (v) => es(Math.round(v * 2) / 2); // como el número grande
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+// Igual que el detalle: «PC» es peso corporal (o equipo sin definir); en cualquier otro equipo, sin peso es «—».
+const carga = (set, implemento) => {
+  const w = num(set.weight);
+  if (implemento === 'bodyweight') return w > 0 ? `PC+${es(w)}` : 'PC';
+  return w > 0 ? es(w) : implemento ? '—' : 'PC';
+};
+const hecho = (set) => (num(set.reps) > 0 ? es(num(set.reps)) : num(set.seconds) > 0 ? mmss(parseInt(set.seconds, 10)) : '—');
+export const textoSerie = (set, implemento) => `${carga(set, implemento)} × ${hecho(set)}`;
+// «PC × 8 · 8 · 7»; cada cambio de lastre lleva el suyo.
+export const textoSeries = (series, implemento) => series.reduce((partes, set, i) => {
+  const c = carga(set, implemento);
+  partes.push(i > 0 && c === carga(series[i - 1], implemento) ? hecho(set) : `${c} × ${hecho(set)}`);
+  return partes;
+}, []).join(' · ');
+
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+export const fechaCorta = (t, now = Date.now()) => {
+  const d = new Date(t || NaN);
+  if (Number.isNaN(d.getTime())) return '—';
+  const año = d.getFullYear() === new Date(now).getFullYear() ? '' : ` ${String(d.getFullYear()).slice(2)}`;
+  return `${d.getDate()} ${MESES[d.getMonth()]}${año}`;
+};
+export const mesDe = (t, conAño) => { const d = new Date(t); const m = MESES[d.getMonth()]; return `${m[0].toUpperCase()}${m.slice(1)}${conAño ? ` ${String(d.getFullYear()).slice(2)}` : ''}`; };

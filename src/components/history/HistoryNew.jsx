@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, ListFilter, X } from 'lucide-react';
-import TrendList from './TrendList';
+import ProgresoNew from './ProgresoNew';
 import { SheetFrame } from '../session-new/SheetFrame';
 import { SIN_FILTROS, PERIODOS, ORDENES, filtrarSesiones, agrupar, fechaFila, nombresDeEjercicios, favoritosDe1RM } from '../../utils/historyView';
 import { getTracked1RM, hasAnyTracked1RMSelection, getExerciseMeta } from '../../constants/exerciseMetadata';
@@ -85,7 +85,7 @@ function Fila({ session, color, onOpen }) {
   );
 }
 
-export default function HistoryNew({ history, blocksById, activeBlockIds, mode, setMode, search, setSearch, filtros, setFiltros, onOpenSession, onOpenTrend, onOpenSettings, onStartTraining }) {
+export default function HistoryNew({ history, blocksById, activeBlockIds, mode, setMode, search, setSearch, filtros, setFiltros, onOpenSession, onOpenSettings, onStartTraining, progreso, setProgreso, onAviso }) {
   const [hoja, setHoja] = useState(false);
   const sesiones = useMemo(() => filtrarSesiones(history, { search, ...filtros }, { activeBlockIds }), [history, search, filtros, activeBlockIds]);
   const grupos = useMemo(() => agrupar(sesiones), [sesiones]);
@@ -98,16 +98,28 @@ export default function HistoryNew({ history, blocksById, activeBlockIds, mode, 
   // El color de la fase: solo si la sesión es de un bloque (con dos, elegir uno sería inventar).
   const color = (s) => (s.blockIds?.length === 1 ? blocksById.get(s.blockIds[0])?.color : undefined);
 
-  return (
-    <div className="mx-auto max-w-[480px] px-[18px] pt-4">
-      <h1 className="font-cond font-extrabold text-[32px] leading-none uppercase">Historial</h1>
+  // Título y pestañas; Progreso pone a la derecha del título su botón de enviar.
+  const cabecera = (accion = null) => (
+    <>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="font-cond font-extrabold text-[32px] leading-none uppercase">Historial</h1>
+        {accion}
+      </div>
       <div role="tablist" className="mt-4 flex gap-1 rounded-xl bg-ic-surface p-1">
         {MODOS.map(([id, label]) => (
           <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => setMode(id)} className={`flex-1 min-h-[40px] rounded-lg text-sm font-semibold ${mode === id ? 'bg-ic-text text-ic-bg' : 'text-ic-muted'}`}>{label}</button>
         ))}
       </div>
+    </>
+  );
 
-      {mode === 'stats' ? <div className="mt-3"><TrendList history={history} onOpenTrend={onOpenTrend} /></div> : history.length === 0 ? (
+  return (
+    <div className="mx-auto max-w-[480px] px-[18px] pt-4">
+      {mode === 'stats' ? (
+        <ProgresoNew history={history} cabecera={cabecera} vista={progreso} setVista={setProgreso} onOpenSession={onOpenSession} onAviso={onAviso} />
+      ) : cabecera()}
+
+      {mode === 'stats' ? null : history.length === 0 ? (
         <div className="py-16 space-y-3 text-center">
           <p className="text-sm text-ic-muted">Sin sesiones registradas.</p>
           <p className="text-xs text-ic-faint">Importa tu historial de Strong o inicia una sesión.</p>
