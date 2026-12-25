@@ -35,6 +35,7 @@ export default function Modal({
   onClose,
   children,
   size = 'md',
+  fondo = 'bg-slate-950/95 backdrop-blur-md',
   closeOnBackdrop = true,
   closeOnEscape = true,
   align = 'bottom', // 'bottom' = sheet from bottom on mobile, 'center' = always centered
@@ -92,7 +93,7 @@ export default function Modal({
 
   return createPortal(
     <div
-      className={`fixed inset-0 ${capa} bg-slate-950/95 backdrop-blur-md flex justify-center animate-fade-in ${align === 'center' ? 'items-center p-4' : 'items-end sm:items-center p-0 sm:p-4'}`}
+      className={`fixed inset-0 ${capa} ${fondo} flex justify-center animate-fade-in ${align === 'center' ? 'items-center p-4' : 'items-end sm:items-center p-0 sm:p-4'}`}
       onClick={closeOnBackdrop ? onClose : undefined}
     >
       <div
