@@ -1,6 +1,7 @@
 import { stripRuntimeFields } from '../utils/runtimeFields';
 import { create } from 'zustand';
 import { setSetting, deleteSetting } from '../db/repository';
+import { db } from '../db/database';
 import { SET_TYPES } from '../constants/gymConstants';
 import { getExerciseMeta } from '../constants/exerciseMetadata';
 import { fitImplement } from '../utils/exerciseVariant';
@@ -24,16 +25,45 @@ const writeToDb = async (session) => {
     }
   } catch { /* non-critical */ }
 };
+// La escritura que está esperando los 500 ms: { session } (con `null`, el borrado al cerrar o descartar) o nada. Siempre es la
+// última: cada cambio la reemplaza, así que adelantarla nunca puede revivir una sesión ya cerrada.
+let _pending = null;
+const clearPending = () => { clearTimeout(_debounceTimer); _debounceTimer = null; _pending = null; };
+
+// Al salir, Dexie no alcanza: abre la transacción después de varios turnos y la página ya no existe. Aquí se pide y se
+// confirma dentro del mismo evento, sobre el mismo almacén y con la misma forma { key, value }. false si no se pudo.
+const writeAtOnce = (session) => {
+  try {
+    const tx = db.backendDB().transaction('settings', 'readwrite');
+    if (session) tx.objectStore('settings').put({ key: 'activeSession', value: session });
+    else tx.objectStore('settings').delete('activeSession');
+    tx.commit?.();
+    return true;
+  } catch { return false; }
+};
+const takePending = () => { const pending = _pending; clearPending(); return pending; };
+
+export const flushPendingSessionPersist = () => {
+  const pending = takePending();
+  if (pending && !writeAtOnce(pending.session)) writeToDb(pending.session);
+};
 const persistToDb = (session) => {
   clearTimeout(_debounceTimer);
-  _debounceTimer = setTimeout(() => writeToDb(session), 500);
+  _pending = { session };
+  _debounceTimer = setTimeout(() => { const pending = takePending(); if (pending) writeToDb(pending.session); }, 500);
 };
 // Sin esperar los 500 ms: HECHA con cierre automático (la app puede cerrarse justo después).
-const persistNow = (session) => { clearTimeout(_debounceTimer); writeToDb(session); };
+const persistNow = (session) => { clearPending(); writeToDb(session); };
+
+// Al pasar a segundo plano o al salir, el sistema puede cerrar la app antes de los 500 ms: se escribe en el momento.
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushPendingSessionPersist(); });
+  window.addEventListener('pagehide', () => { flushPendingSessionPersist(); });
+}
 
 // Solo para tests: descarta la escritura diferida (500 ms) pendiente. Sin esto, la que dejó el test anterior (p. ej. el
 // borrado de finishSession) cae sobre la sesión activa que el test siguiente acaba de guardar. En la app no se usa.
-export const cancelPendingSessionPersist = () => { clearTimeout(_debounceTimer); _debounceTimer = null; };
+export const cancelPendingSessionPersist = clearPending;
 
 export const useSessionStore = create((set, get) => ({
   session: null,
