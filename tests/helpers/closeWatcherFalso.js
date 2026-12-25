@@ -24,7 +24,7 @@ export function instalarCloseWatcher({ falla = false } = {}) {
     escape: async (en = document.activeElement || document.body) => {
       await asentar();
       const e = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
-      await act(async () => { en.dispatchEvent(e); });
+      act(() => { en.dispatchEvent(e); }); // sin esperas: se toma lo que exista al terminar la pulsación
       if (!e.defaultPrevented) await pedirCierre();
     },
     quitar: () => { vivos.length = 0; delete window.CloseWatcher; },

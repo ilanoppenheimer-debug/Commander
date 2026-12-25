@@ -112,7 +112,7 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose,
   };
   // «Atrás»: las mismas capas que Escape; el nombre en edición se conserva (como al tocar fuera del cuadro).
   useAtras(() => {
-    if (saving || busy.current) return;
+    if (busy.current) return; // guardando o mirando el Historial antes de descartar
     if (!confirmar && !menu && !panel && draft !== null) confirmName(); else escape.current();
   }, { capa: 200 });
   useEffect(() => {

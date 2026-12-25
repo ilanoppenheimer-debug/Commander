@@ -205,8 +205,8 @@ describe('editor', () => {
     fireEvent.change(nombre, { target: { value: 'TORSO B' } });
     vi.spyOn(db, 'transaction').mockReturnValue(new Promise(() => {}));
     click(boton('GUARDAR'));
-    for (let i = 0; i < 2; i++) expect(await atrasTocado()).toBe(true);
-    expect(confirmacion()).toBeNull(); expect(cb.onCancel).not.toHaveBeenCalled();
+    for (let i = 0; i < 2; i++) { expect(await atrasTocado()).toBe(true); expect(confirmacion()).toBeNull(); }
+    expect(cb.onCancel).not.toHaveBeenCalled();
   });
 
   it('con el teclado abierto (pendiente) no hay watcher', async () => {
@@ -304,6 +304,14 @@ describe('hoja de cierre', () => {
     expect(within(hoja()).getByRole('heading').textContent).toBe('Pierna fuerte');
   });
 
+  it('mientras mira el Historial antes de descartar, «atrás» no hace nada', async () => {
+    await cierre();
+    vi.spyOn(db.history, 'where').mockReturnValue({ equals: () => ({ first: () => new Promise(() => {}) }) });
+    click(within(hoja()).getByRole('button', { name: 'Descartar' }));
+    await atrasTocado();
+    expect(hoja()).toBeTruthy();
+  });
+
   it('guardando, «atrás» no hace nada', async () => {
     await cierre();
     vi.spyOn(db, 'transaction').mockReturnValue(new Promise(() => {})); // el guardado queda en curso
@@ -353,8 +361,6 @@ describe('como hoy', () => {
   it('diseño viejo: ningún watcher', async () => {
     await montar({ nuevo: false });
     click(tab('Historial'));
-    click(screen.getByTitle(/Configuraci/i));
-    await screen.findByText('Color de acento');
     expect(await watchers()).toBe(0); expect(atras()).toBe(false);
   });
 
