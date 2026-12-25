@@ -2,6 +2,7 @@ import { BellRing } from 'lucide-react';
 import { useRestTimerContext } from '../../context/RestTimerContext';
 import { Sheet } from './Sheet';
 import { clock } from './format';
+import { useAtras, atrasManda } from '../../utils/atras';
 
 const formatLate = (ms) => {
   const s = Math.floor(ms / 1000);
@@ -13,6 +14,7 @@ const formatLate = (ms) => {
 // APAGAR o tocándola, «terminó hace…»), con los tokens nuevos (volt en vez de ámbar). La lógica es la de useRestTimer (una sola instancia, en el proveedor).
 export function RestOverlayNew() {
   const t = useRestTimerContext();
+  useAtras(() => t.dismissAlert(), { capa: 120, activo: !!(t?.hasActiveSession && t.alertInfo) });
   if (!t || !t.hasActiveSession) return null;
   const { alertInfo, dismissAlert, running, sheetOpen, closeSheet, displaySecs, totalSecs, sourceName, handleAdjust, resetTimer } = t;
   const lateMs = alertInfo ? Date.now() - alertInfo.at : 0;

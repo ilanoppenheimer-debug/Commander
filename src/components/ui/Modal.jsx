@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useAtras, useAtrasPendiente, atrasManda } from '../../utils/atras';
 
 // Global counter so nested modals don't unlock scroll prematurely
 let openCount = 0;
@@ -37,8 +38,15 @@ export default function Modal({
   closeOnBackdrop = true,
   closeOnEscape = true,
   align = 'bottom', // 'bottom' = sheet from bottom on mobile, 'center' = always centered
+  atras = null, // gesto «atrás»: lo mismo que su ✕. Sin esto, «atrás» no toca lo que hay debajo (utils/atras.js)
+  capa = 'z-[200]',
 }) {
   const contentRef = useRef(null);
+  const numero = Number(capa.match(/\d+/)[0]);
+  const atrasRef = useRef(atras);
+  atrasRef.current = atras;
+  useAtras(() => atrasRef.current?.(), { capa: numero, activo: isOpen && !!atras });
+  useAtrasPendiente(numero, isOpen && !atras);
 
   // Latest onClose/closeOnEscape without making the mount effect depend on them —
   // callers pass inline arrow functions, which get a new reference on every parent
@@ -56,7 +64,7 @@ export default function Modal({
     lockScroll();
 
     const onKey = (e) => {
-      if (closeOnEscapeRef.current && e.key === 'Escape') onCloseRef.current?.();
+      if (closeOnEscapeRef.current && e.key === 'Escape' && !(atrasRef.current && atrasManda())) onCloseRef.current?.();
     };
     document.addEventListener('keydown', onKey);
 
@@ -84,7 +92,7 @@ export default function Modal({
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-[200] bg-slate-950/95 backdrop-blur-md flex justify-center animate-fade-in ${align === 'center' ? 'items-center p-4' : 'items-end sm:items-center p-0 sm:p-4'}`}
+      className={`fixed inset-0 ${capa} bg-slate-950/95 backdrop-blur-md flex justify-center animate-fade-in ${align === 'center' ? 'items-center p-4' : 'items-end sm:items-center p-0 sm:p-4'}`}
       onClick={closeOnBackdrop ? onClose : undefined}
     >
       <div

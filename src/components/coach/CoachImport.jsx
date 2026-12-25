@@ -8,6 +8,8 @@ import { plural } from '../../utils/plural';
 import {
   candidatesOf, blockLine, reviewNotices, supersetOf, suggestedEquipmentFor, setWeight, setReps, setRpe, templateLine, nameShownFor,
 } from './coachText';
+import { useAtras, atrasManda } from '../../utils/atras';
+import { useConfirm } from '../ui/ConfirmDialog';
 
 // Las hojas del flujo con el Coach (docs/design/zona5-coach/PLAN.md, secciones 1 a 3). El estado vive en useCoachImport.
 
@@ -255,16 +257,30 @@ function Revision({ flow, onBuscar }) {
   );
 }
 
+// Una rutina lista sin cambios se puede volver a abrir: cerrarla no pierde nada.
+const sePierde = (flow) => {
+  if (flow.step === 'paste') return !!flow.text.trim();
+  const tocado = [flow.overrides, flow.measurement, flow.equipment].some((o) => Object.keys(o).length > 0);
+  return !flow.readyId || tocado;
+};
+
 export default function CoachImport({ flow, history, customExercises }) {
   const [buscando, setBuscando] = useState(null); // null | { coach: nombre del Coach, enRevision }
   const open = !!flow.step;
   const close = useRef(flow.close);
   close.current = flow.applying ? () => {} : flow.close;
   useEffect(() => { if (!open) setBuscando(null); }, [open]);
+  // «Atrás»: como la ✕, pero pregunta si se perdería lo escrito o lo ya decidido. Iniciando, nada.
+  const confirm = useConfirm();
+  useAtras(async () => {
+    if (flow.applying) return;
+    if (sePierde(flow) && !(await confirm({ title: '¿Descartar la rutina pegada?', message: 'No se guarda nada de ella.', confirmLabel: 'Descartar', danger: true }))) return;
+    close.current();
+  }, { capa: 200, activo: open });
   // Escape cierra todo el flujo; con el selector abierto, el Escape es del selector.
   useEffect(() => {
     if (!open || buscando) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close.current(); } };
+    const onKey = (e) => { if (e.key === 'Escape' && !atrasManda()) { e.stopPropagation(); close.current(); } };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
   }, [open, !!buscando]);

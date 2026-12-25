@@ -8,6 +8,7 @@ import { lineaDeSerie } from '../../utils/sessionView';
 import { REFERENCE_LABEL } from '../../utils/trendData';
 import { sendExerciseToCoach, SEND_TO_COACH_MESSAGES } from '../../utils/exerciseHistoryLines';
 import { getCompanion } from '../../constants/exerciseMetadata';
+import { useAtras, atrasManda } from '../../utils/atras';
 
 // Pestaña Progreso, diseño nuevo (zona 7, P2). Muestra datos, no los interpreta. Lo único que escribe son las estrellas.
 export const PROGRESO_INICIAL = { key: null, periodo: '3m', lista: 'recientes', cuantas: 20 };
@@ -18,9 +19,10 @@ const subrayado = (on) => `min-h-[40px] text-sm font-semibold border-b-2 ${on ? 
 function HojaEjercicios({ entradas, fijadas, onPick, onStar, onClose }) {
   const [texto, setTexto] = useState('');
   const ref = useRef(null);
+  useAtras(onClose, { capa: 200 });
   useEffect(() => {
     ref.current?.focus();
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e) => { if (e.key === 'Escape' && !atrasManda()) onClose(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);

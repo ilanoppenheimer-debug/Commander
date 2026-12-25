@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { useAtras, atrasManda } from '../../utils/atras';
 
 // Hoja que sube desde abajo (diseño nuevo): fondo oscuro, asa, título en font-cond. Escape o tocar fuera la cierra.
 // z-47: por debajo de los modales compartidos (SecondsNumPad 48-49, TagPicker 58-59, NoteModal…), que se abren encima.
 export function Sheet({ title, onClose, children, label }) {
+  useAtras(() => onClose?.(), { capa: 47 });
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
+    const onKey = (e) => { if (e.key === 'Escape' && !atrasManda()) onClose?.(); };
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };

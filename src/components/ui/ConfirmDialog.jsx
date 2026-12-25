@@ -44,7 +44,7 @@ export function ConfirmProvider({ children }) {
   };
 
   const {
-    title = '¿Confirmar?', message = '', items = null, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', danger = false,
+    title = '¿Confirmar?', message = '', items = null, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', danger = false, capa,
   } = req || {};
   const Icon = danger ? AlertTriangle : HelpCircle;
   const btn = 'w-full min-h-[48px] px-4 py-3 rounded-xl font-bold text-sm transition active:scale-95';
@@ -53,7 +53,7 @@ export function ConfirmProvider({ children }) {
     <ConfirmContext.Provider value={api.current}>
       {children}
       {req && (
-        <Modal isOpen onClose={() => settle(false)} size="sm" align="center">
+        <Modal isOpen onClose={() => settle(false)} atras={() => settle(false)} capa={capa} size="sm" align="center">
           <div
             role="alertdialog"
             aria-modal="true"

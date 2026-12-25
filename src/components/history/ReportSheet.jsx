@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { SheetFrame } from '../session-new/SheetFrame';
+import { useAtras, atrasManda } from '../../utils/atras';
+import { useConfirm } from '../ui/ConfirmDialog';
 
 // Reporte de la sesión, diseño nuevo (zona 3; docs/design/zona3-cierre/PLAN.md). Solo presenta: el texto, copiar y compartir son los de
 // SessionExportModal. Se abre desde la hoja «Guardada» y desde el Historial, encima de lo que haya (z-[210]).
@@ -25,9 +27,16 @@ export function ReportSheet({ title = 'Reporte', textLabel = 'Reporte de la sesi
   const area = useVisibleArea();
   const close = useRef(onClose); close.current = onClose;
 
+  // «Atrás»: como la ✕, pero si el texto está editado pregunta antes de perderlo.
+  const confirm = useConfirm();
+  useAtras(async () => {
+    if (edited && !(await confirm({ title: '¿Descartar los cambios?', message: 'El texto editado se pierde.', confirmLabel: 'Descartar', danger: true, capa: 'z-[220]' }))) return;
+    close.current();
+  }, { capa: 210 });
+
   // Escape cierra solo el reporte: se atiende antes que la hoja o el modal de abajo (captura en window) y no les llega.
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close.current(); } };
+    const onKey = (e) => { if (e.key === 'Escape' && !atrasManda()) { e.stopPropagation(); close.current(); } };
     window.addEventListener('keydown', onKey, true);
     const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
     ref.current?.focus();

@@ -15,6 +15,7 @@ import { EQUIPMENT_LABEL_ES, offeredImplements } from '../../utils/exerciseVaria
 import { leerSesion, guardarEdicion } from '../../services/sessionEditSave';
 import { logger } from '../../services/logger';
 import * as edit from '../../utils/sessionEdit';
+import { useAtras, atrasManda } from '../../utils/atras';
 
 // Editar una sesión guardada, diseño nuevo (zona 6, H4). Todo es un borrador hasta GUARDAR: aquí no arrancan descansos, no se
 // marcan horas y no se toca la sesión en curso.
@@ -90,10 +91,11 @@ export default function SessionEditorNew({ session, history, customExercises, ad
     onCancel(borrador ? await leerSesion(session._id).catch(() => base) : session);
   };
 
+  useAtras(() => { if (!candado.current) cancelar(); }, { capa: 45 }); // guardando: nada
   const tapado = !!teclado || !!menu || !!nota || !!selector;
   useEffect(() => {
     if (tapado) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('[data-testid="confirm-dialog"]')) cancelar(); };
+    const onKey = (e) => { if (e.key === 'Escape' && !atrasManda() && !document.querySelector('[data-testid="confirm-dialog"]')) cancelar(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   });

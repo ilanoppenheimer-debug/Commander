@@ -3,12 +3,14 @@ import { X, Copy, Check } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { generateBlockReport } from '../../utils/blockReport';
 import { db } from '../../db/database';
+import { useAtrasPendiente } from '../../utils/atras';
 
 export const BlockReportModal = ({ block, onClose }) => {
   const [editedText, setEditedText] = useState('');
   const [copied,     setCopied]     = useState(false);
   const [loading,    setLoading]    = useState(true);
 
+  useAtrasPendiente(68, !!block);
   useEffect(() => {
     if (!block) return;
     setLoading(true);

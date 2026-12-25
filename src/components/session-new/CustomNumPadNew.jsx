@@ -8,6 +8,7 @@ import { fmtEs, typeBadge } from './format';
 import { typeDigit, typeDot } from './keypadRules';
 import { DiscPanel, DISC_EQUIPMENT } from './DiscPanel';
 import { ForcePanel } from './ForcePanel';
+import { useAtrasPendiente } from '../../utils/atras';
 
 const FIELDS = [['weight', 'KG'], ['reps', 'REPS'], ['rpe', 'RPE']];
 const signed = (sign, v) => `${sign}${String(v).replace('.', ',')}`;
@@ -21,6 +22,7 @@ export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOver
   const [selector, setSelector] = useState(null); // 'small' | 'large' | null
   const [panel, setPanel] = useState(false); // calculadora del campo activo: cerrada por defecto
 
+  useAtrasPendiente(48, !!open);
   useEffect(() => {
     let timer;
     if (open) { setShouldRender(true); timer = setTimeout(() => setAnimateIn(true), 10); }

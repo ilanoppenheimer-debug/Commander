@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { Trash2, X } from 'lucide-react';
 import { KeypadGrid } from '../keypad/KeypadGrid';
 import { companionKind, isValidHr, HR_MIN, HR_MAX } from '../../utils/companion';
+import { useAtrasPendiente } from '../../utils/atras';
 
 // Teclado de una serie de tiempo en el editor del historial (zona 6, H4): TIEMPO y, debajo, Dificultad | FC. Solo escribe en esta
 // serie: no toca la configuración del ejercicio. La primera tecla de cada campo reemplaza lo que había.
@@ -14,6 +15,7 @@ const aDigitos = (s) => (s > 0 ? `${Math.floor(s / 60) || ''}${Math.floor(s / 60
 const signo = (n) => `${n > 0 ? '+' : '−'}${Math.abs(n)}`;
 
 export function EditTimeKeypad({ set, original = '', configured, encabezado, nombre, onDelete, onSeconds, onCompanion, onClose, onNext }) {
+  useAtrasPendiente(48);
   const guardado = companionKind(set?.companionValue, configured);
   const [modo, setModo] = useState(guardado || configured || 'difficulty');
   const [campo, setCampo] = useState('seconds'); // 'seconds' | 'bpm'
