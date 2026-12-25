@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, Save } from 'lucide-react';
-import { useAtrasPendiente } from '../../utils/atras';
+import { useAtras } from '../../utils/atras';
+import { useConfirm } from '../ui/ConfirmDialog';
 
 const QUICK_TEMPLATES = [
   { label: 'Molestia',        text: 'Molestia leve, monitorear' },
@@ -14,7 +15,12 @@ const QUICK_TEMPLATES = [
 export const NoteModal = ({ open, onClose, initialText, onSave, title = 'Nota' }) => {
   const [text, setText] = useState(initialText || '');
 
-  useAtrasPendiente(200, !!open);
+  const confirm = useConfirm();
+  // «Atrás»: como la ✕, pero si la nota cambió pregunta antes de perderla.
+  useAtras(async () => {
+    if (text.trim() !== (initialText || '').trim() && !(await confirm({ title: '¿Descartar los cambios?', message: 'La nota queda como estaba.', confirmLabel: 'Descartar', danger: true }))) return;
+    onClose();
+  }, { capa: 200, activo: !!open });
   useEffect(() => {
     if (open) setText(initialText || '');
   }, [open, initialText]);

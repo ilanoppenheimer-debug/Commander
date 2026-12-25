@@ -151,7 +151,7 @@ export default function SessionEditor({ session, barUnit = 'kg', onSaved, onCanc
 
   return (
     <>
-    <Modal isOpen onClose={handleCancel} closeOnBackdrop={false}>
+    <Modal isOpen atras={handleCancel} onClose={handleCancel} closeOnBackdrop={false}>
       <div className="bg-slate-900 w-full max-h-[95vh] rounded-t-2xl sm:rounded-2xl border border-amber-500/40 shadow-2xl flex flex-col">
         {/* Warning banner */}
         <div className="bg-amber-950/40 border-b border-amber-700/40 px-4 py-2 flex items-center gap-2 text-amber-300 text-xs shrink-0">

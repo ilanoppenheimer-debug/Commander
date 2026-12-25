@@ -8,7 +8,7 @@ import { fmtEs, typeBadge } from './format';
 import { typeDigit, typeDot } from './keypadRules';
 import { DiscPanel, DISC_EQUIPMENT } from './DiscPanel';
 import { ForcePanel } from './ForcePanel';
-import { useAtrasPendiente } from '../../utils/atras';
+import { useAtras, atrasManda } from '../../utils/atras';
 
 const FIELDS = [['weight', 'KG'], ['reps', 'REPS'], ['rpe', 'RPE']];
 const signed = (sign, v) => `${sign}${String(v).replace('.', ',')}`;
@@ -22,7 +22,8 @@ export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOver
   const [selector, setSelector] = useState(null); // 'small' | 'large' | null
   const [panel, setPanel] = useState(false); // calculadora del campo activo: cerrada por defecto
 
-  useAtrasPendiente(48, !!open);
+  // «Atrás»: primero el selector de incrementos, después el teclado. Sin preguntar.
+  useAtras(() => (selector ? setSelector(null) : onClose()), { capa: 48, activo: !!open });
   useEffect(() => {
     let timer;
     if (open) { setShouldRender(true); timer = setTimeout(() => setAnimateIn(true), 10); }
@@ -51,6 +52,7 @@ export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOver
   useEffect(() => {
     if (!open) return;
     const handler = (e) => {
+      if (e.key === 'Escape' && atrasManda()) return; // llega como «atrás»; cancelarlo lo bloquearía
       if (selector) {
         if (e.key === 'Escape') { setSelector(null); e.preventDefault(); }
         return;

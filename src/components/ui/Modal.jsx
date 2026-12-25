@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useAtras, useAtrasPendiente, atrasManda } from '../../utils/atras';
+import { useAtras, atrasManda } from '../../utils/atras';
 
 // Global counter so nested modals don't unlock scroll prematurely
 let openCount = 0;
@@ -38,15 +38,14 @@ export default function Modal({
   closeOnBackdrop = true,
   closeOnEscape = true,
   align = 'bottom', // 'bottom' = sheet from bottom on mobile, 'center' = always centered
-  atras = null, // gesto «atrás»: lo mismo que su ✕. Sin esto, «atrás» no toca lo que hay debajo (utils/atras.js)
+  atras = null, // gesto «atrás»: lo mismo que su ✕. Obligatorio (lo exige tests/gestoAtrasConectado.test.js)
   capa = 'z-[200]',
 }) {
   const contentRef = useRef(null);
   const numero = Number(capa.match(/\d+/)[0]);
   const atrasRef = useRef(atras);
   atrasRef.current = atras;
-  useAtras(() => atrasRef.current?.(), { capa: numero, activo: isOpen && !!atras });
-  useAtrasPendiente(numero, isOpen && !atras);
+  useAtras(() => atrasRef.current?.(), { capa: numero, activo: isOpen }); // sin `atras`, «atrás» no hace nada (tampoco lo de debajo)
 
   // Latest onClose/closeOnEscape without making the mount effect depend on them —
   // callers pass inline arrow functions, which get a new reference on every parent

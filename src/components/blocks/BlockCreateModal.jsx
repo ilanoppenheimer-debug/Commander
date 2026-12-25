@@ -4,7 +4,8 @@ import { createPortal } from 'react-dom';
 import { BLOCK_TEMPLATES, TAG_OPTIONS, TAG_LABELS, BLOCK_COLOR_PALETTE, createBlockFromTemplate } from '../../constants/blockTemplates';
 import { upsertBlock } from '../../db/blocks';
 import { BlockColorDot } from './BlockColorDot';
-import { useAtrasPendiente } from '../../utils/atras';
+import { useAtras } from '../../utils/atras';
+import { useConfirm } from '../ui/ConfirmDialog';
 
 const PROGRESSION_OPTIONS = [
   { id: 'rpe_based', label: 'Basado en RPE' },
@@ -26,7 +27,19 @@ export const BlockCreateModal = ({ open, onClose, onCreated }) => {
   const [advancedOpen,   setAdvancedOpen]   = useState(false);
   const [saving,         setSaving]         = useState(false);
 
-  useAtrasPendiente(58, !!open);
+  const confirm = useConfirm();
+  // «Atrás»: como la ✕; pregunta si se cambió algo de lo que trae el tipo elegido, y guardando no hace nada.
+  const cambiado = () => {
+    const t = BLOCK_TEMPLATES[type];
+    return name !== t.defaultName || color !== t.defaultColor || unlimited !== (t.sessionsTarget === null)
+      || (!unlimited && String(sessionsTarget) !== String(t.sessionsTarget || 10))
+      || [...appliesTo].sort().join() !== [...t.suggestedTags].sort().join() || JSON.stringify(params) !== JSON.stringify(t.params);
+  };
+  useAtras(async () => {
+    if (saving) return;
+    if (cambiado() && !(await confirm({ title: '¿Descartar el bloque?', message: 'No se crea nada.', confirmLabel: 'Descartar', danger: true }))) return;
+    onClose();
+  }, { capa: 58, activo: !!open });
   useEffect(() => {
     if (open) applyTemplate('peaking');
   }, [open]);

@@ -15,6 +15,7 @@ import { SELECTOR_TABLE_NAMES } from '../../constants/exerciseFamilies';
 import { isSignedIn } from '../../services/googleDriveService';
 import { fmtDate } from '../../utils/dateFormat';
 import { plural } from '../../utils/plural';
+import { useConfirm } from '../ui/ConfirmDialog';
 
 const EQUIPMENT_OPTIONS = [
   { id: 'barbell', label: 'Barra' },
@@ -545,6 +546,14 @@ export default function StrongImportWizard({ onClose, onGoToHistory }) {
 
   const totalSteps = 5;
 
+  // «Atrás»: como la ✕; pregunta si ya se decidió algo sobre los ejercicios, e importando no hace nada.
+  const confirm = useConfirm();
+  const atras = async () => {
+    if (step === 4) { if (importResult || importError) onClose(); return; }
+    if (Object.keys(customMappings).length && !(await confirm({ title: '¿Descartar la importación?', message: 'Se pierde lo que elegiste. No se importa nada.', confirmLabel: 'Descartar', danger: true }))) return;
+    onClose();
+  };
+
   // Compute custom exercises count for confirmation
   const customExCount = Object.values(customMappings).filter(
     d => d?.type === 'custom' && d.name
@@ -635,7 +644,7 @@ export default function StrongImportWizard({ onClose, onGoToHistory }) {
   });
 
   return (
-    <Modal isOpen onClose={step < 4 ? onClose : undefined} closeOnBackdrop={step < 4} closeOnEscape={step < 4}>
+    <Modal isOpen onClose={step < 4 ? onClose : undefined} atras={atras} closeOnBackdrop={step < 4} closeOnEscape={step < 4}>
       <div className="bg-slate-900 w-full max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-slate-700 shadow-2xl flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-4 border-b border-slate-800 shrink-0">

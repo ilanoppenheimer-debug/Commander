@@ -145,7 +145,7 @@ const TrendModal = ({ exName, equipment = null, label, history, barUnit, onClose
   };
 
   return (
-    <Modal isOpen onClose={onClose} size="2xl">
+    <Modal isOpen atras={onClose} onClose={onClose} size="2xl">
       <div className="bg-slate-900 w-full max-h-[85vh] rounded-t-2xl sm:rounded-2xl flex flex-col border border-slate-700 shadow-2xl overflow-y-auto p-6">
         <div className="flex justify-between items-start mb-4">
           <div>

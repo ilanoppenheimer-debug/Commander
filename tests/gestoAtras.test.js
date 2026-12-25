@@ -170,20 +170,6 @@ describe('pila: solo lo de más arriba', () => {
   }, 15000);
 });
 
-describe('lo que todavía no está conectado', () => {
-  it('Ajustes (modal): sin watcher, «atrás» no cierra la pestaña de debajo; al cerrarlo vuelve', async () => {
-    await montar({ activeTab: 'blocks' });
-    await screen.findByText('Bloques activos');
-    expect(await watchers()).toBe(1);
-    click(screen.getByTitle(/Configuraci/i));
-    await screen.findByText('Color de acento');
-    expect(await watchers()).toBe(0);
-    await cw.escape(); // el Escape del modal sigue como hoy
-    await waitFor(() => expect(screen.queryByText('Color de acento')).toBeNull());
-    expect(await watchers()).toBe(1); expect(screen.getByText('Bloques activos')).toBeTruthy();
-  });
-});
-
 describe('editor', () => {
   const abrir = async () => {
     design.setState({ newDesign: true });
@@ -220,10 +206,13 @@ describe('editor', () => {
     expect(cb.onCancel).not.toHaveBeenCalled();
   });
 
-  it('con el teclado abierto (pendiente) no hay watcher', async () => {
-    await abrir();
+  it('con el teclado abierto, «atrás» cierra el teclado y el editor sigue', async () => {
+    const { cb } = await abrir();
     click(boton('Editar serie 1 de Press Banca'));
-    expect(await watchers()).toBe(0);
+    expect(dialogo('Teclado')).toBeTruthy();
+    await atrasTocado();
+    await waitFor(() => expect(dialogo('Teclado')).toBeNull());
+    expect(cb.onCancel).not.toHaveBeenCalled();
   });
 });
 

@@ -38,7 +38,7 @@ export default function SettingsModal({
   const [plateInventoryExpanded, setPlateInventoryExpanded] = useState(false);
 
   return (
-    <Modal isOpen onClose={onClose} size="full">
+    <Modal isOpen onClose={onClose} atras={onClose} size="full">
       <div
         className="bg-slate-900 w-full md:max-w-4xl lg:max-w-5xl h-[90vh] md:h-[85vh] rounded-t-2xl sm:rounded-2xl border border-slate-800 shadow-2xl flex flex-col"
       >

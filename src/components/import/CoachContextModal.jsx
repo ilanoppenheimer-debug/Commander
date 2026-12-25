@@ -54,7 +54,7 @@ export default function CoachContextModal({ onClose }) {
   };
 
   return (
-    <Modal isOpen onClose={onClose} size="lg" align="center">
+    <Modal isOpen atras={onClose} onClose={onClose} size="lg" align="center">
       <div className="bg-slate-900 w-full max-h-[90vh] rounded-2xl border border-slate-700 shadow-2xl flex flex-col">
         <div className="p-4 border-b border-slate-800 flex items-center justify-between shrink-0">
           <h2 className="font-bold text-white text-base flex items-center gap-2">

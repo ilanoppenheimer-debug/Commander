@@ -217,7 +217,7 @@ const ExerciseSelectorModal = ({
 
   return (
     <>
-      <Modal isOpen onClose={onClose} size="2xl">
+      <Modal isOpen onClose={onClose} atras={onClose} size="2xl">
         <div className="bg-slate-900 w-full h-[85vh] sm:max-h-[82vh] rounded-t-2xl sm:rounded-2xl flex flex-col border border-slate-700 shadow-2xl">
           {/* Header */}
           <div className="shrink-0 border-b border-slate-800">

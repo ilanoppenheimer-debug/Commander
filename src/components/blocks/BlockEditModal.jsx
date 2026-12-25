@@ -7,7 +7,7 @@ import { BlockColorDot } from './BlockColorDot';
 import { BlockReportModal } from './BlockReportModal';
 import { useConfirm } from '../ui/ConfirmDialog';
 import { plural } from '../../utils/plural';
-import { useAtrasPendiente } from '../../utils/atras';
+import { useAtras } from '../../utils/atras';
 
 export const BlockEditModal = ({ block, sessionsLogged = 0, onClose, onUpdated }) => {
   const confirm = useConfirm();
@@ -19,7 +19,15 @@ export const BlockEditModal = ({ block, sessionsLogged = 0, onClose, onUpdated }
   const [saving,      setSaving]      = useState(false);
   const [showReport,  setShowReport]  = useState(false);
 
-  useAtrasPendiente(58, !!block);
+  // «Atrás»: como la ✕; si cambió algo pregunta, y guardando no hace nada.
+  const cambiado = () => name !== (block.name || '') || color !== (block.color || '#f59e0b')
+    || unlimited !== (block.sessionsTarget === null) || (!unlimited && String(sessionsTarget) !== String(block.sessionsTarget ?? ''))
+    || [...appliesTo].sort().join() !== [...(block.appliesTo || [])].sort().join();
+  useAtras(async () => {
+    if (saving) return;
+    if (cambiado() && !(await confirm({ title: '¿Descartar los cambios?', message: 'El bloque queda como estaba.', confirmLabel: 'Descartar', danger: true }))) return;
+    onClose();
+  }, { capa: 58, activo: !!block });
   useEffect(() => {
     if (block) {
       setName(block.name || '');

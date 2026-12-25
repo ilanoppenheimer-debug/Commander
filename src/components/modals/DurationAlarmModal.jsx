@@ -16,7 +16,7 @@ export const DurationAlarmModal = ({ durationSec, onKeepAsIs, onDiscardDuration,
   const parsedMinutes = parseInt(minutes, 10);
 
   return (
-    <Modal isOpen onClose={onCancel} size="sm">
+    <Modal isOpen atras={onCancel} onClose={onCancel} size="sm">
       <div className="bg-slate-900 w-full rounded-xl border border-amber-500/50 shadow-2xl p-6">
         <div className="flex flex-col items-center text-center gap-4">
           <div className="p-3 bg-amber-900/20 rounded-full text-amber-500"><AlertTriangle size={32} /></div>

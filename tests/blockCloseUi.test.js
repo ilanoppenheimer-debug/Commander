@@ -75,7 +75,7 @@ describe('import con `cierra:` (RoutineImportWizard)', () => {
     exercises: [simpleEx({ name: 'Remo con Barra' })],
   });
   const importar = async (text) => {
-    render(h(RoutineImportWizard, { onClose: () => {}, onSaved: () => {}, onStartSession: () => {}, onNotify: () => {} }));
+    render(h(ConfirmProvider, null, h(RoutineImportWizard, { onClose: () => {}, onSaved: () => {}, onStartSession: () => {}, onNotify: () => {} })));
     fireEvent.change(await screen.findByPlaceholderText(/nombre: TORSO A/), { target: { value: text } });
     fireEvent.click(screen.getByRole('button', { name: /Procesar/i }));
   };

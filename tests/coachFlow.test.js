@@ -7,6 +7,7 @@ import { createElement as h } from 'react';
 import { render, screen, fireEvent, cleanup, waitFor, act } from '@testing-library/react';
 import { db } from '../src/db/database.js';
 import RoutineImportWizard from '../src/components/import/RoutineImportWizard.jsx';
+import { ConfirmProvider } from '../src/components/ui/ConfirmDialog.jsx';
 import { readRoutine, applyRoutine, measurementNotices } from '../src/utils/routineImport/flow.js';
 import { useSessionStore, cancelPendingSessionPersist } from '../src/stores/sessionStore.js';
 import { saveExerciseMeta, getMeasurement } from '../src/constants/exerciseMetadata.js';
@@ -58,7 +59,7 @@ const inicia = (r) => useSessionStore.getState().startSession(r);
 // El asistente viejo, a mano: pega, procesa, elige y termina.
 const viejo = async (md, { modo, elegir = [], usarEquipo = false, medicion = null } = {}) => {
   const avisos = [];
-  render(h(RoutineImportWizard, { onClose: () => {}, onSaved: () => {}, onStartSession: inicia, onNotify: (m) => avisos.push(m) }));
+  render(h(ConfirmProvider, null, h(RoutineImportWizard, { onClose: () => {}, onSaved: () => {}, onStartSession: inicia, onNotify: (m) => avisos.push(m) })));
   fireEvent.change(await screen.findByPlaceholderText(/nombre: TORSO A/), { target: { value: md } });
   fireEvent.click(screen.getByRole('button', { name: /Procesar/i }));
   await screen.findByText(/Ejercicios \(/);

@@ -8,6 +8,7 @@ import { FAMILY_NAMES, familyGroup, familyVariants, getFamilyEntry, offeredEquip
 import { scoreCandidates } from '../../utils/routineImport/exerciseMatching';
 import { previewRenameExercise, renameExercise } from '../../utils/exerciseRename';
 import { sameExercise, normalizeExerciseName } from '../../utils/exerciseName';
+import { useConfirm } from '../ui/ConfirmDialog';
 
 const DEBOUNCE_MS = 300;
 
@@ -98,6 +99,23 @@ export default function CreateExerciseModal({ existingName, allExerciseNames = [
   const [renamePreview, setRenamePreview] = useState(null);
   const [renameError, setRenameError] = useState(null);
   const [renameBusy, setRenameBusy] = useState(false);
+
+  // «Atrás»: como la ✕; pregunta si hay algo escrito o cambiado. En la confirmación del renombrado es «Cancelar»,
+  // y renombrando no hace nada.
+  const confirm = useConfirm();
+  const cambiado = () => {
+    if (name !== (existingName || '') || muscleTouched || family !== initialFamily.current) return true;
+    if (equipment !== ((isEdit && getExerciseMeta(existingName).equipment) || '')) return true;
+    const antes = isEdit ? EQUIPMENT_TYPES.map(e => e.id).filter(e => isUnilateral(existingName, e)) : [];
+    return antes.length !== uniMarked.length || antes.some(e => !uniMarked.includes(e));
+  };
+  const atras = async () => {
+    if (renamePreview) { if (!renameBusy) setRenamePreview(null); return; }
+    if (cambiado() && !(await confirm(isEdit
+      ? { title: '¿Descartar los cambios?', message: 'El ejercicio queda como estaba.', confirmLabel: 'Descartar', danger: true }
+      : { title: '¿Descartar el ejercicio?', message: 'No se crea nada.', confirmLabel: 'Descartar', danger: true }))) return;
+    onClose();
+  };
 
   const debounceRef = useRef(null);
 
@@ -307,7 +325,7 @@ export default function CreateExerciseModal({ existingName, allExerciseNames = [
 
   if (renamePreview) {
     return (
-      <Modal isOpen onClose={onClose} size="md" align="center">
+      <Modal isOpen onClose={onClose} atras={atras} size="md" align="center">
         <div className="bg-slate-900 w-full max-h-[90vh] rounded-2xl border border-slate-700 shadow-2xl flex flex-col">
           <div className="p-4 border-b border-slate-800 flex items-center justify-between shrink-0">
             <h2 className="font-bold text-white text-base">Confirmar renombrado</h2>
@@ -371,7 +389,7 @@ export default function CreateExerciseModal({ existingName, allExerciseNames = [
   }
 
   return (
-    <Modal isOpen onClose={onClose} size="md" align="center">
+    <Modal isOpen onClose={onClose} atras={atras} size="md" align="center">
       <div className="bg-slate-900 w-full max-h-[90vh] rounded-2xl border border-slate-700 shadow-2xl flex flex-col">
         <div className="p-4 border-b border-slate-800 flex items-center justify-between shrink-0">
           <h2 className="font-bold text-white text-base">{isEdit ? `Editar: ${existingName}` : 'Nuevo ejercicio'}</h2>

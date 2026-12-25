@@ -44,7 +44,7 @@ export const FinishMissionModal = ({
   const unsaved = countUnsavedSets(exercises);
 
   return (
-    <Modal isOpen onClose={onCancel} size="md" align="center">
+    <Modal isOpen atras={onCancel} onClose={onCancel} size="md" align="center">
       <div
         className="bg-slate-900 w-full max-h-[90vh] rounded-2xl border border-accent-500/50 shadow-[0_0_50px_rgb(var(--accent-500)/0.2)] flex flex-col"
       >

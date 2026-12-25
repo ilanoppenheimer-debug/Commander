@@ -4,6 +4,7 @@ import { useNewDesign } from '../hooks/useNewDesign';
 import { formatTime } from '../hooks/useRestTimer';
 import { RestTimerProvider, useRestTimerContext } from '../context/RestTimerContext';
 import { RestOverlayNew } from '../components/session-new/RestOverlayNew';
+import { useAtras } from '../utils/atras';
 
 const CORNER_KEY = 'timerCorner';
 const MARGIN = 16;
@@ -136,6 +137,10 @@ const RestBubble = () => {
     draggingRef.current = false;
   };
 
+
+  // «Atrás»: apaga la alerta de fin de descanso; si no, cierra la hoja del temporizador.
+  useAtras(() => dismissAlert(), { capa: 120, activo: !!(hasActiveSession && alertInfo) });
+  useAtras(() => setIsExpanded(false), { capa: 99, activo: !!(hasActiveSession && isExpanded) });
 
   // No active session -> the rest timer has nothing to time. Hooks above still ran
   // (Rules of Hooks), only the render is skipped.

@@ -11,6 +11,7 @@ import { getAllBlocks, getSessionCountsByBlock, upsertBlockFromCoach, previewBlo
 import { db } from '../../db/database';
 import { localDateStr } from '../../utils/localDate';
 import { plural } from '../../utils/plural';
+import { useConfirm } from '../ui/ConfirmDialog';
 
 const MEASUREMENT_OPTIONS = ['reps', 'time'];
 const MEASUREMENT_LABELS = { reps: 'Reps', time: 'Tiempo' };
@@ -219,8 +220,16 @@ export default function RoutineImportWizard({ onClose, onSaved, onStartSession, 
     }
   }, [parsed, mappings, overrides, onStartSession, onClose, onNotify, measurementNotices, measurementOverrides]);
 
+  // «Atrás»: como la ✕; pregunta si hay una rutina pegada sin guardar, y guardando no hace nada.
+  const confirm = useConfirm();
+  const atras = async () => {
+    if (processing) return;
+    if (step !== 'success' && text.trim() && !(await confirm({ title: '¿Descartar la rutina pegada?', message: 'No se guarda nada de ella.', confirmLabel: 'Descartar', danger: true }))) return;
+    onClose();
+  };
+
   return (
-    <Modal isOpen onClose={onClose} size="lg" align="center">
+    <Modal isOpen onClose={onClose} atras={atras} size="lg" align="center">
       <div className="bg-slate-900 w-full max-h-[90vh] rounded-2xl border border-slate-700 shadow-2xl flex flex-col">
         {/* Header */}
         <div className="p-4 border-b border-slate-800 flex items-center justify-between shrink-0">
