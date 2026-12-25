@@ -118,7 +118,7 @@ export const boot = async ({ routine, history = [], blocks = [], dbRoutines = []
     const { default: BottomNav } = await import('../../src/components/layout/BottomNav.jsx');
     const { ClipboardList, Clock } = await import('lucide-react');
     const tabs = [{ id: 'routines', label: 'Rutinas', icon: ClipboardList }, { id: 'history', label: 'Historial', icon: Clock }];
-    tree = React.createElement(RestTimerProvider, null, React.createElement(AdvancedTimer), sessionView, React.createElement(BottomNav, { tabs, activeTab: props.navTab || 'routines', isTraining: true, onSelect: props.onNavSelect || (() => {}), compact: view === 'new' }));
+    tree = React.createElement(RestTimerProvider, null, React.createElement(AdvancedTimer), sessionView, React.createElement(BottomNav, { tabs, activeTab: props.navTab || 'routines', isTraining: true, onSelect: props.onNavSelect || (() => {}), nuevo: view === 'new', enSesion: view === 'new' && !props.navTab, onEntrar: props.onEntrar }));
   }
   const rendered = render(React.createElement(ConfirmProvider, null, tree));
   const container = rendered.container;

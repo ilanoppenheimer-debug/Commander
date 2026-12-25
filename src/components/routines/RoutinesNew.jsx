@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { Settings, ChevronRight, ChevronDown, Copy, Play, Check } from 'lucide-react';
 import { getSessionTypeBreakdown } from '../../utils/routineImport/contextGenerator';
 import { countSessionSets } from '../../utils/sessionStats';
@@ -18,19 +18,29 @@ const Pegar = ({ size, strokeWidth }) => (
   </svg>
 );
 
-const Triangulo = () => (
-  <span className="h-[42px] w-[42px] shrink-0 rounded-full border-[1.5px] border-ic-line flex items-center justify-center"><Play size={14} fill="currentColor" /></span>
+// En la hoja INICIAR el fondo ya es ic-surface: ahí las tarjetas y los renglones van en ic-bg, y el círculo del ícono en ic-surface.
+const EnHoja = createContext(false);
+const usePiel = () => {
+  const hoja = useContext(EnHoja);
+  return { tarjeta: hoja ? 'bg-ic-bg' : 'bg-ic-surface', circulo: hoja ? 'bg-ic-surface' : 'bg-ic-bg', renglon: hoja ? ' bg-ic-bg' : '', anillo: hoja ? ' bg-ic-surface' : '' };
+};
+
+const Triangulo = ({ className = '' }) => (
+  <span className={`h-[42px] w-[42px] shrink-0 rounded-full border-[1.5px] border-ic-line flex items-center justify-center${className}`}><Play size={14} fill="currentColor" /></span>
 );
 
-const Tarjeta = ({ titulo, detalle, icon: Icon, volt, ...props }) => (
-  <button type="button" {...props} className={`w-full h-20 rounded-[20px] flex items-center gap-3 pl-[18px] pr-4 text-left ${volt ? 'bg-volt text-on-volt' : 'bg-ic-surface text-ic-text'}`}>
+const Tarjeta = ({ titulo, detalle, icon: Icon, volt, ...props }) => {
+  const piel = usePiel();
+  return (
+  <button type="button" {...props} className={`w-full h-20 rounded-[20px] flex items-center gap-3 pl-[18px] pr-4 text-left ${volt ? 'bg-volt text-on-volt' : `${piel.tarjeta} text-ic-text`}`}>
     <span className="flex-1 min-w-0">
       <span className="block truncate font-cond font-extrabold text-[30px] leading-none">{titulo}</span>
       <span className="sr-only">{detalle}</span>
     </span>
-    <span className={`h-[54px] w-[54px] shrink-0 rounded-full bg-ic-bg flex items-center justify-center ${volt ? 'text-volt' : 'text-ic-text'}`}><Icon size={26} strokeWidth={2.4} /></span>
+    <span className={`h-[54px] w-[54px] shrink-0 rounded-full ${volt ? 'bg-ic-bg' : piel.circulo} flex items-center justify-center ${volt ? 'text-volt' : 'text-ic-text'}`}><Icon size={26} strokeWidth={2.4} /></span>
   </button>
-);
+  );
+};
 
 // El reloj de la pantalla: «Hace 2 min» y las 24 h avanzan solas, también al volver de la app del Coach.
 function useReloj() {
@@ -45,15 +55,20 @@ function useReloj() {
 }
 
 // Con una rutina lista (zona 5) las otras acciones pasan a filas con borde: el único volt es la lista.
-const Renglon = ({ titulo, icon: Icon, triangulo, ...props }) => (
-  <button type="button" {...props} className="w-full h-[62px] rounded-[18px] border-[1.5px] border-ic-line flex items-center gap-3 pl-[18px] pr-2.5 text-left">
+const Renglon = ({ titulo, icon: Icon, triangulo, ...props }) => {
+  const piel = usePiel();
+  return (
+  <button type="button" {...props} className={`w-full h-[62px] rounded-[18px] border-[1.5px] border-ic-line flex items-center gap-3 pl-[18px] pr-2.5 text-left${piel.renglon}`}>
     <span className="flex-1 min-w-0 truncate font-cond font-extrabold text-[22px]">{titulo}</span>
-    {triangulo ? <Triangulo /> : <span className="h-[42px] w-[42px] shrink-0 rounded-full border-[1.5px] border-ic-line flex items-center justify-center"><Icon size={18} strokeWidth={2.4} /></span>}
+    {triangulo ? <Triangulo className={piel.anillo} /> : <span className={`h-[42px] w-[42px] shrink-0 rounded-full border-[1.5px] border-ic-line flex items-center justify-center${piel.anillo}`}><Icon size={18} strokeWidth={2.4} /></span>}
   </button>
-);
+  );
+};
 
-const RenglonCopiado = ({ hace: cuando, onCopy, onVer }) => (
-  <div className="relative w-full h-[62px] rounded-[18px] border-[1.5px] border-ic-line flex items-center gap-3 pl-[18px] pr-2.5" data-testid="copiado">
+const RenglonCopiado = ({ hace: cuando, onCopy, onVer }) => {
+  const piel = usePiel();
+  return (
+  <div className={`relative w-full h-[62px] rounded-[18px] border-[1.5px] border-ic-line flex items-center gap-3 pl-[18px] pr-2.5${piel.renglon}`} data-testid="copiado">
     <button type="button" aria-label="Copiar de nuevo" onClick={onCopy} className="absolute inset-0 rounded-[18px]" />
     <span className="relative flex-1 min-w-0 pointer-events-none">
       <span className="block truncate font-cond font-extrabold text-[22px] leading-none text-ic-muted">CONTEXTO COPIADO</span>
@@ -62,9 +77,10 @@ const RenglonCopiado = ({ hace: cuando, onCopy, onVer }) => (
         <button type="button" onClick={onVer} className="pointer-events-auto -my-3 min-h-[44px] min-w-[44px] px-1 underline text-ic-text">Ver</button>
       </span>
     </span>
-    <span className="relative h-[42px] w-[42px] shrink-0 rounded-full border-[1.5px] border-ic-line flex items-center justify-center text-volt pointer-events-none"><Check size={18} strokeWidth={2.4} /></span>
+    <span className={`relative h-[42px] w-[42px] shrink-0 rounded-full border-[1.5px] border-ic-line flex items-center justify-center text-volt pointer-events-none${piel.anillo}`}><Check size={18} strokeWidth={2.4} /></span>
   </div>
-);
+  );
+};
 
 const Lista = ({ ready, busy, onStart, onDiscard }) => (
   <div>
@@ -82,8 +98,10 @@ const Lista = ({ ready, busy, onStart, onDiscard }) => (
 );
 
 // Con el contexto copiado: tocar la tarjeta copia de nuevo; «Ver» abre el texto.
-const Copiado = ({ hace: cuando, onCopy, onVer }) => (
-  <div className="relative w-full h-20 rounded-[20px] bg-ic-surface flex items-center gap-3 pl-[18px] pr-4" data-testid="copiado">
+const Copiado = ({ hace: cuando, onCopy, onVer }) => {
+  const piel = usePiel();
+  return (
+  <div className={`relative w-full h-20 rounded-[20px] ${piel.tarjeta} flex items-center gap-3 pl-[18px] pr-4`} data-testid="copiado">
     <button type="button" aria-label="Copiar de nuevo" onClick={onCopy} className="absolute inset-0 rounded-[20px]" />
     <span className="relative flex-1 min-w-0 pointer-events-none">
       <span className="block truncate font-cond font-extrabold text-[30px] leading-none text-ic-muted">CONTEXTO COPIADO</span>
@@ -92,14 +110,15 @@ const Copiado = ({ hace: cuando, onCopy, onVer }) => (
         <button type="button" onClick={onVer} className="pointer-events-auto -my-3 min-h-[44px] min-w-[44px] px-1 underline text-ic-text">Ver</button>
       </span>
     </span>
-    <span className="relative h-[54px] w-[54px] shrink-0 rounded-full bg-ic-bg flex items-center justify-center text-volt pointer-events-none"><Check size={26} strokeWidth={2.4} /></span>
+    <span className={`relative h-[54px] w-[54px] shrink-0 rounded-full ${piel.circulo} flex items-center justify-center text-volt pointer-events-none`}><Check size={26} strokeWidth={2.4} /></span>
   </div>
-);
+  );
+};
 
 const item = 'w-full min-h-[44px] px-4 text-left text-sm';
 
 function Fila({ routine, rowKey, editingTemplateId, setEditingTemplateId, editingTemplateName, setEditingTemplateName, menuUp, setMenuUp,
-  onStartRoutine, onStartEditName, onSaveName, onToggleArchive, onRequestDelete }) {
+  onStartRoutine, onStartEditName, onSaveName, onToggleArchive, onRequestDelete, sinInicio = false }) {
   const key = rowKey(routine);
   const menu = editingTemplateId === `menu-${key}`;
   const editing = editingTemplateId === key;
@@ -146,7 +165,7 @@ function Fila({ routine, rowKey, editingTemplateId, setEditingTemplateId, editin
         }}
         className="h-11 w-9 shrink-0 flex items-center justify-center text-xl leading-none text-ic-faint"
       >⋯</button>
-      <button type="button" aria-label={`Iniciar ${nombre}`} onClick={() => onStartRoutine(routine)} className="shrink-0"><Triangulo /></button>
+      {!sinInicio && <button type="button" aria-label={`Iniciar ${nombre}`} onClick={() => onStartRoutine(routine)} className="shrink-0"><Triangulo /></button>}
       {menu && (
         <>
           <div className="fixed inset-0 z-40" data-testid="menu-fondo" onClick={() => setEditingTemplateId(null)} />
@@ -161,20 +180,98 @@ function Fila({ routine, rowKey, editingTemplateId, setEditingTemplateId, editin
   );
 }
 
+// Las acciones para entrenar y las Plantillas: las usan esta pestaña y la hoja INICIAR (zona 8).
+export function Acciones({ history, copiedAt, copying, onCopyContext, onViewContext, pasting, onOpenImport, onStartFreestyle, ready, readyBusy, onStartReady, onDiscardReady, enCurso = null, onVolver, enHoja = false }) {
+  const now = useReloj();
+  const { copied, volt } = cycleState({ copiedAt, history, now });
+  const copiar = (marcado) => copying
+    ? <Tarjeta titulo="COPIANDO…" detalle="Un momento" icon={Copy} volt={marcado} disabled aria-busy="true" />
+    : copied
+      ? <Copiado hace={copiadoHace(copiedAt, now)} onCopy={onCopyContext} onVer={onViewContext} />
+      : <Tarjeta titulo="COPIAR CONTEXTO" detalle="Para pedir la próxima rutina" icon={Copy} volt={marcado} onClick={onCopyContext} />;
+
+  // Con una sesión en curso no se puede iniciar otra: en su lugar, volver a ella.
+  if (enCurso !== null) {
+    return (
+      <div className="mt-4 space-y-2.5">
+        <button type="button" onClick={onVolver} data-testid="sesion-en-curso" className="w-full min-h-[80px] rounded-[20px] bg-volt text-on-volt flex items-center gap-3 pl-[18px] pr-4 py-3 text-left">
+          <span className="flex-1 min-w-0">
+            <span className="block text-xs font-semibold tracking-[1.6px]">SESIÓN EN CURSO</span>
+            <span className="block truncate font-cond font-extrabold text-[30px] leading-tight uppercase">{enCurso}</span>
+            <span className="sr-only">Volver</span>
+          </span>
+          <span className="h-[54px] w-[54px] shrink-0 rounded-full bg-ic-bg text-volt flex items-center justify-center"><ChevronRight size={28} strokeWidth={2.4} /></span>
+        </button>
+        {copiar(false)}
+      </div>
+    );
+  }
+
+  return (
+    <EnHoja.Provider value={enHoja}>
+      {ready ? (
+        <div className="mt-4">
+          <Lista ready={ready} busy={readyBusy} onStart={onStartReady} onDiscard={onDiscardReady} />
+          <div className="space-y-2">
+            {copying
+              ? <Renglon titulo="COPIANDO…" icon={Copy} disabled aria-busy="true" />
+              : copied
+                ? <RenglonCopiado hace={copiadoHace(copiedAt, now)} onCopy={onCopyContext} onVer={onViewContext} />
+                : <Renglon titulo="COPIAR CONTEXTO" icon={Copy} onClick={onCopyContext} />}
+            <Renglon titulo="PEGAR OTRA RUTINA" icon={Pegar} disabled={pasting || readyBusy} aria-busy={pasting || undefined} onClick={onOpenImport} />
+            <Renglon titulo="ENTRENAMIENTO LIBRE" triangulo onClick={onStartFreestyle} />
+          </div>
+        </div>
+      ) : (
+      <div className="mt-4 space-y-2.5">
+        {copiar(volt === 'copiar')}
+        <Tarjeta titulo="PEGAR RUTINA" detalle="La que te mandó el Coach" icon={Pegar} volt={volt === 'pegar'} disabled={pasting} aria-busy={pasting || undefined} onClick={onOpenImport} />
+        <button type="button" onClick={onStartFreestyle} className="w-full h-[62px] rounded-[18px] border-[1.5px] border-ic-line flex items-center pl-[18px] pr-2.5 text-left">
+          <span className="flex-1 font-cond font-extrabold text-[22px]">ENTRENAMIENTO LIBRE</span><Triangulo />
+        </button>
+      </div>
+      )}
+    </EnHoja.Provider>
+  );
+}
+
+export function Plantillas({ activeRoutines, archivedRoutines, templatesExpanded, setTemplatesExpanded, showArchivedTemplates, setShowArchivedTemplates, ...fila }) {
+  const sinActivas = activeRoutines.length === 0;
+  const filas = (lista) => <ul>{lista.map((r) => <Fila key={fila.rowKey(r)} routine={r} {...fila} />)}</ul>;
+  if (sinActivas && archivedRoutines.length === 0) return null;
+  return (
+        <section className="mt-3.5 pb-4">
+          <button type="button" aria-expanded={templatesExpanded} onClick={() => setTemplatesExpanded((v) => !v)} className="w-full h-[52px] flex items-center border-y border-ic-line text-left text-[14.5px] font-semibold text-ic-muted">
+            <span className="flex-1">Plantillas ({activeRoutines.length})</span>
+            {templatesExpanded ? <ChevronDown size={18} className="text-ic-faint" /> : <ChevronRight size={18} className="text-ic-faint" />}
+          </button>
+          {templatesExpanded && (sinActivas ? <div className="text-ic-muted">{filas(archivedRoutines)}</div> : (
+            <>
+              {filas(activeRoutines)}
+              {archivedRoutines.length > 0 && (
+                <>
+                  <div className="flex justify-end">
+                    <button type="button" aria-expanded={showArchivedTemplates} onClick={() => setShowArchivedTemplates((v) => !v)} className="min-h-[44px] text-[13px] font-semibold text-ic-faint">Archivadas ({archivedRoutines.length})</button>
+                  </div>
+                  {showArchivedTemplates && <div className="text-ic-muted">{filas(archivedRoutines)}</div>}
+                </>
+              )}
+            </>
+          ))}
+        </section>
+  );
+}
+
 export default function RoutinesNew({
   activeBlocks, history, activeRoutines, archivedRoutines,
   templatesExpanded, setTemplatesExpanded, showArchivedTemplates, setShowArchivedTemplates,
   onOpenSettings, onOpenBlockReport, copiedAt, copying, onCopyContext, onViewContext, pasting, onOpenImport, onStartFreestyle, onOpenSession,
-  ready, readyBusy, onStartReady, onDiscardReady,
+  ready, readyBusy, onStartReady, onDiscardReady, enCurso = null, onVolver,
   ...fila
 }) {
-  const now = useReloj();
-  const { copied, volt } = cycleState({ copiedAt, history, now });
   const last = history[0];
   const series = last ? countSessionSets(last) : 0;
   const meta = last ? [hace(last.completedAt), last.durationSec > 0 ? `${Math.round(last.durationSec / 60)} min` : null, series > 0 ? plural(series, 'serie') : null].filter(Boolean).join(' · ') : '';
-  const sinActivas = activeRoutines.length === 0;
-  const filas = (lista) => <ul>{lista.map((r) => <Fila key={fila.rowKey(r)} routine={r} {...fila} />)}</ul>;
 
   return (
     <div className="mx-auto max-w-[480px] px-[18px] pt-3">
@@ -201,32 +298,12 @@ export default function RoutinesNew({
         );
       })}
 
-      {ready ? (
-        <div className="mt-4">
-          <Lista ready={ready} busy={readyBusy} onStart={onStartReady} onDiscard={onDiscardReady} />
-          <div className="space-y-2">
-            {copying
-              ? <Renglon titulo="COPIANDO…" icon={Copy} disabled aria-busy="true" />
-              : copied
-                ? <RenglonCopiado hace={copiadoHace(copiedAt, now)} onCopy={onCopyContext} onVer={onViewContext} />
-                : <Renglon titulo="COPIAR CONTEXTO" icon={Copy} onClick={onCopyContext} />}
-            <Renglon titulo="PEGAR OTRA RUTINA" icon={Pegar} disabled={pasting || readyBusy} aria-busy={pasting || undefined} onClick={onOpenImport} />
-            <Renglon titulo="ENTRENAMIENTO LIBRE" triangulo onClick={onStartFreestyle} />
-          </div>
-        </div>
-      ) : (
-      <div className="mt-4 space-y-2.5">
-        {copying
-          ? <Tarjeta titulo="COPIANDO…" detalle="Un momento" icon={Copy} volt={volt === 'copiar'} disabled aria-busy="true" />
-          : copied
-            ? <Copiado hace={copiadoHace(copiedAt, now)} onCopy={onCopyContext} onVer={onViewContext} />
-            : <Tarjeta titulo="COPIAR CONTEXTO" detalle="Para pedir la próxima rutina" icon={Copy} volt={volt === 'copiar'} onClick={onCopyContext} />}
-        <Tarjeta titulo="PEGAR RUTINA" detalle="La que te mandó el Coach" icon={Pegar} volt={volt === 'pegar'} disabled={pasting} aria-busy={pasting || undefined} onClick={onOpenImport} />
-        <button type="button" onClick={onStartFreestyle} className="w-full h-[62px] rounded-[18px] border-[1.5px] border-ic-line flex items-center pl-[18px] pr-2.5 text-left">
-          <span className="flex-1 font-cond font-extrabold text-[22px]">ENTRENAMIENTO LIBRE</span><Triangulo />
-        </button>
-      </div>
-      )}
+      <Acciones
+        history={history} copiedAt={copiedAt} copying={copying} onCopyContext={onCopyContext} onViewContext={onViewContext}
+        pasting={pasting} onOpenImport={onOpenImport} onStartFreestyle={onStartFreestyle}
+        ready={ready} readyBusy={readyBusy} onStartReady={onStartReady} onDiscardReady={onDiscardReady}
+        enCurso={enCurso} onVolver={onVolver}
+      />
 
       {last && (
         <section className="mt-5">
@@ -239,27 +316,12 @@ export default function RoutinesNew({
         </section>
       )}
 
-      {!(sinActivas && archivedRoutines.length === 0) && (
-        <section className="mt-3.5 pb-4">
-          <button type="button" aria-expanded={templatesExpanded} onClick={() => setTemplatesExpanded((v) => !v)} className="w-full h-[52px] flex items-center border-y border-ic-line text-left text-[14.5px] font-semibold text-ic-muted">
-            <span className="flex-1">Plantillas ({activeRoutines.length})</span>
-            {templatesExpanded ? <ChevronDown size={18} className="text-ic-faint" /> : <ChevronRight size={18} className="text-ic-faint" />}
-          </button>
-          {templatesExpanded && (sinActivas ? <div className="text-ic-muted">{filas(archivedRoutines)}</div> : (
-            <>
-              {filas(activeRoutines)}
-              {archivedRoutines.length > 0 && (
-                <>
-                  <div className="flex justify-end">
-                    <button type="button" aria-expanded={showArchivedTemplates} onClick={() => setShowArchivedTemplates((v) => !v)} className="min-h-[44px] text-[13px] font-semibold text-ic-faint">Archivadas ({archivedRoutines.length})</button>
-                  </div>
-                  {showArchivedTemplates && <div className="text-ic-muted">{filas(archivedRoutines)}</div>}
-                </>
-              )}
-            </>
-          ))}
-        </section>
-      )}
+      <Plantillas
+        activeRoutines={activeRoutines} archivedRoutines={archivedRoutines}
+        templatesExpanded={templatesExpanded} setTemplatesExpanded={setTemplatesExpanded}
+        showArchivedTemplates={showArchivedTemplates} setShowArchivedTemplates={setShowArchivedTemplates}
+        {...fila} sinInicio={enCurso !== null}
+      />
     </div>
   );
 }

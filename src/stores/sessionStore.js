@@ -73,6 +73,8 @@ export const useSessionStore = create((set, get) => ({
   // Bumped by startSession only (never persisted, not part of `session`): App watches it to
   // show the "raise the media volume" hint once per started session, not on a reload.
   volumeHintNonce: 0,
+  // Cuenta cada intento de iniciar, se acepte o no (no se guarda): App entra a la sesión que quede abierta.
+  startNonce: 0,
   // The single undoable delete (a set or a whole exercise); a new delete replaces it. Not
   // persisted and not part of `session` — it only lives while the toast is on screen.
   lastDeleted: null,
@@ -89,7 +91,9 @@ export const useSessionStore = create((set, get) => ({
     }
   },
 
+  // Nunca reemplaza una sesión en curso: hay que guardarla o descartarla antes. Devuelve false y no toca nada.
   startSession: (routine) => {
+    if (get().session) { set({ startNonce: get().startNonce + 1 }); return false; }
     // Timers left behind by a session that never cleaned up (closed app, pre-fix leftovers)
     // must not attach to this session's reused exercise ids.
     clearAllTimedSetTimers();
@@ -120,7 +124,7 @@ export const useSessionStore = create((set, get) => ({
     // (`imp-set-<ms>-<n°>`) se repiten entre ejercicios, así que una tabla plana por id de serie se pisaba.
     session.baselines = Object.fromEntries(session.exercises.filter((e) => e?.id != null).map((e) => [e.id, Object.fromEntries(
       (Array.isArray(e.sets) ? e.sets : []).filter((st) => st?.id != null).map((st) => [st.id, { weight: st.weight ?? '', reps: st.reps ?? '', rpe: st.rpe ?? '' }]))]));
-    set({ session, volumeHintNonce: get().volumeHintNonce + 1, lastDeleted: null, closeMemory: {} });
+    set({ session, volumeHintNonce: get().volumeHintNonce + 1, startNonce: get().startNonce + 1, lastDeleted: null, closeMemory: {} });
     persistToDb(session);
   },
 

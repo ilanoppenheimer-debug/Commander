@@ -185,6 +185,7 @@ describe('«+ Serie» y desmarcar', () => {
     await start([ex('a', A, 1), ex('b', B, 1)]);
     await hecha(); await openCard(A); await unmark(0);
     expect(store.useSessionStore.getState().closeMemory).not.toEqual({});
+    store.useSessionStore.getState().discardSession();
     store.useSessionStore.getState().startSession({ name: 'Otra', exercises: [ex('a', A, 1)] });
     expect(store.useSessionStore.getState().closeMemory).toEqual({});
   });
