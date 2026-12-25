@@ -157,6 +157,17 @@ describe('pila: solo lo de más arriba', () => {
     await atrasTocado();
     expect(screen.queryByRole('alertdialog')).toBeNull(); expect(dialogo('Opciones de la sesión')).toBeTruthy();
   }, 15000);
+
+  it('manda lo que se ve arriba, no lo último en aparecer: la hoja de cierre tapa la alerta', async () => {
+    await montar();
+    act(() => { sessions.useSessionStore.getState().startSession(RUTINA); });
+    click(await screen.findByRole('button', { name: 'Finalizar' }));
+    await screen.findByRole('dialog', { name: 'Antes de guardar' });
+    act(() => { window.dispatchEvent(new CustomEvent('iron-cmdr:start-rest-timer', { detail: { seconds: 1 } })); });
+    await waitFor(() => expect(screen.queryByRole('alertdialog', { name: 'Descanso terminado' })).toBeTruthy(), { timeout: 5000 });
+    await atrasTocado();
+    expect(dialogo('Antes de guardar')).toBeNull(); expect(screen.getByRole('alertdialog', { name: 'Descanso terminado' })).toBeTruthy();
+  }, 15000);
 });
 
 describe('lo que todavía no está conectado', () => {
