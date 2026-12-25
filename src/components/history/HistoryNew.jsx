@@ -6,6 +6,7 @@ import { SIN_FILTROS, PERIODOS, ORDENES, filtrarSesiones, agrupar, fechaFila, no
 import { getTracked1RM, hasAnyTracked1RMSelection, getExerciseMeta } from '../../constants/exerciseMetadata';
 import { isComparable1RMEquipment } from '../../constants/gymConstants';
 import { plural } from '../../utils/plural';
+import { useAtras, atrasManda } from '../../utils/atras';
 
 // Historial del diseño nuevo (zona 6, H2): sesiones agrupadas, buscador y hoja «Filtrar». El modo, la búsqueda y los filtros viven
 // en App (sobreviven al cambio de pestaña); el detalle es un modal encima, así la lista conserva su posición.
@@ -35,9 +36,10 @@ function HojaFiltrar({ history, search, filtros, activeBlockIds, onApply, onClos
     comparable: (ex) => isComparable1RMEquipment(ex.equipment || getExerciseMeta(ex.name)?.equipment || null),
   }), [history]);
   const quedan = useMemo(() => filtrarSesiones(history, { search, ...borrador }, { activeBlockIds }).length, [history, search, borrador, activeBlockIds]);
+  useAtras(onClose, { capa: 200 });
   useEffect(() => {
     ref.current?.focus();
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e) => { if (e.key === 'Escape' && !atrasManda()) onClose(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);

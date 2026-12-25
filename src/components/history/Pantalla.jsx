@@ -1,14 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { ChevronLeft } from 'lucide-react';
+import { useAtras, atrasManda } from '../../utils/atras';
 
 // Pantalla completa con «volver», para lo que se abre encima del detalle o de Progreso (zona 7, P3). Escape cierra solo la de
 // más arriba: si hay otra pantalla, un detalle o una hoja encima, no hace nada.
 export function Pantalla({ label, accion = null, capa = 'z-[80]', testid, onClose, children }) {
   const raiz = useRef(null);
+  useAtras(onClose, { capa: Number(capa.match(/\d+/)[0]) });
   useEffect(() => { raiz.current?.focus(); }, []);
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || atrasManda()) return;
       const abiertas = document.querySelectorAll('[role="dialog"]');
       if (abiertas[abiertas.length - 1] === raiz.current) { e.stopImmediatePropagation(); onClose(); }
     };

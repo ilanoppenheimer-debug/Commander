@@ -10,6 +10,7 @@ import { shortBlockName } from '../routines/rutinasText';
 import { cuando, lineaDeSerie, agruparSuperseries } from '../../utils/sessionView';
 import { getMeasurement, getCompanion } from '../../constants/exerciseMetadata';
 import { EQUIPMENT_LABEL_ES } from '../../utils/exerciseVariant';
+import { useAtras, atrasManda } from '../../utils/atras';
 
 // Detalle de una sesión, diseño nuevo (zona 6, H3): pantalla completa sobre la lista (que conserva su posición). Los modales que
 // abre (reporte, progreso, plantillas) van encima; `covered` avisa que hay uno abierto desde fuera, para que Escape no cierre los dos.
@@ -81,10 +82,11 @@ export default function SessionDetailNew({ session, blocksById, barUnit = 'kg', 
   const bloque = session.blockIds?.length === 1 ? blocksById?.get(session.blockIds[0]) : null;
   const tapado = covered || !!hoja || actualizar; // el reporte se queda él con el Escape
 
+  useAtras(onClose, { capa: 80 });
   useEffect(() => { raiz.current?.focus(); }, []);
   useEffect(() => {
     if (tapado) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape' && !document.querySelector('[data-testid="confirm-dialog"]')) onClose(); };
+    const onKey = (e) => { if (e.key === 'Escape' && !atrasManda() && !document.querySelector('[data-testid="confirm-dialog"]')) onClose(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [tapado, onClose]);

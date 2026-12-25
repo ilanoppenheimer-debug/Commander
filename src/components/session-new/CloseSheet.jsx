@@ -11,6 +11,7 @@ import { originRow } from '../../utils/originRoutine';
 import { planRoutineUpdate } from '../../utils/routineUpdate';
 import { DURATION_ALARM_THRESHOLD_SEC } from '../../constants/sessionConstants';
 import { clock, setLine } from './format';
+import { useAtras, atrasManda } from '../../utils/atras';
 
 // Hoja de cierre: «Antes de guardar» y, si el guardado terminó bien, «Guardada» (zona 3; docs/design/zona3-cierre/PLAN.md). Cambia cómo se ve el cierre, no lo que se guarda: llama a
 // onSave con los mismos argumentos que el modal del diseño viejo. La monta App, para que no se desmonte con la vista de la sesión: al
@@ -109,8 +110,13 @@ export function CloseSheet({ session, routines = [], onSave, onDiscard, onClose,
     else if (draft !== null) setDraft(null);
     else onClose();
   };
+  // «Atrás»: las mismas capas que Escape; el nombre en edición se conserva (como al tocar fuera del cuadro).
+  useAtras(() => {
+    if (busy.current) return; // guardando o mirando el Historial antes de descartar
+    if (!confirmar && !menu && !panel && draft !== null) confirmName(); else escape.current();
+  }, { capa: 200 });
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') escape.current(); };
+    const onKey = (e) => { if (e.key === 'Escape' && !atrasManda()) escape.current(); };
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
     ref.current?.focus();

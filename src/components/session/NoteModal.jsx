@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { X, Save } from 'lucide-react';
+import { useAtrasPendiente } from '../../utils/atras';
 
 const QUICK_TEMPLATES = [
   { label: 'Molestia',        text: 'Molestia leve, monitorear' },
@@ -13,6 +14,7 @@ const QUICK_TEMPLATES = [
 export const NoteModal = ({ open, onClose, initialText, onSave, title = 'Nota' }) => {
   const [text, setText] = useState(initialText || '');
 
+  useAtrasPendiente(200, !!open);
   useEffect(() => {
     if (open) setText(initialText || '');
   }, [open, initialText]);

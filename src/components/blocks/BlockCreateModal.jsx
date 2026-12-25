@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { BLOCK_TEMPLATES, TAG_OPTIONS, TAG_LABELS, BLOCK_COLOR_PALETTE, createBlockFromTemplate } from '../../constants/blockTemplates';
 import { upsertBlock } from '../../db/blocks';
 import { BlockColorDot } from './BlockColorDot';
+import { useAtrasPendiente } from '../../utils/atras';
 
 const PROGRESSION_OPTIONS = [
   { id: 'rpe_based', label: 'Basado en RPE' },
@@ -25,6 +26,7 @@ export const BlockCreateModal = ({ open, onClose, onCreated }) => {
   const [advancedOpen,   setAdvancedOpen]   = useState(false);
   const [saving,         setSaving]         = useState(false);
 
+  useAtrasPendiente(58, !!open);
   useEffect(() => {
     if (open) applyTemplate('peaking');
   }, [open]);

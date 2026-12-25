@@ -3,8 +3,11 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { createElement as h } from 'react';
-import { render, screen, fireEvent, cleanup, act, waitFor } from '@testing-library/react';
+import { render as montar, screen, fireEvent, cleanup, act, waitFor } from '@testing-library/react';
+import { ConfirmProvider } from '../src/components/ui/ConfirmDialog.jsx';
 
+// El reporte usa las confirmaciones de la app («atrás» con el texto editado).
+const render = (ui) => montar(ui, { wrapper: ConfirmProvider });
 let SessionExportModal; let SessionCard; let Modal; let design;
 beforeAll(async () => {
   ({ SessionExportModal } = await import('../src/components/history/SessionExportModal.jsx'));

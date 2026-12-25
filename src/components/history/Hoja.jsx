@@ -1,15 +1,17 @@
 import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { SheetFrame } from '../session-new/SheetFrame';
+import { useAtras, atrasManda } from '../../utils/atras';
 
 // Hoja de opciones sobre el detalle y el editor de una sesión (zona 6).
 export const opcion = 'w-full min-h-[54px] text-left text-base font-semibold border-b border-ic-line last:border-0';
 
 export function Hoja({ titulo, onClose, children }) {
   const ref = useRef(null);
+  useAtras(onClose, { capa: 200 });
   useEffect(() => {
     ref.current?.focus();
-    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    const onKey = (e) => { if (e.key === 'Escape' && !atrasManda()) onClose(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);

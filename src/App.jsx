@@ -72,6 +72,7 @@ import {
   Pause, RotateCcw, RefreshCw, ClipboardList,
   Flame, Utensils, Calculator, Minus, BarChart2, LayoutGrid, Layers, Clock
 } from 'lucide-react';
+import { useAtras } from './utils/atras';
 
 function AppMain() {
   // ── Dexie live-query data ──────────────────────────────────────────────────
@@ -208,6 +209,8 @@ function AppMain() {
   }, [dbAllBlocks]);
   const activeBlockIds  = useMemo(() => safeActiveBlocks.map((b) => b.id), [safeActiveBlocks]);
   const isTraining      = session !== null;
+  // «Atrás» sin nada abierto: a la primera pestaña. En la primera no hay nada registrado y la app se cierra.
+  useAtras(() => setActiveTab('routines'), { capa: 0, activo: activeTab !== 'routines' });
   const fullBleedSession = newDesign && isTraining && activeTab === 'routines' && !!session; // la sesión nueva trae su cabecera y va de borde a borde
 
   const newRoutines = newDesign && !isTraining && activeTab === 'routines'; // zona 4: trae su encabezado y su fondo

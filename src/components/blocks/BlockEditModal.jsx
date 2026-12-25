@@ -7,6 +7,7 @@ import { BlockColorDot } from './BlockColorDot';
 import { BlockReportModal } from './BlockReportModal';
 import { useConfirm } from '../ui/ConfirmDialog';
 import { plural } from '../../utils/plural';
+import { useAtrasPendiente } from '../../utils/atras';
 
 export const BlockEditModal = ({ block, sessionsLogged = 0, onClose, onUpdated }) => {
   const confirm = useConfirm();
@@ -18,6 +19,7 @@ export const BlockEditModal = ({ block, sessionsLogged = 0, onClose, onUpdated }
   const [saving,      setSaving]      = useState(false);
   const [showReport,  setShowReport]  = useState(false);
 
+  useAtrasPendiente(58, !!block);
   useEffect(() => {
     if (block) {
       setName(block.name || '');

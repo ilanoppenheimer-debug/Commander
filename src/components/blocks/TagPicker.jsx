@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { TAG_OPTIONS, TAG_LABELS, TAG_DESCRIPTIONS } from '../../constants/blockTemplates';
+import { useAtrasPendiente } from '../../utils/atras';
 
 export const TagPicker = ({
   value, onChange, onClose,
@@ -10,6 +11,7 @@ export const TagPicker = ({
   options = TAG_OPTIONS, labels = TAG_LABELS, descriptions = TAG_DESCRIPTIONS,
   title = 'Tipo de ejercicio',
 }) => {
+  useAtrasPendiente(58); // solo se monta abierto
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
     document.addEventListener('keydown', onKey);
