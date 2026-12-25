@@ -42,7 +42,12 @@ Hoy «atrás» saca de la app en vez de cerrar lo que está encima. Solo «Dise�
 
 Los avisos (toasts) no se cierran con «atrás».
 
-Hasta el corte 2, lo que falta queda marcado como «pendiente»: mientras está arriba no hay watcher y «atrás» hace lo de antes (sale de la app). Así nunca cierra lo que tiene debajo.
+Los dos cortes están hechos. Toda hoja o modal se conecta con `useAtras` (o `atras=` en `<Modal>`): `tests/gestoAtrasConectado.test.js` falla si aparece una ventana sin conectar. Lo que solo existe en el diseño viejo queda anotado en el inventario de esa prueba.
+
+Precisiones del corte 2:
+- «Guardando o importando, nada» incluye respaldar en Drive, restaurar, resetear y aplicar o deshacer en «Revisar datos».
+- Importar de Strong pregunta solo si ya se decidió qué hacer con algún ejercicio.
+- Crear o editar bloque pregunta si cambió algo respecto de como se abrió (al crear, respecto del tipo elegido).
 
 ## Pruebas
 - **Chromium (con Escape, que es el mismo pedido de cierre):** cada fila, las pilas, guardando, diseño viejo y sin `CloseWatcher`.
