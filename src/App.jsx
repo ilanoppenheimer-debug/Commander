@@ -37,6 +37,7 @@ import Modal from "./components/ui/Modal";
 import HistoryTab from "./components/history/HistoryTab";
 import HistoryNew from "./components/history/HistoryNew";
 import { PROGRESO_INICIAL } from "./components/history/ProgresoNew";
+import { ProgresoSobre } from "./components/history/ProgresoSobre";
 import { SIN_FILTROS } from "./utils/historyView";
 import { useAccentCssVar } from "./hooks/useAccentCssVar";
 import { useNewDesign, useDesignCssVar } from "./hooks/useNewDesign";
@@ -112,6 +113,8 @@ function AppMain() {
   const [isMigrating,        setIsMigrating]        = useState(true);
   const [detailSession,      setDetailSession]      = useState(null);
   const [editingSession,     setEditingSession]     = useState(null);
+  // Zona 7: Progreso de un ejercicio encima del detalle y, desde su lista, otra sesión encima. Nunca hay más de esas tres.
+  const [sobreDetalle,       setSobreDetalle]       = useState(null); // { name, equipment, sesion }
   const [historySearch,      setHistorySearch]      = useState('');
   const [historyExFilter,    setHistoryExFilter]    = useState('');
   const [historyPeriod,      setHistoryPeriod]      = useState('all');
@@ -427,7 +430,7 @@ function AppMain() {
             mode={historyMode} setMode={setHistoryMode} search={historySearch} setSearch={setHistorySearch}
             filtros={historyFiltros} setFiltros={setHistoryFiltros}
             onOpenSession={setDetailSession}
-            progreso={progreso} setProgreso={setProgreso} onAviso={showNotify}
+            progreso={progreso} setProgreso={setProgreso} onAviso={showNotify} barUnit={barUnit}
             onOpenSettings={() => setShowSettings(true)}
             onStartTraining={() => { setActiveTab('routines'); startFreestyleSession(); }}
           />
@@ -457,12 +460,32 @@ function AppMain() {
 
         {newDesign && detailSession && !editingSession && (
           <SessionDetailNew
-            session={detailSession} blocksById={blocksById} barUnit={barUnit} covered={!!trendExercise}
-            onClose={() => setDetailSession(null)}
-            onEdit={(s) => { setDetailSession(null); setEditingSession(s); }}
-            onDeleted={() => setDetailSession(null)}
-            onOpenTrend={(name, equipment = null) => { setTrendEquipment(equipment); setTrendExercise(name); }} // el detalle queda debajo
-            onGoToRoutines={(name) => { setDetailSession(null); setActiveTab('routines'); showNotify(`Plantilla creada: ${name}`, 'success'); }}
+            session={detailSession} blocksById={blocksById} barUnit={barUnit} covered={!!sobreDetalle}
+            onClose={() => { setSobreDetalle(null); setDetailSession(null); }}
+            onEdit={(s) => { setSobreDetalle(null); setDetailSession(null); setEditingSession(s); }}
+            onDeleted={() => { setSobreDetalle(null); setDetailSession(null); }}
+            onOpenTrend={(name, equipment = null) => setSobreDetalle({ name, equipment, sesion: null })}
+            onGoToRoutines={(name) => { setSobreDetalle(null); setDetailSession(null); setActiveTab('routines'); showNotify(`Plantilla creada: ${name}`, 'success'); }}
+            onError={(msg) => showNotify(msg, 'error')}
+          />
+        )}
+
+        {newDesign && detailSession && !editingSession && sobreDetalle && (
+          <ProgresoSobre
+            key={`${sobreDetalle.name}|${sobreDetalle.equipment}`} ejercicio={sobreDetalle} history={safeHistory} barUnit={barUnit} onAviso={showNotify}
+            onClose={() => setSobreDetalle(null)}
+            onOpenSession={(s) => setSobreDetalle(s._id === detailSession._id ? null : { ...sobreDetalle, sesion: s })} // la de abajo no se apila de nuevo
+          />
+        )}
+
+        {newDesign && detailSession && !editingSession && sobreDetalle?.sesion && (
+          <SessionDetailNew
+            key={sobreDetalle.sesion._id} session={sobreDetalle.sesion} blocksById={blocksById} barUnit={barUnit}
+            onClose={() => setSobreDetalle((v) => ({ ...v, sesion: null }))}
+            onEdit={(s) => { setSobreDetalle(null); setDetailSession(null); setEditingSession(s); }}
+            onDeleted={() => setSobreDetalle((v) => ({ ...v, sesion: null }))}
+            onOpenTrend={(name, equipment = null) => setSobreDetalle({ name, equipment, sesion: null })} // reemplaza: no apila otro Progreso
+            onGoToRoutines={(name) => { setSobreDetalle(null); setDetailSession(null); setActiveTab('routines'); showNotify(`Plantilla creada: ${name}`, 'success'); }}
             onError={(msg) => showNotify(msg, 'error')}
           />
         )}

@@ -59,6 +59,13 @@ export const ejercicios = (history) => {
   return salida.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'es'));
 };
 
+// La entrada de un ejercicio de una sesión: la de su implemento si el nombre va separado; si no, la del nombre.
+export const entradaDe = (entradas, ex) => {
+  const suyas = entradas.filter((e) => e.key.startsWith(`${normalizeExerciseName(ex.name)}|`));
+  const eq = resolveHistoryEquipment(ex);
+  return suyas.find((e) => e.equipment === eq) || suyas[0] || null;
+};
+
 export const buscar = (entradas, texto) => {
   const q = plano(texto).trim();
   return q ? entradas.filter((e) => plano(e.label).includes(q)) : entradas;

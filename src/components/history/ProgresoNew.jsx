@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, Share, Star, X } from 'lucide-react';
+import { ChevronRight, Search, Share, Star, X } from 'lucide-react';
 import { SheetFrame } from '../session-new/SheetFrame';
 import { CurvaProgreso } from './CurvaProgreso';
+import { CalculadoraSobre } from './CalculadoraSobre';
 import * as P from '../../utils/progresoData';
 import { lineaDeSerie } from '../../utils/sessionView';
 import { REFERENCE_LABEL } from '../../utils/trendData';
@@ -88,12 +89,16 @@ function Fila({ fila, entrada, onOpen }) {
   );
 }
 
-export default function ProgresoNew({ history, cabecera, vista, setVista, onOpenSession, onAviso }) {
+// En la pestaña, `cabecera` pone el título y las pestañas y van las fichas. Encima del detalle, `fijo` deja un solo ejercicio,
+// sin fichas, y `marco` pone la pantalla con «volver».
+export default function ProgresoNew({ history, barUnit = 'kg', cabecera, marco, fijo = null, vista, setVista, onOpenSession, onAviso }) {
   const [hoja, setHoja] = useState(false);
+  const [calculadora, setCalculadora] = useState(false);
   const [estrellas, setEstrellas] = useState(0); // las marcas viven en localStorage: esto vuelve a leerlas
   const entradas = useMemo(() => P.ejercicios(history), [history]);
   const fijadas = useMemo(() => P.fijados(history, entradas), [history, entradas, estrellas]);
-  const actual = entradas.find((e) => e.key === vista.key) || fijadas[0] || entradas[0] || null;
+  const actual = fijo ? P.entradaDe(entradas, fijo)
+    : entradas.find((e) => e.key === vista.key) || fijadas[0] || entradas[0] || null;
   const chips = actual && !fijadas.some((e) => e.key === actual.key) ? [...fijadas, actual] : fijadas;
   const clavesFijadas = useMemo(() => new Set(fijadas.map((e) => e.key)), [fijadas]);
   const cambiar = (c) => setVista((v) => ({ ...v, ...c }));
@@ -112,26 +117,36 @@ export default function ProgresoNew({ history, cabecera, vista, setVista, onOpen
     if (msg) onAviso(msg[0], msg[1]);
   };
 
-  return (
+  const accion = actual && (
+    <button type="button" onClick={enviar} aria-label="Enviar al Coach" className={`h-11 w-11 -mr-2.5 flex items-center justify-center ${fijo ? '' : '-my-2'}`}><Share size={21} /></button>
+  );
+
+  const contenido = (
     <>
-      {cabecera(actual && (
-        <button type="button" onClick={enviar} aria-label="Enviar al Coach" className="h-11 w-11 -my-2 -mr-2.5 flex items-center justify-center"><Share size={21} /></button>
-      ))}
+      {cabecera?.(accion)}
       {!actual ? (
         <p className="py-16 text-center text-sm text-ic-muted">Faltan sesiones para ver tu progreso.</p>
       ) : (
         <>
-          <div role="group" aria-label="Ejercicio" className="mt-3 flex flex-wrap gap-2">
-            {chips.map((e) => <button key={e.key} type="button" aria-pressed={e.key === actual.key} onClick={() => elegir(e.key)} className={chip(e.key === actual.key)}>{e.label}</button>)}
-            <button type="button" onClick={() => setHoja(true)} className={chip(false)}>Otros ▾</button>
-          </div>
-
-          {actual.kind === 'comparable' && (
-            <p className="mt-4 flex items-baseline gap-3">
-              <span data-testid="numero" className="font-cond font-extrabold text-[96px] leading-[0.85] tabular-nums">{numero == null ? '—' : P.redondo(numero)}</span>
-              <span className="text-sm font-semibold text-ic-muted whitespace-nowrap">1RM estimado</span>
-            </p>
+          {fijo ? <h2 className="font-cond font-extrabold text-[32px] leading-none uppercase break-words">{actual.label}</h2> : (
+            <div role="group" aria-label="Ejercicio" className="mt-3 flex flex-wrap gap-2">
+              {chips.map((e) => <button key={e.key} type="button" aria-pressed={e.key === actual.key} onClick={() => elegir(e.key)} className={chip(e.key === actual.key)}>{e.label}</button>)}
+              <button type="button" onClick={() => setHoja(true)} className={chip(false)}>Otros ▾</button>
+            </div>
           )}
+
+          {actual.kind === 'comparable' && (numero == null ? (
+            <p className="mt-4 flex items-baseline gap-3 text-ic-muted">
+              <span data-testid="numero" className="font-cond font-extrabold text-[40px] leading-none">—</span>
+              <span className="text-sm font-semibold">1RM estimado</span>
+            </p>
+          ) : (
+            <button type="button" onClick={() => setCalculadora(true)} aria-label={`Calcular series de trabajo con ${P.redondo(numero)}`} className="mt-4 flex w-full items-end gap-2 text-left active:opacity-60">
+              <span data-testid="numero" className="font-cond font-extrabold text-[88px] leading-[0.85] tabular-nums">{P.redondo(numero)}</span>
+              <span className="min-w-0 text-sm font-semibold leading-tight text-ic-muted">1RM estimado</span>
+              <ChevronRight size={28} aria-hidden="true" className="ml-auto shrink-0 self-center text-ic-muted" />
+            </button>
+          ))}
           {actual.kind === 'reference' && <p className="mt-4 text-sm font-semibold text-ic-muted">{REFERENCE_LABEL}</p>}
 
           {conCurva && (
@@ -159,6 +174,7 @@ export default function ProgresoNew({ history, cabecera, vista, setVista, onOpen
           )}
         </>
       )}
+      {calculadora && <CalculadoraSobre history={history} barUnit={barUnit} ejercicio={actual} onClose={() => setCalculadora(false)} />}
       {hoja && (
         <HojaEjercicios entradas={entradas} fijadas={clavesFijadas} onPick={elegir} onClose={() => setHoja(false)}
           onStar={(name) => {
@@ -170,4 +186,5 @@ export default function ProgresoNew({ history, cabecera, vista, setVista, onOpen
       )}
     </>
   );
+  return marco ? marco(accion, contenido) : contenido;
 }

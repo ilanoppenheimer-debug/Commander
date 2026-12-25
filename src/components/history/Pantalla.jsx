@@ -1,0 +1,29 @@
+import { useEffect, useRef } from 'react';
+import { ChevronLeft } from 'lucide-react';
+
+// Pantalla completa con «volver», para lo que se abre encima del detalle o de Progreso (zona 7, P3). Escape cierra solo la de
+// más arriba: si hay otra pantalla, un detalle o una hoja encima, no hace nada.
+export function Pantalla({ label, accion = null, capa = 'z-[80]', testid, onClose, children }) {
+  const raiz = useRef(null);
+  useEffect(() => { raiz.current?.focus(); }, []);
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      const abiertas = document.querySelectorAll('[role="dialog"]');
+      if (abiertas[abiertas.length - 1] === raiz.current) { e.stopImmediatePropagation(); onClose(); }
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+  return (
+    <div ref={raiz} tabIndex={-1} role="dialog" aria-label={label} data-testid={testid} className={`fixed inset-0 ${capa} flex flex-col bg-ic-bg text-ic-text outline-none`}>
+      <div className="mx-auto w-full max-w-[480px] flex-1 min-h-0 flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top, 0px)', paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}>
+        <div className="flex shrink-0 items-center justify-between px-[18px] pt-1">
+          <button type="button" onClick={onClose} aria-label="Volver" className="h-11 w-11 -ml-3 flex items-center justify-center"><ChevronLeft size={26} /></button>
+          {accion}
+        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto px-[18px]">{children}</div>
+      </div>
+    </div>
+  );
+}

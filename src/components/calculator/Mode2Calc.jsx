@@ -3,8 +3,9 @@ import { computeExercise1RM, estimate1RM } from '../../utils/strengthMath';
 import { ExerciseSearchInput } from './ExerciseSearchInput';
 import { WorkSetsTable } from './WorkSetsTable';
 import { isUnsetRpe } from '../../utils/rpe';
+import { EQUIPMENT_LABEL_ES } from '../../utils/exerciseVariant';
 
-export const Mode2Calc = ({ history, barUnit, preselectedExercise, preselected1RM, preselectedEquipment = null, onClearPreselection }) => {
+export const Mode2Calc = ({ history, barUnit, preselectedExercise, preselected1RM, preselectedEquipment = null, onClearPreselection, mostrar1RM = Math.round }) => {
   const [exerciseName, setExerciseName] = useState(preselectedExercise || '');
   const [weight, setWeight] = useState('');
   const [reps,   setReps]   = useState('');
@@ -56,7 +57,7 @@ export const Mode2Calc = ({ history, barUnit, preselectedExercise, preselected1R
       {/* Selector de ejercicio */}
       <div>
         <label className="text-[10px] uppercase tracking-widest text-slate-500 mb-1 block">
-          Ejercicio
+          Ejercicio{preselectedEquipment && ` · ${EQUIPMENT_LABEL_ES[preselectedEquipment] || preselectedEquipment}`}
         </label>
         <ExerciseSearchInput
           value={exerciseName}
@@ -96,7 +97,7 @@ export const Mode2Calc = ({ history, barUnit, preselectedExercise, preselected1R
             1RM estimado
           </div>
           <div className="text-4xl font-black text-accent-500 tabular-nums leading-none">
-            {Math.round(computed1RM)}
+            {mostrar1RM(computed1RM)}
             <span className="text-base text-slate-400 ml-2">{barUnit}</span>
           </div>
           {usingEpley && (
