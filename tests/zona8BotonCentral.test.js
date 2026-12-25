@@ -87,6 +87,8 @@ describe('botón central sin sesión: la hoja INICIAR', () => {
     click(libre); click(libre); // doble toque
     await waitFor(() => expect(enSesion()).toBe(true));
     expect(hoja()).toBeNull(); expect(marcadas()).toBe(0); expect(store().session.name).toBe('Entrenamiento Libre');
+    act(() => { store().discardSession(); });
+    expect(hoja()).toBeNull(); // la hoja quedó cerrada: no reaparece al terminar la sesión
   });
 
   it('plantilla (▶), con doble toque: una sola sesión', async () => {
@@ -131,6 +133,12 @@ describe('con una sesión en curso nada la reemplaza', () => {
     localStorage.setItem('ironcmdr_active_timer', '{"x":1}');
     expect(store().startSession(null)).toBe(false);
     expect(store().session).toBe(antes); expect(localStorage.getItem('ironcmdr_active_timer')).toBe('{"x":1}');
+  });
+
+  it('un intento rechazado desde otra pestaña lleva a la abierta', async () => {
+    await montar(); await iniciarEnCurso(); click(tab('Bloques')); expect(enSesion()).toBe(false);
+    act(() => { store().startSession(null); });
+    expect(enSesion()).toBe(true); expect(store().session.name).toBe('PIERNA');
   });
 
   it('Rutinas muestra «Sesión en curso» sin pegar, libre ni ▶; se puede copiar y usar ⋯; la tarjeta vuelve', async () => {
@@ -243,5 +251,9 @@ describe('cuando la sesión termina o desaparece', () => {
     expect(screen.getByText('Sentadilla')).toBeTruthy(); expect(screen.queryByRole('navigation', { name: 'Secciones' })).toBeNull();
     act(() => { design.setState({ newDesign: true }); });
     expect(enSesion()).toBe(true); expect(central()).toBeTruthy();
+    click(tab('Rutinas')); expect(enSesion()).toBe(false);
+    act(() => { design.setState({ newDesign: false }); }); // en el viejo se ve la sesión
+    act(() => { design.setState({ newDesign: true }); });
+    expect(enSesion()).toBe(true); // y al encender sigue a la vista
   });
 });
