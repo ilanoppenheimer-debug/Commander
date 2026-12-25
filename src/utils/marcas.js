@@ -148,8 +148,9 @@ const marcasDeTiempo = (grupo) => {
   return salida;
 };
 
-// Qué cuenta una escalera: peso; reps en peso corporal sin lastre y en «mismo peso, más reps»; segundos por tiempo.
-export const unidadDe = (marca) => (marca.tipo === 'tiempo' ? 'segundos' : marca.tipo === 'cuerpo' || marca.antes.masReps ? 'reps' : 'peso');
+// Qué cuenta una escalera: peso; reps en «mismo peso, más reps» (también el peso corporal sin lastre, que siempre es ese
+// caso); segundos por tiempo.
+export const unidadDe = (marca) => (marca.tipo === 'tiempo' ? 'segundos' : marca.antes.masReps ? 'reps' : 'peso');
 
 /**
  * Los escalones de una marca, del más antiguo al más nuevo, hasta ella: récords de peso a esas reps o más; de reps con ese

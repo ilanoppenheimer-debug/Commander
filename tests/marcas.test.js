@@ -50,6 +50,10 @@ describe('qué es marca', () => {
     const [m] = de([banca(20, s(70, 8), s(85, 3)), banca(2, s(90, 1, { rpe: 10 }), s(80, 8))]);
     expect(corta(m)).toEqual([90, 1, 85, 3]);
   });
+  it('con dos candidatas y ninguna sobre el récord, manda el estimado aunque otra pese más', () => {
+    const [m] = de([banca(20, s(100, 1), s(70, 5), s(60, 8)), banca(2, s(90, 3, { rpe: 10 }), s(80, 8))]);
+    expect(corta(m)).toEqual([80, 8, 60, 8]);
+  });
   it('si ninguna lo supera, la de mayor 1RM estimado', () => {
     const [m] = de([banca(20, s(70, 8), s(95, 1)), banca(2, s(90, 1, { rpe: 10 }), s(80, 8))]);
     expect(corta(m)).toEqual([80, 8, 70, 8]);
@@ -138,7 +142,7 @@ describe('escalera', () => {
     expect(escalera(marcas[1]).map((x) => x.valor)).toEqual([60, 70]);
   });
   it('«mismo peso, más reps»: los escalones son reps con ese peso o más', () => {
-    const [m] = de([banca(30, s(80, 5)), banca(20, s(85, 6)), banca(9, s(80, 8)), banca(2, s(80, 10))]);
+    const [m] = de([banca(30, s(80, 5)), banca(25, s(60, 9)), banca(20, s(85, 6)), banca(9, s(80, 8)), banca(2, s(80, 10))]);
     expect([unidadDe(m), valores(m)]).toEqual(['reps', [5, 6, 8, 10]]);
   });
   it('toda marca tiene al menos dos escalones: su «antes» es uno', () => {
