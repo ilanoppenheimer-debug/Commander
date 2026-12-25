@@ -5,6 +5,7 @@ import { useConfirm } from '../ui/ConfirmDialog';
 import { buildReviewReport } from '../../utils/dataReview/registry';
 import { fmtDateTime } from '../../utils/dateFormat';
 import { plural } from '../../utils/plural';
+import { useAtras } from '../../utils/atras';
 
 // Ajustes → Datos → "Revisar datos": muestra lo sospechoso, agrupado por detector con su conteo. Revisar solo LEE. Un hallazgo
 // puede traer una acción (con confirmación, backup previo y Deshacer en "Cambios recientes") y siempre se puede descartar.
@@ -29,6 +30,8 @@ export default function DataReviewPanel({ showNotify, onGoToHistory, detectors }
   const [error, setError] = useState(null);
   const [open, setOpen] = useState({});   // id de grupo → desplegado
   const [shown, setShown] = useState({}); // id de grupo → cuántos hallazgos se ven
+
+  useAtras(() => {}, { capa: 200, activo: !!busyId }); // aplicando o deshaciendo: «atrás» no cierra Ajustes
 
   const loadRecent = async () => { try { setRecent(await getRecentChanges()); } catch { setRecent([]); } };
   useEffect(() => { loadRecent(); }, []);

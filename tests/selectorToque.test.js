@@ -5,11 +5,12 @@ import { describe, it, expect, afterEach, vi } from 'vitest';
 import { createElement as h } from 'react';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import ExerciseSelectorModal from '../src/components/modals/ExerciseSelectorModal.jsx';
+import { ConfirmProvider } from '../src/components/ui/ConfirmDialog.jsx';
 
 afterEach(() => { cleanup(); vi.useRealTimers(); localStorage.clear(); });
 const montar = () => {
   const onSelect = vi.fn();
-  render(h(ExerciseSelectorModal, { onClose: () => {}, onSelect, customExercises: ['Mi Ejercicio Propio'], addCustomExercise: () => {}, removeCustomExercise: () => {}, history: [] }));
+  render(h(ConfirmProvider, null, h(ExerciseSelectorModal, { onClose: () => {}, onSelect, customExercises: ['Mi Ejercicio Propio'], addCustomExercise: () => {}, removeCustomExercise: () => {}, history: [] })));
   return onSelect;
 };
 const buscador = () => screen.getByPlaceholderText('Buscar ejercicio...');

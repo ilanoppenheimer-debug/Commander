@@ -95,7 +95,7 @@ export default function PreSessionModal({ routine, onStart, onCancel, customExer
 
   return (
     <>
-      <Modal isOpen onClose={onCancel} size="lg" align="center">
+      <Modal isOpen atras={onCancel} onClose={onCancel} size="lg" align="center">
         <div className="bg-slate-900 w-full max-h-[90vh] rounded-2xl border border-slate-700 shadow-2xl flex flex-col">
           <div className="p-4 border-b border-slate-800 flex items-center justify-between shrink-0">
             <h2 className="font-bold text-white text-lg truncate flex-1 mr-4">{draft.name || 'Sesión'}</h2>

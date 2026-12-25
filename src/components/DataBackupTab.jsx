@@ -29,6 +29,7 @@ import { getSetting, getCustomExercises, getAllHistory } from '../db/repository'
 import { getRecentLogs, exportLogsAsText } from '../services/logger';
 import { buildExerciseExport } from '../utils/exerciseExport';
 import { fmtDateTime, fmtDate } from '../utils/dateFormat';
+import { useAtras } from '../utils/atras';
 
 // Líneas de estado de Drive: último respaldo fuera del teléfono (solo cuentan las subidas a Drive) y último error, que queda fijo
 // hasta el siguiente éxito para poder diagnosticar sin consola.
@@ -70,6 +71,10 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
   const [autoBackups, setAutoBackups]     = useState([]);
   const [restoringAuto, setRestoringAuto] = useState(null);
   const fileInputRef = useRef(null);
+  const [subiendo, setSubiendo] = useState(false);
+  const [borrando, setBorrando] = useState(false);
+  // «Atrás» no hace nada mientras se guarda, se restaura o se borra (capa vacía sobre Ajustes).
+  useAtras(() => {}, { capa: 200, activo: subiendo || restoring || !!restoringAuto || borrando });
   const trash = useTrash();
   const trashCount = Array.isArray(trash) ? trash.length : 0;
 
@@ -128,6 +133,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
 
   const handleDriveBackupNow = async () => {
     setDriveLoading(true);
+    setSubiendo(true);
     try {
       // Con la sesión de Drive vencida, este toque (un gesto del usuario) abre el popup de Google y sigue con la subida.
       if (driveStatus?.state === 'expired') await signInToGoogle();
@@ -140,6 +146,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
       loadStatus().catch(() => {});
     } finally {
       setDriveLoading(false);
+      setSubiendo(false);
     }
   };
 
@@ -188,6 +195,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
 
   const handleReset = async () => {
     if (resetConfirm !== 'BORRAR') return;
+    setBorrando(true);
     try {
       await downloadBackupAsFile(); // safety backup first
       await clearAllData();
@@ -197,6 +205,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
       showNotify?.('Error: ' + String(e), 'error');
     }
     setResetConfirm('');
+    setBorrando(false);
   };
 
   const handleRestoreAutoBackup = async (backup) => {
@@ -488,7 +497,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
 
       {/* Logs modal */}
       {showLogs && (
-        <Modal isOpen onClose={() => setShowLogs(false)} size="2xl">
+        <Modal isOpen onClose={() => setShowLogs(false)} atras={() => setShowLogs(false)} size="2xl">
           <div className="bg-slate-900 w-full max-h-[85vh] rounded-t-2xl sm:rounded-2xl border border-slate-700 flex flex-col">
             <div className="p-4 border-b border-slate-800 flex justify-between items-center shrink-0">
               <h3 className="text-sm font-bold text-white">Logs del sistema</h3>

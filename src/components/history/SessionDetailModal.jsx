@@ -42,7 +42,7 @@ export default function SessionDetailModal({ session, barUnit = 'kg', onClose, o
   );
 
   return (
-    <Modal isOpen onClose={onClose} size="xl">
+    <Modal isOpen atras={onClose} onClose={onClose} size="xl">
       <div className="bg-slate-900 w-full max-h-[92vh] rounded-t-2xl sm:rounded-2xl border border-slate-700 shadow-2xl flex flex-col">
         {/* Sticky header */}
         <div className="p-4 border-b border-slate-800 shrink-0">

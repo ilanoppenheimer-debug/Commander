@@ -579,7 +579,7 @@ function AppMain() {
       )}
 
       {routineToDelete && (
-        <Modal isOpen onClose={() => setRoutineToDelete(null)} size="sm">
+        <Modal isOpen atras={() => setRoutineToDelete(null)} onClose={() => setRoutineToDelete(null)} size="sm">
           <div className="bg-slate-900 w-full rounded-xl border border-red-500/50 shadow-2xl p-6">
             <div className="flex flex-col items-center text-center gap-4">
               <div className="p-3 bg-red-900/20 rounded-full text-red-500"><AlertTriangle size={32} /></div>

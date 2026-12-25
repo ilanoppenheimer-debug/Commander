@@ -1,26 +1,34 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { X, Copy, Check } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import { generateBlockReport } from '../../utils/blockReport';
 import { db } from '../../db/database';
-import { useAtrasPendiente } from '../../utils/atras';
+import { useAtras } from '../../utils/atras';
+import { useConfirm } from '../ui/ConfirmDialog';
 
 export const BlockReportModal = ({ block, onClose }) => {
   const [editedText, setEditedText] = useState('');
   const [copied,     setCopied]     = useState(false);
   const [loading,    setLoading]    = useState(true);
 
-  useAtrasPendiente(68, !!block);
+  const confirm = useConfirm();
+  const generado = useRef(''); // el texto tal como salió, para saber si lo editaron
+  useAtras(async () => {
+    if (!loading && editedText !== generado.current && !(await confirm({ title: '¿Descartar los cambios?', message: 'El texto editado se pierde.', confirmLabel: 'Descartar', danger: true }))) return;
+    onClose();
+  }, { capa: 68, activo: !!block });
   useEffect(() => {
     if (!block) return;
     setLoading(true);
     Promise.all([db.history.toArray(), db.blocks.toArray()])
       .then(([allHistory, allBlocks]) => {
-        setEditedText(generateBlockReport(block, allHistory, allBlocks));
+        generado.current = generateBlockReport(block, allHistory, allBlocks);
+        setEditedText(generado.current);
         setLoading(false);
       })
       .catch(() => {
-        setEditedText('Error al cargar el historial.');
+        generado.current = 'Error al cargar el historial.';
+        setEditedText(generado.current);
         setLoading(false);
       });
   }, [block]);

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { KeypadGrid } from './KeypadGrid';
-import { useAtrasPendiente } from '../../utils/atras';
+import { useAtras } from '../../utils/atras';
 
 const MAX_MINUTES = 59; // ~59:59 total — sane ceiling against a runaway digit mash, same idea as CustomNumPad's per-field MAX
 const MAX_SECONDS = 3599;
@@ -42,7 +42,7 @@ export const SecondsNumPad = ({ open, onClose, initialValue, setIndex, onSave, h
   const [draft,        setDraft]        = useState('');
   const [unit,         setUnit]         = useState('s');
 
-  useAtrasPendiente(48, !!open);
+  useAtras(onClose, { capa: 48, activo: !!open });
   useEffect(() => {
     let timer;
     if (open) {

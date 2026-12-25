@@ -2,13 +2,13 @@ import { useState, useEffect } from 'react';
 import { X, Save, AlertTriangle } from 'lucide-react';
 import { diffRoutineVsSession, updateRoutineFromSession } from '../../utils/routineUpdate';
 import { formatWeight, formatReps } from '../../utils/formatters';
-import { useAtrasPendiente } from '../../utils/atras';
+import { useAtras } from '../../utils/atras';
 
 export const UpdateRoutineModal = ({ open, onClose, routine, session, onUpdated, barUnit = 'kg' }) => {
   const [changes, setChanges] = useState([]);
   const [updating, setUpdating] = useState(false);
 
-  useAtrasPendiente(200, !!open);
+  useAtras(() => { if (!updating) onClose(); }, { capa: 200, activo: !!open }); // guardando: nada
   useEffect(() => {
     if (open && routine && session) {
       setChanges(diffRoutineVsSession(routine, session));

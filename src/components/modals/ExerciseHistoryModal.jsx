@@ -44,7 +44,7 @@ const ExerciseHistoryModal = ({ exName, equipment = null, label, history, onClos
   };
 
   return (
-    <Modal isOpen onClose={onClose} size="2xl">
+    <Modal isOpen atras={onClose} onClose={onClose} size="2xl">
       <div className="bg-slate-900 w-full max-h-[85vh] min-h-[420px] rounded-t-2xl sm:rounded-2xl flex flex-col border border-slate-700 shadow-2xl">
         <div className="p-4 border-b border-slate-800 flex justify-between items-center shrink-0">
           <div>

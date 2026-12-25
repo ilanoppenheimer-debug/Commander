@@ -5,6 +5,8 @@ import { countSessionSets } from '../../utils/sessionStats';
 import { plural } from '../../utils/plural';
 import { shortBlockName, hace } from './rutinasText';
 import { cycleState, copiadoHace } from './copyCycle';
+import { useConfirm } from '../ui/ConfirmDialog';
+import { useAtras, atrasManda } from '../../utils/atras';
 
 // Pestaña «Rutinas» del diseño nuevo (zona 4; docs/design/zona4-rutinas/PLAN.md). Como la vieja (RoutinesTab), sin estado propio: el
 // acordeón, el menú y la edición de nombre viven en App y las acciones también. Sin «Editar» ni «+ Nueva» (EDITOR.md).
@@ -105,10 +107,17 @@ function Fila({ routine, rowKey, editingTemplateId, setEditingTemplateId, editin
 
   useEffect(() => {
     if (!menu && !editing) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') setEditingTemplateId(null); };
+    const onKey = (e) => { if (e.key === 'Escape' && !atrasManda()) setEditingTemplateId(null); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [menu, editing]);
+
+  const confirm = useConfirm();
+  // «Atrás»: cierra el menú o deja de renombrar; si el nombre cambió, pregunta.
+  useAtras(async () => {
+    if (editing && (editingTemplateName || '') !== (routine.name || '') && !(await confirm({ title: '¿Descartar los cambios?', message: 'La plantilla conserva su nombre.', confirmLabel: 'Descartar', danger: true }))) return;
+    setEditingTemplateId(null);
+  }, { capa: 50, activo: menu || editing });
 
   if (editing) {
     return (
