@@ -10,6 +10,7 @@ import { TimedSetRow } from '../src/components/session/TimedSetRow.jsx';
 import ErrorFallback from '../src/components/ErrorFallback.jsx';
 import DataBackupTab from '../src/components/DataBackupTab.jsx';
 import { db } from '../src/db/database.js';
+import { useDesignStore } from '../src/stores/designStore.js';
 
 // Diálogo de confirmación propio (reemplaza window.confirm / alert). Datos sintéticos.
 let nativeConfirm;
@@ -229,5 +230,52 @@ describe('sitios que usaban window.confirm', () => {
     fireEvent.click(screen.getByText(/Copiar reporte/i));
     await waitFor(() => expect(screen.getByTestId('fallback-status').textContent).toMatch(/No se pudo copiar/));
     expect(alertSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('ConfirmDialog: «Diseño nuevo»', () => {
+  beforeEach(() => useDesignStore.setState({ newDesign: true }));
+  afterEach(() => useDesignStore.setState({ newDesign: false }));
+
+  const abrir = async (opts, r = vi.fn()) => { montar(opts, r); fireEvent.click(screen.getByText('pedir')); return { d: await dialogo(), r }; };
+  const boton = (d, name) => within(d).getByRole('button', { name });
+  const fondo = (d) => d.parentElement.parentElement;
+
+  it('fondo negro al 55 % sin desenfoque; tarjeta sin borde de color ni ícono; título grande a la izquierda', async () => {
+    const { d } = await abrir({ title: '¿Borrar?', message: 'Un mensaje', confirmLabel: 'Borrar', danger: true });
+    expect(fondo(d).className).toContain('bg-black/55');
+    expect(fondo(d).className).not.toMatch(/blur|slate/);
+    expect(d.className).toContain('bg-ic-surface'); expect(d.className).toContain('rounded-[24px]');
+    expect(d.className).not.toMatch(/border|items-center|text-center/);
+    expect(d.querySelector('svg')).toBeNull();
+    expect(within(d).getByText('¿Borrar?').className).toMatch(/font-cond.*text-\[31px\].*uppercase/);
+    expect(within(d).getByTestId('confirm-message').className).toMatch(/text-\[15px\].*text-ic-muted/);
+    expect(d.innerHTML).not.toMatch(/slate|accent|red-/);
+  });
+
+  it('botones de 60 px: primero la acción (roja si destruye, volt si no) y debajo Cancelar con borde', async () => {
+    let { d } = await abrir({ title: 't', confirmLabel: 'Borrar', danger: true });
+    const ok = boton(d, 'Borrar'); const no = boton(d, 'Cancelar');
+    for (const b of [ok, no]) expect(b.className).toMatch(/min-h-\[60px\].*rounded-\[18px\].*font-cond.*text-\[23px\].*uppercase/);
+    expect(ok.className).toContain('bg-int-red text-white');
+    expect(no.className).toContain('border-ic-line');
+    expect(ok.nextElementSibling).toBe(no);
+    expect(document.activeElement).toBe(no); // destructiva: el foco queda en Cancelar
+    cleanup();
+    ({ d } = await abrir({ title: 't', confirmLabel: 'Corregir' }));
+    expect(boton(d, 'Corregir').className).toContain('bg-volt text-on-volt');
+    expect(document.activeElement).toBe(boton(d, 'Corregir'));
+  });
+
+  it('con lista larga y capa propia: lista con desplazamiento, botones fuera de la zona que se desplaza; Escape cancela', async () => {
+    const items = Array.from({ length: 40 }, (_, i) => `Plantilla inventada ${i + 1}`);
+    const { d, r } = await abrir({ title: 't', items, capa: 'z-[220]' });
+    const lista = within(d).getByTestId('confirm-items');
+    expect(lista.children).toHaveLength(40);
+    expect(lista.className).toMatch(/max-h-40.*overflow-y-auto.*bg-ic-bg/);
+    expect(lista.parentElement.contains(boton(d, 'Cancelar'))).toBe(false);
+    expect(fondo(d).className).toContain('z-[220]');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    await waitFor(() => expect(r).toHaveBeenLastCalledWith(false));
   });
 });
