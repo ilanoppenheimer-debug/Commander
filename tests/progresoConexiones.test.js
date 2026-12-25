@@ -112,6 +112,9 @@ describe('desde el detalle', () => {
     click(screen.getAllByRole('button', { name: 'Editar' }).at(-1));
     expect(await screen.findByDisplayValue('DIA DOS')).toBeTruthy();
     expect(sobre()).toBeNull(); expect(detalles()).toEqual([]);
+    click(screen.getByRole('button', { name: 'Cancelar' }));
+    await screen.findByTestId('detalle');
+    expect(detalles()).toEqual(['DIA DOS']); expect(sobre()).toBeNull();
   });
 });
 
