@@ -7,7 +7,7 @@ import { isTimedExercise } from './bestSet';
 import { estimate1RM } from './strengthMath';
 import { ejercicios, entradaDe, fijados, numeroDelCoach } from './progresoData';
 
-export const LEVANTAMIENTOS = ['Sentadilla', 'Press Banca', 'Peso Muerto']; // con barra, sin variantes
+export const LEVANTAMIENTOS = ['sentadilla', 'press banca', 'peso muerto'].map(canonicalExerciseName); // los del catálogo, con barra y sin variantes
 export const REPS_TABLA = [1, 2, 3, 4, 5, 6, 8, 10, 12];
 export const MAX_REPS = 12; // con peso; sin lastre no hay tope
 export const ESCALONES = 6;
