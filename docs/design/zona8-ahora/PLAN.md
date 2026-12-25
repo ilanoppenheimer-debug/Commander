@@ -12,35 +12,39 @@ Funciones puras sobre el historial. **No se guarda nada:** se calculan al mostra
 
 **Series que cuentan:** hechas (`completed !== false`), sin calentamiento, con reps. La identidad del ejercicio es la de siempre (nombre normalizado + implemento).
 
-**Total:** Sentadilla, Press Banca y Peso Muerto, **con barra**. Son esos nombres del catálogo, sin variantes: ni con pausa, ni Smith, ni mancuerna. Una aparición sin implemento cuenta solo si ese ejercicio no tiene otro implemento en el historial.
+**Sin implemento:** en Sentadilla, Press Banca y Peso Muerto cuenta siempre como barra (total, tabla, marcas y escalera). En los demás, va al único implemento del nombre; si tiene varios, cuenta como serie anterior de todas las variantes y no da marcas propias.
+
+**Total:** Sentadilla, Press Banca y Peso Muerto, **con barra**. Son esos nombres del catálogo, sin variantes: ni con pausa, ni Smith, ni mancuerna.
 - Cada uno: el mayor peso levantado, a cualquier número de reps.
 - Total: la suma. Si falta uno, el total dice «—» y los otros dos se ven igual.
-- **Estimado:** la suma de los tres 1RM que recibe el Coach (`numeroDelCoach`). Si falta alguno, no aparece.
+- **«Estimado actual N»:** la suma de los tres 1RM que recibe el Coach (`numeroDelCoach`). Si falta alguno, no aparece.
 
 **Tabla de un levantamiento:** para 1, 2, 3, 4, 5, 6, 8, 10 y 12, el mayor peso con **esas reps o más**, con su fecha (la primera vez que se logró). Así nunca sube al aumentar las reps.
 
 **Últimas marcas:** solo los ejercicios con estrella (`fijados`, con su misma regla cuando no hay ninguna). Una serie es marca si ninguna **sesión anterior** la iguala o supera a la vez en peso y reps, y además hay con qué compararla:
-1. existe una serie anterior con esas reps o más y menos peso → «Antes» es la de mayor peso entre ellas, escrita con las reps de la marca; o
+1. existe una serie anterior con esas reps o más y menos peso → «Antes» es la de mayor peso entre ellas; o
 2. si no, existe una con el mismo peso y menos reps → «Antes» es esa.
+
+«Antes» lleva el peso y las reps reales de esa serie («antes 40 × 10»); con el mismo peso, la de más reps.
 
 - Sin nada con qué comparar no es marca: la primera vez de un ejercicio no lo es.
 - Con peso, solo de 1 a 12 reps. En peso corporal compite el lastre, y sin lastre no hay tope de reps.
 - Por tiempo: la serie más larga, si supera a todas las anteriores.
-- Una por ejercicio y sesión: la de mayor 1RM estimado y, si no hay, la de más peso.
+- Una por ejercicio y sesión: si alguna supera el mayor peso de toda la historia del ejercicio, la más pesada; si no, la de mayor 1RM estimado y, sin estimado, la de más peso.
 - Orden: de la más nueva a la más antigua. **En volt, solo las de la última sesión del historial.**
-- **Escalera de una marca:** los récords sucesivos a esas reps o más, del más antiguo al más nuevo.
+- **Escalera de una marca:** los récords sucesivos a esas reps o más, del más antiguo al más nuevo. En peso corporal sin lastre y en «mismo peso, más reps», los escalones son reps con ese peso o más.
 
 ## 2. Portada
 De arriba abajo:
 1. IRON CMDR y ⚙.
 2. Bloque activo: cuadradito, nombre corto y «Sesión N» (o «N/objetivo», como hoy). Toca → reporte del bloque. Con varios, una línea cada uno. Sin bloque, nada.
-3. **Total**, con «kg de total» y «Estimado N».
+3. **Total**, con «kg de total» y «Estimado actual N».
 4. **Tres barras cargadas**, una por levantamiento: el peso al centro, los discos reales a cada lado y el nombre debajo.
    - Los discos salen de la misma cuenta y el mismo inventario que usa el dibujo de la sesión, con sus colores. Si el peso no se puede armar exacto, el dibujo se acerca sin pasarse; el número siempre es el real.
    - Con muchos discos se angostan para caber, no se achican de alto. Probar de 20 a 350 kg.
    - Sin dato: la barra vacía y «—».
    - Tocar una abre su curva de fuerza.
-5. **La última marca**, en una tarjeta: «82,5 × 5», el ejercicio y «antes 80», con una **escalera** de cómo subió ese récord a esas reps (hasta 6 escalones; con menos de 2, sin escalera). Dice NUEVA MARCA en volt solo si es de la última sesión; si no, ÚLTIMA MARCA en gris y la escalera en `ic-text`. Con más reps al mismo peso: «antes × 10». Tocarla abre la sesión. Sin marcas, no aparece.
+5. **La última marca**, en una tarjeta: «82,5 × 5», el ejercicio y «antes 80 × 6», con una **escalera** de cómo subió ese récord a esas reps (hasta 6 escalones; con menos de 2, sin escalera). Dice NUEVA MARCA en volt solo si es de la última sesión; si no, ÚLTIMA MARCA en gris y la escalera en `ic-text`. Tocarla abre la sesión. Sin marcas, no aparece.
 6. Bajo la tarjeta, si hay más: «Ver marcas», una hoja con la lista completa, de la más nueva a la más antigua. Tocar una abre su sesión.
 
 **La curva de fuerza** (hoja): el nombre, su barra cargada y un gráfico de peso contra reps con los puntos de la tabla de la sección 1. Las reps sin dato no llevan punto y la línea no las inventa.

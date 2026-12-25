@@ -2,7 +2,7 @@
 // Una marca es un hecho (se levantó más que antes), no una opinión. Reglas: docs/design/zona8-ahora/PLAN.md, sección 1.
 import { buildDisplayNameIndex, displayNameFor, normalizeExerciseName } from './exerciseName';
 import { canonicalExerciseName } from '../constants/exerciseFamilies';
-import { createVariantIndex } from './exerciseVariant';
+import { resolveHistoryEquipment, variantLabel, isTimeMeasured } from './exerciseVariant';
 import { isTimedExercise } from './bestSet';
 import { estimate1RM } from './strengthMath';
 import { ejercicios, entradaDe, fijados, numeroDelCoach } from './progresoData';
@@ -22,26 +22,44 @@ const cuenta = (s) => !!s && s.completed !== false && s.type !== 'warmup';
 const enOrden = (history) => lista(history).filter(Boolean).map((s, i) => [s, i])
   .sort(([a, i], [b, j]) => tiempo(a) - tiempo(b) || (a._id ?? i) - (b._id ?? j)).map(([s]) => s);
 
-// Un grupo por ejercicio (nombre + implemento, con la regla de los informes: sin implemento se suma al único que tenga el
-// nombre, y si tiene varios queda aparte) con sus sesiones en orden: [{ sesion, t, series }].
+const esLevantamiento = new Set(LEVANTAMIENTOS.map(normalizeExerciseName));
+
+/**
+ * Un grupo por ejercicio (nombre + implemento) con sus sesiones en orden: [{ sesion, t, series, ajenas }].
+ * Una aparición sin implemento:
+ *   · en Sentadilla, Press Banca y Peso Muerto es siempre de barra;
+ *   · en los demás, va al único implemento del nombre; si el nombre tiene varios, queda en `ajenas` de todos: sirve de
+ *     serie anterior y no da marcas.
+ * Por tiempo no se separa por implemento.
+ */
 const agrupar = (sesiones) => {
-  const indice = createVariantIndex(sesiones.flatMap((s) => lista(s.exercises)));
+  const implemento = (ex, norm) => (isTimeMeasured(ex.name) ? null : resolveHistoryEquipment(ex) || (esLevantamiento.has(norm) ? 'barbell' : null));
+  const apariciones = sesiones.flatMap((sesion) => lista(sesion.exercises).filter((ex) => ex?.name).map((ex) => {
+    const norm = normalizeExerciseName(ex.name);
+    return { sesion, norm, eq: implemento(ex, norm), series: lista(ex.sets).filter(cuenta) };
+  })).filter((a) => a.series.length);
+  const implementos = new Map(); // nombre -> Set
+  for (const { norm, eq } of apariciones) {
+    if (!implementos.has(norm)) implementos.set(norm, new Set());
+    if (eq) implementos.get(norm).add(eq);
+  }
   const grupos = new Map();
-  for (const sesion of sesiones) {
-    for (const ex of lista(sesion.exercises)) {
-      if (!ex?.name) continue;
-      const series = lista(ex.sets).filter(cuenta);
-      if (!series.length) continue;
-      const { key, norm, equipment } = indice.keyOf(ex);
-      if (!grupos.has(key)) grupos.set(key, { key, norm, equipment, sesiones: [] });
+  for (const { sesion, norm, eq, series } of apariciones) {
+    const suyos = [...implementos.get(norm)];
+    const destinos = eq ? [eq] : suyos.length ? suyos : [null];
+    const ajena = !eq && suyos.length > 1;
+    for (const equipment of destinos) {
+      const key = `${norm}|${equipment || ''}`;
+      if (!grupos.has(key)) grupos.set(key, { key, norm, equipment, varios: suyos.length > 1, sesiones: [] });
       const g = grupos.get(key);
-      const ultima = g.sesiones.at(-1);
-      if (ultima?.sesion === sesion) ultima.series.push(...series);
-      else g.sesiones.push({ sesion, t: tiempo(sesion), series });
+      let fila = g.sesiones.at(-1);
+      if (fila?.sesion !== sesion) { fila = { sesion, t: tiempo(sesion), series: [], ajenas: [] }; g.sesiones.push(fila); }
+      (ajena ? fila.ajenas : fila.series).push(...series);
     }
   }
-  return { grupos, indice };
+  return grupos;
 };
+const todasDe = (fila) => [...fila.series, ...fila.ajenas];
 
 // ── Total y tabla ───────────────────────────────────────────────────────────
 // Para cada número de reps de la tabla, el mayor peso con esas reps o más, y la primera vez que se logró.
@@ -58,10 +76,7 @@ const tablaDe = (grupo, ultimaSesion) => REPS_TABLA.flatMap((reps) => {
 
 const total = (history, grupos, entradas, ultimaSesion) => {
   const levantamientos = LEVANTAMIENTOS.map((name) => {
-    const n = normalizeExerciseName(name);
-    // Sin ningún implemento conocido en el nombre, el grupo sin implemento es el de la barra.
-    const sinOtro = ![...grupos.values()].some((g) => g.norm === n && g.equipment);
-    const grupo = grupos.get(`${n}|barbell`) ?? (sinOtro ? grupos.get(`${n}|`) : undefined);
+    const grupo = grupos.get(`${normalizeExerciseName(name)}|barbell`);
     const tabla = tablaDe(grupo, ultimaSesion);
     const mejor = tabla[0] ?? null; // la de 1 rep o más es el mayor peso levantado
     const entrada = mejor ? entradaDe(entradas, { name, equipment: 'barbell' }) : null;
@@ -75,8 +90,13 @@ const total = (history, grupos, entradas, ultimaSesion) => {
 };
 
 // ── Marcas ──────────────────────────────────────────────────────────────────
-// La mejor de las marcas de una sesión: la de mayor 1RM estimado y, si no hay, la de más peso (y después más reps).
-const mejorDe = (candidatas) => candidatas.reduce((m, c) => (!m || (c.est - m.est || c.peso - m.peso || c.reps - m.reps) > 0 ? c : m), null);
+// La marca de una sesión: si alguna supera el mayor peso que se había levantado en el ejercicio, la más pesada; si no, la
+// de mayor 1RM estimado (y, sin estimado, la de más peso y después más reps).
+const mejorDe = (candidatas, tope) => {
+  const pesadas = candidatas.filter((c) => c.peso > tope);
+  const comparar = pesadas.length ? (c, m) => c.peso - m.peso || c.reps - m.reps : (c, m) => c.est - m.est || c.peso - m.peso || c.reps - m.reps;
+  return (pesadas.length ? pesadas : candidatas).reduce((m, c) => (!m || comparar(c, m) > 0 ? c : m), null);
+};
 
 // Las marcas de un grupo. `previas` guarda, de las sesiones anteriores, las reps más altas hechas con cada peso: basta para
 // saber si algo ya se igualó (mismo peso o más, con las mismas reps o más) y con qué compararlo.
@@ -99,16 +119,17 @@ const marcasDeRepeticiones = (grupo) => {
         if (menor == null || w > menor) menor = w;
       }
       if (igualada) continue;
-      const antes = menor != null ? { peso: menor, reps, masReps: false }
+      // «Antes» es una serie real: su peso y sus reps (con ese peso, las más altas).
+      const antes = menor != null ? { peso: menor, reps: previas.get(menor), masReps: false }
         : previas.has(peso) ? { peso, reps: previas.get(peso), masReps: true } : null;
       if (antes) candidatas.push({ peso, reps, antes, est: estimate1RM(peso, reps, s.rpe) ?? 0 });
     }
-    const marca = mejorDe(candidatas);
+    const marca = mejorDe(candidatas, Math.max(0, ...previas.keys()));
     if (marca) {
       const { est, ...datos } = marca;
       salida.push({ ...datos, tipo: cuerpo && marca.peso === 0 ? 'cuerpo' : 'peso', sesion: sesion.sesion, t: sesion.t });
     }
-    for (const s of series) {
+    for (const s of todasDe(sesion).filter((x) => num(x.reps) > 0 && (cuerpo || num(x.weight) > 0))) {
       const w = num(s.weight);
       previas.set(w, Math.max(previas.get(w) ?? 0, num(s.reps)));
     }
@@ -122,22 +143,29 @@ const marcasDeTiempo = (grupo) => {
   for (const sesion of grupo.sesiones) {
     const segundos = Math.max(0, ...sesion.series.map((s) => num(s.seconds)));
     if (previa > 0 && segundos > previa) salida.push({ tipo: 'tiempo', segundos, antes: { segundos: previa }, sesion: sesion.sesion, t: sesion.t });
-    previa = Math.max(previa, segundos);
+    previa = Math.max(previa, segundos, ...sesion.ajenas.map((s) => num(s.seconds)));
   }
   return salida;
 };
 
+// Qué cuenta una escalera: peso; reps en peso corporal sin lastre y en «mismo peso, más reps»; segundos por tiempo.
+export const unidadDe = (marca) => (marca.tipo === 'tiempo' ? 'segundos' : marca.tipo === 'cuerpo' || marca.antes.masReps ? 'reps' : 'peso');
+
 /**
- * Los escalones de una marca: los récords sucesivos a esas reps o más (por tiempo, de duración), del más antiguo al más nuevo,
- * hasta ella. Los últimos `ESCALONES`; con menos de dos no hay escalera.
+ * Los escalones de una marca, del más antiguo al más nuevo, hasta ella: récords de peso a esas reps o más; de reps con ese
+ * peso o más; o de duración (`unidadDe`). Los últimos `ESCALONES`; con menos de dos no hay escalera.
  */
 export const escalera = (marca) => {
+  const unidad = unidadDe(marca);
+  const valorDe = unidad === 'segundos' ? (s) => num(s.seconds)
+    : unidad === 'reps' ? (s) => (num(s.weight) >= marca.peso ? num(s.reps) : 0)
+      : (s) => (num(s.reps) >= marca.reps ? num(s.weight) : 0);
   const pasos = [];
   let record = 0;
-  for (const { sesion, t, series } of marca.grupo.sesiones) {
-    const valor = Math.max(0, ...series.map((s) => (marca.tipo === 'tiempo' ? num(s.seconds) : num(s.reps) >= marca.reps ? num(s.weight) : 0)));
-    if (valor > record) { record = valor; pasos.push({ valor, t, sesion }); }
-    if (sesion === marca.sesion) break;
+  for (const fila of marca.grupo.sesiones) {
+    const valor = Math.max(0, ...todasDe(fila).map(valorDe));
+    if (valor > record) { record = valor; pasos.push({ valor, t: fila.t, sesion: fila.sesion }); }
+    if (fila.sesion === marca.sesion) break;
   }
   return pasos.length < 2 ? [] : pasos.slice(-ESCALONES);
 };
@@ -149,14 +177,14 @@ export const escalera = (marca) => {
 export const resumenDeMarcas = (history) => {
   const sesiones = enOrden(history);
   const ultimaSesion = sesiones.at(-1) ?? null;
-  const { grupos, indice } = agrupar(sesiones);
+  const grupos = agrupar(sesiones);
   const entradas = ejercicios(history);
   const nombres = buildDisplayNameIndex(history);
   const conEstrella = new Set(fijados(history, entradas).map((e) => normalizeExerciseName(e.name)));
   const marcas = [...grupos.values()].filter((g) => conEstrella.has(g.norm)).flatMap((grupo) => {
     const name = canonicalExerciseName(displayNameFor(nombres, grupo.norm));
-    const porTiempo = isTimedExercise(name, grupo.sesiones.flatMap((s) => s.series));
-    const comun = { key: grupo.key, name, equipment: grupo.equipment, label: indice.labelFor(name, grupo.equipment), grupo };
+    const porTiempo = isTimedExercise(name, grupo.sesiones.flatMap(todasDe));
+    const comun = { key: grupo.key, name, equipment: grupo.equipment, label: grupo.varios ? variantLabel(name, grupo.equipment) : name, grupo };
     return (porTiempo ? marcasDeTiempo(grupo) : marcasDeRepeticiones(grupo)).map((m) => ({ ...comun, ...m, nueva: m.sesion === ultimaSesion }));
   });
   marcas.sort((a, b) => b.t - a.t || a.label.localeCompare(b.label, 'es'));
