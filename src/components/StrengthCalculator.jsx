@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Mode1List } from './calculator/Mode1List';
 import { Mode2Calc } from './calculator/Mode2Calc';
+import { useNewDesign } from '../hooks/useNewDesign';
 
 export default function StrengthCalculator({ history, barUnit = 'kg' }) {
   const [mode, setMode] = useState('list');
@@ -8,12 +9,16 @@ export default function StrengthCalculator({ history, barUnit = 'kg' }) {
   const [preselected1RM,      setPreselected1RM]      = useState(null);
   const [preselectedEquipment, setPreselectedEquipment] = useState(null);
 
+  const newDesign = useNewDesign(); // diseño nuevo (zona 7): solo calculadora; Mis 1RM se reemplaza por Historial → Progreso
+
   const switchToCalc = (exerciseName, oneRM, equipment = null) => {
     setPreselectedExercise(exerciseName);
     setPreselectedEquipment(equipment);
     setPreselected1RM(oneRM);
     setMode('calc');
   };
+
+  if (newDesign) return <div className="animate-fade-in"><Mode2Calc history={history} barUnit={barUnit} /></div>;
 
   return (
     <div className="animate-fade-in">

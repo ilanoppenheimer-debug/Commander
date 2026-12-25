@@ -1,6 +1,6 @@
 # Zona 7 — Progreso
 
-**Estado: por implementar.** Aprobado por Ilan (24 diciembre 2026). Mockup: `progreso.png` / `progreso.html`. En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo»; con el viejo, 0 diff.
+**Estado: implementado** (P1 y P2: #244 y #245; P3: el PR que agrega esta nota). Aprobado por Ilan (24 diciembre 2026). Mockup: `progreso.png` / `progreso.html`. En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo»; con el viejo, 0 diff.
 
 **Qué es:** la pestaña Progreso de Historial. Reemplaza tres pantallas: Tendencias (`TrendList`), el modal Progreso 1RM (`TrendModal`) y **Mis 1RM**, que sale de Fuerza. Muestra datos, no los interpreta: sin récords marcados, sin «+15 en 10 semanas».
 
@@ -55,3 +55,15 @@ Cálculos de 1RM, textos exportados, schema y datos. Lo único que se escribe so
 - Un nombre con dos implementos, uno renombrado, series sin RPE, sin peso y sin `completed`, sesiones importadas de Strong.
 - 500 sesiones: medir abrir la pestaña y cambiar de ejercicio.
 - Capturas a 360×640 y 360×760 de cada tipo, con nombre largo, un solo registro y ninguno.
+
+## Lo que no calzaba con el código (aprobado por Ilan, 25 diciembre 2026)
+1. **La primera estrella cambia «Mis 1RM»** (que sigue en el diseño viejo): sin marcas muestra todos los comparables; desde la primera estrella, solo los marcados.
+2. **Pesa rusa, banda, «otro» y sin implemento** no están en ninguna categoría: solo la lista, sin número ni curva.
+3. **El número puede ser «—» aunque haya series:** si la última aparición no tiene un implemento comparable, el texto del Coach tampoco trae la línea de 1RM. Puede terminar en ,5; «Mejor» y la columna derecha se redondean igual.
+4. **Series importadas sin implemento:** salen en la lista, pero pueden quedar sin estimado y fuera de la curva.
+5. **Una sesión sin implemento cuenta en todas las variantes**, la regla que ya usan la curva, el 1RM y el texto del Coach (`makeVariantMatcher`).
+6. **Orden de las fichas:** alfabético con marcas, por frecuencia sin ellas. La marca es por nombre: cada variante tiene su ficha.
+
+## Cómo quedó la sección 7
+- Las pantallas no pasan de tres: detalle → Progreso → otra sesión. La curva de esa otra sesión **reemplaza** a Progreso, y tocar en la lista la sesión de abajo vuelve a ella. Editar la de encima cierra las otras.
+- La calculadora se abre encima de Progreso, con «volver», y muestra el 1RM con el redondeo del número grande. La de Fuerza no cambia.

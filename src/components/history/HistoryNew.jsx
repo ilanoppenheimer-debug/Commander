@@ -85,7 +85,7 @@ function Fila({ session, color, onOpen }) {
   );
 }
 
-export default function HistoryNew({ history, blocksById, activeBlockIds, mode, setMode, search, setSearch, filtros, setFiltros, onOpenSession, onOpenSettings, onStartTraining, progreso, setProgreso, onAviso }) {
+export default function HistoryNew({ history, blocksById, activeBlockIds, mode, setMode, search, setSearch, filtros, setFiltros, onOpenSession, onOpenSettings, onStartTraining, progreso, setProgreso, onAviso, barUnit }) {
   const [hoja, setHoja] = useState(false);
   const sesiones = useMemo(() => filtrarSesiones(history, { search, ...filtros }, { activeBlockIds }), [history, search, filtros, activeBlockIds]);
   const grupos = useMemo(() => agrupar(sesiones), [sesiones]);
@@ -116,7 +116,7 @@ export default function HistoryNew({ history, blocksById, activeBlockIds, mode, 
   return (
     <div className="mx-auto max-w-[480px] px-[18px] pt-4">
       {mode === 'stats' ? (
-        <ProgresoNew history={history} cabecera={cabecera} vista={progreso} setVista={setProgreso} onOpenSession={onOpenSession} onAviso={onAviso} />
+        <ProgresoNew history={history} barUnit={barUnit} cabecera={cabecera} vista={progreso} setVista={setProgreso} onOpenSession={onOpenSession} onAviso={onAviso} />
       ) : cabecera()}
 
       {mode === 'stats' ? null : history.length === 0 ? (
