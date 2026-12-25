@@ -35,7 +35,9 @@ export const lineaDeSerie = (set, { equipment = null, measurement, companion } =
     };
   }
   const w = num(set?.weight);
-  const peso = w > 0 ? (equipment === 'bodyweight' ? `PC+${es(w)}` : es(w)) : 'PC';
+  // Sin peso: «PC» es peso corporal (o equipo sin definir); en cualquier otro equipo falta el dato.
+  const sinPeso = !equipment || equipment === 'bodyweight' ? 'PC' : '—';
+  const peso = w > 0 ? (equipment === 'bodyweight' ? `PC+${es(w)}` : es(w)) : sinPeso;
   return { hecha, texto: `${peso} × ${reps > 0 ? es(reps) : '—'}`, rpe: isUnsetRpe(set?.rpe) || num(set?.rpe) <= 0 ? null : `@${es(num(set.rpe))}`, dificultad: null, bpm: null };
 };
 

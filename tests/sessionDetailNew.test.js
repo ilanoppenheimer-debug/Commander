@@ -43,6 +43,11 @@ describe('detalle: lo puro', () => {
     expect(lineaDeSerie({ seconds: 1200, companionValue: '142' }, { companion: 'difficulty' })).toMatchObject({ texto: '20:00', dificultad: null, bpm: '142 bpm' });
     expect(lineaDeSerie({ weight: 0, reps: 0 }, { measurement: 'time' }).texto).toBe('—');
     expect(lineaDeSerie({ weight: 100, reps: 0 }).texto).toBe('100 × —');
+    // Sin peso: «PC» solo en peso corporal o con el equipo sin definir.
+    for (const equipment of ['barbell', 'dumbbell', 'smith', 'machine', 'cable', 'kettlebell', 'landmine', 'band']) {
+      expect(lineaDeSerie({ weight: '', reps: '5' }, { equipment }).texto).toBe('— × 5');
+    }
+    for (const equipment of ['bodyweight', null, undefined]) expect(lineaDeSerie({ weight: 0, reps: 5 }, { equipment }).texto).toBe('PC × 5');
   });
   it('superseries: solo los seguidos con el mismo id, y con dos o más', () => {
     const g = agruparSuperseries(SESION.exercises);

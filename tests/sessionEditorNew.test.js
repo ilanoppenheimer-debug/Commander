@@ -233,6 +233,38 @@ describe('editor en pantalla', () => {
   });
 });
 
+describe('si la lectura falla', () => {
+  const montar = async () => {
+    const _id = await db.history.add(SESION());
+    const fila = await db.history.get(_id);
+    const cb = { onSaved: vi.fn(), onCancel: vi.fn() };
+    const pintar = () => render(h(ConfirmProvider, null, h(SessionEditorNew, { session: fila, history: [fila], customExercises: [], ...cb })));
+    return { cb, fila, pintar };
+  };
+
+  it('al abrir: avisa, no deja guardar y Cancelar cierra sin volver a leer', async () => {
+    const { cb, fila, pintar } = await montar();
+    const get = vi.spyOn(db.history, 'get').mockRejectedValue(new Error('rota'));
+    pintar();
+    expect((await screen.findByRole('alert')).textContent).toContain('No se pudo abrir la sesión');
+    expect(guardarBtn().disabled).toBe(true);
+    click(boton('Cancelar'));
+    await waitFor(() => expect(cb.onCancel).toHaveBeenCalledWith(fila));
+    expect(get).toHaveBeenCalledTimes(1);
+    get.mockRestore();
+  });
+
+  it('al cancelar: cierra igual, con la fila que se había abierto', async () => {
+    const { cb, fila, pintar } = await montar();
+    pintar();
+    await screen.findByRole('textbox', { name: 'Nombre de la sesión' });
+    const get = vi.spyOn(db.history, 'get').mockRejectedValue(new Error('rota'));
+    click(boton('Cancelar'));
+    await waitFor(() => expect(cb.onCancel).toHaveBeenCalledWith(fila));
+    get.mockRestore();
+  });
+});
+
 describe('en la app', () => {
   const montar = async ({ nuevo = true, sesion = null } = {}) => {
     await db.history.add(SESION());
