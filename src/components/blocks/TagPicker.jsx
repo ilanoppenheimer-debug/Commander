@@ -11,7 +11,7 @@ export const TagPicker = ({
   options = TAG_OPTIONS, labels = TAG_LABELS, descriptions = TAG_DESCRIPTIONS,
   title = 'Tipo de ejercicio',
 }) => {
-  useAtrasPendiente(58, !!open);
+  useAtrasPendiente(58); // solo se monta abierto
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose?.(); };
     document.addEventListener('keydown', onKey);
