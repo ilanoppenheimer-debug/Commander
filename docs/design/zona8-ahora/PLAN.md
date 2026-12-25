@@ -27,17 +27,28 @@ Funciones puras sobre el historial. **No se guarda nada:** se calculan al mostra
 - Con peso, solo de 1 a 12 reps. En peso corporal compite el lastre, y sin lastre no hay tope de reps.
 - Por tiempo: la serie más larga, si supera a todas las anteriores.
 - Una por ejercicio y sesión: la de mayor 1RM estimado y, si no hay, la de más peso.
-- Orden: de la más nueva a la más antigua; las 3 primeras. **En volt, solo las de la última sesión del historial.**
+- Orden: de la más nueva a la más antigua. **En volt, solo las de la última sesión del historial.**
+- **Escalera de una marca:** los récords sucesivos a esas reps o más, del más antiguo al más nuevo.
 
 ## 2. Portada
 De arriba abajo:
 1. IRON CMDR y ⚙.
 2. Bloque activo: cuadradito, nombre corto y «Sesión N» (o «N/objetivo», como hoy). Toca → reporte del bloque. Con varios, una línea cada uno. Sin bloque, nada.
 3. **Total**, con «kg de total» y «Estimado N».
-4. Los tres levantamientos. Tocar uno abre su tabla.
-5. **ÚLTIMAS MARCAS.** Tocar una abre esa sesión. Sin marcas, la sección no aparece.
+4. **Tres barras cargadas**, una por levantamiento: el peso al centro, los discos reales a cada lado y el nombre debajo.
+   - Los discos salen de la misma cuenta y el mismo inventario que usa el dibujo de la sesión, con sus colores. Si el peso no se puede armar exacto, el dibujo se acerca sin pasarse; el número siempre es el real.
+   - Con muchos discos se angostan para caber, no se achican de alto. Probar de 20 a 350 kg.
+   - Sin dato: la barra vacía y «—».
+   - Tocar una abre su curva de fuerza.
+5. **La última marca**, en una tarjeta: «82,5 × 5», el ejercicio y «antes 80», con una **escalera** de cómo subió ese récord a esas reps (hasta 6 escalones; con menos de 2, sin escalera). Dice NUEVA MARCA en volt solo si es de la última sesión; si no, ÚLTIMA MARCA en gris y la escalera en `ic-text`. Con más reps al mismo peso: «antes × 10». Tocarla abre la sesión. Sin marcas, no aparece.
+6. Bajo la tarjeta, si hay más: «Ver marcas», una hoja con la lista completa, de la más nueva a la más antigua. Tocar una abre su sesión.
 
-- La tabla es una hoja: nombre, «1RM estimado N» y las casillas. Una casilla con dato abre su sesión; la más reciente va en volt solo si es de la última sesión. «Ver progreso» abre Progreso encima, como desde el detalle.
+**La curva de fuerza** (hoja): el nombre, su barra cargada y un gráfico de peso contra reps con los puntos de la tabla de la sección 1. Las reps sin dato no llevan punto y la línea no las inventa.
+- El punto de la última sesión va en volt. Tocar un punto lo elige; debajo, el peso, las reps y la fecha, y esa fila abre la sesión. Al abrir viene elegido el más reciente.
+- Los números de los puntos no se pisan: si no caben, se muestran 1, 3, 5, 8, 10 y el elegido.
+- «1RM estimado N» y «Ver progreso», que abre Progreso encima, como desde el detalle.
+- Para lectores de pantalla, la misma información como tabla.
+
 - Sin historial: una sola línea, «Aquí verás tus marcas», y nada más.
 - Todo cabe a 360×760. A 360×640 se desplaza y la última fila no queda tapada por el botón.
 - Peso siempre en kg, con coma.
@@ -53,7 +64,7 @@ De arriba abajo:
 - Lo que hoy lleva a Rutinas («Iniciar» del Historial vacío, plantilla creada) abre esta hoja; una plantilla creada, con Plantillas desplegado.
 - La sección ÚLTIMA SESIÓN desaparece: está en Historial.
 
-**La espalda:** el dibujo definitivo lo entrega Ilan cuando confirme su origen y licencia. Mientras tanto, la del mockup, que es propia. En un archivo aparte, para cambiarla sin tocar nada más.
+**La espalda:** `espalda.svg`, en esta carpeta. Es una imagen generada con IA por Ilan y pasada a trazo; un solo path, sin dependencias. En un archivo aparte, para cambiarla sin tocar nada más.
 
 ## 4. La sesión sale de la primera pestaña
 Hoy la sesión activa se muestra cuando la pestaña es Rutinas. Pasa a ser **un lugar propio**: se entra al iniciar y con el botón central; se sale tocando cualquier pestaña. Dentro de ella, ninguna pestaña va marcada.
@@ -78,4 +89,4 @@ Schema, datos guardados, cálculos de 1RM y textos exportados. Sin dependencias 
 - Diseño viejo: goldens 0 diff.
 - A1: empates, mismo día, dos sesiones con la misma hora, sin implemento, importadas de Strong, corregir una sesión antigua. Con 500 sesiones, medir.
 - A2: iniciar, salir a cada pestaña y volver, con y sin descanso; recargar con sesión en curso; guardar y descartar desde fuera; doble toque; rutina lista.
-- Capturas a 360×640 y 360×760 de cada estado, con total incompleto, sin marcas, dos bloques y nombres largos.
+- Capturas a 360×640 y 360×760 de cada estado, con total incompleto, sin marcas, con pesos de 20 y 300 kg, dos bloques y nombres largos.
