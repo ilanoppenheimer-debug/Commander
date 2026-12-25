@@ -71,7 +71,7 @@ const INVENTARIO = {
   'components/session/NoteModal.jsx': [2, CONECTADO],
   'components/session/TimedHoldOverlay.jsx': [3, VIEJO],
   'components/settings/SettingsModal.jsx': [1, MODAL],
-  'components/ui/ConfirmDialog.jsx': [2, MODAL],
+  'components/ui/ConfirmDialog.jsx': [4, MODAL],
   'components/ui/Modal.jsx': [2, CONECTADO],
   'features/AdvancedTimer.jsx': [3, 'la burbuja es del diseño viejo; con el nuevo es RestOverlayNew'],
 };

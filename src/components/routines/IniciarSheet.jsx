@@ -10,7 +10,7 @@ export function IniciarSheet({ onClose, acciones, plantillas }) {
         <h2 className="font-cond font-extrabold text-[30px] leading-none uppercase">Iniciar</h2>
         <button type="button" onClick={onClose} aria-label="Cerrar" className="h-11 w-11 -mr-2.5 flex items-center justify-center text-ic-muted"><X size={22} /></button>
       </div>
-      <Acciones {...acciones} />
+      <Acciones {...acciones} enHoja />
       <Plantillas {...plantillas} />
     </Sheet>
   );

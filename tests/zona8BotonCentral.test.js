@@ -126,6 +126,30 @@ describe('botón central sin sesión: la hoja INICIAR', () => {
   });
 });
 
+describe('las tarjetas en la hoja', () => {
+  const fondos = (el) => ({ caja: el.className, circulo: el.querySelector('span.rounded-full').className });
+  it('en INICIAR van en ic-bg con el círculo en ic-surface; en la pestaña Rutinas no cambian', async () => {
+    await montar();
+    expect(fondos(boton(/^PEGAR RUTINA/)).caja).toContain('bg-ic-surface');
+    abrirHoja();
+    const enLaHoja = fondos(enHoja().getByRole('button', { name: /^PEGAR RUTINA/ }));
+    expect(enLaHoja.caja).toContain('bg-ic-bg'); expect(enLaHoja.caja).not.toContain('bg-ic-surface'); expect(enLaHoja.circulo).toContain('bg-ic-surface');
+    click(enHoja().getByRole('button', { name: /^PEGAR RUTINA/ }));
+    await screen.findByRole('dialog', { name: 'Revisar rutina' });
+    click(boton('Dejar lista para después'));
+    await waitFor(() => expect(screen.queryByTestId('coach-import')).toBeNull());
+    for (const name of [/^COPIAR CONTEXTO/, /^PEGAR OTRA RUTINA/, /^ENTRENAMIENTO LIBRE/]) {
+      const r = fondos(enHoja().getByRole('button', { name }));
+      expect(r.caja).toContain('bg-ic-bg'); expect(r.circulo).toContain('bg-ic-surface');
+    }
+    click(enHoja().getByRole('button', { name: 'Cerrar' }));
+    for (const name of [/^COPIAR CONTEXTO/, /^PEGAR OTRA RUTINA/, /^ENTRENAMIENTO LIBRE/]) {
+      const r = fondos(boton(name));
+      expect(r.caja).not.toContain('bg-ic-'); expect(r.circulo).not.toContain('bg-ic-');
+    }
+  });
+});
+
 describe('con una sesión en curso nada la reemplaza', () => {
   it('el almacén rechaza un segundo inicio y no toca los temporizadores', async () => {
     await montar(); await iniciarEnCurso();

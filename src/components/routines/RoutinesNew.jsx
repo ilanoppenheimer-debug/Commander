@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
 import { Settings, ChevronRight, ChevronDown, Copy, Play, Check } from 'lucide-react';
 import { getSessionTypeBreakdown } from '../../utils/routineImport/contextGenerator';
 import { countSessionSets } from '../../utils/sessionStats';
@@ -18,19 +18,29 @@ const Pegar = ({ size, strokeWidth }) => (
   </svg>
 );
 
-const Triangulo = () => (
-  <span className="h-[42px] w-[42px] shrink-0 rounded-full border-[1.5px] border-ic-line flex items-center justify-center"><Play size={14} fill="currentColor" /></span>
+// En la hoja INICIAR el fondo ya es ic-surface: ahí las tarjetas y los renglones van en ic-bg, y el círculo del ícono en ic-surface.
+const EnHoja = createContext(false);
+const usePiel = () => {
+  const hoja = useContext(EnHoja);
+  return { tarjeta: hoja ? 'bg-ic-bg' : 'bg-ic-surface', circulo: hoja ? 'bg-ic-surface' : 'bg-ic-bg', renglon: hoja ? ' bg-ic-bg' : '', anillo: hoja ? ' bg-ic-surface' : '' };
+};
+
+const Triangulo = ({ className = '' }) => (
+  <span className={`h-[42px] w-[42px] shrink-0 rounded-full border-[1.5px] border-ic-line flex items-center justify-center${className}`}><Play size={14} fill="currentColor" /></span>
 );
 
-const Tarjeta = ({ titulo, detalle, icon: Icon, volt, ...props }) => (
-  <button type="button" {...props} className={`w-full h-20 rounded-[20px] flex items-center gap-3 pl-[18px] pr-4 text-left ${volt ? 'bg-volt text-on-volt' : 'bg-ic-surface text-ic-text'}`}>
+const Tarjeta = ({ titulo, detalle, icon: Icon, volt, ...props }) => {
+  const piel = usePiel();
+  return (
+  <button type="button" {...props} className={`w-full h-20 rounded-[20px] flex items-center gap-3 pl-[18px] pr-4 text-left ${volt ? 'bg-volt text-on-volt' : `${piel.tarjeta} text-ic-text`}`}>
     <span className="flex-1 min-w-0">
       <span className="block truncate font-cond font-extrabold text-[30px] leading-none">{titulo}</span>
       <span className="sr-only">{detalle}</span>
     </span>
-    <span className={`h-[54px] w-[54px] shrink-0 rounded-full bg-ic-bg flex items-center justify-center ${volt ? 'text-volt' : 'text-ic-text'}`}><Icon size={26} strokeWidth={2.4} /></span>
+    <span className={`h-[54px] w-[54px] shrink-0 rounded-full ${volt ? 'bg-ic-bg' : piel.circulo} flex items-center justify-center ${volt ? 'text-volt' : 'text-ic-text'}`}><Icon size={26} strokeWidth={2.4} /></span>
   </button>
-);
+  );
+};
 
 // El reloj de la pantalla: «Hace 2 min» y las 24 h avanzan solas, también al volver de la app del Coach.
 function useReloj() {
@@ -45,15 +55,20 @@ function useReloj() {
 }
 
 // Con una rutina lista (zona 5) las otras acciones pasan a filas con borde: el único volt es la lista.
-const Renglon = ({ titulo, icon: Icon, triangulo, ...props }) => (
-  <button type="button" {...props} className="w-full h-[62px] rounded-[18px] border-[1.5px] border-ic-line flex items-center gap-3 pl-[18px] pr-2.5 text-left">
+const Renglon = ({ titulo, icon: Icon, triangulo, ...props }) => {
+  const piel = usePiel();
+  return (
+  <button type="button" {...props} className={`w-full h-[62px] rounded-[18px] border-[1.5px] border-ic-line flex items-center gap-3 pl-[18px] pr-2.5 text-left${piel.renglon}`}>
     <span className="flex-1 min-w-0 truncate font-cond font-extrabold text-[22px]">{titulo}</span>
-    {triangulo ? <Triangulo /> : <span className="h-[42px] w-[42px] shrink-0 rounded-full border-[1.5px] border-ic-line flex items-center justify-center"><Icon size={18} strokeWidth={2.4} /></span>}
+    {triangulo ? <Triangulo className={piel.anillo} /> : <span className={`h-[42px] w-[42px] shrink-0 rounded-full border-[1.5px] border-ic-line flex items-center justify-center${piel.anillo}`}><Icon size={18} strokeWidth={2.4} /></span>}
   </button>
-);
+  );
+};
 
-const RenglonCopiado = ({ hace: cuando, onCopy, onVer }) => (
-  <div className="relative w-full h-[62px] rounded-[18px] border-[1.5px] border-ic-line flex items-center gap-3 pl-[18px] pr-2.5" data-testid="copiado">
+const RenglonCopiado = ({ hace: cuando, onCopy, onVer }) => {
+  const piel = usePiel();
+  return (
+  <div className={`relative w-full h-[62px] rounded-[18px] border-[1.5px] border-ic-line flex items-center gap-3 pl-[18px] pr-2.5${piel.renglon}`} data-testid="copiado">
     <button type="button" aria-label="Copiar de nuevo" onClick={onCopy} className="absolute inset-0 rounded-[18px]" />
     <span className="relative flex-1 min-w-0 pointer-events-none">
       <span className="block truncate font-cond font-extrabold text-[22px] leading-none text-ic-muted">CONTEXTO COPIADO</span>
@@ -62,9 +77,10 @@ const RenglonCopiado = ({ hace: cuando, onCopy, onVer }) => (
         <button type="button" onClick={onVer} className="pointer-events-auto -my-3 min-h-[44px] min-w-[44px] px-1 underline text-ic-text">Ver</button>
       </span>
     </span>
-    <span className="relative h-[42px] w-[42px] shrink-0 rounded-full border-[1.5px] border-ic-line flex items-center justify-center text-volt pointer-events-none"><Check size={18} strokeWidth={2.4} /></span>
+    <span className={`relative h-[42px] w-[42px] shrink-0 rounded-full border-[1.5px] border-ic-line flex items-center justify-center text-volt pointer-events-none${piel.anillo}`}><Check size={18} strokeWidth={2.4} /></span>
   </div>
-);
+  );
+};
 
 const Lista = ({ ready, busy, onStart, onDiscard }) => (
   <div>
@@ -82,8 +98,10 @@ const Lista = ({ ready, busy, onStart, onDiscard }) => (
 );
 
 // Con el contexto copiado: tocar la tarjeta copia de nuevo; «Ver» abre el texto.
-const Copiado = ({ hace: cuando, onCopy, onVer }) => (
-  <div className="relative w-full h-20 rounded-[20px] bg-ic-surface flex items-center gap-3 pl-[18px] pr-4" data-testid="copiado">
+const Copiado = ({ hace: cuando, onCopy, onVer }) => {
+  const piel = usePiel();
+  return (
+  <div className={`relative w-full h-20 rounded-[20px] ${piel.tarjeta} flex items-center gap-3 pl-[18px] pr-4`} data-testid="copiado">
     <button type="button" aria-label="Copiar de nuevo" onClick={onCopy} className="absolute inset-0 rounded-[20px]" />
     <span className="relative flex-1 min-w-0 pointer-events-none">
       <span className="block truncate font-cond font-extrabold text-[30px] leading-none text-ic-muted">CONTEXTO COPIADO</span>
@@ -92,9 +110,10 @@ const Copiado = ({ hace: cuando, onCopy, onVer }) => (
         <button type="button" onClick={onVer} className="pointer-events-auto -my-3 min-h-[44px] min-w-[44px] px-1 underline text-ic-text">Ver</button>
       </span>
     </span>
-    <span className="relative h-[54px] w-[54px] shrink-0 rounded-full bg-ic-bg flex items-center justify-center text-volt pointer-events-none"><Check size={26} strokeWidth={2.4} /></span>
+    <span className={`relative h-[54px] w-[54px] shrink-0 rounded-full ${piel.circulo} flex items-center justify-center text-volt pointer-events-none`}><Check size={26} strokeWidth={2.4} /></span>
   </div>
-);
+  );
+};
 
 const item = 'w-full min-h-[44px] px-4 text-left text-sm';
 
@@ -162,7 +181,7 @@ function Fila({ routine, rowKey, editingTemplateId, setEditingTemplateId, editin
 }
 
 // Las acciones para entrenar y las Plantillas: las usan esta pestaña y la hoja INICIAR (zona 8).
-export function Acciones({ history, copiedAt, copying, onCopyContext, onViewContext, pasting, onOpenImport, onStartFreestyle, ready, readyBusy, onStartReady, onDiscardReady, enCurso = null, onVolver }) {
+export function Acciones({ history, copiedAt, copying, onCopyContext, onViewContext, pasting, onOpenImport, onStartFreestyle, ready, readyBusy, onStartReady, onDiscardReady, enCurso = null, onVolver, enHoja = false }) {
   const now = useReloj();
   const { copied, volt } = cycleState({ copiedAt, history, now });
   const copiar = (marcado) => copying
@@ -189,7 +208,7 @@ export function Acciones({ history, copiedAt, copying, onCopyContext, onViewCont
   }
 
   return (
-    <>
+    <EnHoja.Provider value={enHoja}>
       {ready ? (
         <div className="mt-4">
           <Lista ready={ready} busy={readyBusy} onStart={onStartReady} onDiscard={onDiscardReady} />
@@ -212,7 +231,7 @@ export function Acciones({ history, copiedAt, copying, onCopyContext, onViewCont
         </button>
       </div>
       )}
-    </>
+    </EnHoja.Provider>
   );
 }
 
