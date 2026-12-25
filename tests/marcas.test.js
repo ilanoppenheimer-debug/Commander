@@ -117,6 +117,10 @@ describe('escalera', () => {
     const m = de(h).find((x) => x.peso === 70 && x.reps === 5) ?? de([...h.map((x) => ({ ...x, exercises: [ex('Press Banca', 'barbell', x.exercises[0].sets[0])] }))])[0];
     expect(escalera(m).map((x) => x.valor)).toEqual([45, 50, 55, 60, 65, 70]);
   });
+  it('la de una marca antigua no incluye lo que vino después', () => {
+    const marcas = de([banca(9, s(60, 5)), banca(5, s(70, 5)), banca(2, s(80, 5))]);
+    expect(escalera(marcas[1]).map((x) => x.valor)).toEqual([60, 70]);
+  });
   it('con menos de dos escalones no hay; la de «más reps» no la tiene', () => {
     expect(escalera(de([banca(9, s(80, 8)), banca(2, s(80, 10))])[0])).toEqual([]);
   });
@@ -160,6 +164,7 @@ describe('total y tabla', () => {
     expect(lift(solo, 'Sentadilla').peso).toBe(150);
     expect(lift([...solo, sesion(2, ex('Sentadilla', 'barbell', s(100, 5)))], 'Sentadilla').peso).toBe(150);
     expect(lift([...solo, sesion(2, ex('Sentadilla', 'smith', s(100, 5)))], 'Sentadilla').peso).toBeNull();
+    expect(lift([...solo, sesion(5, ex('Sentadilla', 'smith', s(100, 5))), sesion(2, ex('Sentadilla', 'machine', s(90, 5)))], 'Sentadilla').peso).toBeNull();
     expect(lift([...solo, sesion(5, ex('Sentadilla', 'barbell', s(100, 5))), sesion(2, ex('Sentadilla', 'smith', s(90, 5)))], 'Sentadilla').peso).toBe(100);
   });
 });
