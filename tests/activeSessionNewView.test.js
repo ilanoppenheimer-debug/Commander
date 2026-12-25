@@ -564,7 +564,9 @@ describe('corte en App por el interruptor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Opciones de la sesión' })); fireEvent.click(await screen.findByText('Ajustes')); await screen.findByText('Configuración', { selector: 'h2' }); // ⋯ de la cabecera nueva → Ajustes
     cleanup(); await mount(true);
     await waitFor(() => expect(screen.queryByRole('progressbar')).toBeTruthy(), { timeout: 5000 });
-    await mount(true, 'history'); // en otra pestaña la cabecera vieja vuelve (ahí está Ajustes)
+    await mount(true, 'history'); // con el diseño nuevo se entra directo a la sesión, aunque la app se haya cerrado en otra pestaña
+    await waitFor(() => expect(screen.queryByRole('progressbar')).toBeTruthy(), { timeout: 5000 });
+    fireEvent.click(screen.getByRole('button', { name: 'Bloques' })); // al salir, en Bloques vuelve el encabezado de siempre (ahí está Ajustes)
     await waitFor(() => expect(header()).toBeTruthy());
     expect(main().className).toMatch(/max-w-md/);
     await mount(false);

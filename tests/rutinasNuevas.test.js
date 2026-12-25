@@ -200,12 +200,12 @@ describe('barra inferior, diseño nuevo', () => {
   const nav = () => screen.getByRole('navigation', { name: 'Secciones' });
   const botones = () => within(nav()).getAllByRole('button');
 
-  it('sin sesión: cuatro íconos en todas las pestañas, del mismo alto que en sesión; el encabezado de siempre solo en Bloques y Fuerza', async () => {
+  it('sin sesión: cuatro íconos y el botón central en todas las pestañas, del mismo alto que en sesión; el encabezado de siempre solo en Bloques y Fuerza', async () => {
     await montar();
     for (const t of ['Historial', 'Bloques', 'Fuerza', 'Rutinas']) {
       click(within(nav()).getByRole('button', { name: t }));
-      expect(botones().map((b) => b.getAttribute('aria-label'))).toEqual(['Rutinas', 'Historial', 'Bloques', 'Fuerza']);
-      for (const b of botones()) { expect(b.className).toContain('h-[52px]'); expect(b.textContent).toBe(''); }
+      expect(botones().map((b) => b.getAttribute('aria-label'))).toEqual(['Rutinas', 'Historial', 'Bloques', 'Fuerza', 'Iniciar entrenamiento']);
+      for (const b of botones().slice(0, 4)) { expect(b.className).toContain('h-[52px]'); expect(b.textContent).toBe(''); }
       expect(!!screen.queryByText('Iron Cmdr')).toBe(t === 'Bloques' || t === 'Fuerza'); // Historial trae el suyo (zona 6)
     }
     click(boton('ENTRENAMIENTO LIBRE'));

@@ -12,12 +12,13 @@ const archivos = (dir) => readdirSync(dir).flatMap((n) => {
 const fuentes = archivos(SRC).map((p) => [relative(SRC, p).replaceAll('\\', '/'), readFileSync(p, 'utf8')]);
 
 // Lo que dibuja algo encima de la pantalla.
-const VENTANA = /<SheetFrame\b|<Modal\b|createPortal\(|role="(?:dialog|alertdialog|menu)"|(?:\bfixed\b[^"'`\n]*\b(?:inset-0|inset-x-0|bottom-0)\b)/g;
+const VENTANA = /<SheetFrame\b|<Sheet\b|<Modal\b|createPortal\(|role="(?:dialog|alertdialog|menu)"|(?:\bfixed\b[^"'`\n]*\b(?:inset-0|inset-x-0|bottom-0)\b)/g;
 const ventanas = (texto) => (texto.match(VENTANA) || []).length;
 
 // Archivo → cuántas marcas de ventana tiene y quién contesta «atrás». Si cambia la cuenta, conecta lo nuevo y actualiza.
 const CONECTADO = 'useAtras'; // el propio archivo se registra
 const MODAL = 'Modal'; // solo usa <Modal atras=…>
+const HOJA = 'Sheet'; // solo usa <Sheet>, que se registra sola
 const VIEJO = 'solo diseño viejo'; // «atrás» no existe ahí
 const INVENTARIO = {
   'App.jsx': [1, MODAL],
@@ -45,7 +46,7 @@ const INVENTARIO = {
   'components/keypad/CustomNumPad.jsx': [3, VIEJO],
   'components/keypad/IncrementSelector.jsx': [1, VIEJO],
   'components/keypad/SecondsNumPad.jsx': [3, CONECTADO],
-  'components/layout/BottomNav.jsx': [3, 'barra de pestañas: no es una ventana'],
+  'components/layout/BottomNav.jsx': [2, 'barra de pestañas: no es una ventana'],
   'components/modals/CreateExerciseModal.jsx': [2, MODAL],
   'components/modals/DurationAlarmModal.jsx': [1, MODAL],
   'components/modals/ExerciseHistoryModal.jsx': [1, MODAL],
@@ -53,11 +54,17 @@ const INVENTARIO = {
   'components/modals/PreSessionModal.jsx': [1, MODAL],
   'components/modals/TrendModal.jsx': [1, MODAL],
   'components/routineUpdate/UpdateRoutineModal.jsx': [2, CONECTADO],
+  'components/routines/IniciarSheet.jsx': [1, HOJA],
   'components/routines/RoutinesNew.jsx': [2, CONECTADO],
   'components/routines/TemplatesAccordion.jsx': [1, VIEJO],
   'components/session-new/CloseSheet.jsx': [3, CONECTADO],
   'components/session-new/CustomNumPadNew.jsx': [6, CONECTADO],
-  'components/session-new/RestOverlayNew.jsx': [2, CONECTADO],
+  'components/session-new/OrderSheet.jsx': [1, HOJA],
+  'components/session-new/MemberSetsSheet.jsx': [1, HOJA],
+  'components/session-new/ExerciseMenuSheet.jsx': [1, HOJA],
+  'components/session-new/SessionMenuSheet.jsx': [1, HOJA],
+  'components/session-new/ExerciseSettingsSheet.jsx': [1, HOJA],
+  'components/session-new/RestOverlayNew.jsx': [3, CONECTADO],
   'components/session-new/Sheet.jsx': [3, CONECTADO],
   'components/session-new/SheetFrame.jsx': [3, 'el armazón: se registra quien lo usa'],
   'components/session/FinishMissionModal.jsx': [1, MODAL],
@@ -95,6 +102,7 @@ describe('gesto «atrás»: nada sin conectar', () => {
     for (const [f, [, como]] of Object.entries(INVENTARIO)) {
       const texto = fuentes.find(([x]) => x === f)?.[1] || '';
       if (como === CONECTADO) expect(texto, f).toMatch(/\buseAtras\(/);
+      if (como === HOJA) expect(texto, f).toMatch(/<Sheet\b/);
       if (como === MODAL) expect(etiquetasModal(texto).length, f).toBeGreaterThan(0);
     }
   });

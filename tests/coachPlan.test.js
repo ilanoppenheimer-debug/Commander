@@ -107,7 +107,7 @@ describe('cambiar ejercicio y Actualizar plantilla', () => {
   });
   it('Actualizar plantilla conserva el plan; un reemplazo ocupa el lugar SIN el plan del original; las series nuevas no lo alteran', async () => {
     const r = await imported(); const routine = { ...r, id: 'r1', routineId: 'r1', isImported: true };
-    S().startSession(routine);
+    S().discardSession(); S().startSession(routine);
     const e = exOf('Curl Bayesiano'); S().addSet(e.id, { weight: '', reps: '', rpe: '', type: 'normal', completed: false });
     const sw = exOf('Laterales en Polea'); S().updateSession((s) => ({ ...s, exercises: s.exercises.map((x) => x.id === sw.id ? swapExercise(x, 'Elevaciones Laterales', { equipment: 'dumbbell', tag: null }) : x) }));
     fillAll();
@@ -139,7 +139,7 @@ describe('no-pérdida: historial y respaldo', () => {
   it('la sesión guardada, el respaldo y la restauración conservan coachPlan idéntico; el plan por serie no se toca', async () => {
     const r = await imported();
     await saveRoutine({ ...r, id: 'r1', routineId: 'r1' });
-    S().startSession({ ...r, id: 'r1', isImported: true }); fillAll();
+    S().discardSession(); S().startSession({ ...r, id: 'r1', isImported: true }); fillAll();
     const { hist } = closeAndReport();
     await saveSession(hist);
     const bk = await createBackup();

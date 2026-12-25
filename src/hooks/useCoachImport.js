@@ -16,7 +16,7 @@ const reviewState = (reading, queue, extra = {}) => ({
 
 // Estado del flujo «pegar → nombres → revisión → iniciar» y de la rutina lista (zona 5). Vive en App. El texto pegado solo está
 // en memoria salvo que el atleta la deje lista; en la base solo escribe applyRoutine al iniciar.
-export function useCoachImport({ notify }) {
+export function useCoachImport({ notify, onActive }) {
   const [state, setState] = useState(CLOSED);
   const [reading, setReading] = useState(false);
   const [ready, setReady] = useState(readReady);
@@ -28,11 +28,18 @@ export function useCoachImport({ notify }) {
   const patch = (p) => setState((s) => ({ ...s, ...p }));
 
   const close = () => { seq.current += 1; setState(CLOSED); };
+  // Con otra sesión en curso no se inicia nada: se cierra el flujo y se entra a la abierta.
+  const enSesionAbierta = () => {
+    if (!useSessionStore.getState().session) return false;
+    close();
+    onActive?.();
+    return true;
+  };
   const openPaste = (extra) => setState((s) => ({ step: 'paste', text: '', notice: null, errors: [], focus: s.focus || 0, ...extra }));
 
   const process = async (raw, mine, { fromClipboard }) => {
     const r = await readRoutine(raw);
-    if (mine !== seq.current || useSessionStore.getState().session) return;
+    if (mine !== seq.current || enSesionAbierta()) return;
     if (!r.ok) {
       if (fromClipboard && !looksLikeRoutine(raw)) openPaste({ notice: 'not-routine' });
       else openPaste({ text: raw, errors: r.errors });
@@ -43,7 +50,7 @@ export function useCoachImport({ notify }) {
 
   // `readText` se llama en el mismo toque (antes de cualquier espera). `focusOnFail`: el botón PEGAR de la hoja.
   const paste = async ({ focusOnFail = false } = {}) => {
-    if (busy.current) return;
+    if (busy.current || enSesionAbierta()) return;
     busy.current = true;
     setReading(true);
     const mine = seq.current;
@@ -101,13 +108,14 @@ export function useCoachImport({ notify }) {
   const failure = (result) => ({ 'active-session': ACTIVE, gone: GONE }[result.reason] || `No se pudo iniciar: ${result.message}`);
 
   const start = async () => {
-    if (state.applying) return;
+    if (state.applying || enSesionAbierta()) return;
     const mine = seq.current;
     patch({ applying: true, error: null, replacing: null });
     const { reading: r, saveMode, overrides, measurement, equipment, readyId } = state;
     const result = await apply(r, { saveMode, overrides, measurement, equipment }, readyId);
     if (mine !== seq.current) return;
     if (result.ok) { close(); return; }
+    if (result.reason === 'active-session' && enSesionAbierta()) return;
     if (result.reason === 'busy') { patch({ applying: false }); return; }
     patch({ applying: false, error: failure(result) });
   };
@@ -128,7 +136,7 @@ export function useCoachImport({ notify }) {
 
   // Tocar la rutina lista: se vuelve a leer contra los datos de ahora. Si algo cambió y toca decidirlo, abre la revisión.
   const startReady = async () => {
-    if (readyRunning.current || busy.current) return;
+    if (readyRunning.current || busy.current || enSesionAbierta()) return;
     const stored = readReady();
     if (!stored || stored.id !== ready?.id) { setReady(stored); notify(GONE, 'error'); return; }
     busy.current = true; // mientras se relee la lista no parte otra lectura (PEGAR OTRA), que se perdería al iniciar
@@ -137,7 +145,7 @@ export function useCoachImport({ notify }) {
     const mine = seq.current;
     try {
       const r = await readRoutine(stored.text);
-      if (mine !== seq.current || useSessionStore.getState().session) return;
+      if (mine !== seq.current || enSesionAbierta()) return;
       if (!r.ok) { openPaste({ text: stored.text, errors: r.errors }); return; }
       r.parsed = { ...r.parsed, id: stored.routineId }; // reintentar no crea otra plantilla
       const { decisions, lost } = await validDecisions(r, stored.decisions);
@@ -147,6 +155,7 @@ export function useCoachImport({ notify }) {
         return;
       }
       const result = await apply(r, decisions, stored.id);
+      if (result.reason === 'active-session' && enSesionAbierta()) return;
       if (!result.ok && result.reason !== 'busy') notify(failure(result), 'error');
     } catch (e) {
       notify(`No se pudo iniciar: ${e.message}`, 'error');
