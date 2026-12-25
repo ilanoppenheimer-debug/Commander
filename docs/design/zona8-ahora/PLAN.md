@@ -54,7 +54,9 @@ De arriba abajo:
 - Peso siempre en kg, con coma.
 
 ## 3. El botón central y la barra
-- La barra tiene siempre la misma forma: Ahora (casa), Historial, **botón**, Bloques, Fuerza. Alto y tamaño, los de la barra de la sesión.
+- La barra tiene siempre la misma forma: Ahora (casa), Historial, **botón**, Bloques, Fuerza. El alto, el de la barra de la sesión.
+- **El círculo crece de 84 a 104 px** en todos sus estados (espalda, pesa rusa, descanso, últimos 10 s), también dentro de la sesión, para que no cambie de tamaño al entrar. Lo de adentro crece igual: espalda 92 px, tiempo 34 px. El hueco central pasa de 96 a 112 px.
+- Sobresale más: el contenido y los botones del final de cada pantalla necesitan el espacio que falte para no quedar debajo. Revisar a 320 y 360 px de ancho, sobre todo el final de la sesión, y que «1:05:00» o el tiempo más largo quepa.
 - **Sin sesión:** la espalda. Abre la hoja INICIAR.
 - **Con sesión, fuera de ella:** pesa rusa con borde volt o, si corre un descanso, el tiempo. Tocarlo **vuelve a la sesión**; no abre el temporizador.
 - **Dentro de la sesión:** igual que hoy (descanso, o ir a la serie), incluidos los últimos 10 s en rojo.
@@ -64,7 +66,7 @@ De arriba abajo:
 - Lo que hoy lleva a Rutinas («Iniciar» del Historial vacío, plantilla creada) abre esta hoja; una plantilla creada, con Plantillas desplegado.
 - La sección ÚLTIMA SESIÓN desaparece: está en Historial.
 
-**La espalda:** `espalda.svg`, en esta carpeta. Es una imagen generada con IA por Ilan y pasada a trazo; un solo path, sin dependencias. En un archivo aparte, para cambiarla sin tocar nada más.
+**La espalda:** `espalda.svg`, en esta carpeta: silueta llena con pocos cortes, simplificada a partir de una imagen que Ilan generó con IA. Un solo path (5 KB), sin dependencias, en un archivo aparte.
 
 ## 4. La sesión sale de la primera pestaña
 Hoy la sesión activa se muestra cuando la pestaña es Rutinas. Pasa a ser **un lugar propio**: se entra al iniciar y con el botón central; se sale tocando cualquier pestaña. Dentro de ella, ninguna pestaña va marcada.
