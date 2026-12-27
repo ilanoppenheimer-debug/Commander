@@ -7,7 +7,7 @@ export const useNewDesign = () => useDesignStore(s => s.newDesign);
 const IC_BG = '#101215';
 
 // Franjas del teléfono (zona 8, sección 5): con el diseño nuevo, el color del tema y el fondo de la página pasan a ic-bg; al
-// apagarlo vuelven a lo que tenían. El manifest no se toca (es uno solo para los dos diseños).
+// apagarlo vuelven a lo que tenían. El manifest ya es `#101215` para los dos diseños (es uno solo).
 function useFranjas(newDesign) {
   useEffect(() => {
     if (!newDesign || typeof document === 'undefined') return undefined;

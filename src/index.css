@@ -84,3 +84,12 @@
 .ic-velo-abre { animation: ic-velo-abre 220ms ease-out; }
 .ic-velo-cierra { animation: ic-velo-cierra 320ms ease-in forwards; }
 @media (prefers-reduced-motion: reduce) { .ic-menu-abre, .ic-menu-cierra, .ic-velo-abre, .ic-velo-cierra { animation: none; } }
+
+/* Portada: reparte el alto que sobra. --sobra es lo que queda bajo «Ver marcas» por encima de sus 18 px de aire sobre el
+   botón central (687px = alto que pide la portada sin bloques; cada bloque suma 34px). Primero crecen las separaciones
+   (hasta 44px en total) y con lo que quede, los discos (64 a 68px) y el número (48 a 50px). Sin sobra, todo en 0. */
+.portada-reparto {
+  --sobra: clamp(0px, calc(100dvh - 687px - var(--bloques, 0) * 34px - env(safe-area-inset-bottom, 0px)), 56px);
+  --aire: min(var(--sobra), 44px);
+  --mas-disco: calc((var(--sobra) - var(--aire)) / 3);
+}

@@ -63,6 +63,7 @@ De arriba abajo:
 - Para lectores de pantalla, los récords como lista.
 
 - Sin historial: IRON CMDR, ⚙ y los bloques activos, y debajo una sola línea, «Aquí verás tus marcas».
+- **Si sobra alto**, se reparte (solo CSS): hasta 8 px más entre el total y la primera barra, 11 entre cada nombre y los discos de abajo y 14 antes de la tarjeta; con lo que quede, discos hasta 68 px y número hasta 50. «Ver marcas» queda a unos 18 px del botón, y lo que sobre después es aire. Sin sobra, las medidas de arriba.
 - Todo cabe a 360×760. A 360×640 se desplaza y la última fila no queda tapada por el botón.
 - Peso siempre en kg, con coma.
 
@@ -108,7 +109,7 @@ Hoy la sesión activa se muestra cuando la pestaña es Rutinas. Pasa a ser **un 
 - El gesto «atrás» se suma a lo que ese frente haya definido.
 
 ## 5. Franjas del teléfono
-Las barras del sistema (la hora y la navegación) siguen en el azul del diseño viejo. Con el nuevo pasan a `ic-bg`, y al apagarlo vuelven. Decir qué parte depende de Android y no se puede cambiar.
+El manifest usa `#101215` en `theme_color` y `background_color` para los dos diseños, a propósito: es lo que pinta la franja de la app instalada. Las barras del sistema (la hora y la navegación) siguen en el azul del diseño viejo. Con el nuevo pasan a `ic-bg`, y al apagarlo vuelven. Decir qué parte depende de Android y no se puede cambiar.
 
 ## Qué no cambia
 Schema, datos guardados, cálculos de 1RM y textos exportados. Sin dependencias nuevas.
