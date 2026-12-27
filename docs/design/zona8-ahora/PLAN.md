@@ -1,6 +1,6 @@
 # Zona 8 — «Ahora» y el botón central
 
-**Estado: A1 y A2 implementados; A3 por hacer (con plan nuevo).** Aprobado por Ilan (25 diciembre 2026). Mockup: `ahora.png` / `ahora.html`. En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo»; con el viejo, 0 diff. Las cifras del mockup son inventadas.
+**Estado: A1 y A2 implementados; por hacer, L (logo), M (menú del botón) y A3 (portada).** Aprobado por Ilan (26 diciembre 2026). Mockups: `ahora.png` / `ahora.html`, y `boton.html` para el movimiento del menú. En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo»; con el viejo, 0 diff. Las cifras del mockup son inventadas.
 
 **La idea:** la primera pestaña muestra lo que has levantado y da un motivo para abrir la app sin ir a entrenar. El botón central es siempre «entrenar». Nada se repite entre los dos.
 
@@ -39,19 +39,22 @@ De arriba abajo:
 1. IRON CMDR y ⚙.
 2. Bloque activo: cuadradito, nombre corto y «Sesión N» (o «N/objetivo», como hoy). Toca → reporte del bloque. Con varios, una línea cada uno. Sin bloque, nada.
 3. **Total**, con «kg de total» y «Estimado actual N».
-4. **Tres barras cargadas**, una por levantamiento: el peso al centro, los discos reales a cada lado y el nombre debajo.
+4. **Tres barras cargadas**, una por levantamiento, con su máximo real. En la portada no se eligen reps: el peso al centro, los discos reales a cada lado y el nombre debajo.
    - Los discos salen de la misma cuenta y el mismo inventario que usa el dibujo de la sesión, con sus colores. Si el peso no se puede armar exacto, el dibujo se acerca sin pasarse; el número siempre es el real.
    - Con muchos discos se angostan para caber, no se achican de alto. Probar de 20 a 350 kg.
    - Sin dato: la barra vacía y «—».
-   - Tocar una abre su curva de fuerza.
+   - Tocar una abre su hoja.
 5. **La última marca**, en una tarjeta: «82,5 × 5», el ejercicio y «antes 80 × 6», con una **escalera** de cómo subió ese récord a esas reps (hasta 6 escalones; con menos de 2, sin escalera). Dice NUEVA MARCA en volt solo si es de la última sesión; si no, ÚLTIMA MARCA en gris y la escalera en `ic-text`. Tocarla abre la sesión. Sin marcas, no aparece.
 6. Bajo la tarjeta, si hay más: «Ver marcas», una hoja con la lista completa, de la más nueva a la más antigua. Tocar una abre su sesión.
 
-**La curva de fuerza** (hoja): el nombre, su barra cargada y un gráfico de peso contra reps con los puntos de la tabla de la sección 1. Las reps sin dato no llevan punto y la línea no las inventa.
-- El punto de la última sesión va en volt. Tocar un punto lo elige; debajo, el peso, las reps y la fecha, y esa fila abre la sesión. Al abrir viene elegido el más reciente.
-- Los números de los puntos no se pisan: si no caben, se muestran 1, 3, 5, 8, 10 y el elegido.
-- «1RM estimado N» y «Ver progreso», que abre Progreso encima, como desde el detalle.
-- Para lectores de pantalla, la misma información como tabla.
+**La hoja de un levantamiento:** el nombre, un selector de reps (1, 2, 3, 5, 8, 10), la barra cargada con el mejor peso a **esas reps o más** (la tabla de la sección 1) y una **escalera en el tiempo**: cada récord a esas reps, desde el primero.
+- Abre siempre en 1, que es lo que muestra la portada.
+- El selector: opciones de 44 px; la elegida en blanco, con «REP» o «REPS».
+- La escalera va por fecha, con los meses abajo, y llega hasta hoy. Solo llevan número el primer récord y el último. El último va en volt solo si es de la última sesión; si no, en `ic-text`.
+- Con un solo récord: un punto y su peso. Sin datos a esas reps: la barra vacía y «—», sin gráfico.
+- Debajo, la serie real de ese récord («130 × 4», aunque estés en 3) y su fecha; toca → su sesión.
+- «Ver progreso» abre Progreso encima, como desde el detalle.
+- Para lectores de pantalla, los récords como lista.
 
 - Sin historial: una sola línea, «Aquí verás tus marcas», y nada más.
 - Todo cabe a 360×760. A 360×640 se desplaza y la última fila no queda tapada por el botón.
@@ -61,17 +64,33 @@ De arriba abajo:
 - La barra tiene siempre la misma forma: Ahora (casa), Historial, **botón**, Bloques, Fuerza. El alto, el de la barra de la sesión.
 - **El círculo crece de 84 a 104 px** en todos sus estados (espalda, pesa rusa, descanso, últimos 10 s), también dentro de la sesión, para que no cambie de tamaño al entrar. Lo de adentro crece igual: espalda 92 px, tiempo 34 px. El hueco central pasa de 96 a 112 px.
 - Sobresale más: el contenido y los botones del final de cada pantalla necesitan el espacio que falte para no quedar debajo. Revisar a 320 y 360 px de ancho, sobre todo el final de la sesión, y que el tiempo más largo quepa. El reloj se escribe en minutos («65:00»), como en el resto de la app.
-- **Sin sesión:** la espalda. Abre la hoja INICIAR.
+- **Sin sesión:** la espalda. Despliega el menú INICIAR.
 - **Con sesión, fuera de ella:** pesa rusa con borde volt o, si corre un descanso, el tiempo. Tocarlo **vuelve a la sesión**; no abre el temporizador.
 - **Dentro de la sesión:** igual que hoy (descanso, o ir a la serie), incluidos los últimos 10 s en rojo.
 - Con una rutina lista, sin sesión: un punto volt en el botón.
 - Con una sesión en curso no se inicia otra: todo intento entra a la abierta. La primera pestaña (Rutinas hasta A3) muestra «Sesión en curso» en lugar de rutina lista, pegar, libre y ▶.
 
-**Hoja INICIAR:** lo que hoy está en Rutinas, con las mismas piezas y el mismo comportamiento: rutina lista (primero), copiar contexto, pegar rutina, entrenamiento libre y Plantillas (se despliega ahí mismo, con ⋯). La hoja se cierra al iniciar. Al copiar el contexto queda abierta, para ver «Contexto copiado».
-- Lo que hoy lleva a Rutinas («Iniciar» del Historial vacío, plantilla creada) abre esta hoja; una plantilla creada, con Plantillas desplegado.
+**El menú sale del botón** (corte M; reemplaza la forma de la hoja, no su contenido):
+- Una tarjeta en `ic-surface`, radio 28, que flota sobre la barra con 10 px a cada lado. Crece en círculo desde el centro del botón (unos 320 ms) y se cierra al revés. Lo de atrás se oscurece; las pestañas siguen a la vista.
+- El botón queda encima de la tarjeta y la espalda pasa a ✕ en el mismo lugar. Sin título ni ✕ arriba.
+- Cierran: el botón, tocar fuera y «atrás». Tocar una pestaña lo cierra y va a ella.
+- Las plantillas se abren ahí mismo. Si no cabe, se desplaza la tarjeta por dentro; nunca llega a la parte de arriba de la pantalla ni deja nada bajo el botón.
+- El menú ⋯ de una plantilla no puede quedar cortado por la tarjeta.
+- Con movimiento reducido, aparece sin animación.
+- Accesibilidad: el botón dice si está abierto y su nombre pasa a «Cerrar»; el foco entra a la tarjeta y vuelve al botón.
+
+**Contenido de INICIAR:** lo que hoy está en Rutinas, con las mismas piezas y el mismo comportamiento: rutina lista (primero), copiar contexto, pegar rutina, entrenamiento libre y Plantillas (se despliega ahí mismo, con ⋯). Se cierra al iniciar. Al copiar el contexto queda abierta, para ver «Contexto copiado».
+- Lo que hoy lleva a Rutinas («Iniciar» del Historial vacío, plantilla creada) abre este menú; una plantilla creada, con Plantillas desplegado.
 - La sección ÚLTIMA SESIÓN desaparece: está en Historial.
 
 **La espalda:** `espalda.svg`, en esta carpeta: silueta llena con pocos cortes, simplificada a partir de una imagen que Ilan generó con IA. Un solo path (5 KB), sin dependencias, en un archivo aparte.
+
+## 3b. El logo
+La misma espalda, negra (`#101215`) sobre volt (`#C8F031`): `logo.svg`, en esta carpeta. El fondo llega a los bordes y la figura cabe en la zona segura de los íconos recortables.
+- De ahí salen todos los íconos: 192 y 512 (normales y recortables), Apple, favicon PNG, ICO y SVG.
+- **Hoy `icon-192.png` e `icon-512.png` son archivos vacíos**, y `restBackground.js` usa uno para el control del descanso. Una prueba comprueba que cada ícono del manifest existe, es un PNG válido y mide lo que dice.
+- Vale también con el diseño viejo: el ícono es uno solo.
+- El nombre de la app y el resto del manifest no cambian, para que la app instalada siga siendo la misma y conserve sus datos.
 
 ## 4. La sesión sale de la primera pestaña
 Hoy la sesión activa se muestra cuando la pestaña es Rutinas. Pasa a ser **un lugar propio**: se entra al iniciar y con el botón central; se sale tocando cualquier pestaña. Dentro de ella, ninguna pestaña va marcada.
@@ -90,7 +109,9 @@ Schema, datos guardados, cálculos de 1RM y textos exportados. Sin dependencias 
 ## Cortes (un PR cada uno, base main)
 - **A1 — Marcas:** la lógica de la sección 1, con pruebas. Sin cambio visible.
 - **A2 — Botón, hoja INICIAR y sesión aparte** (secciones 3 y 4). La primera pestaña sigue siendo Rutinas mientras tanto.
-- **A3 — Portada** (secciones 2 y 5). Reemplaza Rutinas.
+- **L — Logo** (sección 3b).
+- **M — El menú sale del botón** (sección 3).
+- **A3 — Portada** (secciones 2 y 5). Reemplaza Rutinas. También arregla «COPIAR CONTEXTO», que se corta a 320 px.
 
 ## Pruebas
 - Diseño viejo: goldens 0 diff.
