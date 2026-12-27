@@ -54,7 +54,7 @@ const INVENTARIO = {
   'components/modals/PreSessionModal.jsx': [1, MODAL],
   'components/modals/TrendModal.jsx': [1, MODAL],
   'components/routineUpdate/UpdateRoutineModal.jsx': [2, CONECTADO],
-  'components/routines/IniciarSheet.jsx': [1, HOJA],
+  'components/routines/MenuIniciar.jsx': [3, CONECTADO],
   'components/routines/RoutinesNew.jsx': [2, CONECTADO],
   'components/routines/TemplatesAccordion.jsx': [1, VIEJO],
   'components/session-new/CloseSheet.jsx': [3, CONECTADO],

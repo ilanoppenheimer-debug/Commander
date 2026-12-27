@@ -66,7 +66,7 @@ const abrirHoja = () => { click(boton('Iniciar entrenamiento')); return hoja(); 
 const iniciarEnCurso = async () => { act(() => { store().startSession(structuredClone(RUTINA)); }); await waitFor(() => expect(enSesion()).toBe(true)); };
 const guardada = async () => JSON.stringify(await getSetting('activeSession'));
 
-describe('botón central sin sesión: la hoja INICIAR', () => {
+describe('botón central sin sesión: el menú INICIAR', () => {
   it('abre desde cualquier pestaña; «atrás» y ✕ la cierran sin cambiar de pestaña', async () => {
     await montar();
     for (const t of ['Historial', 'Bloques', 'Fuerza', 'Rutinas']) {
@@ -77,7 +77,7 @@ describe('botón central sin sesión: la hoja INICIAR', () => {
       await cw.atras();
       expect(hoja()).toBeNull(); expect(tab(t).getAttribute('aria-current')).toBe('page');
     }
-    abrirHoja(); click(enHoja().getByRole('button', { name: 'Cerrar' })); expect(hoja()).toBeNull();
+    abrirHoja(); click(tab('Cerrar')); expect(hoja()).toBeNull();
     expect(store().session).toBeNull();
   });
 
@@ -116,8 +116,9 @@ describe('botón central sin sesión: la hoja INICIAR', () => {
     await screen.findByRole('dialog', { name: 'Revisar rutina' });
     click(boton('Dejar lista para después'));
     await waitFor(() => expect(screen.queryByTestId('coach-import')).toBeNull());
+    expect(screen.queryByTestId('punto-lista')).toBeNull(); // abierto, el botón es la ✕
+    click(tab('Cerrar'));
     expect(screen.getByTestId('punto-lista')).toBeTruthy();
-    click(enHoja().getByRole('button', { name: 'Cerrar' }));
     click(boton('Iniciar entrenamiento, hay una rutina lista'));
     const lista = enHoja().getByTestId('lista-para-despues');
     click(lista); click(lista);
@@ -142,7 +143,7 @@ describe('las tarjetas en la hoja', () => {
       const r = fondos(enHoja().getByRole('button', { name }));
       expect(r.caja).toContain('bg-ic-bg'); expect(r.circulo).toContain('bg-ic-surface');
     }
-    click(enHoja().getByRole('button', { name: 'Cerrar' }));
+    click(tab('Cerrar'));
     for (const name of [/^COPIAR CONTEXTO/, /^PEGAR OTRA RUTINA/, /^ENTRENAMIENTO LIBRE/]) {
       const r = fondos(boton(name));
       expect(r.caja).not.toContain('bg-ic-'); expect(r.circulo).not.toContain('bg-ic-');

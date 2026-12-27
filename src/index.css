@@ -73,3 +73,14 @@
   --accent-700: 3 105 161;
   --accent-900: 12 74 110;
 }
+
+/* Menú INICIAR (zona 8): crece en círculo desde el centro del botón, en el borde de abajo de la tarjeta, y se cierra al revés. */
+@keyframes ic-menu-abre { from { clip-path: circle(52px at 50% 100%); } to { clip-path: circle(142% at 50% 100%); } }
+@keyframes ic-menu-cierra { from { clip-path: circle(142% at 50% 100%); } to { clip-path: circle(0 at 50% 100%); } }
+@keyframes ic-velo-abre { from { opacity: 0; } }
+@keyframes ic-velo-cierra { to { opacity: 0; } }
+.ic-menu-abre { animation: ic-menu-abre 320ms cubic-bezier(.2, .8, .25, 1); }
+.ic-menu-cierra { animation: ic-menu-cierra 320ms cubic-bezier(.4, 0, .6, 1) forwards; }
+.ic-velo-abre { animation: ic-velo-abre 220ms ease-out; }
+.ic-velo-cierra { animation: ic-velo-cierra 320ms ease-in forwards; }
+@media (prefers-reduced-motion: reduce) { .ic-menu-abre, .ic-menu-cierra, .ic-velo-abre, .ic-velo-cierra { animation: none; } }
