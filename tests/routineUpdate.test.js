@@ -165,7 +165,7 @@ describe('findExistingTemplate (wizard de import)', () => {
 
 describe('keepRpe: isImported', () => {
   const imp = (extra = {}) => ({ id: 'r', name: 'X', isImported: true, exercises: [{ id: 'e', name: 'A', sets: [{ id: 's', weight: 1, reps: 1, rpe: '8' }] }], ...extra });
-  const rpeAlIniciar = (r) => { useSessionStore.getState().startSession(r); return useSessionStore.getState().session.exercises[0].sets[0].rpe; };
+  const rpeAlIniciar = (r) => { useSessionStore.setState({ session: null }); useSessionStore.getState().startSession(r); return useSessionStore.getState().session.exercises[0].sets[0].rpe; };
   it('importada: conserva el RPE del Coach', () => { expect(rpeAlIniciar(imp())).toBe('8'); });
   it('importada que ya pasó por "Actualizar plantilla" (lastUpdatedAt): también lo conserva (el flujo nuevo no copia RPE)', () => {
     expect(rpeAlIniciar(imp({ lastUpdatedAt: '2026-10-29T00:00:00Z' }))).toBe('8');

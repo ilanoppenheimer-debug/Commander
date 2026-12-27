@@ -26,14 +26,15 @@ const at = async (a, s) => { a.tick(s); await a.wait(330); };
 const KEY = 'ironcmdr_active_timer';
 
 describe('pestaña de la sesión y hueco central', () => {
-  it('sin descanso: dos pestañas, el hueco y dos pestañas; la de la sesión con su ícono en negrita (sin tiempo)', async () => {
+  it('sin descanso: dos pestañas, el hueco y dos pestañas; dentro de la sesión ninguna va marcada', async () => {
     const a = await bootN();
     expect(center()).toBeNull(); expect(screen.getByTestId('go-current')).toBeTruthy(); // el botón central está siempre; sin descanso es el de la pesa rusa
     const kids = [...nav().firstChild.children];
     expect(kids).toHaveLength(4); expect(kids[1].getAttribute('aria-hidden')).toBe('true'); // [pestaña, hueco, pestaña] + el botón central absoluto (con las 4 de la app: 2 + hueco + 2)
-    const sesion = screen.getByRole('button', { name: 'Rutinas' });
-    expect(sesion.querySelector('svg').getAttribute('stroke-width')).toBe('2.8'); expect(sesion.textContent).toBe('');
-    expect(screen.getByRole('button', { name: 'Historial' }).querySelector('svg').getAttribute('stroke-width')).not.toBe('2.8');
+    for (const name of ['Rutinas', 'Historial']) {
+      const t = screen.getByRole('button', { name });
+      expect(t.getAttribute('aria-current')).toBeNull(); expect(t.querySelector('svg').getAttribute('stroke-width')).toBe('1.8'); expect(t.textContent).toBe('');
+    }
     a.stop();
   }, 60000);
 
@@ -55,13 +56,13 @@ describe('botón central sin descanso: «Ir a la serie en curso»', () => {
   beforeEach(() => { scrolled = []; Element.prototype.scrollIntoView = function (o) { scrolled.push({ el: this, o }); }; });
   afterEach(() => { delete Element.prototype.scrollIntoView; });
 
-  it('mismo círculo y mismo lugar que el del descanso (84 px, absoluto, abajo al centro), en ic-surface con borde ic-line y una pesa rusa en ic-muted; sin animaciones decorativas', async () => {
+  it('mismo círculo y mismo lugar que el del descanso (104 px, absoluto, abajo al centro), en ic-surface con borde ic-line y una pesa rusa en ic-muted; sin animaciones decorativas', async () => {
     const a = await bootT();
     const b = go();
-    for (const c of ['absolute', 'left-1/2', 'bottom-0', 'w-[84px]', 'h-[84px]', 'rounded-full', 'bg-ic-surface', 'border-ic-line', 'text-ic-muted']) expect(b.className, c).toContain(c);
+    for (const c of ['absolute', 'left-1/2', 'bottom-0', 'w-[104px]', 'h-[104px]', 'rounded-full', 'bg-ic-surface', 'border-ic-line', 'text-ic-muted']) expect(b.className, c).toContain(c);
     expect(b.className).not.toMatch(/animate-|transition|duration/); expect(b.textContent).toBe('');
     const svg = b.querySelector('svg'); expect(svg.getAttribute('aria-hidden')).toBe('true'); expect(svg.querySelectorAll('path').length).toBe(1); expect(svg.querySelectorAll('circle').length).toBe(1); expect(svg.querySelectorAll('rect').length).toBe(1); // manilla, cuerpo redondo y base
-    await a.click(hecha()); expect(center().className).toContain('absolute'); expect(center().className).toContain('w-[84px]'); // el del descanso, en el mismo sitio
+    await a.click(hecha()); expect(center().className).toContain('absolute'); expect(center().className).toContain('w-[104px]'); // el del descanso, en el mismo sitio
     a.stop();
   }, 60000);
 
@@ -92,10 +93,11 @@ describe('botón central sin descanso: «Ir a la serie en curso»', () => {
     a.stop();
   }, 60000);
 
-  it('desde otra pestaña lleva a la sesión (onSelect) y deja la marca: la vista, al montarse, la consume y baja', async () => {
-    const picked = [];
-    const a = await bootT(two, { navTab: 'history', onNavSelect: (id) => picked.push(id) });
-    await a.click(go()); expect(picked).toEqual(['routines']);
+  it('fuera de la sesión, el botón entra a ella y deja la marca: la vista, al montarse, la consume y baja', async () => {
+    let entradas = 0;
+    const a = await bootT(two, { navTab: 'history', onEntrar: () => { entradas += 1; } });
+    expect(screen.queryByTestId('go-current')).toBeNull();
+    await a.click(screen.getByRole('button', { name: 'Volver a la sesión' })); expect(entradas).toBe(1);
     a.stop(); scrolled.length = 0;
     requestGoToCurrent(); // la marca pendiente (la vista aún no estaba montada)
     const b = await bootT(); await b.settle();
@@ -116,20 +118,26 @@ describe('botón central del descanso', () => {
     const a = await bootN(); expect(center()).toBeNull();
     await a.click(hecha());
     const b = center(); expect(b).toBeTruthy(); expect(b.getAttribute('aria-label')).toMatch(/^Hoja del descanso 0:\d\d$/);
-    expect(b.className).toContain('rounded-full'); expect(b.className).toContain('absolute'); expect(b.className).toContain('w-[84px]'); expect(b.className).toContain('border-volt');
+    expect(b.className).toContain('rounded-full'); expect(b.className).toContain('absolute'); expect(b.className).toContain('w-[104px]'); expect(b.className).toContain('border-volt');
     expect(within(b).getByTestId('nav-rest-time').className).toContain('text-volt'); expect(within(b).getByTestId('nav-rest-time').textContent).toMatch(/^0:\d\d$/);
     expect(within(b).queryByTestId('rest-end-icon')).toBeNull(); expect(b.getAttribute('data-ending')).toBe('false');
     expect(b.parentElement).toBe(nav().firstChild); // dentro de la barra, sobre el hueco
     a.stop();
   }, 60000);
 
-  it('tocarlo abre la hoja del descanso (también con otra pestaña activa), sin cambiar de pestaña', async () => {
-    const picked = [];
-    const a = await bootN({ navTab: 'history', onNavSelect: (id) => picked.push(id) }); await a.click(hecha());
+  it('dentro de la sesión abre la hoja del descanso; fuera, el tiempo vuelve a la sesión y no abre nada', async () => {
+    const a = await bootN(); await a.click(hecha());
     await a.click(center());
-    expect(screen.getByRole('dialog', { name: 'Descanso' })).toBeTruthy(); expect(picked).toEqual([]);
+    expect(screen.getByRole('dialog', { name: 'Descanso' })).toBeTruthy();
     a.stop();
-  }, 60000);
+    let entradas = 0;
+    const b = await bootN({ navTab: 'history', onEntrar: () => { entradas += 1; } }); await b.click(hecha());
+    const fuera = screen.getByTestId('volver-sesion');
+    expect(within(fuera).getByTestId('nav-rest-time').className).toContain('text-volt'); expect(fuera.className).toContain('border-volt');
+    await b.click(fuera);
+    expect(entradas).toBe(1); expect(screen.queryByRole('dialog', { name: 'Descanso' })).toBeNull();
+    b.stop();
+  }, 90000);
 
   it('sin descanso no es el del descanso; al terminar el descanso vuelve la pesa rusa', async () => {
     const a = await bootN(); expect(center()).toBeNull(); await a.click(hecha()); expect(center()).toBeTruthy(); expect(screen.queryByTestId('go-current')).toBeNull();

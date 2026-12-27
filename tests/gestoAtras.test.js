@@ -76,16 +76,28 @@ describe('pestañas', () => {
     expect(await atrasTocado()).toBe(false);
   });
 
-  it('con sesión en curso, «atrás» vuelve a ella sin tocarla; en ella, sale de la app', async () => {
+  it('con sesión en curso: de la sesión a la primera pestaña, y otro «atrás» sale; la sesión queda igual', async () => {
     await montar();
     act(() => { sessions.useSessionStore.getState().startSession(RUTINA); });
     act(() => { sessions.useSessionStore.getState().updateSet(1, 0, 'weight', 105); });
     const antes = JSON.stringify(sessions.useSessionStore.getState().session);
-    await irAHistorial();
-    await atrasTocado();
-    expect(screen.getByRole('button', { name: 'Finalizar' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Finalizar' })).toBeTruthy(); // al iniciar se entra
+    await unWatcher(); await atrasTocado();
+    expect(screen.queryByRole('button', { name: 'Finalizar' })).toBeNull();
+    expect(screen.getByTestId('sesion-en-curso')).toBeTruthy();
     expect(await watchers()).toBe(0);
+    expect(await atrasTocado()).toBe(false); // sale de la app
+    click(screen.getByRole('button', { name: 'Volver a la sesión' }));
+    expect(screen.getByRole('button', { name: 'Finalizar' })).toBeTruthy();
     expect(JSON.stringify(sessions.useSessionStore.getState().session)).toBe(antes);
+  });
+
+  it('con sesión en curso, «atrás» en Historial vuelve a la primera pestaña, no a la sesión', async () => {
+    await montar();
+    act(() => { sessions.useSessionStore.getState().startSession(RUTINA); });
+    await irAHistorial(); await unWatcher();
+    await atrasTocado();
+    expect(screen.getByTestId('sesion-en-curso')).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Finalizar' })).toBeNull();
   });
 });
 

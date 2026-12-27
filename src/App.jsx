@@ -48,6 +48,7 @@ import { useAutoBackup } from "./hooks/useAutoBackup";
 import { useSessionClose } from "./hooks/useSessionClose";
 import { useVolumeHint } from "./hooks/useVolumeHint";
 import RoutinesTab from "./components/routines/RoutinesTab";
+import { IniciarSheet } from './components/routines/IniciarSheet';
 import RoutinesNew from "./components/routines/RoutinesNew";
 import { useContextCopy } from "./hooks/useContextCopy";
 import { useCoachImport } from "./hooks/useCoachImport";
@@ -209,16 +210,38 @@ function AppMain() {
   }, [dbAllBlocks]);
   const activeBlockIds  = useMemo(() => safeActiveBlocks.map((b) => b.id), [safeActiveBlocks]);
   const isTraining      = session !== null;
-  // «Atrás» sin nada abierto: a la primera pestaña. En la primera no hay nada registrado y la app se cierra.
-  useAtras(() => setActiveTab('routines'), { capa: 0, activo: activeTab !== 'routines' });
-  const fullBleedSession = newDesign && isTraining && activeTab === 'routines' && !!session; // la sesión nueva trae su cabecera y va de borde a borde
+  // «Diseño nuevo» (zona 8): la sesión es un lugar propio. `enSesion` no se guarda y por debajo la pestaña sigue siendo 'routines',
+  // así que al apagar el diseño nuevo la sesión se ve en Rutinas, como siempre.
+  const [enSesion, setEnSesion] = useState(false);
+  const [iniciar, setIniciar] = useState(false); // la hoja INICIAR
+  const irA = (tab) => { setEnSesion(false); setActiveTab(tab); };
+  const entrar = () => { setIniciar(false); setEditingTemplateId(null); setActiveTab('routines'); setEnSesion(true); };
+  const cerrarIniciar = () => { setIniciar(false); setEditingTemplateId(null); };
+  const sesionVisible = isTraining && !!session && activeTab === 'routines' && (!newDesign || enSesion);
+  // Cada intento de iniciar (aceptado o no) lleva a la sesión que quedó abierta.
+  const startNonce = useSessionStore(s => s.startNonce);
+  const startNonceVisto = useRef(startNonce);
+  useEffect(() => {
+    if (startNonce === startNonceVisto.current) return;
+    startNonceVisto.current = startNonce;
+    entrar();
+  }, [startNonce]);
+  // Al abrir la app con una sesión en curso se entra directo a ella.
+  useEffect(() => {
+    if (!isMigrating && useSessionStore.getState().session && useDesignStore.getState().newDesign) entrar();
+  }, [isMigrating]);
+  useEffect(() => { if (!isTraining) setEnSesion(false); }, [isTraining]); // guardada, descartada o ida por otra vía
+  useEffect(() => { if (!newDesign) setEnSesion(isTraining && activeTab === 'routines'); }, [newDesign, isTraining, activeTab]);
 
-  const newRoutines = newDesign && !isTraining && activeTab === 'routines'; // zona 4: trae su encabezado y su fondo
+  // «Atrás» sin nada abierto: de la sesión o de otra pestaña, a la primera. En la primera no hay nada registrado y la app se cierra.
+  useAtras(() => irA('routines'), { capa: 0, activo: activeTab !== 'routines' || (newDesign && sesionVisible) });
+  const fullBleedSession = newDesign && sesionVisible; // la sesión nueva trae su cabecera y va de borde a borde
+
+  const newRoutines = newDesign && activeTab === 'routines' && !sesionVisible; // zona 4: trae su encabezado y su fondo
   const newHistory = newDesign && activeTab === 'history'; // zona 6
-  const historyFull = newHistory && !isTraining; // con una sesión en curso quedan el encabezado y los márgenes de siempre
 
   // «Ver» (o una copia fallida) abre el modal con el texto ya generado; null = lo genera el modal.
-  const coach = useCoachImport({ notify: showNotify }); // diseño nuevo: pegar → nombres → revisión → iniciar (zona 5)
+  const coach = useCoachImport({ notify: showNotify, onActive: () => entrar() }); // diseño nuevo: pegar → nombres → revisión → iniciar (zona 5)
   const [coachContext, setCoachContext] = useState({ text: null, failed: false });
   const contextCopy = useContextCopy({
     onCopyFailed: (text) => { setCoachContext({ text, failed: true }); setShowCoachContext(true); },
@@ -233,6 +256,12 @@ function AppMain() {
   ];
 
   // ── Actions ────────────────────────────────────────────────────────────────
+  // Plantilla creada desde una sesión: a Rutinas; con el diseño nuevo, además, INICIAR con Plantillas desplegado.
+  const plantillaCreada = (name) => {
+    irA('routines');
+    if (newDesign) { setTemplatesExpanded(true); if (!isTraining) setIniciar(true); }
+    showNotify(`Plantilla creada: ${name}`, 'success');
+  };
   const createRoutine = async () => {
     const newRoutine = { id: `routine-${Date.now()}`, name: uniqueRoutineName('Nueva Plantilla', safeRoutines), lastPerformed: null, exercises: [], archived: false };
     await saveRoutine(newRoutine);
@@ -345,7 +374,7 @@ function AppMain() {
 
       <AdvancedTimer />
 
-      {!fullBleedSession && !newRoutines && !historyFull && (
+      {!fullBleedSession && !newRoutines && !newHistory && (
         <AppHeader
           isTraining={isTraining}
           history={safeHistory}
@@ -355,12 +384,12 @@ function AppMain() {
       )}
 
       <main className={fullBleedSession
-        ? 'flex-1 min-h-0 overflow-y-auto w-full bg-ic-bg pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] relative'
-        : newRoutines || historyFull
-        ? 'flex-1 overflow-y-auto w-full bg-ic-bg text-ic-text pb-[calc(4.5rem+env(safe-area-inset-bottom,0px))] relative'
-        : 'flex-1 overflow-y-auto max-w-md md:max-w-5xl lg:max-w-6xl xl:max-w-[88rem] mx-auto w-full p-4 md:px-6 lg:px-8 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] relative'}>
+        ? 'flex-1 min-h-0 overflow-y-auto w-full bg-ic-bg pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))] relative'
+        : newRoutines || newHistory
+        ? 'flex-1 overflow-y-auto w-full bg-ic-bg text-ic-text pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))] relative'
+        : `flex-1 overflow-y-auto max-w-md md:max-w-5xl lg:max-w-6xl xl:max-w-[88rem] mx-auto w-full p-4 md:px-6 lg:px-8 ${newDesign ? 'pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))]' : 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))]'} relative`}>
 
-        {isTraining && activeTab === 'routines' && session && (
+        {sesionVisible && (
           <ErrorBoundary FallbackComponent={ErrorFallback}>
             <ActiveSessionView
               key={session.id || 'active-session'}
@@ -388,7 +417,7 @@ function AppMain() {
             activeRoutines={activeRoutines} archivedRoutines={archivedRoutines}
             templatesExpanded={templatesExpanded} setTemplatesExpanded={setTemplatesExpanded}
             showArchivedTemplates={showArchivedTemplates} setShowArchivedTemplates={setShowArchivedTemplates}
-            editingTemplateId={editingTemplateId} setEditingTemplateId={setEditingTemplateId}
+            editingTemplateId={iniciar ? null : editingTemplateId} setEditingTemplateId={setEditingTemplateId}
             editingTemplateName={editingTemplateName} setEditingTemplateName={setEditingTemplateName}
             menuUp={templateMenuUp} setMenuUp={setTemplateMenuUp}
             rowKey={rowKey}
@@ -399,6 +428,7 @@ function AppMain() {
             pasting={coach.loading} onOpenImport={() => coach.paste()}
             ready={coach.ready} readyBusy={coach.readyBusy} onStartReady={coach.startReady} onDiscardReady={discardReadyRoutine}
             onStartFreestyle={startFreestyleSession} onOpenSession={setDetailSession}
+            enCurso={isTraining ? (session.name || 'Sin nombre') : null} onVolver={entrar}
             onStartRoutine={startRoutineFromTemplate}
             onStartEditName={startEditingTemplateName} onSaveName={saveTemplateName}
             onToggleArchive={toggleArchiveRoutine} onRequestDelete={(id) => setRoutineToDelete(id)}
@@ -427,7 +457,6 @@ function AppMain() {
         )}
 
         {newHistory && (
-          <div className={historyFull ? undefined : '-mx-4 md:-mx-6 lg:-mx-8'}>
           <HistoryNew
             history={safeHistory} blocksById={blocksById} activeBlockIds={activeBlockIds}
             mode={historyMode} setMode={setHistoryMode} search={historySearch} setSearch={setHistorySearch}
@@ -435,9 +464,8 @@ function AppMain() {
             onOpenSession={setDetailSession}
             progreso={progreso} setProgreso={setProgreso} onAviso={showNotify} barUnit={barUnit}
             onOpenSettings={() => setShowSettings(true)}
-            onStartTraining={() => { setActiveTab('routines'); startFreestyleSession(); }}
+            onStartTraining={() => { if (isTraining) entrar(); else { irA('routines'); setIniciar(true); } }}
           />
-          </div>
         )}
 
         {!newDesign && activeTab === 'history' && (
@@ -468,7 +496,7 @@ function AppMain() {
             onEdit={(s) => { setSobreDetalle(null); setDetailSession(null); setEditingSession(s); }}
             onDeleted={() => { setSobreDetalle(null); setDetailSession(null); }}
             onOpenTrend={(name, equipment = null) => setSobreDetalle({ name, equipment, sesion: null })}
-            onGoToRoutines={(name) => { setSobreDetalle(null); setDetailSession(null); setActiveTab('routines'); showNotify(`Plantilla creada: ${name}`, 'success'); }}
+            onGoToRoutines={(name) => { setSobreDetalle(null); setDetailSession(null); plantillaCreada(name); }}
             onError={(msg) => showNotify(msg, 'error')}
           />
         )}
@@ -488,7 +516,7 @@ function AppMain() {
             onEdit={(s) => { setSobreDetalle(null); setDetailSession(null); setEditingSession(s); }}
             onDeleted={() => setSobreDetalle((v) => ({ ...v, sesion: null }))}
             onOpenTrend={(name, equipment = null) => setSobreDetalle({ name, equipment, sesion: null })} // reemplaza: no apila otro Progreso
-            onGoToRoutines={(name) => { setSobreDetalle(null); setDetailSession(null); setActiveTab('routines'); showNotify(`Plantilla creada: ${name}`, 'success'); }}
+            onGoToRoutines={(name) => { setSobreDetalle(null); setDetailSession(null); plantillaCreada(name); }}
             onError={(msg) => showNotify(msg, 'error')}
           />
         )}
@@ -501,7 +529,7 @@ function AppMain() {
             onEdit={(s) => { setDetailSession(null); setEditingSession(s); }}
             onDeleted={() => setDetailSession(null)}
             onOpenTrend={(name, equipment = null) => { setDetailSession(null); setTrendEquipment(equipment); setTrendExercise(name); }}
-            onGoToRoutines={(name) => { setDetailSession(null); setActiveTab('routines'); showNotify(`Plantilla creada: ${name}`, 'success'); }}
+            onGoToRoutines={(name) => { setDetailSession(null); plantillaCreada(name); }}
           />
         )}
 
@@ -558,7 +586,25 @@ function AppMain() {
         )}
       </main>
 
-      <BottomNav tabs={tabs} activeTab={activeTab} isTraining={isTraining} onSelect={setActiveTab} compact={newDesign && isTraining} plain={newDesign && !isTraining} />
+      <BottomNav tabs={tabs} activeTab={activeTab} isTraining={isTraining} onSelect={irA} nuevo={newDesign} enSesion={fullBleedSession} lista={!!coach.ready} onIniciar={() => setIniciar(true)} onEntrar={entrar} />
+
+      {newDesign && iniciar && !session && (
+        <IniciarSheet
+          onClose={cerrarIniciar}
+          acciones={{
+            history: safeHistory, copiedAt: contextCopy.copiedAt, copying: contextCopy.busy, onCopyContext: contextCopy.copy,
+            onViewContext: () => { setCoachContext({ text: contextCopy.copiedText, failed: false }); setShowCoachContext(true); },
+            pasting: coach.loading, onOpenImport: () => coach.paste(), onStartFreestyle: startFreestyleSession,
+            ready: coach.ready, readyBusy: coach.readyBusy, onStartReady: coach.startReady, onDiscardReady: discardReadyRoutine,
+          }}
+          plantillas={{
+            activeRoutines, archivedRoutines, templatesExpanded, setTemplatesExpanded, showArchivedTemplates, setShowArchivedTemplates,
+            editingTemplateId, setEditingTemplateId, editingTemplateName, setEditingTemplateName, menuUp: templateMenuUp, setMenuUp: setTemplateMenuUp,
+            rowKey, onStartRoutine: startRoutineFromTemplate, onStartEditName: startEditingTemplateName, onSaveName: saveTemplateName,
+            onToggleArchive: toggleArchiveRoutine, onRequestDelete: (id) => setRoutineToDelete(id),
+          }}
+        />
+      )}
 
       {showSettings && (
         <SettingsModal
@@ -648,6 +694,7 @@ function AppMain() {
           showReport={showPostSessionBanner}
           driveOffer={driveBackupOffer}
           drive={newDesign ? drive : undefined}
+          nuevo={newDesign}
           onSend={() => { setExportSession(closedSession); setShowPostSessionBanner(false); }}
           onClose={() => setShowPostSessionBanner(false)}
           onCloseDrive={() => setDriveBackupOffer(false)}

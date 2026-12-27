@@ -35,7 +35,7 @@ describe('LoadDrawing · kettlebell', () => {
     const { container } = render(React.createElement(LoadDrawing, { equipment: 'kettlebell' }));
     const a = sig(container.querySelector('svg')); expect(a).toBe(sig(render(React.createElement(KettlebellIcon)).container.querySelector('svg')));
     cleanup();
-    render(React.createElement(BottomNav, { tabs: [{ id: 'routines', label: 'R', icon: () => null }, { id: 'h', label: 'H', icon: () => null }], activeTab: 'routines', isTraining: true, onSelect: () => {}, compact: true }));
+    render(React.createElement(BottomNav, { tabs: [{ id: 'routines', label: 'R', icon: () => null }, { id: 'h', label: 'H', icon: () => null }], activeTab: 'routines', isTraining: true, onSelect: () => {}, nuevo: true, enSesion: true }));
     expect(sig(screen.getByTestId('go-current').querySelector('svg'))).toBe(a);
   });
 

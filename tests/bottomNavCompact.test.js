@@ -17,11 +17,11 @@ describe('BottomNav', () => {
     expect(container.querySelector('nav').className).toContain('bg-slate-900/90'); expect(container.querySelector('[data-testid="bottom-nav-compact"]')).toBeNull();
   });
   it('compacta: solo íconos (sin texto visible), cada pestaña con su nombre accesible, 52 px y fija abajo', () => {
-    const picked = []; const { container } = render(React.createElement(BottomNav, { tabs, activeTab: 'routines', isTraining: true, onSelect: (id) => picked.push(id), compact: true }));
+    const picked = []; const { container } = render(React.createElement(BottomNav, { tabs, activeTab: 'routines', isTraining: true, onSelect: (id) => picked.push(id), nuevo: true, enSesion: true }));
     expect(container.textContent).toBe(''); // sin etiquetas
     const nav = screen.getByTestId('bottom-nav-compact'); expect(nav.className).toContain('fixed'); expect(nav.className).toContain('bottom-0');
     const b = screen.getByRole('button', { name: 'Historial' }); expect(b.className).toContain('h-[52px]'); b.click(); expect(picked).toEqual(['history']);
-    expect(screen.getByRole('button', { name: 'Rutinas' }).getAttribute('aria-current')).toBe('page');
+    expect(screen.getByRole('button', { name: 'Rutinas' }).getAttribute('aria-current')).toBeNull(); // dentro de la sesión ninguna va marcada
   });
 });
 
@@ -29,7 +29,7 @@ describe('BottomNav compacta con las 4 pestañas', () => {
   it('dos pestañas, el hueco central y dos pestañas', async () => {
     const { Layers, TrendingUp } = await import('lucide-react');
     const four = [...tabs, { id: 'blocks', label: 'Bloques', icon: Layers }, { id: 'work', label: 'Fuerza', icon: TrendingUp }];
-    render(React.createElement(BottomNav, { tabs: four, activeTab: 'routines', isTraining: true, onSelect: () => {}, compact: true }));
+    render(React.createElement(BottomNav, { tabs: four, activeTab: 'routines', isTraining: true, onSelect: () => {}, nuevo: true, enSesion: true }));
     const kids = [...screen.getByTestId('bottom-nav-compact').firstChild.children];
     expect(kids.map((k) => (k.getAttribute('aria-hidden') === 'true' ? 'hueco' : k.getAttribute('aria-label')))).toEqual(['Rutinas', 'Historial', 'hueco', 'Bloques', 'Fuerza', 'Ir a la serie en curso']); // + el botón central (siempre, absoluto sobre el hueco)
   });
@@ -51,7 +51,7 @@ describe('App: cuándo va compacta', () => {
   };
   it('compacta con el diseño nuevo y sesión activa; cuatro íconos sin sesión; normal con el interruptor apagado', async () => {
     await mount(true, true); await waitFor(() => expect(screen.queryByTestId('bottom-nav-compact')).toBeTruthy(), { timeout: 5000 });
-    const main = document.querySelector('main'); expect(main.className).toContain('pb-[calc(4.5rem');
+    const main = document.querySelector('main'); expect(main.className).toContain('pb-[calc(7.25rem');
     expect(screen.queryByTestId('go-current')).toBeTruthy(); // con sesión: el botón central siempre
     await mount(true, false); await waitFor(() => expect(screen.queryByTestId('bottom-nav-plain')).toBeTruthy()); expect(screen.queryByTestId('bottom-nav-compact')).toBeNull(); expect(screen.queryByTestId('go-current')).toBeNull(); // fuera de la sesión no aparece
     await mount(false, true); await waitFor(() => expect(screen.queryByText('Historial')).toBeTruthy()); expect(screen.queryByTestId('bottom-nav-compact')).toBeNull();

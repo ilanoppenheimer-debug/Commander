@@ -361,12 +361,14 @@ describe('iniciar', () => {
     await iniciar(); expect(await db.routines.count()).toBe(1);
   });
 
-  it('con una sesión en curso no la pisa y lo dice', async () => {
+  it('si aparece una sesión en curso con la revisión abierta, no la pisa ni escribe: entra a ella', async () => {
     await montar(); await revisar();
     act(() => { sessions.useSessionStore.getState().startSession(null); });
-    click(boton('INICIAR'));
-    expect((await screen.findByRole('alert')).textContent).toBe('Hay una sesión en curso. Termínala antes de iniciar otra.');
-    expect(session().name).toBe('Entrenamiento Libre'); expect(await db.routines.count()).toBe(0);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Finalizar' })).toBeTruthy());
+    const antes = session();
+    if (hoja()) click(boton('INICIAR'));
+    await waitFor(() => expect(hoja()).toBeNull());
+    expect(session()).toBe(antes); expect(await db.routines.count()).toBe(0);
   });
 
   it('el aviso del bloque sale en el toast', async () => {

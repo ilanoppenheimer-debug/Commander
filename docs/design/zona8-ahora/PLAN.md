@@ -1,6 +1,6 @@
 # Zona 8 — «Ahora» y el botón central
 
-**Estado: por implementar.** Aprobado por Ilan (25 diciembre 2026). Mockup: `ahora.png` / `ahora.html`. En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo»; con el viejo, 0 diff. Las cifras del mockup son inventadas.
+**Estado: A1 y A2 implementados; A3 por hacer (con plan nuevo).** Aprobado por Ilan (25 diciembre 2026). Mockup: `ahora.png` / `ahora.html`. En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo»; con el viejo, 0 diff. Las cifras del mockup son inventadas.
 
 **La idea:** la primera pestaña muestra lo que has levantado y da un motivo para abrir la app sin ir a entrenar. El botón central es siempre «entrenar». Nada se repite entre los dos.
 
@@ -60,11 +60,12 @@ De arriba abajo:
 ## 3. El botón central y la barra
 - La barra tiene siempre la misma forma: Ahora (casa), Historial, **botón**, Bloques, Fuerza. El alto, el de la barra de la sesión.
 - **El círculo crece de 84 a 104 px** en todos sus estados (espalda, pesa rusa, descanso, últimos 10 s), también dentro de la sesión, para que no cambie de tamaño al entrar. Lo de adentro crece igual: espalda 92 px, tiempo 34 px. El hueco central pasa de 96 a 112 px.
-- Sobresale más: el contenido y los botones del final de cada pantalla necesitan el espacio que falte para no quedar debajo. Revisar a 320 y 360 px de ancho, sobre todo el final de la sesión, y que «1:05:00» o el tiempo más largo quepa.
+- Sobresale más: el contenido y los botones del final de cada pantalla necesitan el espacio que falte para no quedar debajo. Revisar a 320 y 360 px de ancho, sobre todo el final de la sesión, y que el tiempo más largo quepa. El reloj se escribe en minutos («65:00»), como en el resto de la app.
 - **Sin sesión:** la espalda. Abre la hoja INICIAR.
 - **Con sesión, fuera de ella:** pesa rusa con borde volt o, si corre un descanso, el tiempo. Tocarlo **vuelve a la sesión**; no abre el temporizador.
 - **Dentro de la sesión:** igual que hoy (descanso, o ir a la serie), incluidos los últimos 10 s en rojo.
 - Con una rutina lista, sin sesión: un punto volt en el botón.
+- Con una sesión en curso no se inicia otra: todo intento entra a la abierta. La primera pestaña (Rutinas hasta A3) muestra «Sesión en curso» en lugar de rutina lista, pegar, libre y ▶.
 
 **Hoja INICIAR:** lo que hoy está en Rutinas, con las mismas piezas y el mismo comportamiento: rutina lista (primero), copiar contexto, pegar rutina, entrenamiento libre y Plantillas (se despliega ahí mismo, con ⋯). La hoja se cierra al iniciar. Al copiar el contexto queda abierta, para ver «Contexto copiado».
 - Lo que hoy lleva a Rutinas («Iniciar» del Historial vacío, plantilla creada) abre esta hoja; una plantilla creada, con Plantillas desplegado.

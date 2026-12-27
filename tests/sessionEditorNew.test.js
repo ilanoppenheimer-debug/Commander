@@ -272,6 +272,7 @@ describe('en la app', () => {
     sessions.cancelPendingSessionPersist(); sessions.useSessionStore.setState({ session: sesion, hydrated: false, lastDeleted: null });
     render(h(App));
     await screen.findByRole('heading', { name: 'Historial' }, { timeout: 10000 }).catch(() => null);
+    if (sesion && nuevo) click(await screen.findByRole('button', { name: 'Historial' })); // con sesión en curso se entra a ella
   };
   const editar = async () => {
     click((await screen.findAllByTestId('sesion', {}, { timeout: 10000 }))[0]);
