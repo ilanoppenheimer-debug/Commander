@@ -239,6 +239,16 @@ export const findExerciseMatch = async (importedName, { history } = {}) => {
   return scoreCandidates(importedName, allNames, { history: hist });
 };
 
+// Los nombres que el atleta ya tiene (propios e historial), para no partir uno que de verdad termina en un implemento.
+export const literalNames = async () => {
+  const names = new Set();
+  try {
+    for (const r of await db.customExercises.toArray()) names.add(normalizeExerciseName(r.name));
+    for (const s of await db.history.toArray()) for (const ex of (Array.isArray(s?.exercises) ? s.exercises : [])) names.add(normalizeExerciseName(ex?.name));
+  } catch { /* sin base: no hay nombres que proteger */ }
+  return names;
+};
+
 export const matchRoutineExercises = async (routine) => {
   if (!Array.isArray(routine?.exercises)) return { mappings: {}, allExact: false };
 

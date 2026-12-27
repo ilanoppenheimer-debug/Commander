@@ -279,12 +279,13 @@ describe('unir sin cambiar cómo se lee lo del destino', () => {
     const resumen = resumenDeMarcas(history);
     const todas = ejercicios(history).filter((e) => e.name === nombre);
     const suya = todas.find((e) => e.equipment === 'barbell') ?? todas.find((e) => e.equipment === null);
-    const delTexto = (texto) => texto.split('\n').filter((l) => l.includes(nombre) && !l.includes('polea')).map((l) => l.replaceAll(' · barra', ''));
+    const delTexto = (texto) => texto.split('\n').filter((l) => l.includes(nombre) && !l.includes('polea'));
     const igual = JSON.parse(JSON.stringify({
       total: resumen.total,
       marcas: resumen.marcas.filter((m) => m.name === nombre && m.equipment === 'barbell'),
       rm: computeExercise1RM(nombre, history, { equipment: 'barbell', weeksBack: null }).current1RM,
-      reporte: delTexto(generateBlockReport(BLOQUE, history, [BLOQUE])),
+      // Reporte de bloque: el apartado completo de este ejercicio que no es de polea (v1.8.10: el implemento va en su línea).
+      reporte: generateBlockReport(BLOQUE, history, [BLOQUE]).split('\n\n').filter((b) => b.startsWith(`## ${nombre}\n`) && !b.includes('Implemento: polea')),
       contexto: delTexto(await generateCoachContext()),
     }, (k, v) => (['label', 'varios', 'equipment', 'grupo', 'sesion', 'ultimaSesion', 'estimado'].includes(k) ? undefined : v)));
     const enPortada = resumen.total.levantamientos.find((l) => l.name === nombre)?.estimado; // sale de la cuenta de Progreso
@@ -306,7 +307,9 @@ describe('unir sin cambiar cómo se lee lo del destino', () => {
     expect(await foto()).toEqual(foto0);
     expect(await renameExercise('Remo Mío', destino)).toMatchObject({ ok: true, sessionsChanged: 2, sessionsAnnotated: previa.annotation.sessions });
     const despues = await lectura(destino);
-    expect(despues.igual).toEqual(antes.igual);
+    // v1.8.10: antes, la serie sin anotar se declara «sin definir» en «Última sesión»; al quedar anotada dice «barra».
+    const anotada = (l) => l.replace('[sin definir]', '[barra]');
+    expect(despues.igual).toEqual({ ...antes.igual, contexto: antes.igual.contexto.map(anotada) });
     // La única diferencia: Progreso no contaba la serie sin implemento en su curva, y al quedar anotada sí.
     const levantamiento = destino !== 'Jalón Inventado';
     expect(antes.progreso).toEqual({ pesos: [60], coach: null, enPortada: levantamiento ? null : undefined });

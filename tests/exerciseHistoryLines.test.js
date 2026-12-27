@@ -114,10 +114,10 @@ describe('"Enviar al Coach" — buildExerciseShareText (§5)', () => {
     }
   });
 
-  it('con un implemento pedido: solo ese, y el título lo dice ("Press Banca · barra")', () => {
+  it('con un implemento pedido: solo ese, y va en su línea «Implemento:"', () => {
     const h = [press('2026-06-01T15:00:00Z', 'dumbbell', [st(40, 8, 8)]), press('2026-06-10T15:00:00Z', 'barbell', [st(100, 5, 8)])];
     const t = buildExerciseShareText('Press Banca', h, { equipment: 'barbell' });
-    expect(t.split('\n')[0]).toBe('Historial de Press Banca · barra');
+    expect(t.split('\n').slice(0, 2)).toEqual(['Historial de Press Banca', 'Implemento: barra']);
     expect(t).not.toContain('40×8');
   });
 

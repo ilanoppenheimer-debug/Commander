@@ -2,7 +2,7 @@
 // bloques); `applyRoutine` es lo único que escribe. El asistente viejo no usa esto: queda como está y es la referencia de paridad.
 import { parseRoutineMarkdown } from './parser';
 import { cleanRoutineText } from './cleanText';
-import { matchRoutineExercises } from './exerciseMatching';
+import { matchRoutineExercises, literalNames } from './exerciseMatching';
 import { convertImportedToRoutine, findExistingTemplate, createExerciseFromImport, syncExerciseMetadataFromImport, detectMeasurementSignals } from './converter';
 import { setMeasurement } from '../../constants/exerciseMetadata';
 import { getAllBlocks, getSessionCountsByBlock, upsertBlockFromCoach, previewBlockCloseByCoachId } from '../../db/blocks';
@@ -32,7 +32,7 @@ const CLOSED = ['completed', 'archived'];
 
 export const readRoutine = async (text) => {
   try {
-    const result = parseRoutineMarkdown(cleanRoutineText(text));
+    const result = parseRoutineMarkdown(cleanRoutineText(text), { literalNames: await literalNames() });
     if (!result.success) return { ok: false, errors: result.errors, warnings: result.warnings || [] };
     const parsed = result.routine;
     const { mappings } = await matchRoutineExercises(parsed);

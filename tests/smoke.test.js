@@ -5,7 +5,7 @@ import { describe, it, expect } from 'vitest';
 describe('los módulos de lógica cargan en Node', () => {
   it('exerciseVariant', async () => {
     const m = await import('../src/utils/exerciseVariant.js');
-    expect(typeof m.makeSessionLabeler).toBe('function');
+    expect(typeof m.createVariantIndex).toBe('function');
   });
   it('exerciseMetadata (usa localStorage)', async () => {
     const m = await import('../src/constants/exerciseMetadata.js');

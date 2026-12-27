@@ -232,16 +232,16 @@ describe('Plan del Coach por ejercicio (§5, v1.8.7)', () => {
 });
 
 describe('nombre con implemento (§5, v1.8.3)', () => {
-  it('el mismo nombre con dos implementos en la sesión se separa: "· polea" / "· mancuerna"', () => {
+  it('el mismo nombre con dos implementos en la sesión: dos ejercicios con el mismo título, cada uno con su «Implemento»', () => {
     const r = report(sesion([
       ex('Elevaciones Laterales', 'cable', { sets: [st(15, 12, 8)] }),
       ex('Elevaciones Laterales', 'dumbbell', { sets: [st(8, 12, 8)] }),
     ]));
-    expect(r).toContain('## Elevaciones Laterales · polea');
-    expect(r).toContain('## Elevaciones Laterales · mancuerna');
+    expect(r).toContain('## Elevaciones Laterales\n  Implemento: polea\n');
+    expect(r).toContain('## Elevaciones Laterales\n  Implemento: mancuerna\n');
   });
-  it('un solo implemento: el nombre a secas', () => {
-    expect(report(sesion([ex('Elevaciones Laterales', 'cable', { sets: [st(15, 12, 8)] })]))).toContain('## Elevaciones Laterales\n');
+  it('un solo implemento: igual, nombre a secas y su línea', () => {
+    expect(report(sesion([ex('Elevaciones Laterales', 'cable', { sets: [st(15, 12, 8)] })]))).toContain('## Elevaciones Laterales\n  Implemento: polea\n');
   });
 });
 

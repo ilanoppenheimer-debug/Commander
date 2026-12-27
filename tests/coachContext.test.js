@@ -110,20 +110,20 @@ describe('Última sesión', () => {
     const s = section(await gen(), '## Última sesión');
     expect(s).toContain('## Última sesión: TORSO (2026-06-12)');
     expect(s).toContain('Ejercicios: 4');
-    expect(s).toContain('  - Press Banca: 100 kg × 5 @ RPE 8'); // 'press banca' en el historial
+    expect(s).toContain('  - Press Banca: [barra] 100 kg × 5 @ RPE 8'); // 'press banca' en el historial
     expect(s).toContain('  - Plancha: 40 s');
   });
 
   it('el mejor set es el de mayor peso', async () => {
     mock.history = [sess('TORSO', 1, [main('Press Banca', 'barbell', [st(80, 8, 7), st(110, 3, 8.5), st(95, 6, 8)])])];
-    expect(await gen()).toContain('  - Press Banca: 110 kg × 3 @ RPE 8.5');
+    expect(await gen()).toContain('  - Press Banca: [barra] 110 kg × 3 @ RPE 8.5');
   });
 
-  it('v1.8.3: un nombre con dos implementos en la misma sesión lleva siempre sufijo', async () => {
+  it('v1.8.3: un nombre con dos implementos en la misma sesión sale en dos líneas', async () => {
     mock.history = BASE();
     const s = section(await gen(), '## Última sesión');
-    expect(s).toContain('  - Elevaciones Laterales · polea: 15 kg × 12 @ RPE 8');
-    expect(s).toContain('  - Elevaciones Laterales · mancuerna: 8 kg × 12 @ RPE 8');
+    expect(s).toContain('  - Elevaciones Laterales: [polea] 15 kg × 12 @ RPE 8');
+    expect(s).toContain('  - Elevaciones Laterales: [mancuerna] 8 kg × 12 @ RPE 8');
   });
 
   it('un ejercicio sin sets completados con datos se omite y el encabezado lo dice', async () => {
@@ -146,8 +146,8 @@ describe('Top sets recientes (últimas 8 semanas)', () => {
   it('solo main lifts; los accesorios no aparecen acá', async () => {
     mock.history = BASE();
     const s = section(await gen(), '## Top sets recientes');
-    expect(s).toContain('  - Sentadilla:');
-    expect(s).toContain('  - Press Banca:');
+    expect(s).toContain('  - Sentadilla: [barra] ');
+    expect(s).toContain('  - Press Banca: [barra] ');
     expect(s).not.toContain('Facepull');
     expect(s).not.toContain('Elevaciones');
     expect(s).not.toContain('Plancha');
@@ -156,7 +156,7 @@ describe('Top sets recientes (últimas 8 semanas)', () => {
   it('el mejor set solo cuenta las últimas 8 semanas; el 1RM usa la ventana de 12 y lo dice', async () => {
     mock.history = BASE(); // incluye un Press Banca de hace 70 días (10 semanas) a 120 kg
     const s = section(await gen(), '## Top sets recientes');
-    expect(s).toContain('  - Press Banca: 100 kg × 5 @ RPE 8 (12-jun)');
+    expect(s).toContain('  - Press Banca: [barra] 100 kg × 5 @ RPE 8 (12-jun)');
     expect(s).not.toContain('120 kg');
     expect(s).toContain('    1RM est. 143 kg (confianza media, N=3, ventana 12 semanas)');
   });
@@ -172,30 +172,30 @@ describe('Top sets recientes (últimas 8 semanas)', () => {
       sess('TORSO', 3, [main('Press Banca', 'barbell', [st(100, 5, 8)])]),
     ];
     const s = section(await gen(), '## Top sets recientes');
-    expect(s).toContain('  - Press Banca: mejor 110 kg × 4 @ RPE 8.5 (26-may) · último 100 × 5 @ 8 (12-jun)');
+    expect(s).toContain('  - Press Banca: [barra] mejor 110 kg × 4 @ RPE 8.5 (26-may) · último 100 × 5 @ 8 (12-jun)');
   });
 
-  it('con dos implementos en las 8 semanas, cada uno sale "Nombre · implemento" con su propio 1RM', async () => {
+  it('con dos implementos en las 8 semanas, cada uno dice el suyo, con su propio 1RM', async () => {
     mock.history = [
       sess('TORSO', 20, [main('Press Banca', 'barbell', [st(100, 5, 8)])]),
       sess('TORSO', 3, [main('Press Banca', 'dumbbell', [st(40, 8, 8)])]),
     ];
     const s = section(await gen(), '## Top sets recientes');
-    expect(s).toContain('  - Press Banca · barra:');
-    expect(s).toContain('  - Press Banca · mancuerna:');
+    expect(s).toContain('  - Press Banca: [barra] ');
+    expect(s).toContain('  - Press Banca: [mancuerna] ');
     expect(s.match(/1RM est\./g)).toHaveLength(2);
   });
 
-  it('con un solo implemento sale el nombre a secas', async () => {
+  it('con un solo implemento, el nombre va a secas y el implemento entre corchetes', async () => {
     mock.history = [sess('TORSO', 3, [main('Press Banca', 'barbell', [st(100, 5, 8)])])];
     const s = section(await gen(), '## Top sets recientes');
-    expect(s).toContain('  - Press Banca:');
+    expect(s).toContain('  - Press Banca: [barra] ');
     expect(s).not.toContain('· barra');
   });
 
   it('un warmup no es top set', async () => {
     mock.history = [sess('TORSO', 3, [main('Press Banca', 'barbell', [st(60, 5, '', { type: 'warmup' }), st(100, 5, 8)])])];
-    expect(section(await gen(), '## Top sets recientes')).toContain('  - Press Banca: 100 kg × 5 @ RPE 8 (12-jun)');
+    expect(section(await gen(), '## Top sets recientes')).toContain('  - Press Banca: [barra] 100 kg × 5 @ RPE 8 (12-jun)');
   });
 
   it('sin main lifts en las 8 semanas, la sección no sale', async () => {
@@ -214,33 +214,33 @@ describe('Últimos registros por ejercicio (sin main lifts)', () => {
     mock.history = BASE();
     const s = section(await gen(), '## Últimos registros por ejercicio');
     expect(s).toContain('TORSO:\n');
-    expect(s).toContain('ACCESORIOS:\n  - Facepull — 25×15@8 (10-jun, ACCESORIOS)');
+    expect(s).toContain('ACCESORIOS:\n  - Facepull — [polea] 25×15@8 (10-jun, ACCESORIOS)');
     expect(s).not.toContain('Sentadilla');
     expect(s).not.toContain('Press Banca');
   });
 
-  it('con más de un implemento en las 8 semanas, el nombre lleva el implemento; los de tiempo nunca', async () => {
+  it('con dos implementos en las 8 semanas, una línea por cada uno; los de tiempo no dicen implemento', async () => {
     mock.history = BASE();
     const s = section(await gen(), '## Últimos registros por ejercicio');
-    expect(s).toContain('  - Elevaciones Laterales · polea — 15×12@8 (12-jun, TORSO)');
-    expect(s).toContain('  - Elevaciones Laterales · mancuerna — 8×12@8 (12-jun, TORSO)');
+    expect(s).toContain('  - Elevaciones Laterales — [polea] 15×12@8 (12-jun, TORSO)');
+    expect(s).toContain('  - Elevaciones Laterales — [mancuerna] 8×12@8 (12-jun, TORSO)');
     expect(s).toContain('  - Plancha — 40 s (12-jun, TORSO)');
   });
 
-  it('con un solo implemento sale el nombre a secas', async () => {
+  it('con un solo implemento, el nombre va a secas y el implemento entre corchetes', async () => {
     mock.history = [sess('ACCESORIOS', 5, [acc('Facepull', 'cable', [st(25, 15, 8)])])];
-    expect(await gen()).toContain('  - Facepull — 25×15@8');
+    expect(await gen()).toContain('  - Facepull — [polea] 25×15@8');
   });
 
   it('muestra como máximo 4 sets de trabajo y cuenta el resto', async () => {
     mock.history = [sess('ACCESORIOS', 5, [acc('Facepull', 'cable', Array.from({ length: 6 }, () => st(25, 15, 8)))])];
-    expect(await gen()).toContain('  - Facepull — 25×15@8, 25×15@8, 25×15@8, 25×15@8 (+2) (10-jun, ACCESORIOS)');
+    expect(await gen()).toContain('  - Facepull — [polea] 25×15@8, 25×15@8, 25×15@8, 25×15@8 (+2) (10-jun, ACCESORIOS)');
   });
 
   it('sin warmups ni sets incompletos', async () => {
     mock.history = [sess('ACCESORIOS', 5, [acc('Facepull', 'cable', [st(10, 15, '', { type: 'warmup' }), st(25, 15, 8, { completed: false }), st(30, 12, 8)])])];
     const s = section(await gen(), '## Últimos registros por ejercicio');
-    expect(s).toContain('  - Facepull — 30×12@8 (10-jun, ACCESORIOS)');
+    expect(s).toContain('  - Facepull — [polea] 30×12@8 (10-jun, ACCESORIOS)');
   });
 
   it('ejercicios por tiempo con su compañero', async () => {
@@ -255,7 +255,7 @@ describe('Últimos registros por ejercicio (sin main lifts)', () => {
       sess('PULL', 15, [ex('Dominadas', 'bodyweight', { tag: 'secondary', sets: [st(10, 6, 8)] })]),
       sess('PULL', 3, [ex('Dominadas', 'bodyweight', { tag: 'secondary', sets: [st('', 8, 7.5)] })]),
     ];
-    expect(await gen()).toContain('  - Dominadas — PC×8@7.5 (12-jun, PULL) · con lastre: +10×6@8 (31-may)');
+    expect(await gen()).toContain('  - Dominadas — [peso corporal] PC×8@7.5 (12-jun, PULL) · con lastre: +10×6@8 (31-may)');
   });
 
   it('solo las últimas 8 semanas', async () => {
@@ -269,7 +269,7 @@ describe('Últimos registros por ejercicio (sin main lifts)', () => {
       sess('ACCESORIOS', 5, [acc('Facepull', 'cable', [st(25, 15, 8)])]),
     ];
     const s = section(await gen(), '## Últimos registros por ejercicio');
-    expect(s).toContain('ACCESORIOS:\n  - Facepull — 25×15@8');
+    expect(s).toContain('ACCESORIOS:\n  - Facepull — [polea] 25×15@8');
     expect(s).not.toContain('TORSO:');
   });
 });

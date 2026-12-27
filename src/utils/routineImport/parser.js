@@ -37,6 +37,7 @@
  *   Volumen reducido a propósito.
  */
 
+import { splitImplementSuffix, implementText } from '../coachImplement';
 import { TAG_OPTIONS } from '../../constants/blockTemplates';
 import { getMeasurement, getExerciseMeta, matchFamily } from '../../constants/exerciseMetadata';
 import { getFamilyEntry } from '../../constants/exerciseFamilies';
@@ -176,7 +177,8 @@ const buildBlockMeta = (raw, warnings = []) => {
   return meta;
 };
 
-export const parseRoutineMarkdown = (markdown) => {
+// `literalNames`: nombres (normalizados) que el atleta ya tiene; uno de esos no se parte aunque termine en un implemento.
+export const parseRoutineMarkdown = (markdown, { literalNames = new Set() } = {}) => {
   const result = { success: false, routine: null, warnings: [], errors: [] };
 
   if (!markdown || typeof markdown !== 'string') {
@@ -201,7 +203,7 @@ export const parseRoutineMarkdown = (markdown) => {
     const body = markdown.slice(yamlMatch[0].length);
 
     const calentamiento = extractCalentamiento(body);
-    const exercises = extractExercises(body, result.warnings);
+    const exercises = extractExercises(body, result.warnings, literalNames);
     const notasCierre = extractNotasCierre(body);
 
     if (exercises.length === 0) {
@@ -334,7 +336,7 @@ const checkNonConsecutiveSupersets = (exercises, warnings) => {
   }
 };
 
-const extractExercises = (body, warnings) => {
+const extractExercises = (body, warnings, literalNames) => {
   const blocks = [];
   // Split on exercise headers; keep content between consecutive # EJERCICIO headers
   const parts = body.split(/^# EJERCICIO:\s*/m);
@@ -350,7 +352,7 @@ const extractExercises = (body, warnings) => {
   }
 
   return blocks
-    .map((block, idx) => parseExerciseBlock(block, idx, warnings))
+    .map((block, idx) => parseExerciseBlock(block, idx, warnings, literalNames))
     .filter(Boolean);
 };
 
@@ -363,7 +365,10 @@ const extractExercises = (body, warnings) => {
 // behavior above.
 const isExerciseBlockEnd = (line) => line.trim() !== '' && !line.startsWith(' ');
 
-const parseExerciseBlock = ({ name, content }, idx, warnings) => {
+const parseExerciseBlock = ({ name: written, content }, idx, warnings, literalNames) => {
+  // «Nombre · implemento» o «Nombre [implemento]» (Contrato §3): se lee como nombre + equipo.
+  const suffix = literalNames.has(normalizeExerciseName(written)) ? null : splitImplementSuffix(written);
+  const name = suffix ? suffix.name : written;
   const metadata = {};
   const lines = content.split('\n');
   let li = 0;
@@ -430,11 +435,17 @@ const parseExerciseBlock = ({ name, content }, idx, warnings) => {
   // barbell: a made-up implement would split or pollute the exercise's numbers later.
   // Compared ignoring case ("Landmine", "Barbell"); the ids are the app's English ones, no Spanish aliases.
   const equipoKey = typeof metadata.equipo === 'string' ? metadata.equipo.trim().toLowerCase() : '';
-  const equipment = VALID_EQUIPMENT.includes(equipoKey) ? equipoKey : null;
-  if (metadata.equipo && !VALID_EQUIPMENT.includes(equipoKey)) {
-    warnings.push(`Equipo desconocido "${metadata.equipo}" en "${name}" — queda sin definir`);
-  } else if (!metadata.equipo) {
+  const declared = VALID_EQUIPMENT.includes(equipoKey) ? equipoKey : null;
+  const equipment = declared ?? suffix?.equipment ?? null; // el `equipo` del YAML manda sobre lo pegado al nombre
+  if (metadata.equipo && !declared) {
+    warnings.push(`Equipo desconocido "${metadata.equipo}" en "${name}" — ${equipment ? `se usa «${suffix.label}» del nombre` : 'queda sin definir'}`);
+  } else if (!equipment) {
     warnings.push(`Ejercicio "${name}" sin equipo — queda sin definir (el Coach debe declararlo)`);
+  }
+  if (suffix) {
+    if (declared && suffix.equipment && declared !== suffix.equipment) warnings.push(`«${written}»: vale el equipo del YAML (${implementText(declared)}), no «${suffix.label}»`);
+    else if (!declared && suffix.equipment) warnings.push(`«${written}»: «${suffix.label}» se leyó como equipo`);
+    else warnings.push(`«${written}»: se importa como «${name}»`);
   }
 
   // Optional: the family a NEW exercise is grouped under (grouping only). Absent = as before. It is matched

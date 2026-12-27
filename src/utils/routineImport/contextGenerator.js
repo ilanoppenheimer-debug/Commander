@@ -7,7 +7,8 @@ import { localDateStr } from '../localDate';
 import { resolveExerciseTag } from '../blockReport';
 import { collectAppearances, formatLatestEntry, formatShortDate, extractPrefix, formatPlainSet } from '../exerciseHistoryLines';
 import { computeExercise1RM } from '../strengthMath';
-import { createVariantIndex, makeSessionLabeler } from '../exerciseVariant';
+import { createVariantIndex, resolveHistoryEquipment } from '../exerciseVariant';
+import { implementTag, mixesImplements } from '../coachImplement';
 import { confianza1RM } from '../sessionExport';
 import { bestSet, compareSets, isTimedExercise } from '../bestSet';
 
@@ -46,8 +47,7 @@ const sessionTypeKey = (name) => {
 // data (reps, weight or seconds > 0: `completed` alone is not enough; the block report's hasData plus seconds).
 // Nothing is excluded by exercise (cardio, skills and timed holds count; a unilateral hold is one row per side).
 // The name printed is the table's when the history spelling is the same exercise (normalized).
-// Names carry the implement only when the exercise had more than one in the window (createVariantIndex.labelFor,
-// same as the other sections). The app does not group by muscle: the Coach does, with his Plantilla.
+// Each row says its implement, outside the name (Contrato v1.8.10). The app does not group by muscle: the Coach does.
 const seriesHasData = (st) => parseFloat(st?.reps) > 0 || parseFloat(st?.weight) > 0 || parseFloat(st?.seconds) > 0;
 const SERIES_SPLIT_KEYS = new Set(['leg', 'torso', 'dl']);
 const SERIES_BLOCKS = [['split', 'Split (LEGS / TORSO / DL)'], ['accesorios', 'ACCESORIOS'], ['otras', 'Otras']];
@@ -81,6 +81,7 @@ export const buildSeriesPorEjercicio = (allHistory, nowMs = Date.now()) => {
       const { key, equipment } = index.keyOf(ex);
       const row = rows.get(key) || { w7: 0, w14: 0, name: ex.name, equipment, t: 0 };
       row[window] += n;
+      row.sets = [...(row.sets || []), ...ex.sets];
       const t = Date.parse(s.completedAt || s.createdAt || '') || 0;
       if (t >= row.t) { row.t = t; row.name = ex.name; row.equipment = equipment; }
       rows.set(key, row);
@@ -93,7 +94,7 @@ export const buildSeriesPorEjercicio = (allHistory, nowMs = Date.now()) => {
     const list = [...blocks[id].values()].sort((a, b) => (b.w7 + b.w14) - (a.w7 + a.w14) || b.w7 - a.w7 || a.name.localeCompare(b.name, 'es'));
     if (list.length === 0) continue;
     out.push(`${title}:`);
-    for (const r of list) out.push(`  - ${index.labelFor(canonicalExerciseName(r.name), r.equipment)}: 7 días ${r.w7} · 8–14 días ${r.w14}`);
+    for (const r of list) out.push(`  - ${canonicalExerciseName(r.name)}: ${implementTag(r.name, r.equipment, r.sets)}7 días ${r.w7} · 8–14 días ${r.w14}`);
   }
   if (out.length === 0) return ['## Series por ejercicio (sin warmups, completadas)', 'Sin series completadas en los últimos 14 días.', ''];
   return ['## Series por ejercicio (sin warmups, completadas)', ...out, ''];
@@ -181,12 +182,11 @@ export const generateCoachContext = async () => {
       // Every exercise is listed; one with no completed set carrying data (nothing to
       // summarize) is skipped, and the header says so instead of counting it as listed.
       const entries = [];
-      const labelOf = makeSessionLabeler(exes, canonicalExerciseName); // implement suffix when a name repeats with another implement
       for (const ex of exes) {
         if (!ex?.name || !Array.isArray(ex.sets)) continue;
         const topSet = bestSet(ex);
         if (!topSet) continue;
-        entries.push(`  - ${labelOf(ex)}: ${formatSetSummary(topSet, 'kg', getCompanion(ex.name))}`);
+        entries.push(`  - ${canonicalExerciseName(ex.name)}: ${implementTag(ex.name, resolveHistoryEquipment(ex), ex.sets)}${formatSetSummary(topSet, 'kg', getCompanion(ex.name))}`);
       }
       const skipped = exes.length - entries.length;
       lines.push(`Ejercicios: ${entries.length}${skipped > 0 ? ` (${skipped} sin datos, omitido${skipped > 1 ? 's' : ''})` : ''}`);
@@ -291,7 +291,7 @@ export const generateCoachContext = async () => {
         const { name, equipment } = latestNameAt[key];
         top.name = name;
         top.equipment = equipment;
-        top.label = vIndex.labelFor(canonicalExerciseName(name), equipment);
+        top.tag = implementTag(name, equipment, eligibleByKey.get(key).sets);
       }
 
       const rankedEntries = (byEx) => Object.entries(byEx)
@@ -309,11 +309,12 @@ export const generateCoachContext = async () => {
           const best = `${formatSetSummary(s, 'kg', getCompanion(s.name))} (${formatShortDate(s.iso)})`;
           const last = lastTopByEx[key];
           lines.push(last && last.t !== s.t
-            ? `  - ${s.label}: mejor ${best} · último ${formatPlainSet(last.set)} (${formatShortDate(last.iso)})`
-            : `  - ${s.label}: ${best}`);
+            ? `  - ${canonicalExerciseName(s.name)}: ${s.tag}mejor ${best} · último ${formatPlainSet(last.set)} (${formatShortDate(last.iso)})`
+            : `  - ${canonicalExerciseName(s.name)}: ${s.tag}${best}`);
           const orm = computeExercise1RM(s.name, allHistory, { weeksBack: 12, equipment: s.equipment });
           if (orm.current1RM != null && orm.sampleSize >= 1) {
-            lines.push(`    1RM est. ${Math.round(orm.current1RM * 2) / 2} kg (confianza ${confianza1RM(orm.sampleSize)}, N=${orm.sampleSize}, ventana 12 semanas)`);
+            const all = mixesImplements(allHistory, s.name, s.equipment, s.equipment) ? ', todos los implementos' : '';
+            lines.push(`    1RM est. ${Math.round(orm.current1RM * 2) / 2} kg (confianza ${confianza1RM(orm.sampleSize)}, N=${orm.sampleSize}, ventana 12 semanas${all})`);
           }
         }
         lines.push('');
@@ -340,7 +341,7 @@ export const generateCoachContext = async () => {
         if (!groups.has(gKey)) groups.set(gKey, { label: classifySessionType(latest.sessionName), entries: [] });
         groups.get(gKey).entries.push({
           time: latest.time,
-          text: `${latest.label} — ${formatLatestEntry(apps, getCompanion(latest.name))}`,
+          text: `${canonicalExerciseName(latest.name)} — ${implementTag(latest.name, latest.equipment, latest.sets)}${formatLatestEntry(apps, getCompanion(latest.name))}`,
         });
       }
       lines.push('## Últimos registros por ejercicio (últimas 8 semanas, sin main lifts)');
@@ -366,7 +367,7 @@ export const generateCoachContext = async () => {
         const repsStr = p.repsRange ? `${p.repsRange[0]}-${p.repsRange[1]} reps` : '';
         const rpeStr = p.rpeRange ? `RPE ${p.rpeRange[0]}-${p.rpeRange[1]}` : '';
         const logged = sessionCounts.get(b.id) || 0;
-        const sessStr = `${logged}${b.sessionsTarget ? `/${b.sessionsTarget}` : ''} sesiones`;
+        const sessStr = b.sessionsTarget ? `${logged}/${b.sessionsTarget} sesiones` : `${logged} ${logged === 1 ? 'sesión' : 'sesiones'}`;
         const faseStr = b.fase ? `fase ${b.fase}` : '';
         const lastSessionNum = getLastSessionNum(b.id, allHistoryForBlocks);
         const sessionNumStr = lastSessionNum != null ? `última sesión: #${lastSessionNum}` : '';
