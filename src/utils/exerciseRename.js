@@ -1,8 +1,11 @@
 import { db } from '../db/database';
-import { removeCustomExercise, addCustomExercise } from '../db/repository';
 import { useSessionStore } from '../stores/sessionStore';
-import { getRawExerciseMeta, writeRawExerciseMeta, deleteExerciseMeta, mergeExerciseMeta } from '../constants/exerciseMetadata';
-import { sameExercise } from './exerciseName';
+import { applyMetaChanges, renameInMeta, readStoredMeta, loadExerciseMeta } from '../constants/exerciseMetadata';
+import { DEFAULT_EXERCISE_DB } from '../constants/gymConstants';
+import { getFamilyEntry } from '../constants/exerciseFamilies';
+import { sameExercise, buildDisplayNameIndex, displayNameFor } from './exerciseName';
+import { writeVerified } from './verifiedStorage';
+import { readyAfterRename, writeReadyRaw } from './routineImport/readyRoutine';
 import { createAutoBackup } from '../services/backupService';
 import { logger } from '../services/logger';
 
@@ -15,71 +18,106 @@ export const canRenameExercise = async (name) => {
   return count > 0;
 };
 
+const list = (v) => (Array.isArray(v) ? v : []);
+// El nombre del catálogo o de la tabla para ese ejercicio, si está en alguno.
+const officialName = (name) => getFamilyEntry(name)?.name ?? DEFAULT_EXERCISE_DB.find((n) => sameExercise(n, name)) ?? null;
+
+// Una fila (sesión, plantilla) o lo de la papelera con `from` —en cualquier escritura— pasado a `to`; la misma fila si no cambia.
+const renameIn = (row, from, to) => {
+  let changed = false;
+  const exercises = list(row?.exercises).map((ex) => {
+    if (ex?.name === to || !sameExercise(ex?.name, from)) return ex;
+    changed = true;
+    return { ...ex, name: to };
+  });
+  return changed ? { ...row, exercises } : row;
+};
+const changedRows = (rows, from, to) => rows.map((r) => [r, renameIn(r, from, to)]).filter(([a, b]) => a !== b).map(([, b]) => b);
+
+const activeSessionHas = (name) => list(useSessionStore.getState().session?.exercises).some((ex) => sameExercise(ex?.name, name));
+
 /**
  * Computes what a rename WOULD do, without writing anything. Used both to render the
  * confirmation screen and, re-run internally by renameExercise right before it writes,
  * as the live guard — a preview shown to the user seconds earlier is not trusted blindly
  * at write time.
+ *
+ * `changes`: what was edited in the form (see applyMetaChanges); it is written together with the rename.
+ * `newName` comes back as it will be stored: when joining an exercise that already exists, with THAT one's spelling.
  */
-export const previewRenameExercise = async (oldName, newName) => {
-  const trimmedNew = (newName || '').trim();
-  if (!trimmedNew) return { ok: false, reason: 'empty-name' };
+export const previewRenameExercise = async (oldName, newName, { changes = [] } = {}) => {
+  const typed = (newName || '').trim();
+  if (!typed) return { ok: false, reason: 'empty-name' };
   // Literal comparison on purpose: a change that only alters case/accents/spacing
   // ("Remo en punta" -> "Remo en Punta") is a REAL rename — it unifies the stored
   // spelling in history and routines — so it must not be swallowed as 'same-name'.
-  if (trimmedNew === oldName) return { ok: false, reason: 'same-name' };
+  if (typed === oldName) return { ok: false, reason: 'same-name' };
 
   const isCustom = await canRenameExercise(oldName);
   if (!isCustom) return { ok: false, reason: 'not-custom' };
+  if (activeSessionHas(oldName)) return { ok: false, reason: 'active-session-conflict' };
 
-  const activeSession = useSessionStore.getState().session;
-  const activeSessionHasIt = Array.isArray(activeSession?.exercises)
-    && activeSession.exercises.some(ex => sameExercise(ex?.name, oldName));
-  if (activeSessionHasIt) return { ok: false, reason: 'active-session-conflict' };
+  const [historyRows, routineRows, customRows] = await Promise.all([db.history.toArray(), db.routines.toArray(), db.customExercises.toArray()]);
+  const caseOnly = sameExercise(oldName, typed);
 
-  const [historyRows, routineRows, targetCount] = await Promise.all([
-    db.history.toArray(),
-    db.routines.toArray(),
-    db.customExercises.where('name').equals(trimmedNew).count(),
-  ]);
-
-  const sessionsAffected = historyRows.filter(
-    s => Array.isArray(s.exercises) && s.exercises.some(ex => ex?.name === oldName)
-  ).length;
-  const routinesAffected = routineRows.filter(
-    r => Array.isArray(r.exercises) && r.exercises.some(ex => ex?.name === oldName)
-  ).length;
-
-  const willMerge = targetCount > 0;
-  // Raw (exact-key) reads: the rename acts on the literal spelling, not the identity group.
-  const mergedMetaPreview = willMerge
-    ? mergeExerciseMeta(getRawExerciseMeta(oldName), getRawExerciseMeta(trimmedNew))
-    : null;
+  // ¿Ya existe otro con ese nombre? En el catálogo, la tabla, los propios, el historial o las plantillas.
+  let existing = null;
+  if (!caseOnly) {
+    const own = customRows.find((r) => r.name === typed) ?? customRows.find((r) => sameExercise(r.name, typed));
+    const used = [...historyRows, ...routineRows].flatMap((r) => list(r.exercises)).find((ex) => sameExercise(ex?.name, typed));
+    existing = officialName(typed) ?? own?.name ?? (used ? displayNameFor(buildDisplayNameIndex(historyRows), used.name) : null);
+  }
+  const to = existing ?? typed;
+  const willMerge = existing != null;
 
   return {
     ok: true,
     oldName,
-    newName: trimmedNew,
-    sessionsAffected,
-    routinesAffected,
+    newName: to,
+    sessionsAffected: changedRows(historyRows, oldName, to).length,
+    routinesAffected: changedRows(routineRows, oldName, to).length,
     willMerge,
-    mergedMetaPreview,
-    caseOnly: sameExercise(oldName, trimmedNew),
+    mergedMetaPreview: willMerge ? renameInMeta(applyMetaChanges(loadExerciseMeta(), changes), oldName, to).merged : null,
+    caseOnly,
+    changes,
   };
 };
 
+// Historial, papelera, plantillas y propios, todo o nada. Se lee DENTRO de la transacción: una sesión guardada mientras tanto
+// también cambia de nombre y no se pisa.
+const renameInDb = (from, to) => db.transaction('rw', db.history, db.routines, db.trash, db.customExercises, async () => {
+  const sessions = changedRows(await db.history.toArray(), from, to);
+  if (sessions.length) await db.history.bulkPut(sessions);
+
+  // Lo que está en la papelera se renombra también: si no, al restaurarlo volvería con el nombre viejo.
+  const trash = (await db.trash.toArray()).map((t) => [t, renameIn(t?.data, from, to)]).filter(([t, data]) => data !== t?.data)
+    .map(([t, data]) => ({ ...t, data }));
+  if (trash.length) await db.trash.bulkPut(trash);
+
+  const routines = changedRows(await db.routines.toArray(), from, to);
+  if (routines.length) await db.routines.bulkPut(routines);
+
+  // Unique index on customExercises.name. Los del nombre viejo salen; el nuevo entra solo si no está ya como propio, en el
+  // catálogo o en la tabla.
+  const customs = await db.customExercises.toArray();
+  const old = customs.filter((r) => sameExercise(r.name, from));
+  await db.customExercises.bulkDelete(old.map((r) => r._id));
+  const alreadyThere = officialName(to) || customs.some((r) => !old.includes(r) && sameExercise(r.name, to));
+  if (!alreadyThere) await db.customExercises.put({ name: to });
+
+  return { sessionsChanged: sessions.length, routinesChanged: routines.length };
+});
+
 /**
- * Renames a custom exercise everywhere it's used as identity: db.history, db.routines,
- * db.customExercises, and the localStorage metadata blob. Does NOT touch db.backups
- * (historical snapshots, same principle as the block cleanup — not rewriting the past)
- * and does NOT touch an in-progress session (blocked by the live guard below instead).
+ * Renames a custom exercise everywhere it's used as identity (in any spelling of it): db.history, db.routines, db.trash,
+ * db.customExercises, the localStorage metadata blob and the ready routine's replacements. Does NOT touch db.backups
+ * (historical snapshots, not rewriting the past) and does NOT touch an in-progress session (blocked by the live guard).
  *
- * Re-runs previewRenameExercise internally right before writing — the guard that
- * matters (not custom, active-session conflict) is checked live, not trusted from a
- * preview the caller may be holding onto from moments earlier.
+ * Order: guards → backup (the whole previous state) → metadata and ready routine, each read back → database in ONE
+ * transaction. Whatever fails, what was already written is put back; if that fails too, the reason is 'revert-failed'.
  */
-export const renameExercise = async (oldName, newName) => {
-  const preview = await previewRenameExercise(oldName, newName);
+export const renameExercise = async (oldName, newName, { changes = [] } = {}) => {
+  const preview = await previewRenameExercise(oldName, newName, { changes });
   if (!preview.ok) return preview;
 
   const { oldName: from, newName: to, willMerge } = preview;
@@ -90,57 +128,31 @@ export const renameExercise = async (oldName, newName) => {
     return { ok: false, reason: 'backup-failed', error: backupResult?.error };
   }
 
-  let sessionsChanged = 0;
-  const historyRows = await db.history.toArray();
-  for (const row of historyRows) {
-    if (!Array.isArray(row.exercises)) continue;
-    let changed = false;
-    const nextExercises = row.exercises.map(ex => {
-      if (ex?.name === from) { changed = true; return { ...ex, name: to }; }
-      return ex;
-    });
-    if (changed) {
-      await db.history.put({ ...row, exercises: nextExercises });
-      sessionsChanged++;
+  const written = []; // lo escrito fuera de la base, para devolverlo
+  const fail = (reason, error) => {
+    const restored = [...written].reverse().map((w) => w.revert()).every(Boolean);
+    logger.error('renameExercise: failed', { from, to, reason, restored, error: error ? String(error) : null });
+    return { ok: false, reason: restored ? reason : 'revert-failed' };
+  };
+
+  try {
+    const ready = await readyAfterRename(from, to); // solo lee, con los nombres de antes
+    if (activeSessionHas(from)) return { ok: false, reason: 'active-session-conflict' };
+
+    const meta = readStoredMeta();
+    const next = renameInMeta(applyMetaChanges(meta.all, changes), from, to).all;
+    written.push(writeVerified(meta.key, JSON.stringify(next)));
+    if (!written.at(-1).ok) return fail('write-failed');
+
+    if (ready) {
+      written.push(writeReadyRaw(ready));
+      if (!written.at(-1).ok) return fail('write-failed');
     }
+
+    const counts = await renameInDb(from, to);
+    logger.info('renameExercise', { from, to, ...counts, willMerge });
+    return { ok: true, from, to, ...counts, willMerge };
+  } catch (e) {
+    return fail('write-failed', e);
   }
-
-  // Lo que está en la papelera se renombra también: si no, al restaurarlo volvería con el nombre viejo.
-  const trashRows = await db.trash.toArray();
-  for (const t of trashRows) {
-    const exs = t?.data?.exercises;
-    if (!Array.isArray(exs) || !exs.some(ex => ex?.name === from)) continue;
-    await db.trash.put({ ...t, data: { ...t.data, exercises: exs.map(ex => (ex?.name === from ? { ...ex, name: to } : ex)) } });
-  }
-
-  let routinesChanged = 0;
-  const routineRows = await db.routines.toArray();
-  for (const row of routineRows) {
-    if (!Array.isArray(row.exercises)) continue;
-    let changed = false;
-    const nextExercises = row.exercises.map(ex => {
-      if (ex?.name === from) { changed = true; return { ...ex, name: to }; }
-      return ex;
-    });
-    if (changed) {
-      await db.routines.put({ ...row, exercises: nextExercises });
-      routinesChanged++;
-    }
-  }
-
-  // Unique index on customExercises.name: always drop the old row. Only add the new
-  // one if it's not already there — if willMerge, the target row already exists and a
-  // second put with the same name would just be redundant (harmless but pointless).
-  await removeCustomExercise(from);
-  if (!willMerge) {
-    await addCustomExercise(to);
-  }
-
-  const merged = mergeExerciseMeta(getRawExerciseMeta(from), willMerge ? getRawExerciseMeta(to) : {});
-  writeRawExerciseMeta(to, merged);
-  deleteExerciseMeta(from);
-
-  logger.info('renameExercise', { from, to, sessionsChanged, routinesChanged, willMerge });
-
-  return { ok: true, from, to, sessionsChanged, routinesChanged, willMerge };
 };

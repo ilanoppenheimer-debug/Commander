@@ -11,7 +11,7 @@ beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); });
 beforeEach(() => { vi.setSystemTime(AHORA); });
 afterAll(() => { vi.useRealTimers(); useDesignStore.setState({ newDesign: false }); });
 
-const SIN_ESCRIBIR = ['usar ese', 'tabla: guardar sin cambiar nada'];
+const SIN_ESCRIBIR = ['usar ese', 'tabla: guardar sin cambiar nada', 'renombrar y cancelar', 'sesión activa'];
 describe('lo que se guarda es lo mismo', () => {
   it.each(CASOS)('%s', async (...caso) => {
     useDesignStore.setState({ newDesign: false }); const viejo = await correr(CreateExerciseModal, VIEJO, caso);
@@ -30,11 +30,9 @@ describe('renombrar', () => {
     expect(q.base.backups.map((b) => b.trigger)).toEqual(['pre-rename-exercise']);
     expect(JSON.stringify([q.base.history, q.base.routines])).not.toContain('Remo Inventado'); expect(q.base.customExercises).not.toContain('Remo Inventado');
   });
-  // Hoy lo editado se escribe antes de confirmar. Si esto cambia, que sea a propósito.
-  it('al cancelar, la base no cambia, pero lo editado ya quedó escrito con el nombre viejo', async () => {
+  it('al cancelar no queda nada escrito: ni lo editado, ni el músculo de su familia, ni respaldo', async () => {
     const q = await correr(FormularioEjercicio, NUEVO, caso('renombrar y cancelar'));
     expect(q.base.backups).toEqual([]); expect(q.base.customExercises).toContain('Zancada Inventada'); expect(q.entrega).toEqual([]);
-    expect(q.metadata['Zancada Inventada']).toMatchObject({ equipment: 'smith', muscleGroup: 'core' }); expect(q.metadata.Desplante).toBeUndefined();
-    expect(q.metadata['Zancada Inventada Lateral'].muscleGroup).toBe('core'); expect(q.metadata['Zancada Inventada Atrás'].muscleGroup).toBe('core');
+    expect(q.metadata).toEqual(META);
   });
 });

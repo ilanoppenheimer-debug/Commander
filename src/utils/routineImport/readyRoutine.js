@@ -1,7 +1,11 @@
 // Zona 5, F3: la rutina lista para después. Vive en localStorage (no en Dexie: no viaja en el respaldo) y es lo ÚNICO que se
 // escribe al dejarla lista: el texto original, las decisiones del atleta y lo que se le mostró, para comparar al tocarla.
 import { measurementNotices, resolvedName } from './flow';
-import { normalizeExerciseName } from '../exerciseName';
+import { parseRoutineMarkdown } from './parser';
+import { cleanRoutineText } from './cleanText';
+import { matchRoutineExercises } from './exerciseMatching';
+import { normalizeExerciseName, sameExercise } from '../exerciseName';
+import { writeVerified } from '../verifiedStorage';
 import { DEFAULT_EXERCISE_DB } from '../../constants/gymConstants';
 import { FAMILY_TABLE } from '../../constants/exerciseFamilies';
 import { db } from '../../db/database';
@@ -31,6 +35,41 @@ export const writeReady = (data) => {
   try { localStorage.setItem(READY_KEY, raw); if (localStorage.getItem(READY_KEY) !== raw) return false; } catch { return false; }
   announce();
   return true;
+};
+
+/**
+ * El cambio de nombre de un ejercicio en la rutina lista, sin tocar el texto del Coach: cada nombre suyo que terminaba en
+ * `from` pasa a apuntar a `to` en los reemplazos (decisions.overrides). Solo lee; se calcula ANTES de renombrar. Devuelve el
+ * texto nuevo para `READY_KEY`, o null si la rutina lista no usa ese ejercicio.
+ */
+export const readyAfterRename = async (from, to) => {
+  const stored = readReady();
+  const result = stored && parseRoutineMarkdown(cleanRoutineText(stored.text));
+  if (!result?.success) return null;
+  const { mappings } = await matchRoutineExercises(result.routine);
+  const overrides = { ...stored.decisions.overrides };
+  const names = [...stored.seen.names];
+  let touched = false;
+  result.routine.exercises.forEach((e, i) => {
+    const shown = names[i] != null && sameExercise(names[i], from);
+    if (!shown && !sameExercise(resolvedName(e.name, mappings, overrides), from)) return;
+    overrides[e.name] = to;
+    if (shown) names[i] = to;
+    touched = true;
+  });
+  if (!touched) return null;
+  const rename = (n) => (sameExercise(n, from) ? to : n);
+  const measurement = stored.decisions.measurement
+    && Object.fromEntries(Object.entries(stored.decisions.measurement).map(([n, v]) => [rename(n), v]));
+  const conflicts = stored.seen.conflicts.map((c) => { const i = c.lastIndexOf(':'); return `${rename(c.slice(0, i))}${c.slice(i)}`; });
+  return JSON.stringify({ ...stored, decisions: { ...stored.decisions, overrides, ...(measurement ? { measurement } : {}) }, seen: { ...stored.seen, names, conflicts } });
+};
+
+/** Escribe lo que dio `readyAfterRename`, comprobado; { ok, revert }. */
+export const writeReadyRaw = (raw) => {
+  const written = writeVerified(READY_KEY, raw);
+  announce();
+  return { ok: written.ok, revert: () => { const back = written.revert(); announce(); return back; } };
 };
 
 // Con `id`, borra solo si la guardada sigue siendo esa.
