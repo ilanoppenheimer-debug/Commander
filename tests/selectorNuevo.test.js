@@ -146,7 +146,7 @@ describe('buscar', () => {
     montar(); buscar('Zancada Inventada');
     expect(screen.getByText('Sin resultados')).toBeTruthy();
     click(boton('+ Crear «Zancada Inventada»'));
-    expect(screen.getByPlaceholderText(/Remo con Cable/).value).toBe('Zancada Inventada');
+    expect(screen.getByRole('textbox', { name: 'Nombre' }).value).toBe('Zancada Inventada');
     cleanup(); montar(); buscar('remo'); expect(boton('+ Crear «remo»')).toBeTruthy();
     buscar('  rémo   INVENTADO '); expect(nombres()).toEqual(['Remo Inventado']); expect(screen.queryByRole('button', { name: /^\+ Crear «/ })).toBeNull();
   });
@@ -191,9 +191,9 @@ describe('⋯', () => {
     opciones('Sentadilla'); click(item('Quitar de favoritos')); expect(isFavorite('Sentadilla')).toBe(false); expect(screen.queryByTestId('corazon')).toBeNull();
     expect(p.onSelect).not.toHaveBeenCalled();
   });
-  it('Editar abre el formulario de siempre', () => {
+  it('Editar abre el formulario, con lo de ese ejercicio', () => {
     montar(); opciones('Sentadilla'); click(item('Editar'));
-    expect(screen.getByText('Editar: Sentadilla')).toBeTruthy(); expect(menu()).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Editar Sentadilla' })).toBeTruthy(); expect(menu()).toBeNull();
   });
   it('Eliminar, solo en los propios: pregunta, y al aceptar se conservan sesiones, plantillas y datos', async () => {
     await Promise.all([db.history.clear(), db.routines.clear(), db.customExercises.clear()]);
@@ -228,9 +228,9 @@ describe('⋯', () => {
 describe('crear', () => {
   it('crear agrega el propio y lo elige, con su implemento', async () => {
     const p = montar(); buscar('Zancada Inventada'); click(boton('+ Crear «Zancada Inventada»'));
-    click(boton('Piernas')); click(screen.getAllByRole('button', { name: 'Mancuernas' })[0]); const guardar = screen.getAllByRole('button', { name: /Crear/ }).at(-1);
+    click(boton('Piernas')); click(boton('Mancuernas')); const guardar = boton('CREAR');
     await act(() => new Promise((r) => setTimeout(r, 350)));
-    click(guardar);
+    click(guardar); click(guardar);
     await waitFor(() => expect(p.onSelect).toHaveBeenCalledTimes(1));
     expect(p.addCustomExercise.mock.calls).toEqual([['Zancada Inventada']]); expect(p.onSelect.mock.calls[0]).toEqual(['Zancada Inventada', 'dumbbell']);
   });
@@ -264,8 +264,8 @@ describe('«atrás», Escape y teclado', () => {
     const debajo = vi.fn(); document.addEventListener('keydown', debajo);
     const p = montar(); const esc = () => fireEvent.keyDown(document.body, { key: 'Escape' });
     opciones('Sentadilla'); esc(); expect(menu()).toBeNull(); expect(p.onClose).not.toHaveBeenCalled();
-    click(boton('+ Crear')); expect(screen.getByText('Nuevo ejercicio')).toBeTruthy(); debajo.mockClear();
-    esc(); await waitFor(() => expect(screen.queryByText('Nuevo ejercicio')).toBeNull()); expect(p.onClose).not.toHaveBeenCalled(); debajo.mockClear();
+    click(boton('+ Crear')); expect(screen.getByRole('dialog', { name: 'Nuevo ejercicio' })).toBeTruthy(); debajo.mockClear();
+    esc(); await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Nuevo ejercicio' })).toBeNull()); expect(p.onClose).not.toHaveBeenCalled(); debajo.mockClear();
     esc(); expect(p.onClose).toHaveBeenCalledTimes(1); expect(debajo).not.toHaveBeenCalled(); document.removeEventListener('keydown', debajo);
   });
   it('con el teclado del celular abierto ocupa solo la parte visible', () => {
