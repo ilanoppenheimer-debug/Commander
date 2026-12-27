@@ -4,14 +4,14 @@ import { buildDisplayNameIndex, displayNameFor, normalizeExerciseName } from './
 import { canonicalExerciseName } from '../constants/exerciseFamilies';
 import { resolveHistoryEquipment, variantLabel, isTimeMeasured } from './exerciseVariant';
 import { isTimedExercise } from './bestSet';
-import { estimate1RM } from './strengthMath';
+import { estimate1RM, calcWorkWeight } from './strengthMath';
 import { ejercicios, entradaDe, fijados, numeroDelCoach } from './progresoData';
 
 export const LEVANTAMIENTOS = ['sentadilla', 'press banca', 'peso muerto'].map(canonicalExerciseName); // los del catálogo, con barra y sin variantes
 export const REPS_TABLA = [1, 2, 3, 4, 5, 6, 8, 10, 12];
 export const MAX_REPS = 12; // con peso; sin lastre no hay tope
 export const ESCALONES = 6;
-export const REPS_HOJA = [1, 2, 3, 5, 8, 10]; // los del selector de la hoja de un levantamiento
+export const REPS_HOJA = Array.from({ length: MAX_REPS }, (_, i) => i + 1); // los del selector de la hoja de un levantamiento
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const num = (v) => parseFloat(v) || 0;
@@ -76,24 +76,32 @@ const tablaDe = (grupo, ultimaSesion) => REPS_TABLA.flatMap((reps) => {
 });
 
 /**
- * La escalera en el tiempo de un levantamiento: cada récord de peso a `reps` o más, del primero al último, con la serie real
- * que lo logró: [{ peso, hechas, t, sesion, ultima }]. El último es la fila de la tabla para esas reps.
+ * La escalera en el tiempo de un levantamiento a `reps` exactas: cada récord de peso en series de ese número de reps, del
+ * primero al último: [{ peso, hechas, t, sesion, ultima }]. El último es el mayor peso levantado a esas reps.
  */
 export const recordsDe = (levantamiento, reps) => {
   const salida = [];
   let record = 0;
   for (const { sesion, t, series } of levantamiento?.grupo?.sesiones ?? []) {
-    let mejor = null;
-    for (const s of series) {
-      const peso = num(s.weight);
-      const hechas = num(s.reps);
-      if (hechas >= reps && peso > record && (!mejor || peso > mejor.peso || (peso === mejor.peso && hechas > mejor.hechas))) mejor = { peso, hechas };
-    }
-    if (!mejor) continue;
-    record = mejor.peso;
-    salida.push({ ...mejor, t, sesion, ultima: sesion === levantamiento.ultimaSesion });
+    const peso = Math.max(0, ...series.filter((s) => num(s.reps) === reps).map((s) => num(s.weight)));
+    if (peso <= record) continue;
+    record = peso;
+    salida.push({ peso, hechas: reps, t, sesion, ultima: sesion === levantamiento.ultimaSesion });
   }
   return salida;
+};
+
+/** El estimado actual (el 1RM del Coach) llevado a `reps` a RPE 10 y redondeado como en la portada; null si no hay. */
+export const estimadoA = (levantamiento, reps) => {
+  const peso = calcWorkWeight(levantamiento?.estimado, reps, 10);
+  return peso == null ? null : Math.round(peso * 2) / 2;
+};
+
+/** Las reps con que abre la hoja: las de la serie del mayor peso (si hay varias, la de más reps); con más de 12 o sin datos, 1. */
+export const repsDelMaximo = (levantamiento) => {
+  const series = (levantamiento?.grupo?.sesiones ?? []).flatMap((f) => f.series);
+  const reps = Math.max(0, ...series.filter((s) => num(s.weight) === levantamiento.peso).map((s) => num(s.reps)));
+  return REPS_HOJA.includes(reps) ? reps : 1;
 };
 
 const total = (history, grupos, entradas, ultimaSesion) => {

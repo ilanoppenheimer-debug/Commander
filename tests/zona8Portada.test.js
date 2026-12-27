@@ -5,8 +5,10 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vite
 import { createElement as h } from 'react';
 import { render, screen, fireEvent, waitFor, within, cleanup, act } from '@testing-library/react';
 import { instalarCloseWatcher } from './helpers/closeWatcherFalso.js';
-import { recordsDe, resumenDeMarcas } from '../src/utils/marcas.js';
+import { recordsDe, estimadoA, repsDelMaximo, resumenDeMarcas } from '../src/utils/marcas.js';
 import { discosHasta, resumenListo, calcularResumen, textoMarca, textoAntes, fechaLarga } from '../src/utils/portada.js';
+import { calcWorkWeight } from '../src/utils/strengthMath.js';
+import { numeroDelCoach } from '../src/utils/progresoData.js';
 import { setTracked1RM } from '../src/constants/exerciseMetadata.js';
 
 vi.mock('../src/services/googleDriveService', async (io) => ({ ...(await io()), isSignedIn: async () => false, performDriveBackup: async () => {} }));
@@ -65,20 +67,39 @@ const montar = async ({ history = HISTORIA, blocks = [], nuevo = true } = {}) =>
 describe('lógica', () => {
   const lift = (history, name) => resumenDeMarcas(history).total.levantamientos.find((l) => l.name === name);
 
-  it('récords de un levantamiento a N reps o más, desde el primero, con la serie real', () => {
-    const banca = lift(HISTORIA, 'Press Banca');
-    const corto = (reps) => recordsDe(banca, reps).map((r) => [r.peso, r.hechas, r.ultima]);
-    expect(corto(1)).toEqual([[70, 5, false], [80, 6, false], [95, 1, true]]);
-    expect(corto(5)).toEqual([[70, 5, false], [80, 6, false], [82.5, 5, true]]);
-    expect(corto(8)).toEqual([[75, 8, false]]);
-    expect(corto(10)).toEqual([]);
-    for (const reps of [1, 2, 3, 5, 8]) expect(recordsDe(banca, reps).at(-1).peso).toBe(banca.tabla.find((f) => f.reps === reps).peso);
+  // 180 × 3, 120 × 9 y 90 × 5, recientes: cada fila es de reps exactas.
+  const EXACTAS = [sesion(20, ex('Sentadilla', s(180, 3))), sesion(10, ex('Sentadilla', s(120, 9))), sesion(2, ex('Sentadilla', s(90, 5)))];
+
+  it('reps exactas: 180 en 3, 90 en 5, 120 en 9 y estimado en 1 y 2, el del Coach a RPE 10', () => {
+    const sq = lift(EXACTAS, 'Sentadilla');
+    const real = (reps) => recordsDe(sq, reps).at(-1)?.peso ?? null;
+    expect([1, 2, 3, 4, 5, 9].map(real)).toEqual([null, null, 180, null, 90, 120]);
+    const orm = numeroDelCoach(EXACTAS, { name: 'Sentadilla', equipment: 'barbell' });
+    expect(sq.estimado).toBe(orm);
+    for (const reps of [1, 2, 4]) expect(estimadoA(sq, reps)).toBe(Math.round(calcWorkWeight(orm, reps, 10) * 2) / 2);
+    expect(estimadoA(sq, 1)).toBe(orm); expect(estimadoA(sq, 2)).toBeLessThan(orm);
+    expect(sq.peso).toBe(180); expect(repsDelMaximo(sq)).toBe(3);
   });
 
-  it('mismo peso dos veces en la sesión: las reps más altas; repetirlo después no es récord; sin implemento cuenta como barra', () => {
-    const h1 = [sesion(9, ex('Sentadilla', s(100, 3), s(100, 5))), sesion(5, ex('Sentadilla', s(100, 8))), sesion(1, { name: 'Sentadilla', sets: [s(105, 2)] })];
-    expect(recordsDe(lift(h1, 'Sentadilla'), 1).map((r) => [r.peso, r.hechas])).toEqual([[100, 5], [105, 2]]);
+  it('récords a N reps exactas, desde el primero; repetir el peso no es récord; sin implemento cuenta como barra', () => {
+    const h1 = [sesion(9, ex('Sentadilla', s(100, 3), s(100, 5))), sesion(5, ex('Sentadilla', s(100, 5), s(130, 8))), sesion(1, { name: 'Sentadilla', sets: [s(105, 5), { ...s(200, 5), type: 'warmup' }, { ...s(210, 5), completed: false }] })];
+    expect(recordsDe(lift(h1, 'Sentadilla'), 5).map((r) => [r.peso, r.hechas, r.ultima])).toEqual([[100, 5, false], [105, 5, true]]);
     expect(recordsDe(lift(h1, 'Peso Muerto'), 1)).toEqual([]);
+  });
+
+  it('abre en las reps del máximo: con varias, la de más reps; con más de 12 o sin datos, en 1', () => {
+    const con = (...series) => repsDelMaximo(lift([sesion(9, ex('Sentadilla', s(100, 1))), sesion(2, ex('Sentadilla', ...series))], 'Sentadilla'));
+    expect(con(s(150, 2), s(150, 4))).toBe(4);
+    expect(con(s(150, 4), s(150, 15))).toBe(1);
+    expect(repsDelMaximo(lift([], 'Sentadilla'))).toBe(1);
+  });
+
+  it('máximo de hace más de 12 semanas: sigue en sus reps; sin series recientes no hay estimado', () => {
+    const viejo = lift([sesion(200, ex('Sentadilla', s(180, 3)))], 'Sentadilla');
+    expect(recordsDe(viejo, 3).at(-1).peso).toBe(180); expect(repsDelMaximo(viejo)).toBe(3);
+    expect(viejo.estimado).toBeNull(); expect(estimadoA(viejo, 1)).toBeNull();
+    const conReciente = lift([sesion(200, ex('Sentadilla', s(180, 3))), sesion(2, ex('Sentadilla', s(100, 5)))], 'Sentadilla');
+    expect(estimadoA(conReciente, 1)).toBeLessThan(180); expect(recordsDe(conReciente, 3).at(-1).peso).toBe(180);
   });
 
   it('discos: exactos, sin pasarse si no se arma, nada bajo la barra, y hasta donde alcance el inventario', () => {
@@ -167,23 +188,75 @@ describe('portada', () => {
     expect(screen.getByTestId('ultima-marca').innerHTML).not.toContain('text-volt');
   });
 
-  it('la hoja de un levantamiento abre siempre en 1; el selector cambia barra, récord y lista; «atrás» la cierra', async () => {
-    await montar();
-    click(barras()[1]);
-    const hoja = () => within(dialogo('Press Banca'));
-    const elegido = () => hoja().getAllByRole('button', { pressed: true }).map((b) => b.textContent);
-    expect(elegido()).toEqual(['1 rep']);
-    expect(hoja().getByTestId('serie-record').textContent).toContain('95 × 1');
-    expect(hoja().getByRole('list', { name: 'Récords' }).children).toHaveLength(3);
-    click(hoja().getByRole('button', { name: '5 reps' }));
-    expect(elegido()).toEqual(['5 reps']); expect(hoja().getByTestId('serie-record').textContent).toContain('82,5 × 5');
-    click(hoja().getByRole('button', { name: '8 reps' })); // un solo récord: un punto
+  const EXACTA = [sesion(20, ex('Sentadilla', s(180, 3))), sesion(10, ex('Sentadilla', s(120, 9))), sesion(2, ex('Sentadilla', s(90, 5)))];
+  const abrir = (i) => { click(barras()[i]); return () => within(dialogo(['Sentadilla', 'Press Banca', 'Peso Muerto'][i])); };
+  const elegido = (hoja) => hoja().getAllByRole('button', { pressed: true }).map((b) => b.textContent);
+  const reps = (hoja, n) => click(hoja().getByRole('button', { name: new RegExp(`^${n} reps?(, sin series)?$`) }));
+  const peso = (hoja) => hoja().getByTestId('peso-barra').textContent;
+  const conColor = () => [...document.querySelectorAll('[role="dialog"] [data-plate]')].filter((d) => d.className.includes('bg-int-') || d.className.includes('bg-ic-')).length;
+
+  it('la hoja abre en las reps del máximo; reps exactas reales; «atrás» la cierra y vuelve a abrir igual', async () => {
+    await montar({ history: EXACTA });
+    const hoja = abrir(0);
+    expect(elegido(hoja)).toEqual(['3reps']); expect(peso(hoja)).toBe('180');
+    expect(hoja().getByTestId('serie-record').textContent).toContain('180 × 3');
+    expect(conColor()).toBeGreaterThan(0);
+    reps(hoja, 5); expect(peso(hoja)).toBe('90');
     expect(hoja().getByTestId('escalera-tiempo').querySelectorAll('circle')).toHaveLength(1);
-    click(hoja().getByRole('button', { name: '10 reps' }));
-    expect(hoja().queryByTestId('serie-record')).toBeNull(); expect(hoja().queryByTestId('escalera-tiempo')).toBeNull();
-    expect(hoja().getByRole('status').textContent).toBe('Sin datos');
-    await cw.atras(); expect(dialogo('Press Banca')).toBeNull();
-    click(barras()[1]); expect(elegido()).toEqual(['1 rep']);
+    reps(hoja, 9); expect(peso(hoja)).toBe('120'); expect(hoja().getByRole('list', { name: 'Récords' }).children).toHaveLength(1);
+    await cw.atras(); expect(dialogo('Sentadilla')).toBeNull();
+    expect(elegido(abrir(0))).toEqual(['3reps']);
+  });
+
+  it('sin series de N: estimado con «≈», discos solo con borde, sin escalera ni fila, y se dice que es estimado', async () => {
+    await montar({ history: EXACTA });
+    const hoja = abrir(0);
+    const alto = () => hoja().getByTestId('detalle-reps').className;
+    const antes = alto();
+    expect(antes).toContain('h-[calc('); // alto fijo, no el de su contenido
+    for (const n of [1, 2]) {
+      reps(hoja, n);
+      expect(peso(hoja)).toMatch(/^≈\d/); expect(hoja().getByTestId('peso-barra').className).toContain('text-ic-muted');
+      expect(hoja().getByRole('status').textContent).toMatch(new RegExp(`^Estimado actual: [\\d,]+ kg\\. Sin series de ${n} reps?$`));
+      expect(hoja().getByText('ESTIMADO ACTUAL')).toBeTruthy();
+      expect(conColor()).toBe(0); expect(document.querySelector('[role="dialog"] [data-plate]').className).toContain('border-ic-faint');
+      expect(hoja().queryByTestId('serie-record')).toBeNull(); expect(hoja().queryByTestId('escalera-tiempo')).toBeNull();
+    }
+    expect(alto()).toBe(antes);
+  });
+
+  it('doce botones; los que no tienen series solo con borde y lo dicen', async () => {
+    await montar({ history: EXACTA });
+    const hoja = abrir(0);
+    const botones = within(hoja().getByRole('group', { name: 'Repeticiones' })).getAllByRole('button');
+    expect(botones).toHaveLength(12);
+    for (const b of botones) expect(b.className).toContain('h-11 w-11 shrink-0');
+    expect(botones.filter((b) => !b.getAttribute('aria-label').endsWith('sin series')).map((b) => b.getAttribute('aria-label'))).toEqual(['3 reps', '5 reps', '9 reps']);
+    expect(botones[4].className).toContain('bg-ic-bg text-ic-text'); expect(botones[3].className).toContain('border-ic-line text-ic-faint');
+  });
+
+  it('sin series ni estimado: barra vacía, «—» y el aviso', async () => {
+    await montar({ history: [sesion(200, ex('Sentadilla', s(180, 3)))] });
+    const hoja = abrir(0);
+    reps(hoja, 1);
+    expect(peso(hoja)).toBe('—'); expect(hoja().getByRole('status').textContent).toBe('Sin series de 1 rep');
+    expect(hoja().queryByText('ESTIMADO ACTUAL')).toBeNull(); expect(document.querySelector('[role="dialog"] [data-plate]')).toBeNull();
+    reps(hoja, 3); expect(peso(hoja)).toBe('180');
+  });
+
+  it('el elegido queda a la vista en la fila que se desliza', async () => {
+    const medidas = { offsetLeft: function () { const i = [...(this.parentElement?.children ?? [])].indexOf(this); return this.getAttribute('aria-pressed') == null ? 0 : i * 50; }, offsetWidth: () => 44, clientWidth: () => 280 };
+    const previas = Object.fromEntries(Object.keys(medidas).map((k) => [k, Object.getOwnPropertyDescriptor(HTMLElement.prototype, k)]));
+    for (const [k, v] of Object.entries(medidas)) Object.defineProperty(HTMLElement.prototype, k, { configurable: true, get() { return v.call(this); } });
+    try {
+      await montar({ history: [sesion(2, ex('Sentadilla', s(100, 11)))] });
+      const hoja = abrir(0);
+      const fila = hoja().getByRole('group', { name: 'Repeticiones' });
+      expect(fila.scrollLeft).toBeGreaterThanOrEqual(10 * 50 + 44 - 280);
+      reps(hoja, 1); expect(fila.scrollLeft).toBeLessThanOrEqual(0);
+    } finally {
+      for (const [k, d] of Object.entries(previas)) if (d) Object.defineProperty(HTMLElement.prototype, k, d); else delete HTMLElement.prototype[k];
+    }
   });
 
   it('desde la hoja: la serie abre su sesión y «Ver progreso» abre Progreso encima; «atrás» deshace en orden', async () => {

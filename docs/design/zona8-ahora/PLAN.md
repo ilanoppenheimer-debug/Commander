@@ -42,17 +42,21 @@ De arriba abajo:
 4. **Tres barras cargadas**, una por levantamiento, con su máximo real. En la portada no se eligen reps: el peso al centro, los discos reales a cada lado y el nombre debajo.
    - Los discos salen de la misma cuenta y el mismo inventario que usa el dibujo de la sesión, con sus colores. Si el peso no se puede armar exacto, el dibujo se acerca sin pasarse; el número siempre es el real.
    - Con muchos discos se angostan para caber, no se achican de alto. Probar de 20 a 350 kg.
+   - Medidas: el disco más grande, 64 px (76 % del primer diseño); el peso, 48 px; el nombre, 14 px, bajo la barra sin montarse. Al menos 28 px entre los discos de una barra y los de la siguiente, y 20 px entre el total y la primera. La hoja usa la misma barra.
    - Sin dato: la barra vacía y «—».
    - Tocar una abre su hoja.
 5. **La última marca**, en una tarjeta: «82,5 × 5», el ejercicio y «antes 80 × 6», con una **escalera** de cómo subió ese récord a esas reps (hasta 6 escalones; con menos de 2, sin escalera). Dice NUEVA MARCA en volt solo si es de la última sesión; si no, ÚLTIMA MARCA en gris y la escalera en `ic-text`. Tocarla abre la sesión. Sin marcas, no aparece.
 6. Bajo la tarjeta, si hay más: «Ver marcas», una hoja con la lista completa, de la más nueva a la más antigua. Tocar una abre su sesión.
 
-**La hoja de un levantamiento:** el nombre, un selector de reps (1, 2, 3, 5, 8, 10), la barra cargada con el mejor peso a **esas reps o más** (la tabla de la sección 1) y una **escalera en el tiempo**: cada récord a esas reps, desde el primero.
-- Abre siempre en 1, que es lo que muestra la portada.
-- El selector: opciones de 44 px; la elegida en blanco, con «REP» o «REPS».
+**La hoja de un levantamiento:** el nombre, un selector de reps (1 a 12), la barra cargada y una **escalera en el tiempo**. Usa **reps exactas**, no «esas reps o más» (la tabla y las escaleras de la sección 1 no cambian, ni la portada, el total o las marcas). Las reglas de qué serie cuenta y de sin implemento son las de la sección 1.
+- **Con series de N reps:** el mayor peso en series de exactamente N; la escalera con cada récord a esas reps desde el primero; debajo, la serie («130 × 3») y su fecha, que abre su sesión.
+- **Sin series de N:** el estimado actual, que es el 1RM de `numeroDelCoach` llevado a N reps con `calcWorkWeight` a RPE 10 y redondeado como el «Estimado actual» de la portada. Se ve distinto: número en `ic-muted` con «≈», discos solo con borde `ic-faint`, «ESTIMADO ACTUAL» y «Sin series de N reps». Sin escalera ni fila. Los lectores de pantalla oyen que es estimado.
+- **Sin series ni estimado** (el estimado mira 12 semanas): la barra vacía, «—» y «Sin series de N reps».
+- Botones de 44 px en una fila que se desliza. Con series: fondo `ic-bg` y texto `ic-text`. Sin ellas: solo borde `ic-line` y texto `ic-faint`, y se dice al lector de pantalla. El elegido va en blanco, con «REP» o «REPS» bajo el número, y queda siempre a la vista. Ningún botón cambia de tamaño.
+- Abre en las reps de la serie que da el máximo de la portada; si hay varias con ese peso, la de más reps. Con más de 12 o sin datos, en 1.
+- La hoja mantiene el mismo alto al cambiar de reps.
 - La escalera va por fecha, con los meses abajo, y llega hasta hoy. Solo llevan número el primer récord y el último. El último va en volt solo si es de la última sesión; si no, en `ic-text`.
-- Con un solo récord: un punto y su peso. Sin datos a esas reps: la barra vacía y «—», sin gráfico.
-- Debajo, la serie real de ese récord («130 × 4», aunque estés en 3) y su fecha; toca → su sesión.
+- Con un solo récord: un punto y su peso.
 - «Ver progreso» abre Progreso encima, como desde el detalle.
 - Para lectores de pantalla, los récords como lista.
 

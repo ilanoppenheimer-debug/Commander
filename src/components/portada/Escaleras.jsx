@@ -38,7 +38,7 @@ export function EscaleraTiempo({ records, hoy = Date.now() }) {
     <text x={Math.min(304, Math.max(20, x(r.t)))} y={y(r.peso) - 13} textAnchor="middle" className={`font-cond font-extrabold ${destacado ? (r.ultima ? 'fill-volt' : 'fill-ic-text') : 'fill-ic-text'}`} fontSize={destacado ? 22 : 18}>{coma(r.peso)}</text>
   );
   return (
-    <svg aria-hidden="true" data-testid="escalera-tiempo" viewBox="0 0 324 176" className="mt-1 block w-full max-h-[28vh] text-ic-text">
+    <svg aria-hidden="true" data-testid="escalera-tiempo" viewBox="0 0 324 176" className="mt-1 block w-full h-[min(170px,26vh)] shrink-0 text-ic-text">
       {!solo && <path d={`${linea}V154H16Z`} fill="currentColor" opacity="0.06" />}
       {!solo && <path d={linea} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinejoin="round" />}
       {puntos.map(([px, py], i) => <circle key={i} cx={px} cy={py} r={i === puntos.length - 1 ? 6 : 4.5} className={`fill-ic-surface ${i === puntos.length - 1 && ultimo.ultima ? 'stroke-volt' : 'stroke-ic-text'}`} strokeWidth="2.5" />)}

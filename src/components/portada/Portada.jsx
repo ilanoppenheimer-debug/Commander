@@ -65,10 +65,10 @@ export default function Portada({ activeBlocks, history, cargando = false, barWe
               {total.estimado != null && <span className="block">{`Estimado actual ${redondo(total.estimado)}`}</span>}
             </span>
           </div>
-          {total.levantamientos.map((l) => (
-            <button key={l.name} type="button" onClick={() => setHoja(l.name)} data-testid="levantamiento" aria-label={`${l.name}: ${l.peso == null ? 'sin dato' : `${coma(l.peso)} kg`}`} className="mt-1 block w-full">
+          {total.levantamientos.map((l, i) => (
+            <button key={l.name} type="button" onClick={() => setHoja(l.name)} data-testid="levantamiento" aria-label={`${l.name}: ${l.peso == null ? 'sin dato' : `${coma(l.peso)} kg`}`} className={`block w-full ${i ? 'mt-2.5' : 'mt-5'}`}>
               <BarraCargada peso={l.peso} barra={barra} stock={stock} />
-              <span className="relative -mt-2 block text-center font-cond font-extrabold text-[15px] leading-none tracking-[1.2px] uppercase text-ic-muted">{l.name}</span>
+              <span className="mt-1.5 block text-center font-cond font-extrabold text-[14px] leading-[14px] tracking-[1.2px] uppercase text-ic-muted">{l.name}</span>
             </button>
           ))}
         </>
