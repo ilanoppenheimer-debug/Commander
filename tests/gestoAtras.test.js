@@ -56,12 +56,12 @@ const montar = async ({ nuevo = true, texto = '', historia = true, activeTab } =
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: async () => texto, writeText: async () => {} } });
   render(h(App));
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
-  if (nuevo && !activeTab) await screen.findByRole('button', { name: /PEGAR RUTINA/ });
+  if (nuevo && !activeTab) await screen.findByTestId('go-iniciar');
 };
 const irAHistorial = async () => { click(tab('Historial')); await screen.findAllByText('TORSO'); };
 const abrirDetalle = async () => { await irAHistorial(); click(screen.getAllByText('TORSO')[0]); return screen.findByTestId('detalle'); };
 const detalle = () => screen.queryByTestId('detalle');
-const enRutinas = () => !!screen.queryByRole('button', { name: /PEGAR RUTINA/ });
+const enAhora = () => tab('Ahora').getAttribute('aria-current') === 'page';
 
 describe('pestañas', () => {
   it('en la primera no hay watcher (sale de la app); en otra, «atrás» vuelve a la primera', async () => {
@@ -70,7 +70,7 @@ describe('pestañas', () => {
     for (const nombre of ['Historial', 'Bloques', 'Fuerza']) {
       click(tab(nombre)); await unWatcher(); expect(await watchers()).toBe(1);
       await atrasTocado();
-      expect(enRutinas()).toBe(true);
+      expect(enAhora()).toBe(true);
       expect(await watchers()).toBe(0);
     }
     expect(await atrasTocado()).toBe(false);
@@ -84,7 +84,7 @@ describe('pestañas', () => {
     expect(screen.getByRole('button', { name: 'Finalizar' })).toBeTruthy(); // al iniciar se entra
     await unWatcher(); await atrasTocado();
     expect(screen.queryByRole('button', { name: 'Finalizar' })).toBeNull();
-    expect(screen.getByTestId('sesion-en-curso')).toBeTruthy();
+    expect(enAhora()).toBe(true);
     expect(await watchers()).toBe(0);
     expect(await atrasTocado()).toBe(false); // sale de la app
     click(screen.getByRole('button', { name: 'Volver a la sesión' }));
@@ -97,7 +97,7 @@ describe('pestañas', () => {
     act(() => { sessions.useSessionStore.getState().startSession(RUTINA); });
     await irAHistorial(); await unWatcher();
     await atrasTocado();
-    expect(screen.getByTestId('sesion-en-curso')).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Finalizar' })).toBeNull();
+    expect(enAhora()).toBe(true); expect(screen.queryByRole('button', { name: 'Finalizar' })).toBeNull();
   });
 });
 
@@ -112,7 +112,7 @@ describe('pila: solo lo de más arriba', () => {
     await atrasTocado();
     expect(detalle()).toBeNull(); expect(screen.getAllByText('TORSO').length).toBeGreaterThan(0);
     await atrasTocado();
-    expect(enRutinas()).toBe(true);
+    expect(enAhora()).toBe(true);
   });
 
   it('Escape llega por el mismo camino: una pulsación cierra una sola cosa', async () => {
@@ -122,7 +122,7 @@ describe('pila: solo lo de más arriba', () => {
     await cw.escape();
     expect(screen.queryByRole('button', { name: 'Borrar sesión' })).toBeNull(); expect(detalle()).toBeTruthy();
     await cw.escape();
-    expect(detalle()).toBeNull(); expect(enRutinas()).toBe(false);
+    expect(detalle()).toBeNull(); expect(enAhora()).toBe(false);
   });
 
   it('confirmación sobre el detalle: «atrás» es Cancelar', async () => {
@@ -232,7 +232,7 @@ describe('pegar rutina', () => {
   const md = () => routineMd({ header: 'nombre: LEGS', exercises: [exBlock({ name: 'Press Banca', bullets: ['equipo: barbell', 'descanso: 180'], rows: [['top', '80', '5', '8', '180s']] })] });
   const hoja = () => screen.queryByTestId('coach-import');
   const cuadro = () => screen.getByRole('textbox', { name: 'Rutina' });
-  const pegar = async (texto) => { await montar({ texto, historia: false }); click(boton(/PEGAR RUTINA/)); await waitFor(() => expect(hoja()).toBeTruthy()); };
+  const pegar = async (texto) => { await montar({ texto, historia: false }); click(boton(/^Iniciar entrenamiento/)); click(boton(/PEGAR RUTINA/)); await waitFor(() => expect(hoja()).toBeTruthy()); };
 
   it('cuadro vacío: cierra sin preguntar', async () => {
     await pegar('');
@@ -259,7 +259,7 @@ describe('pegar rutina', () => {
     await atrasTocado();
     await waitFor(() => expect(confirmacion()).toBeTruthy());
     await atrasTocado();
-    click(screen.getByRole('button', { name: 'Cerrar' }));
+    click(within(hoja()).getByRole('button', { name: 'Cerrar' }));
     expect(hoja()).toBeNull(); expect(confirmacion()).toBeNull();
   });
 });
@@ -340,12 +340,12 @@ describe('hojas del Historial', () => {
     await irAHistorial();
     click(boton('Filtrar'));
     await atrasTocado();
-    expect(dialogo('Filtrar')).toBeNull(); expect(enRutinas()).toBe(false);
+    expect(dialogo('Filtrar')).toBeNull(); expect(enAhora()).toBe(false);
     click(screen.getByRole('tab', { name: /Progreso/ }));
     click(screen.getByRole('button', { name: /Otros/ }));
     expect(dialogo('Ejercicios')).toBeTruthy();
     await atrasTocado();
-    expect(dialogo('Ejercicios')).toBeNull(); expect(enRutinas()).toBe(false);
+    expect(dialogo('Ejercicios')).toBeNull(); expect(enAhora()).toBe(false);
   });
 });
 

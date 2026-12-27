@@ -138,7 +138,7 @@ describe('historial en pantalla', () => {
     buscar('legs'); expect(filas()).toHaveLength(2);
     click(screen.getByRole('tab', { name: 'Progreso' }));
     expect(filas()).toHaveLength(0); expect(screen.getAllByText('Sentadilla').length).toBeGreaterThan(0);
-    click(boton('Rutinas')); click(boton('Historial'));
+    click(boton('Ahora')); click(boton('Historial'));
     expect(screen.getByRole('tab', { name: 'Progreso' }).getAttribute('aria-selected')).toBe('true');
     click(screen.getByRole('tab', { name: 'Sesiones' }));
     expect(filas()).toHaveLength(2); expect(screen.getByTestId('aplicados').textContent).toContain('1 año');
@@ -152,7 +152,7 @@ describe('historial en pantalla', () => {
 
   it('«Descargar respaldo» está en Ajustes → Datos', async () => {
     await montar();
-    click(boton('Rutinas')); click(await screen.findByRole('button', { name: 'Configuración' }));
+    click(boton('Ahora')); click(await screen.findByRole('button', { name: 'Configuración' }));
     click(await screen.findByRole('button', { name: 'Datos' }));
     expect(await screen.findByRole('button', { name: /Descargar respaldo/ })).toBeTruthy();
   });

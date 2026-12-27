@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// Zona 4, R1: la pestaña Rutinas con «Diseño nuevo». El viejo lo fija routinesGolden.test.js.
+// Zona 4, R1, y zona 8: lo que era la pestaña Rutinas con «Diseño nuevo» vive en la portada (encabezado y bloques) y en el menú
+// del botón (acciones y plantillas). El viejo lo fija routinesGolden.test.js.
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { createElement } from 'react';
@@ -29,7 +30,7 @@ const COMPLETO = {
   history: [ses('h1', 'TORSO', 28, ['b1'], { durationSec: 4440 }), ses('h2', 'LEGS', 25, ['b1']), ses('h3', 'LEGS', 20, ['b1'])],
 };
 
-const montar = async ({ datos = COMPLETO, nuevo = true, ajustes = {} } = {}) => {
+const montar = async ({ datos = COMPLETO, nuevo = true, ajustes = {}, menu: abrirlo = true } = {}) => {
   vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date(AHORA));
   localStorage.clear(); sessions.cancelPendingSessionPersist(); sessions.useSessionStore.setState({ session: null, hydrated: false, lastDeleted: null });
   await Promise.all(db.tables.map((t) => t.clear()));
@@ -38,8 +39,9 @@ const montar = async ({ datos = COMPLETO, nuevo = true, ajustes = {} } = {}) => 
   for (const [k, v] of Object.entries(ajustes)) await setSetting(k, v);
   render(createElement(App));
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
-  if (nuevo) await screen.findByRole('button', { name: /COPIAR CONTEXTO/ });
-  if (nuevo && datos.history?.length) await waitFor(() => expect(screen.getByTestId('ultima')).toBeTruthy());
+  if (nuevo) await screen.findByTestId('go-iniciar');
+  if (nuevo && datos.history?.length) await screen.findByTestId('total');
+  if (nuevo && abrirlo) { click(screen.getByTestId('go-iniciar')); await screen.findByRole('button', { name: /COPIAR CONTEXTO/ }); }
 };
 const main = () => document.querySelector('main');
 const click = (el) => fireEvent.click(el);
@@ -63,39 +65,33 @@ describe('textos', () => {
   });
 });
 
-describe('Rutinas, diseño nuevo', () => {
-  it('encabezado propio, bloque con conteo por tipo, tarjetas, libre y última sesión; sin respaldo ni encabezado viejo', async () => {
+describe('portada y menú, diseño nuevo', () => {
+  it('portada: encabezado propio y bloque; las tarjetas en el menú; sin última sesión, respaldo ni encabezado viejo', async () => {
     await montar();
     expect(screen.getByRole('heading', { name: 'IRON CMDR' })).toBeTruthy(); expect(screen.queryByText('Iron Cmdr')).toBeNull();
-    expect(screen.getByTestId('bloque').textContent).toBe('6A · Resiliencia· sesión 3LEGS 2 · TORSO 1');
+    expect(screen.getByTestId('bloque').textContent).toBe('6A · ResilienciaSesión 3'); // el conteo por tipo queda en el reporte
     expect(boton(/COPIAR CONTEXTO/).className).toContain('bg-volt'); expect(boton(/PEGAR RUTINA/).className).not.toContain('bg-volt');
-    expect(screen.getByTestId('ultima').textContent).toBe('TORSOAyer · 74 min · 2 series');
+    expect(screen.queryByText('ÚLTIMA SESIÓN')).toBeNull();
     expect(screen.queryByText(/Respaldo completo/)).toBeNull();
     expect((await db.blocks.toArray())[0].name).toBe('Bloque 6A — Resiliencia'); // el dato no cambia
   });
 
-  it('con objetivo de sesiones «5/12»; dos bloques, uno por línea; sin bloque, nada', async () => {
-    await montar({ datos: { ...COMPLETO, blocks: [bloque('b1', 'Bloque 6A — Resiliencia', { sessionsTarget: 12 }), bloque('b2', 'Accesorios libres', { appliesTo: ['accessory'] })] } });
-    await waitFor(() => expect(screen.getAllByTestId('bloque').map((b) => b.textContent)).toEqual(['6A · Resiliencia· 3/12LEGS 2 · TORSO 1', 'Accesorios libres· sesión 0']));
+  it('con objetivo de sesiones «3/12»; dos bloques, uno por línea; sin bloque, nada', async () => {
+    await montar({ menu: false, datos: { ...COMPLETO, blocks: [bloque('b1', 'Bloque 6A — Resiliencia', { sessionsTarget: 12 }), bloque('b2', 'Accesorios libres', { appliesTo: ['accessory'] })] } });
+    await waitFor(() => expect(screen.getAllByTestId('bloque').map((b) => b.textContent)).toEqual(['6A · Resiliencia3/12', 'Accesorios libresSesión 0']));
     cleanup();
-    await montar({ datos: { ...COMPLETO, blocks: [] } });
+    await montar({ menu: false, datos: { ...COMPLETO, blocks: [] } });
     expect(screen.queryByTestId('bloque')).toBeNull();
   });
 
-  it('sin historial no hay «Última sesión»', async () => {
-    await montar({ datos: { routines: COMPLETO.routines } });
-    expect(screen.queryByText('ÚLTIMA SESIÓN')).toBeNull();
-  });
-
-  it('el bloque abre su reporte, la última sesión su detalle, PEGAR el importador, y el engranaje Ajustes', async () => {
+  it('el bloque abre su reporte, PEGAR el importador, y el engranaje Ajustes', async () => {
     await montar();
-    click(screen.getByTestId('ultima')); await screen.findByRole('button', { name: /Editar/ });
-    fireEvent.keyDown(document, { key: 'Escape' }); await waitFor(() => expect(screen.queryByRole('button', { name: /Editar/ })).toBeNull());
     click(boton(/PEGAR RUTINA/)); await screen.findByRole('dialog', { name: 'Pegar rutina' });
     cleanup();
-    await montar(); click(screen.getByTestId('bloque')); await screen.findByRole('heading', { name: 'Reporte de bloque' }); expect(screen.getByText('Bloque 6A — Resiliencia')).toBeTruthy();
+    await montar({ menu: false }); click(screen.getByTestId('bloque')); await screen.findByRole('heading', { name: 'Reporte de bloque' }); expect(screen.getByText('Bloque 6A — Resiliencia')).toBeTruthy();
+    expect(screen.getByRole('textbox').value).toContain('## Sesiones por tipo');
     cleanup();
-    await montar(); click(boton('Configuración')); await screen.findByText('Descanso fuera de la app');
+    await montar({ menu: false }); click(boton('Configuración')); await screen.findByText('Descanso fuera de la app');
     expect(screen.queryByText('Editor antes de iniciar')).toBeNull(); expect(screen.getByText('Descanso fuera de la app')).toBeTruthy();
   });
 
@@ -175,7 +171,7 @@ describe('Rutinas, diseño nuevo', () => {
     await montar({ datos: {} });
     expect(screen.queryByRole('button', { name: /Plantillas/ })).toBeNull();
     expect(screen.queryByText(/Se crean al importar/)).toBeNull();
-    expect(boton(/ENTRENAMIENTO LIBRE/).closest('div').parentElement.querySelectorAll('section')).toHaveLength(0);
+    expect(screen.getByRole('dialog', { name: 'Iniciar' }).querySelectorAll('section')).toHaveLength(0);
   });
 
   it('solo con archivadas sigue «Plantillas (0)» y al abrirla van directo, sin texto', async () => {
@@ -201,14 +197,14 @@ describe('barra inferior, diseño nuevo', () => {
   const botones = () => within(nav()).getAllByRole('button');
 
   it('sin sesión: cuatro íconos y el botón central en todas las pestañas, del mismo alto que en sesión; el encabezado de siempre solo en Bloques y Fuerza', async () => {
-    await montar();
-    for (const t of ['Historial', 'Bloques', 'Fuerza', 'Rutinas']) {
+    await montar({ menu: false });
+    for (const t of ['Historial', 'Bloques', 'Fuerza', 'Ahora']) {
       click(within(nav()).getByRole('button', { name: t }));
-      expect(botones().map((b) => b.getAttribute('aria-label'))).toEqual(['Rutinas', 'Historial', 'Bloques', 'Fuerza', 'Iniciar entrenamiento']);
+      expect(botones().map((b) => b.getAttribute('aria-label'))).toEqual(['Ahora', 'Historial', 'Bloques', 'Fuerza', 'Iniciar entrenamiento']);
       for (const b of botones().slice(0, 4)) { expect(b.className).toContain('h-[52px]'); expect(b.textContent).toBe(''); }
       expect(!!screen.queryByText('Iron Cmdr')).toBe(t === 'Bloques' || t === 'Fuerza'); // Historial trae el suyo (zona 6)
     }
-    click(boton('ENTRENAMIENTO LIBRE'));
+    click(boton('Iniciar entrenamiento')); click(boton('ENTRENAMIENTO LIBRE'));
     expect(nav().dataset.testid).toBe('bottom-nav-compact');
     for (const b of botones().filter((x) => x.getAttribute('aria-label') !== 'Ir a la serie en curso')) expect(b.className).toContain('h-[52px]');
     expect(screen.queryByRole('heading', { name: 'IRON CMDR' })).toBeNull();

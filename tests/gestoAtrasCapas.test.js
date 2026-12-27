@@ -228,15 +228,16 @@ describe('importar', () => {
 });
 
 describe('en la app', () => {
-  const enRutinas = () => !!screen.queryByRole('button', { name: /PEGAR RUTINA/ });
+  const enAhora = () => screen.getByRole('button', { name: 'Ahora' }).getAttribute('aria-current') === 'page';
   const montar = async () => {
     await setSetting('newDesign', true);
     render(h(App));
     await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
-    await screen.findByRole('button', { name: /PEGAR RUTINA/ });
+    await screen.findByTestId('go-iniciar');
   };
   const PLANTILLA = () => db.routines.add({ id: 'r1', name: 'PIERNA', lastPerformed: null, archived: false, exercises: [{ id: 1, name: 'Sentadilla', equipment: 'barbell', sets: [{ id: 's1', weight: 100, reps: 5 }] }] });
   const opciones = async () => {
+    if (!screen.queryByRole('dialog', { name: 'Iniciar' })) click(screen.getByRole('button', { name: /^Iniciar entrenamiento/ }));
     if (!screen.queryByRole('button', { name: 'Opciones de PIERNA' })) click(await screen.findByRole('button', { name: /^Plantillas \(/ }));
     click(await screen.findByRole('button', { name: 'Opciones de PIERNA' }));
   };
@@ -276,7 +277,7 @@ describe('en la app', () => {
     click(await screen.findByRole('button', { name: /Ver logs/ }));
     await screen.findByText('Logs del sistema');
     await atras(); expect(screen.queryByText('Logs del sistema')).toBeNull(); expect(enAjustes()).toBe(true);
-    await atras(); await waitFor(() => expect(enAjustes()).toBe(false)); expect(enRutinas()).toBe(true);
+    await atras(); await waitFor(() => expect(enAjustes()).toBe(false)); expect(enAhora()).toBe(true);
     expect(await watchers()).toBe(0);
   });
 

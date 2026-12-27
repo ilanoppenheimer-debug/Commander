@@ -3,7 +3,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeAll, afterEach } from 'vitest';
 import { createElement } from 'react';
-import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
+import { within, render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
 import { cycleState, copiadoHace, copyText, readCopiedAt, COPIED_AT_KEY } from '../src/components/routines/copyCycle.js';
 
 vi.mock('../src/services/logger', () => ({ logger: { debug() {}, info() {}, warn() {}, error() {} } }));
@@ -53,8 +53,9 @@ const montar = async ({ datos = DATOS, nuevo = true, conservar = false } = {}) =
   render(createElement(App));
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
   if (!nuevo) return;
+  click(await screen.findByRole('button', { name: /^Iniciar entrenamiento/ }));
   await screen.findByRole('button', { name: /PEGAR RUTINA/ });
-  if (datos.history?.length) await waitFor(() => expect(screen.getByTestId('ultima')).toBeTruthy());
+  if (datos.history?.length) await screen.findByTestId('total');
 };
 const boton = (name) => screen.getByRole('button', { name });
 const click = (el) => fireEvent.click(el);
@@ -142,7 +143,7 @@ describe('copiar con un toque', () => {
     // cambiar de pestaña no lo cancela
     click(boton('Historial')); soltar();
     await waitFor(() => expect(portapapeles).toHaveLength(1));
-    click(boton('Rutinas')); await waitFor(() => expect(copiado()).toBeTruthy());
+    click(boton('Ahora')); click(boton(/^Iniciar entrenamiento/)); await waitFor(() => expect(copiado()).toBeTruthy());
   });
 
   it('si no se puede generar: aviso y la tarjeta queda para reintentar', async () => {
@@ -202,7 +203,7 @@ describe('copiar con un toque', () => {
     click(boton('COPIAR')); await screen.findByText('COPIADO');
     expect(portapapeles.at(-1)).toBe('mi contexto');
     expect(screen.queryByRole('button', { name: /Compartir|Regenerar/ })).toBeNull();
-    click(boton('Cerrar')); expect(hoja()).toBeNull();
+    click(within(hoja()).getByRole('button', { name: 'Cerrar' })); expect(hoja()).toBeNull();
     click(boton('Ver')); await verHoja(); expect(caja().value).toBe('mi contexto'); // «el mismo que se copió»
     fuera(); expect(hoja()).toBeNull(); // sin editar, tocar fuera cierra
   });

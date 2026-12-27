@@ -42,6 +42,7 @@ const montar = async ({ datos = {}, nuevo = true, texto = md() } = {}) => {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: leer, writeText: async () => {} } });
   render(createElement(App));
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
+  if (nuevo) { click(await screen.findByRole('button', { name: /^Iniciar entrenamiento/ })); }
   if (nuevo) await screen.findByRole('button', { name: /PEGAR RUTINA/ });
   if (datos.routines?.length && nuevo) await screen.findByRole('button', { name: /^Plantillas/ });
 };
@@ -126,7 +127,7 @@ describe('pegar', () => {
 
   it('✕, Escape o tocar fuera con el cuadro vacío cierran; lo que se estaba leyendo se descarta', async () => {
     await montar(); leer.mockImplementation(async () => '');
-    for (const cerrar of [() => click(boton('Cerrar')), () => fireEvent.keyDown(document.body, { key: 'Escape' }), () => click(hoja())]) {
+    for (const cerrar of [() => click(within(hoja()).getByRole('button', { name: 'Cerrar' })), () => fireEvent.keyDown(document.body, { key: 'Escape' }), () => click(hoja())]) {
       await pegar('Pegar rutina'); cerrar(); expect(hoja()).toBeNull();
     }
   });
@@ -156,7 +157,7 @@ describe('nombres', () => {
     click(boton('Crear «Remo» como nuevo'));
     expect(screen.getByRole('heading', { name: 'Molinete Zzyzx' })).toBeTruthy();
     expect(screen.getByText('No está en tus ejercicios')).toBeTruthy(); expect(screen.getByText('2 de 2')).toBeTruthy();
-    click(boton('Cerrar'));
+    click(within(hoja()).getByRole('button', { name: 'Cerrar' }));
     expect(hoja()).toBeNull(); expect(await foto()).toBe(antes);
   });
 

@@ -48,7 +48,9 @@ const montar = async ({ plantillas = 1 } = {}) => {
   render(h(App));
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
   await screen.findByTestId('go-iniciar');
-  if (plantillas) await screen.findByRole('button', { name: new RegExp(`^Plantillas \\(${plantillas}\\)`) });
+  if (plantillas) { // las plantillas ya leídas
+    click(screen.getByTestId('go-iniciar')); await screen.findByRole('button', { name: new RegExp(`^Plantillas \\(${plantillas}\\)`) }); click(screen.getByTestId('go-iniciar'));
+  }
 };
 const abrir = () => { click(central()); return menu(); };
 const desplegar = () => click(enMenu().getByRole('button', { name: /^Plantillas/ }));

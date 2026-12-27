@@ -559,7 +559,7 @@ describe('corte en App por el interruptor', () => {
     expect(header()).toBeNull(); expect(screen.queryByText('Iron Cmdr')).toBeNull();
     expect(main().className).not.toMatch(/\bp-4\b|max-w-/); expect(main().className).toContain('bg-ic-bg');
     expect(main().parentElement.className).toContain('h-[100dvh]'); expect(main().className).toContain('min-h-0'); // <main> es el que se desplaza: la cabecera sticky se queda pegada
-    expect(screen.getByRole('button', { name: /Rutinas/ })).toBeTruthy(); // barra inferior
+    expect(screen.getByRole('button', { name: /Ahora/ })).toBeTruthy(); // barra inferior
     expect([...document.querySelectorAll('[data-plate]')].map((n) => Number(n.getAttribute('data-plate')))).toEqual([20]); // App pasa el inventario y la barra: 60 = 20 + 2×20
     fireEvent.click(screen.getByRole('button', { name: 'Opciones de la sesión' })); fireEvent.click(await screen.findByText('Ajustes')); await screen.findByText('Configuración', { selector: 'h2' }); // ⋯ de la cabecera nueva → Ajustes
     cleanup(); await mount(true);

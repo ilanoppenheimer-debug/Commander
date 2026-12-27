@@ -58,11 +58,12 @@ export function MenuIniciar({ abierto, inmediato = false, onClose, acciones, pla
 
   useEffect(() => {
     if (!abierto) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape' && !atrasManda()) onClose(); };
+    // Sin CloseWatcher: con ⋯ abierto o renombrando, Escape cierra eso y no el menú.
+    const onKey = (e) => { if (e.key === 'Escape' && !atrasManda() && !plantillas.editingTemplateId) onClose(); };
     document.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
-  }, [abierto, onClose]);
+  }, [abierto, onClose, plantillas.editingTemplateId]);
 
   // El foco entra a la tarjeta y, al cerrar, vuelve al botón (salvo que se haya ido a otra parte, como una pestaña).
   useEffect(() => {

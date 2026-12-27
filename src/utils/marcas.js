@@ -11,6 +11,7 @@ export const LEVANTAMIENTOS = ['sentadilla', 'press banca', 'peso muerto'].map(c
 export const REPS_TABLA = [1, 2, 3, 4, 5, 6, 8, 10, 12];
 export const MAX_REPS = 12; // con peso; sin lastre no hay tope
 export const ESCALONES = 6;
+export const REPS_HOJA = Array.from({ length: MAX_REPS }, (_, i) => i + 1); // los del selector de la hoja de un levantamiento
 
 const lista = (v) => (Array.isArray(v) ? v : []);
 const num = (v) => parseFloat(v) || 0;
@@ -60,6 +61,11 @@ const agrupar = (sesiones) => {
   return grupos;
 };
 const todasDe = (fila) => [...fila.series, ...fila.ajenas];
+// El RPE anotado en la serie de ese peso y esas reps; si hay varias, el menor. null sin anotar. Solo informa: no decide nada.
+const rpeDe = (series, peso, reps) => {
+  const anotados = series.filter((s) => num(s.weight) === peso && num(s.reps) === reps).map((s) => num(s.rpe)).filter((v) => v > 0);
+  return anotados.length ? Math.min(...anotados) : null;
+};
 
 // ── Total y tabla ───────────────────────────────────────────────────────────
 // Para cada número de reps de la tabla, el mayor peso con esas reps o más, y la primera vez que se logró.
@@ -74,6 +80,29 @@ const tablaDe = (grupo, ultimaSesion) => REPS_TABLA.flatMap((reps) => {
   return mejor ? [mejor] : [];
 });
 
+/**
+ * La escalera en el tiempo de un levantamiento a `reps` exactas: cada récord de peso en series de ese número de reps, del
+ * primero al último: [{ peso, hechas, rpe, t, sesion, ultima }]. El último es el mayor peso levantado a esas reps.
+ */
+export const recordsDe = (levantamiento, reps) => {
+  const salida = [];
+  let record = 0;
+  for (const { sesion, t, series } of levantamiento?.grupo?.sesiones ?? []) {
+    const peso = Math.max(0, ...series.filter((s) => num(s.reps) === reps).map((s) => num(s.weight)));
+    if (peso <= record) continue;
+    record = peso;
+    salida.push({ peso, hechas: reps, rpe: rpeDe(series, peso, reps), t, sesion, ultima: sesion === levantamiento.ultimaSesion });
+  }
+  return salida;
+};
+
+/** Las reps con que abre la hoja: las de la serie del mayor peso (si hay varias, la de más reps); con más de 12 o sin datos, 1. */
+export const repsDelMaximo = (levantamiento) => {
+  const series = (levantamiento?.grupo?.sesiones ?? []).flatMap((f) => f.series);
+  const reps = Math.max(0, ...series.filter((s) => num(s.weight) === levantamiento.peso).map((s) => num(s.reps)));
+  return REPS_HOJA.includes(reps) ? reps : 1;
+};
+
 const total = (history, grupos, entradas, ultimaSesion) => {
   const levantamientos = LEVANTAMIENTOS.map((name) => {
     const grupo = grupos.get(`${normalizeExerciseName(name)}|barbell`);
@@ -83,6 +112,7 @@ const total = (history, grupos, entradas, ultimaSesion) => {
     return {
       name, equipment: 'barbell', peso: mejor?.peso ?? null, t: mejor?.t ?? null, sesion: mejor?.sesion ?? null, tabla,
       estimado: entrada ? numeroDelCoach(history, entrada) : null,
+      grupo: grupo ?? null, ultimaSesion,
     };
   });
   const suma = (campo) => (levantamientos.every((l) => l[campo] != null) ? levantamientos.reduce((a, l) => a + l[campo], 0) : null);
@@ -127,7 +157,7 @@ const marcasDeRepeticiones = (grupo) => {
     const marca = mejorDe(candidatas, Math.max(0, ...previas.keys()));
     if (marca) {
       const { est, ...datos } = marca;
-      salida.push({ ...datos, tipo: cuerpo && marca.peso === 0 ? 'cuerpo' : 'peso', sesion: sesion.sesion, t: sesion.t });
+      salida.push({ ...datos, rpe: rpeDe(series, marca.peso, marca.reps), tipo: cuerpo && marca.peso === 0 ? 'cuerpo' : 'peso', sesion: sesion.sesion, t: sesion.t });
     }
     for (const s of todasDe(sesion).filter((x) => num(x.reps) > 0 && (cuerpo || num(x.weight) > 0))) {
       const w = num(s.weight);

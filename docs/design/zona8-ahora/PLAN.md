@@ -1,6 +1,6 @@
 # Zona 8 — «Ahora» y el botón central
 
-**Estado: A1 y A2 implementados; por hacer, L (logo), M (menú del botón) y A3 (portada).** Aprobado por Ilan (26 diciembre 2026). Mockups: `ahora.png` / `ahora.html`, y `boton.html` para el movimiento del menú. En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo»; con el viejo, 0 diff. Las cifras del mockup son inventadas.
+**Estado: A1, A2, L (logo), M (menú del botón) y A3 (portada) implementados.** Aprobado por Ilan (26 diciembre 2026). Mockups: `ahora.png` / `ahora.html`, y `boton.html` para el movimiento del menú. En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo»; con el viejo, 0 diff. Las cifras del mockup son inventadas.
 
 **La idea:** la primera pestaña muestra lo que has levantado y da un motivo para abrir la app sin ir a entrenar. El botón central es siempre «entrenar». Nada se repite entre los dos.
 
@@ -31,6 +31,7 @@ Funciones puras sobre el historial. **No se guarda nada:** se calculan al mostra
 - Con peso, solo de 1 a 12 reps. En peso corporal compite el lastre, y sin lastre no hay tope de reps.
 - Por tiempo: la serie más larga, si supera a todas las anteriores.
 - Una por ejercicio y sesión: si alguna supera el mayor peso de toda la historia del ejercicio, la más pesada; si no, la de mayor 1RM estimado y, sin estimado, la de más peso.
+- **RPE:** cada marca y cada récord lleva el RPE anotado en esa misma serie. Si en la sesión hay varias con ese peso y esas reps, el menor; una con RPE gana a una sin. Solo informa: no cambia qué es una marca, ni el récord, ni el orden. Las de tiempo no llevan.
 - Orden: de la más nueva a la más antigua. **En volt, solo las de la última sesión del historial.**
 - **Escalera de una marca:** los récords sucesivos a esas reps o más, del más antiguo al más nuevo. En peso corporal sin lastre y en «mismo peso, más reps», los escalones son reps con ese peso o más.
 
@@ -42,21 +43,26 @@ De arriba abajo:
 4. **Tres barras cargadas**, una por levantamiento, con su máximo real. En la portada no se eligen reps: el peso al centro, los discos reales a cada lado y el nombre debajo.
    - Los discos salen de la misma cuenta y el mismo inventario que usa el dibujo de la sesión, con sus colores. Si el peso no se puede armar exacto, el dibujo se acerca sin pasarse; el número siempre es el real.
    - Con muchos discos se angostan para caber, no se achican de alto. Probar de 20 a 350 kg.
+   - Medidas: el disco más grande, 64 px (76 % del primer diseño); el peso, 48 px; el nombre, 14 px, bajo la barra sin montarse. Al menos 28 px entre los discos de una barra y los de la siguiente, y 20 px entre el total y la primera. La hoja usa la misma barra.
    - Sin dato: la barra vacía y «—».
    - Tocar una abre su hoja.
-5. **La última marca**, en una tarjeta: «82,5 × 5», el ejercicio y «antes 80 × 6», con una **escalera** de cómo subió ese récord a esas reps (hasta 6 escalones; con menos de 2, sin escalera). Dice NUEVA MARCA en volt solo si es de la última sesión; si no, ÚLTIMA MARCA en gris y la escalera en `ic-text`. Tocarla abre la sesión. Sin marcas, no aparece.
+5. **La última marca**, en una tarjeta: «82,5 × 5», el ejercicio y «antes 80 × 6», con una **escalera** de cómo subió ese récord a esas reps (hasta 6 escalones; con menos de 2, sin escalera). El peso y las reps nunca se cortan: si falta espacio, se achica la escalera. Dice NUEVA MARCA en volt solo si es de la última sesión; si no, ÚLTIMA MARCA en gris y la escalera en `ic-text`. Tocarla abre la sesión. Sin marcas, no aparece.
 6. Bajo la tarjeta, si hay más: «Ver marcas», una hoja con la lista completa, de la más nueva a la más antigua. Tocar una abre su sesión.
 
-**La hoja de un levantamiento:** el nombre, un selector de reps (1, 2, 3, 5, 8, 10), la barra cargada con el mejor peso a **esas reps o más** (la tabla de la sección 1) y una **escalera en el tiempo**: cada récord a esas reps, desde el primero.
-- Abre siempre en 1, que es lo que muestra la portada.
-- El selector: opciones de 44 px; la elegida en blanco, con «REP» o «REPS».
+**El RPE** va al lado del récord, «130 × 3 RPE 8», en la tarjeta, en cada marca de «Ver marcas» y en la fila de la hoja: 14 px, `ic-muted`, con coma decimal («RPE 8,5»), y también lo oyen los lectores de pantalla. En «antes …» no va. Sin RPE anotado no se muestra nada, ni guion ni espacio.
+
+**La hoja de un levantamiento:** el nombre, un selector de reps (1 a 12), la barra cargada y una **escalera en el tiempo**. Usa **reps exactas**, no «esas reps o más» (la tabla y las escaleras de la sección 1 no cambian, ni la portada, el total o las marcas). Las reglas de qué serie cuenta y de sin implemento son las de la sección 1.
+- **Con series de N reps:** el mayor peso en series de exactamente N; la escalera con cada récord a esas reps desde el primero; debajo, la serie («130 × 3 RPE 8») y su fecha, que abre su sesión.
+- **Sin series de N:** la barra vacía, «—» y «Sin series de N reps». Sin escalera ni fila, y sin estimado: la hoja solo muestra lo levantado.
+- Botones de 44 px en una fila que se desliza. Con series: fondo `ic-bg` y texto `ic-text`. Sin ellas: solo borde `ic-line` y texto `ic-faint`, y se dice al lector de pantalla. El elegido va en blanco, con «REP» o «REPS» bajo el número, y queda siempre a la vista. Ningún botón cambia de tamaño.
+- Abre en las reps de la serie que da el máximo de la portada; si hay varias con ese peso, la de más reps. Con más de 12 o sin datos, en 1.
+- La hoja mantiene el mismo alto al cambiar de reps.
 - La escalera va por fecha, con los meses abajo, y llega hasta hoy. Solo llevan número el primer récord y el último. El último va en volt solo si es de la última sesión; si no, en `ic-text`.
-- Con un solo récord: un punto y su peso. Sin datos a esas reps: la barra vacía y «—», sin gráfico.
-- Debajo, la serie real de ese récord («130 × 4», aunque estés en 3) y su fecha; toca → su sesión.
+- Con un solo récord: un punto y su peso.
 - «Ver progreso» abre Progreso encima, como desde el detalle.
 - Para lectores de pantalla, los récords como lista.
 
-- Sin historial: una sola línea, «Aquí verás tus marcas», y nada más.
+- Sin historial: IRON CMDR, ⚙ y los bloques activos, y debajo una sola línea, «Aquí verás tus marcas».
 - Todo cabe a 360×760. A 360×640 se desplaza y la última fila no queda tapada por el botón.
 - Peso siempre en kg, con coma.
 
@@ -81,6 +87,7 @@ De arriba abajo:
 
 **Contenido de INICIAR:** lo que hoy está en Rutinas, con las mismas piezas y el mismo comportamiento: rutina lista (primero), copiar contexto, pegar rutina, entrenamiento libre y Plantillas (se despliega ahí mismo, con ⋯). Se cierra al iniciar. Al copiar el contexto queda abierta, para ver «Contexto copiado».
 - Lo que hoy lleva a Rutinas («Iniciar» del Historial vacío, plantilla creada) abre este menú; una plantilla creada, con Plantillas desplegado.
+- **Desde A3, con una sesión en curso, copiar contexto y las plantillas (renombrar, archivar, borrar, archivadas) esperan a que termine la sesión:** ya no hay pestaña donde usarlos. Si se crea una plantilla desde el Historial con una sesión en curso, se queda en el Historial y solo sale el aviso «Plantilla creada».
 - La sección ÚLTIMA SESIÓN desaparece: está en Historial.
 
 **La espalda:** `espalda.svg`, en esta carpeta: silueta llena con pocos cortes, simplificada a partir de una imagen que Ilan generó con IA. Un solo path (5 KB), sin dependencias, en un archivo aparte.

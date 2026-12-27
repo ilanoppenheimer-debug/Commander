@@ -75,6 +75,28 @@ describe('qué es marca', () => {
   });
 });
 
+describe('RPE de la marca', () => {
+  const rpe = (v) => ({ rpe: v });
+  it('es el de su serie; con dos iguales el menor, y una con RPE gana a una sin', () => {
+    const uno = (...series) => de([banca(9, s(75, 5)), banca(2, ...series)])[0];
+    expect(uno(s(80, 5, rpe(9)), s(70, 5, rpe(6))).rpe).toBe(9);
+    for (const par of [[9, '8.5'], ['8.5', 9], [0, 8.5], [8.5, '']]) expect(uno(...par.map((v) => s(80, 5, rpe(v)))).rpe).toBe(8.5);
+    for (const sin of [0, '', undefined]) expect(uno(s(80, 5, rpe(sin))).rpe).toBeNull();
+  });
+  it('no cambia qué es marca ni el orden: igualar con menos RPE no cuenta', () => {
+    expect(de([banca(9, s(80, 5, rpe(10))), banca(2, s(80, 5, rpe(6)))])).toEqual([]);
+    const h = (v) => [banca(20, s(70, 5, rpe(v))), banca(9, s(75, 5, rpe(v))), banca(2, s(80, 5, rpe(v)))];
+    expect(de(h(6)).map(corta)).toEqual(de(h(0)).map(corta));
+  });
+  it('peso corporal lleva RPE; por tiempo, no', () => {
+    setTracked1RM('Dominadas', true); setTracked1RM('Plancha', true); saveExerciseMeta('Plancha', { measurement: 'time' });
+    const dom = (d, reps) => sesion(d, ex('Dominadas', 'bodyweight', s('', reps, rpe(9))));
+    expect(de([dom(9, 8), dom(2, 10)])[0].rpe).toBe(9);
+    const p = (d, seconds) => sesion(d, ex('Plancha', 'bodyweight', { seconds, completed: true, rpe: 8 }));
+    expect(de([p(9, 60), p(2, 90)])[0].rpe).toBeUndefined();
+  });
+});
+
 describe('orden y «nueva»', () => {
   it('de la más nueva a la más antigua; solo la última sesión del historial es nueva, también el mismo día', () => {
     const h = [banca(9, s(60, 5)), banca(2.1, s(70, 5)), banca(2, s(75, 5))];
