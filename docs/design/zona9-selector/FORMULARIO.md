@@ -1,6 +1,6 @@
 # Zona 9 — Crear y editar un ejercicio
 
-**Estado: por hacer.** Aprobado por Ilan (27 diciembre 2026). Mockup: `formulario.png` / `formulario.html`. Solo con «Diseño nuevo»; con el viejo, 0 diff.
+**Estado: implementado.** Aprobado por Ilan (27 diciembre 2026). Mockup: `formulario.png` / `formulario.html`. Solo con «Diseño nuevo»; con el viejo, 0 diff.
 
 Se crean pocos ejercicios. La **familia** es lo que mantiene la lista ordenada: va arriba y la app la propone.
 
@@ -19,7 +19,7 @@ Pantalla completa, de arriba a abajo:
 **El nombre ya existe:** «Ya existe **X**» y un botón «Usar ese». No se puede crear.
 **Se parece a otro:** «¿Es **X**?», «Sí, usar ese» y «No, es otro», que además pone la familia de X, como hoy.
 
-**Familia propuesta:** si no hay familia elegida y el nombre contiene entero el de una existente («Remo con cable bajo» → Remo), la fila muestra «¿Remo?». Tocarlo la elige. Nunca se pone sola. Si hay varias, la de nombre más largo; si ninguna calza, nada.
+**Familia propuesta:** si no hay familia elegida y el nombre contiene entero el de una existente («Remo con cable bajo» → Remo), la fila muestra «¿Remo?». Tocarlo la elige. Nunca se pone sola. Si hay varias, la de nombre más largo; si ninguna calza, nada. Por palabras completas («Remolque» no propone Remo). Editando, solo en los propios que van solos.
 
 ## 2. La hoja Familia
 Buscador (el teclado sale al tocarlo) y la lista con su dibujo y «N variantes»: primero «Ninguna» («Va solo en la lista»), después la elegida y el resto por orden alfabético. Al escribir algo que no existe: «+ Nueva familia «texto»». Al tocar una, se elige y se cierra.
@@ -39,6 +39,7 @@ Al guardar con otro nombre, una pantalla antes de tocar nada: el nombre viejo, e
 - Debajo, **CANCELAR**, que vuelve al formulario con lo escrito.
 - Mientras trabaja, los botones se apagan y «atrás» no hace nada.
 - Los errores de hoy se conservan, con sus textos.
+- **Pendiente de decidir, igual que en el viejo:** lo editado (músculo, implemento, familia, un lado) se escribe con el nombre viejo antes de esta pantalla, y CANCELAR no lo deshace. Renombrar a uno del catálogo reemplaza los datos guardados de ese (favorito incluido) por los del renombrado.
 
 ## 5. Lo demás
 - ✕, «atrás» y Escape preguntan si hay cambios. La hoja Familia se cierra primero.

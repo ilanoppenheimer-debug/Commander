@@ -1,11 +1,12 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Search, Heart, ChevronDown, ChevronRight } from 'lucide-react';
-import CreateExerciseModal from '../modals/CreateExerciseModal';
+import FormularioEjercicio from './FormularioEjercicio';
 import { useConfirm } from '../ui/ConfirmDialog';
 import { Musculo } from '../icons/Musculo';
 import { useVisibleArea } from '../../hooks/useVisibleArea';
 import { useAtras, atrasManda } from '../../utils/atras';
+import { ignorarSegundoToque } from '../../utils/dobleToque';
 import { plural } from '../../utils/plural';
 import { normalizeExerciseName, sameExercise } from '../../utils/exerciseName';
 import { defaultImplement, implementsUsed, EQUIPMENT_LABEL_ES } from '../../utils/exerciseVariant';
@@ -20,15 +21,6 @@ import {
 
 const TODOS = { id: 'todos', label: 'Todos' };
 const etiquetaDe = (implemento) => { const t = EQUIPMENT_LABEL_ES[implemento] ?? implemento; return t ? t[0].toUpperCase() + t.slice(1) : null; };
-
-// Al elegir, el selector se cierra y el segundo toque de un doble toque caería sobre lo que queda debajo: se ignora si llega
-// enseguida y en el mismo sitio. `detail` 0 es el teclado, que no tiene segundo toque.
-const ignorarSegundoToque = ({ detail, clientX, clientY }) => {
-  if (!detail) return;
-  const parar = (e) => { if (Math.hypot(e.clientX - clientX, e.clientY - clientY) < 30) { e.preventDefault(); e.stopPropagation(); } };
-  window.addEventListener('click', parar, true);
-  setTimeout(() => window.removeEventListener('click', parar, true), 350);
-};
 
 const Fila = memo(function Fila({ nombre, implemento, grupo, favorito, abierto, sinDibujo, onElegir, onOpciones }) {
   const dibujo = grupoDelSelector(grupo);
@@ -250,7 +242,7 @@ export default function SelectorEjercicios({ onClose, onSelect, customExercises,
         document.body,
       )}
       {formulario && (
-        <CreateExerciseModal
+        <FormularioEjercicio
           {...formulario} allExerciseNames={nombres} customExerciseNames={Array.isArray(customExercises) ? customExercises : []}
           onSave={guardar} onClose={() => setFormulario(null)}
         />
