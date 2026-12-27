@@ -117,6 +117,9 @@ const Copiado = ({ hace: cuando, onCopy, onVer }) => {
 
 const item = 'w-full min-h-[44px] px-4 text-left text-sm';
 
+// Dentro del menú INICIAR, lo que se abre se trae a la vista (estable: corre solo al aparecer).
+const aLaVista = (el) => { if (el?.closest('[data-desplaza]')) el.scrollIntoView?.({ block: 'nearest' }); };
+
 function Fila({ routine, rowKey, editingTemplateId, setEditingTemplateId, editingTemplateName, setEditingTemplateName, menuUp, setMenuUp,
   onStartRoutine, onStartEditName, onSaveName, onToggleArchive, onRequestDelete, sinInicio = false }) {
   const key = rowKey(routine);
@@ -159,8 +162,11 @@ function Fila({ routine, rowKey, editingTemplateId, setEditingTemplateId, editin
         type="button" aria-label={`Opciones de ${nombre}`} aria-expanded={menu}
         onClick={(e) => {
           // Lugar libre bajo el botón = hasta la barra de navegación; el menú mide ~140 px.
+          // Dentro del menú INICIAR el límite es la tarjeta, que se desplaza: hacia arriba solo si arriba cabe.
+          const caja = e.currentTarget.closest('[data-desplaza]')?.getBoundingClientRect();
+          const boton = e.currentTarget.getBoundingClientRect();
           const navH = document.querySelector('nav')?.offsetHeight || 56;
-          setMenuUp(window.innerHeight - navH - e.currentTarget.getBoundingClientRect().bottom < 150);
+          setMenuUp(caja ? caja.bottom - boton.bottom < 150 && boton.top - caja.top >= 150 : window.innerHeight - navH - boton.bottom < 150);
           setEditingTemplateId(menu ? null : `menu-${key}`);
         }}
         className="h-11 w-9 shrink-0 flex items-center justify-center text-xl leading-none text-ic-faint"
@@ -169,7 +175,7 @@ function Fila({ routine, rowKey, editingTemplateId, setEditingTemplateId, editin
       {menu && (
         <>
           <div className="fixed inset-0 z-40" data-testid="menu-fondo" onClick={() => setEditingTemplateId(null)} />
-          <div role="menu" className={`absolute right-[46px] ${menuUp ? 'bottom-12' : 'top-12'} z-50 w-[180px] rounded-xl bg-ic-line py-1 shadow-2xl`}>
+          <div role="menu" ref={aLaVista} className={`absolute right-[46px] ${menuUp ? 'bottom-12' : 'top-12'} z-50 w-[180px] rounded-xl bg-ic-line py-1 shadow-2xl`}>
             <button type="button" role="menuitem" className={item} onClick={(e) => onStartEditName(e, routine)}>Cambiar nombre</button>
             <button type="button" role="menuitem" className={item} onClick={(e) => { onToggleArchive(e, routine); setEditingTemplateId(null); }}>{routine.archived ? 'Desarchivar' : 'Archivar'}</button>
             <button type="button" role="menuitem" className={`${item} text-[#F87171]`} onClick={() => { onRequestDelete(routine._id); setEditingTemplateId(null); }}>Borrar</button>

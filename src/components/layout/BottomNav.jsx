@@ -1,4 +1,5 @@
 import React from 'react';
+import { X } from 'lucide-react';
 import { useRestTimerContext } from '../../context/RestTimerContext';
 import { clock } from '../session-new/format';
 import { KettlebellIcon } from '../session-new/KettlebellIcon';
@@ -6,19 +7,23 @@ import { EspaldaIcon } from '../icons/EspaldaIcon';
 import { requestGoToCurrent } from '../../utils/goToCurrent';
 
 // «Diseño nuevo» (zona 8): la barra tiene siempre la misma forma, dos pestañas a cada lado y el botón redondo al centro, que es «entrenar».
-// Sin sesión, la espalda (abre INICIAR); con sesión y fuera de ella, la pesa rusa o el descanso (vuelve a la sesión); dentro, el descanso o ir a la serie.
+// Sin sesión, la espalda (abre el menú INICIAR; abierto, es la ✕); con sesión y fuera de ella, la pesa rusa o el descanso (vuelve a la sesión); dentro, el descanso o ir a la serie.
 const CIRCULO = 'absolute left-1/2 -translate-x-1/2 bottom-0 w-[104px] h-[104px] rounded-full flex flex-col items-center justify-center';
 const Tiempo = ({ secs, className }) => <span data-testid="nav-rest-time" className={`font-cond font-extrabold text-[34px] leading-none tabular-nums ${className}`}>{clock(secs)}</span>;
 
-function Centro({ isTraining, enSesion, lista, onIniciar, onEntrar }) {
+function Centro({ isTraining, enSesion, lista, menuAbierto, onIniciar, onEntrar }) {
   const rest = useRestTimerContext(); // sin proveedor, nada
   const running = !!rest?.running;
   const ending = running && !!rest.alertRed; // últimos 10 s: rojo (dentro de la sesión, un toque lo termina)
   if (!isTraining) {
     return (
-      <button type="button" data-testid="go-iniciar" onClick={onIniciar} aria-label={lista ? 'Iniciar entrenamiento, hay una rutina lista' : 'Iniciar entrenamiento'} className={`${CIRCULO} bg-ic-surface border-[3px] border-ic-line text-ic-text`}>
-        <EspaldaIcon size={92} />
-        {lista && <span data-testid="punto-lista" className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-volt border-[3px] border-ic-bg" aria-hidden="true" />}
+      <button
+        type="button" data-testid="go-iniciar" onClick={onIniciar} aria-expanded={menuAbierto}
+        aria-label={menuAbierto ? 'Cerrar' : lista ? 'Iniciar entrenamiento, hay una rutina lista' : 'Iniciar entrenamiento'}
+        className={`${CIRCULO} bg-ic-surface border-[3px] border-ic-line text-ic-text`}
+      >
+        {menuAbierto ? <X size={40} strokeWidth={2.6} aria-hidden="true" /> : <EspaldaIcon size={92} />}
+        {lista && !menuAbierto && <span data-testid="punto-lista" className="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-volt border-[3px] border-ic-bg" aria-hidden="true" />}
       </button>
     );
   }
@@ -54,7 +59,7 @@ function Centro({ isTraining, enSesion, lista, onIniciar, onEntrar }) {
   );
 }
 
-export default function BottomNav({ tabs, activeTab, isTraining, onSelect, nuevo = false, enSesion = false, lista = false, onIniciar, onEntrar }) {
+export default function BottomNav({ tabs, activeTab, isTraining, onSelect, nuevo = false, enSesion = false, lista = false, menuAbierto = false, onIniciar, onEntrar }) {
   if (nuevo) {
     const half = Math.ceil(tabs.length / 2);
     const tabBtn = (tab) => {
@@ -72,7 +77,7 @@ export default function BottomNav({ tabs, activeTab, isTraining, onSelect, nuevo
           {tabs.slice(0, half).map(tabBtn)}
           <div className="w-[112px] shrink-0" aria-hidden="true" />
           {tabs.slice(half).map(tabBtn)}
-          <Centro isTraining={isTraining} enSesion={enSesion} lista={lista} onIniciar={onIniciar} onEntrar={onEntrar} />
+          <Centro isTraining={isTraining} enSesion={enSesion} lista={lista} menuAbierto={menuAbierto} onIniciar={onIniciar} onEntrar={onEntrar} />
         </div>
       </nav>
     );

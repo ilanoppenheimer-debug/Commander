@@ -48,7 +48,7 @@ import { useAutoBackup } from "./hooks/useAutoBackup";
 import { useSessionClose } from "./hooks/useSessionClose";
 import { useVolumeHint } from "./hooks/useVolumeHint";
 import RoutinesTab from "./components/routines/RoutinesTab";
-import { IniciarSheet } from './components/routines/IniciarSheet';
+import { MenuIniciar } from './components/routines/MenuIniciar';
 import RoutinesNew from "./components/routines/RoutinesNew";
 import { useContextCopy } from "./hooks/useContextCopy";
 import { useCoachImport } from "./hooks/useCoachImport";
@@ -213,8 +213,8 @@ function AppMain() {
   // «Diseño nuevo» (zona 8): la sesión es un lugar propio. `enSesion` no se guarda y por debajo la pestaña sigue siendo 'routines',
   // así que al apagar el diseño nuevo la sesión se ve en Rutinas, como siempre.
   const [enSesion, setEnSesion] = useState(false);
-  const [iniciar, setIniciar] = useState(false); // la hoja INICIAR
-  const irA = (tab) => { setEnSesion(false); setActiveTab(tab); };
+  const [iniciar, setIniciar] = useState(false); // el menú INICIAR
+  const irA = (tab) => { setEnSesion(false); setIniciar(false); setEditingTemplateId(null); setActiveTab(tab); };
   const entrar = () => { setIniciar(false); setEditingTemplateId(null); setActiveTab('routines'); setEnSesion(true); };
   const cerrarIniciar = () => { setIniciar(false); setEditingTemplateId(null); };
   const sesionVisible = isTraining && !!session && activeTab === 'routines' && (!newDesign || enSesion);
@@ -586,10 +586,12 @@ function AppMain() {
         )}
       </main>
 
-      <BottomNav tabs={tabs} activeTab={activeTab} isTraining={isTraining} onSelect={irA} nuevo={newDesign} enSesion={fullBleedSession} lista={!!coach.ready} onIniciar={() => setIniciar(true)} onEntrar={entrar} />
+      <BottomNav tabs={tabs} activeTab={activeTab} isTraining={isTraining} onSelect={irA} nuevo={newDesign} enSesion={fullBleedSession} lista={!!coach.ready} menuAbierto={newDesign && iniciar && !session} onIniciar={() => (iniciar ? cerrarIniciar() : setIniciar(true))} onEntrar={entrar} />
 
-      {newDesign && iniciar && !session && (
-        <IniciarSheet
+      {newDesign && (
+        <MenuIniciar
+          abierto={iniciar && !session}
+          inmediato={!!session}
           onClose={cerrarIniciar}
           acciones={{
             history: safeHistory, copiedAt: contextCopy.copiedAt, copying: contextCopy.busy, onCopyContext: contextCopy.copy,

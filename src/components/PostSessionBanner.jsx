@@ -48,7 +48,7 @@ function DriveOffer({ onClose, drive }) {
 export default function PostSessionBanner({ showReport = true, onSend, onClose, driveOffer = false, onCloseDrive, drive, nuevo = false }) {
   // «Diseño nuevo»: por encima del botón central, que sobresale de la barra.
   return (
-    <div className={`fixed ${nuevo ? 'bottom-[calc(7.25rem+env(safe-area-inset-bottom,0px))]' : 'bottom-20'} left-0 right-0 z-40 flex flex-col items-center gap-2 px-4 pointer-events-none`}>
+    <div className={`fixed ${nuevo ? 'bottom-[calc(7.25rem+env(safe-area-inset-bottom,0px))]' : 'bottom-20'} left-0 right-0 ${nuevo ? 'z-[37]' : 'z-40'} flex flex-col items-center gap-2 px-4 pointer-events-none`}>
       {driveOffer && <DriveOffer onClose={onCloseDrive} drive={drive} />}
       {showReport && (
         <div className="bg-slate-900 border border-accent-500/40 rounded-2xl p-3 shadow-2xl max-w-sm w-full flex items-center gap-3 pointer-events-auto animate-fade-in">

@@ -259,7 +259,7 @@ describe('pegar rutina', () => {
     await atrasTocado();
     await waitFor(() => expect(confirmacion()).toBeTruthy());
     await atrasTocado();
-    click(within(hoja()).getByRole('button', { name: 'Cerrar' }));
+    click(screen.getByRole('button', { name: 'Cerrar' }));
     expect(hoja()).toBeNull(); expect(confirmacion()).toBeNull();
   });
 });
