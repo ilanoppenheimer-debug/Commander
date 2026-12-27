@@ -1,6 +1,6 @@
 # Zona 9 — Selector de ejercicios
 
-**Estado: por hacer.** Aprobado por Ilan (27 diciembre 2026). Mockup: `selector.png` / `selector.html`. Solo con «Diseño nuevo»; con el viejo, 0 diff.
+**Estado: implementado.** Aprobado por Ilan (27 diciembre 2026). Mockup: `selector.png` / `selector.html`. Solo con «Diseño nuevo»; con el viejo, 0 diff.
 
 Se usa entrenando y a la rápida: se encuentra primero el músculo y después el nombre.
 
@@ -18,13 +18,13 @@ Abre siempre en Recientes. Sin pie de página ni contador.
 ## 2. Las filas
 - Dibujo del músculo (tarjeta de 48 px), nombre y, debajo, el implemento. Mínimo 60 px. Tocar la fila lo elige.
 - El corazón junto al nombre, si es favorito.
-- **⋯** de 44 px: Favorito (o «Quitar de favoritos»), Editar y, solo en los propios, Eliminar, que ahora pregunta. **Desaparece el toque largo.**
+- **⋯** de 44 px: Favorito (o «Quitar de favoritos»), Editar y, solo en los propios, Eliminar, que ahora pregunta. Eliminar solo lo saca del selector: las sesiones, las plantillas y los datos del ejercicio se conservan, y el aviso lo dice. **Desaparece el toque largo.**
 - **Familias:** en Todos y en los grupos, como hoy: una fila con «N variantes» que se despliega. Una familia de una sola variante es una fila normal. Las variantes van sin dibujo, bajo su familia. En Recientes y Favoritos, lista plana.
 - Implemento: el que se usaría al agregarlo (`defaultImplement`). Si no hay, nada.
 
 **Recientes:** los de las últimas 4 semanas, del más nuevo al más antiguo, sin repetir el mismo ejercicio escrito distinto. Si no hay, los últimos 20 distintos de todo el historial. Sin historial, abre en Todos.
 
-**Buscar:** esconde las pestañas y busca en todo, por nombre y por familia, sin tildes. Resultados en filas planas con su dibujo: primero los que empiezan con lo escrito. Al final, «+ Crear «texto»», salvo que ya exista uno con ese nombre. Borrar el texto vuelve a la pestaña donde se estaba.
+**Buscar:** esconde las pestañas y busca en todo, por nombre y por familia, sin tildes. Resultados en filas planas con su dibujo: primero los que empiezan con lo escrito. Al final, «+ Crear «texto»», salvo que ya exista uno con ese nombre; el formulario se abre con ese nombre escrito. Borrar el texto vuelve a la pestaña donde se estaba.
 
 **Vacíos:** Favoritos, «Sin favoritos»; un grupo, «Sin ejercicios».
 

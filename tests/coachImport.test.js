@@ -179,13 +179,13 @@ describe('nombres', () => {
     const antes = await foto();
     await pegar('Nombre del ejercicio');
     click(boton('Buscar otro'));
-    await screen.findByText('Seleccionar ejercicio');
-    expect(screen.queryByRole('button', { name: /^Crear$/ })).toBeNull();
+    await screen.findByTestId('selector');
+    expect(screen.queryByRole('button', { name: '+ Crear' })).toBeNull();
     fireEvent.keyDown(document.body, { key: 'Escape' });
-    await waitFor(() => expect(screen.queryByText('Seleccionar ejercicio')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('selector')).toBeNull());
     expect(hoja()).toBeTruthy();
     click(boton('Buscar otro'));
-    fireEvent.change(await screen.findByPlaceholderText('Buscar ejercicio...'), { target: { value: 'Remo Inventado' } });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Buscar ejercicio' }), { target: { value: 'Remo Inventado' } });
     click(screen.getByText('Remo Inventado'));
     expect(screen.getByText('2 de 2')).toBeTruthy();
     expect(await foto()).toBe(antes);

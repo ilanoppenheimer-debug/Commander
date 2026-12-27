@@ -4,7 +4,7 @@ import { getIncrementsFor } from './keypad/keypadConfig';
 import { computeExercise1RM } from '../utils/strengthMath';
 import { isComparable1RMEquipment } from '../constants/gymConstants';
 import { useDiscsOffStore, offOf } from '../stores/discsOffStore';
-import ExerciseSelectorModal from './modals/ExerciseSelectorModal';
+import SelectorEjercicios from './selector/SelectorEjercicios';
 import { SessionHeaderNew } from './session-new/SessionHeaderNew';
 import { CoachPlanRow } from './session-new/CoachPlanRow';
 import { ExerciseCompactRow } from './session-new/ExerciseCompactRow';
@@ -153,7 +153,7 @@ export default function ActiveSessionNew({
     <div className="animate-fade-in w-full min-h-full bg-ic-bg text-ic-text">
      <div className="mx-auto w-full max-w-[480px] px-5 pb-6">
       {exerciseSelector.open && (
-        <ExerciseSelectorModal
+        <SelectorEjercicios
           onClose={exerciseSelector.close}
           onSelect={exerciseSelector.select}
           customExercises={customExercises}

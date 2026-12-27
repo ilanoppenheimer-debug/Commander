@@ -178,11 +178,11 @@ describe('editor en pantalla', () => {
     const { cb } = await abrir();
     const elegidos = [];
     const elegir = async () => {
-      fireEvent.change(await screen.findByPlaceholderText('Buscar ejercicio...'), { target: { value: 'Sentadilla' } });
-      const titulo = screen.getByRole('heading', { name: /Seleccionar ejercicio/ });
-      const fila = await waitFor(() => { const f = document.querySelector('.cursor-pointer.group'); if (!f) throw new Error('sin filas'); return f; });
-      elegidos.push(fila.querySelector('span').textContent);
-      click(fila);
+      fireEvent.change(await screen.findByRole('textbox', { name: 'Buscar ejercicio' }), { target: { value: 'Sentadilla' } });
+      const titulo = screen.getByRole('heading', { name: 'EJERCICIO' });
+      const fila = await waitFor(() => { const f = screen.queryAllByTestId('ejercicio')[0]; if (!f) throw new Error('sin filas'); return f; });
+      elegidos.push(fila.querySelector('.font-medium').textContent);
+      click(fila.querySelector('button'));
       await waitFor(() => expect(titulo.isConnected).toBe(false));
     };
     click(boton('+ Ejercicio')); await elegir();

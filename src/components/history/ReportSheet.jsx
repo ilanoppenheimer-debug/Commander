@@ -1,25 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Check, X } from 'lucide-react';
 import { SheetFrame } from '../session-new/SheetFrame';
 import { useAtras, atrasManda } from '../../utils/atras';
 import { useConfirm } from '../ui/ConfirmDialog';
+import { useVisibleArea } from '../../hooks/useVisibleArea';
 
 // Reporte de la sesión, diseño nuevo (zona 3; docs/design/zona3-cierre/PLAN.md). Solo presenta: el texto, copiar y compartir son los de
 // SessionExportModal. Se abre desde la hoja «Guardada» y desde el Historial, encima de lo que haya (z-[210]).
-
-// La parte visible de la pantalla. Con el teclado del teléfono abierto, `fixed` sigue midiendo la pantalla entera y el pie quedaría detrás.
-function useVisibleArea() {
-  const read = () => { const v = window.visualViewport; return v ? { top: v.offsetTop, height: v.height, bottom: 'auto' } : undefined; };
-  const [area, setArea] = useState(read);
-  useEffect(() => {
-    const v = window.visualViewport;
-    if (!v) return undefined;
-    const update = () => setArea(read());
-    v.addEventListener('resize', update); v.addEventListener('scroll', update);
-    return () => { v.removeEventListener('resize', update); v.removeEventListener('scroll', update); };
-  }, []);
-  return area;
-}
 
 // El Contexto (zona 5) reutiliza la hoja con `title`, `textLabel`, `tabs` y `error`; sin ellos es el reporte de siempre.
 export function ReportSheet({ title = 'Reporte', textLabel = 'Reporte de la sesión', tabs = null, error = null, text, onText, edited, loading, copied, copyFailed, onCopy, canShare, sharing, onShare, onClose }) {

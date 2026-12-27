@@ -67,7 +67,7 @@ function FamilyPicker({ value, onChange, options, newLabelName, locked = false }
   );
 }
 
-export default function CreateExerciseModal({ existingName, allExerciseNames = [], customExerciseNames = [], onSave, onClose }) {
+export default function CreateExerciseModal({ existingName, allExerciseNames = [], customExerciseNames = [], initialName = '', onSave, onClose }) {
   const isEdit = !!existingName;
   const isCustomExercise = isEdit && customExerciseNames.includes(existingName);
   // Catalogue exercises (DEFAULT_EXERCISE_DB) are hardcoded arrays, not data — renaming
@@ -79,7 +79,7 @@ export default function CreateExerciseModal({ existingName, allExerciseNames = [
   const tableVariantEdit = isEdit && !!getFamilyEntry(existingName);
   const canRename = isEdit && isCustomExercise && !tableVariantEdit;
 
-  const [name, setName] = useState(existingName || '');
+  const [name, setName] = useState(existingName || initialName);
   const [muscleGroup, setMuscleGroup] = useState('');
   // No preselected implement: creating requires choosing one. '' = sin definir.
   const [equipment, setEquipment] = useState('');
@@ -104,7 +104,7 @@ export default function CreateExerciseModal({ existingName, allExerciseNames = [
   // y renombrando no hace nada.
   const confirm = useConfirm();
   const cambiado = () => {
-    if (name !== (existingName || '') || muscleTouched || family !== initialFamily.current) return true;
+    if (name !== (existingName || initialName) || muscleTouched || family !== initialFamily.current) return true;
     if (equipment !== ((isEdit && getExerciseMeta(existingName).equipment) || '')) return true;
     const antes = isEdit ? EQUIPMENT_TYPES.map(e => e.id).filter(e => isUnilateral(existingName, e)) : [];
     return antes.length !== uniMarked.length || antes.some(e => !uniMarked.includes(e));

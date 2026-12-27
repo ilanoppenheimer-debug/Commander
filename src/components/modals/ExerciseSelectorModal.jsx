@@ -1,13 +1,12 @@
 import React, { useMemo, useState, useRef, useCallback } from "react";
 import { Dumbbell, X, Search, Plus, Trash2, Star, ChevronDown, ChevronRight } from "lucide-react";
-import { DEFAULT_EXERCISE_DB, catalogMuscleFor } from "../../constants/gymConstants";
-import { sameExercise, normalizeExerciseName } from "../../utils/exerciseName";
-import { SELECTOR_TABLE_NAMES, isHiddenFromSelector, familyGroup, getFamilyEntry } from "../../constants/exerciseFamilies";
+import { normalizeExerciseName } from "../../utils/exerciseName";
+import { nombresDelSelector, delGrupo, familiasDe, tamanosDe, porFamilia, esFilaSola, buscarEjercicios, usadosDesde, corteDeRecientes } from "../../utils/selectorEjercicios";
 import { defaultImplement } from "../../utils/exerciseVariant";
 import { getExerciseDetails, getGroupDetails } from "../../features/exerciseMeta.jsx";
 import Modal from "../ui/Modal";
 import CreateExerciseModal from "./CreateExerciseModal";
-import { toggleFavorite, isFavorite, saveExerciseMeta, getExerciseMeta, resolveFamily, resolveMuscleGroup } from "../../constants/exerciseMetadata";
+import { toggleFavorite, isFavorite } from "../../constants/exerciseMetadata";
 import { plural } from '../../utils/plural';
 
 const TABS = [
@@ -21,11 +20,6 @@ const TABS = [
   { id: 'core',      label: 'Core' },
   { id: 'all',       label: 'Todos' },
 ];
-
-const MUSCLE_TAB_MAP = {
-  chest: 'chest', back: 'back', legs: ['legs', 'glutes', 'hamstrings'],
-  shoulders: 'shoulders', arms: 'arms', core: 'core',
-};
 
 function useLongPress(callback, ms = 500) {
   const timerRef = useRef();
@@ -94,70 +88,29 @@ const ExerciseSelectorModal = ({
 
   // Catalogue + families table (the new variants live only there) + the athlete's own exercises,
   // without the ones taken out of the selector (old / duplicated / hidden: see exerciseFamilies.js).
-  const allExerciseNames = useMemo(() => {
-    // A custom row that is the same exercise as a variant of the table (normalized) is that variant: left out.
-    const safeCustom = Array.isArray(customExercises) ? customExercises.filter(Boolean).filter(n => !getFamilyEntry(n)) : [];
-    const deduped = [...DEFAULT_EXERCISE_DB, ...SELECTOR_TABLE_NAMES, ...safeCustom]
-      .filter(e => !isHiddenFromSelector(e))
-      .filter((e, _, arr) => arr.findIndex(x => sameExercise(x, e)) === arr.indexOf(e));
-    return [...new Set(deduped)].sort((a, b) => a.localeCompare(b, 'es'));
-  }, [customExercises]);
+  const allExerciseNames = useMemo(() => nombresDelSelector(customExercises), [customExercises]);
 
   // Family of every name (metadata.family -> table -> the name itself) and its size in the list.
-  const familyOf = useMemo(() => {
-    const map = new Map();
-    for (const n of allExerciseNames) map.set(n, resolveFamily(n));
-    return map;
-  }, [allExerciseNames, favVersion]);
-  const familySize = useMemo(() => {
-    const sizes = new Map();
-    for (const f of familyOf.values()) { const k = normalizeExerciseName(f); sizes.set(k, (sizes.get(k) || 0) + 1); }
-    return sizes;
-  }, [familyOf]);
-
-  // Muscle of a name for the tabs: see resolveMuscleGroup (the group of its family rules when the table
-  // has one; otherwise the catalogue's, then the exercise's own).
-  const muscleOf = useCallback((name) => {
-    const { group, source } = resolveMuscleGroup(name);
-    return source === 'familia' ? group : (catalogMuscleFor(name) || group || null);
-  }, [favVersion]);
+  const familyOf = useMemo(() => familiasDe(allExerciseNames), [allExerciseNames, favVersion]);
+  const familySize = useMemo(() => tamanosDe(familyOf), [familyOf]);
 
   // Recent: exercises used in last 4 weeks
-  const recentExercises = useMemo(() => {
-    if (!Array.isArray(history) || history.length === 0) return [];
-    const cutoff = Date.now() - 28 * 86400000;
-    const seen = new Map();
-    const sorted = [...history].sort((a, b) => new Date(b.completedAt) - new Date(a.completedAt));
-    for (const session of sorted) {
-      if (new Date(session.completedAt).getTime() < cutoff) continue;
-      for (const ex of (session.exercises || [])) {
-        if (ex?.name && !seen.has(ex.name)) seen.set(ex.name, session.completedAt);
-      }
-    }
-    return [...seen.keys()].filter(n => allExerciseNames.includes(n));
-  }, [history, allExerciseNames]);
+  const recentExercises = useMemo(
+    () => usadosDesde(history, corteDeRecientes()).filter(n => allExerciseNames.includes(n)),
+    [history, allExerciseNames]);
 
   const filteredExercises = useMemo(() => {
-    const q = normalizeExerciseName(search);
     // When searching, bypass tab and search all — by the name AND by the family name
     // ("Split" finds Sentadilla Búlgara).
-    if (q) return allExerciseNames.filter(e => normalizeExerciseName(e).includes(q) || normalizeExerciseName(familyOf.get(e) ?? '').includes(q));
+    if (normalizeExerciseName(search)) return buscarEjercicios(allExerciseNames, familyOf, search);
 
     switch (activeTab) {
       case 'recent': return recentExercises.length ? recentExercises : allExerciseNames.slice(0, 20);
       case 'favorites': return allExerciseNames.filter(e => isFavorite(e));
       case 'all': return allExerciseNames;
-      default: {
-        const expected = MUSCLE_TAB_MAP[activeTab];
-        if (!expected) return allExerciseNames;
-        const expectedArr = Array.isArray(expected) ? expected : [expected];
-        return allExerciseNames.filter(e => {
-          const m = muscleOf(e);
-          return m && expectedArr.includes(m);
-        });
-      }
+      default: return delGrupo(allExerciseNames, activeTab);
     }
-  }, [search, activeTab, allExerciseNames, recentExercises, favVersion, familyOf, muscleOf]);
+  }, [search, activeTab, allExerciseNames, recentExercises, favVersion, familyOf]);
 
   // Grouped by family (collapsible) except in the flat lists (Recientes, Favoritos). When searching, the
   // families with matches are expanded by themselves. A family
@@ -168,22 +121,8 @@ const ExerciseSelectorModal = ({
   const toggleFamily = (key) => setOpenFamilies(prev => { const n = new Set(prev); if (n.has(key)) n.delete(key); else n.add(key); return n; });
   const groups = useMemo(() => {
     if (flat && !searching) return [];
-    const byKey = new Map();
-    for (const n of filteredExercises) {
-      const label = familyOf.get(n) ?? n;
-      const key = normalizeExerciseName(label);
-      if (!byKey.has(key)) byKey.set(key, { key, label, names: [], total: familySize.get(key) || 1 });
-      byKey.get(key).names.push(n);
-    }
-    const list = [...byKey.values()];
-    for (const g of list) {
-      // Icon of the family = its muscle group: the family's default, else the most common one of its variants.
-      const counts = new Map();
-      for (const n of g.names) { const m = muscleOf(n); if (m) counts.set(m, (counts.get(m) || 0) + 1); }
-      g.group = familyGroup(g.label) || [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
-    }
-    return list.sort((a, b) => a.label.localeCompare(b.label, 'es'));
-  }, [flat, searching, filteredExercises, familyOf, familySize, muscleOf]);
+    return porFamilia(filteredExercises, familyOf, familySize);
+  }, [flat, searching, filteredExercises, familyOf, familySize]);
 
   const removeCustom = (e, exName) => {
     e.stopPropagation();
@@ -290,7 +229,7 @@ const ExerciseSelectorModal = ({
                   };
                   if (flat && !searching) return filteredExercises.map(row);
                   return groups.map(g => {
-                    if (g.total <= 1 && g.names.length === 1) return row(g.names[0]);
+                    if (esFilaSola(g)) return row(g.names[0]);
                     const open = searching || openFamilies.has(g.key);
                     const details = getGroupDetails(g.group);
                     return (

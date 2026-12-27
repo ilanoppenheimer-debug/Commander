@@ -207,7 +207,7 @@ describe('tocarla', () => {
     await montar({ texto: md({ exercises: [raro] }), datos: { customExercises: [{ name: 'Remo Inventado' }] } });
     await pegar('Nombre del ejercicio');
     click(boton('Buscar otro'));
-    fireEvent.change(await screen.findByPlaceholderText('Buscar ejercicio...'), { target: { value: 'Remo Inventado' } });
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Buscar ejercicio' }), { target: { value: 'Remo Inventado' } });
     click(screen.getByText('Remo Inventado'));
     await dejar();
     await db.customExercises.clear();

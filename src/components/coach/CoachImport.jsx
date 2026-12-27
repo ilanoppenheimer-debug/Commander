@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { X, AlertTriangle, Check, ChevronDown, ChevronUp, Play } from 'lucide-react';
 import { SheetFrame } from '../session-new/SheetFrame';
-import ExerciseSelectorModal from '../modals/ExerciseSelectorModal';
+import SelectorEjercicios from '../selector/SelectorEjercicios';
 import { EQUIPMENT_TYPES, SET_TYPES } from '../../constants/gymConstants';
 import { measurementNotices } from '../../utils/routineImport/flow';
 import { plural } from '../../utils/plural';
@@ -301,7 +301,7 @@ export default function CoachImport({ flow, history, customExercises }) {
         {flow.step === 'review' && <Revision flow={flow} onBuscar={(coach) => setBuscando({ coach, enRevision: true })} />}
       </SheetFrame>
       {buscando && (
-        <ExerciseSelectorModal
+        <SelectorEjercicios
           pickOnly history={history} customExercises={customExercises}
           onClose={() => setBuscando(null)}
           onSelect={(name) => { if (buscando.enRevision) flow.setOverride(buscando.coach, name); else flow.choose(name); setBuscando(null); }}
