@@ -20,7 +20,10 @@ import { routineMd, exBlock } from './fixtures/builders.js';
 import { getExerciseMeta, getMeasurement, isUnilateral, resolveFamily, resolveMuscleGroup } from '../src/constants/exerciseMetadata.js';
 import { resolveHistoryEquipment } from '../src/utils/exerciseVariant.js';
 import { resumenDeMarcas } from '../src/utils/marcas.js';
-import { computeAll1RMs } from '../src/utils/strengthMath.js';
+import { computeAll1RMs, computeExercise1RM } from '../src/utils/strengthMath.js';
+import { ejercicios, curva, filas, numeroDelCoach } from '../src/utils/progresoData.js';
+import { generateBlockReport } from '../src/utils/blockReport.js';
+import { generateCoachContext } from '../src/utils/routineImport/contextGenerator.js';
 
 vi.mock('../src/services/logger', () => ({ logger: { debug() {}, info() {}, warn() {}, error() {} } }));
 
@@ -47,6 +50,8 @@ const foto = async () => ({
   meta: JSON.parse(localStorage.getItem(META)), ready: localStorage.getItem(READY_KEY),
 });
 const meta = () => JSON.parse(localStorage.getItem(META));
+// La estrella de Progreso, para que el destino entre en las marcas.
+const setTracked = (name) => localStorage.setItem(META, JSON.stringify({ ...meta(), [name]: { ...meta()[name], tracked1RM: true } }));
 const nombres = (filas, campo = (f) => f) => filas.map((f) => campo(f).exercises.map((e) => e.name));
 const respaldos = () => db.backups.toArray();
 
@@ -242,6 +247,130 @@ describe('unir desde el formulario', () => {
     const { updatedAt: u, ...previo } = metaAntes;
     expect(despues).toEqual(previo);
     expect([favorite, tracked1RM]).toEqual([true, true]);
+  });
+});
+
+describe('unir sin cambiar cómo se lee lo del destino', () => {
+  const dia = (n) => new Date(Date.now() - n * 86400000).toISOString();
+  const serie = (weight, reps = 5) => ({ id: `s${weight}`, type: 'top', weight, reps, rpe: 8, completed: true });
+  const entrada = (name, weight, equipment) => ({ id: `${name}${weight}`, name, tag: 'main_lift', ...(equipment ? { equipment } : {}), sets: [serie(weight)] });
+  const dia1 = (id, n, ...exercises) => ({ historyId: id, name: 'PULL', completedAt: dia(n), blockIds: ['b'], exercises });
+  const BLOQUE = { id: 'b', name: 'Bloque', status: 'active', startedAt: dia(30), appliesTo: ['main_lift'] };
+  // Destino: 60 kg anotados (con `anotado`) y 80 kg sin implemento. Origen: polea, con y sin implemento en la serie.
+  const sembrarUnion = async (destino, { anotado = 'barbell', metaDestino, metaOrigen = { equipment: 'cable', updatedAt: 1 } } = {}) => {
+    await sembrar({
+      propios: ['Remo Mío', 'Jalón Inventado', 'Plancha Mía'],
+      history: [
+        dia1('h1', 6, entrada(destino, 60, anotado)), dia1('h2', 5, entrada(destino, 80)),
+        dia1('h3', 9, entrada('Remo Mío', 30, 'cable')), dia1('h4', 8, entrada('remo mio', 35)),
+      ],
+      routines: [{ routineId: 'r', name: 'R', archived: false, exercises: [entrada(destino, 1), entrada(destino, 2, 'smith'), entrada('Remo Mío', 3)] }],
+      trash: [{ kind: 'session', name: 'x', deletedAt: dia(1), data: dia1('h9', 9, entrada(destino, 90), entrada('Remo Mío', 40), entrada(destino, 91, 'machine')) }],
+      meta: { 'Remo Mío': metaOrigen, ...(metaDestino ? { [destino]: metaDestino } : {}) },
+    });
+    await db.blocks.add(BLOQUE);
+  };
+  const implementos = (filas_) => filas_.map((f) => f.exercises.map((e) => e.equipment ?? null));
+
+  // Todo lo que la app lee del implemento «barra» del destino. Antes hay un solo implemento; después conviven dos, así que se
+  // toma la variante de barra y se quita el rótulo. De las marcas salen las sesiones enteras (traen el nombre viejo).
+  const lectura = async (nombre) => {
+    const history = await db.history.toArray();
+    const resumen = resumenDeMarcas(history);
+    const todas = ejercicios(history).filter((e) => e.name === nombre);
+    const suya = todas.find((e) => e.equipment === 'barbell') ?? todas.find((e) => e.equipment === null);
+    const delTexto = (texto) => texto.split('\n').filter((l) => l.includes(nombre) && !l.includes('polea')).map((l) => l.replaceAll(' · barra', ''));
+    const igual = JSON.parse(JSON.stringify({
+      total: resumen.total,
+      marcas: resumen.marcas.filter((m) => m.name === nombre && m.equipment === 'barbell'),
+      rm: computeExercise1RM(nombre, history, { equipment: 'barbell', weeksBack: null }).current1RM,
+      reporte: delTexto(generateBlockReport(BLOQUE, history, [BLOQUE])),
+      contexto: delTexto(await generateCoachContext()),
+    }, (k, v) => (['label', 'varios', 'equipment', 'grupo', 'sesion', 'ultimaSesion', 'estimado'].includes(k) ? undefined : v)));
+    const enPortada = resumen.total.levantamientos.find((l) => l.name === nombre)?.estimado; // sale de la cuenta de Progreso
+    return { igual, progreso: { pesos: curva(history, suya).map((p) => p.topWeight), coach: numeroDelCoach(history, suya), enPortada } };
+  };
+
+  it.each([
+    ['uno propio (60 con barra, 80 sin implemento, llega polea)', 'Jalón Inventado'],
+    ['sentadilla', 'Sentadilla'], ['press banca', 'Press Banca'], ['peso muerto', 'Peso Muerto'],
+  ])('%s: se anota barra y se lee igual', async (_, destino) => {
+    await sembrarUnion(destino);
+    setTracked(destino);
+    const antes = await lectura(destino);
+    expect(antes.igual.marcas.length).toBeGreaterThan(0); expect(antes.igual.reporte.length).toBeGreaterThan(0); expect(antes.igual.contexto.length).toBeGreaterThan(0);
+    const foto0 = await foto();
+    const previa = await previewRenameExercise('Remo Mío', destino);
+    expect(previa.annotation).toEqual({ sessions: 1, name: destino, implement: 'Barra' });
+    expect(previa.sessionsAffected).toBe(2);
+    expect(await foto()).toEqual(foto0);
+    expect(await renameExercise('Remo Mío', destino)).toMatchObject({ ok: true, sessionsChanged: 2, sessionsAnnotated: previa.annotation.sessions });
+    const despues = await lectura(destino);
+    expect(despues.igual).toEqual(antes.igual);
+    // La única diferencia: Progreso no contaba la serie sin implemento en su curva, y al quedar anotada sí.
+    const levantamiento = destino !== 'Jalón Inventado';
+    expect(antes.progreso).toEqual({ pesos: [60], coach: null, enPortada: levantamiento ? null : undefined });
+    if (levantamiento) expect(despues.progreso.enPortada).toBe(despues.progreso.coach);
+    expect(despues.progreso.pesos).toEqual([60, 80]); expect(despues.progreso.coach).toBeGreaterThan(0);
+    expect(implementos(await db.history.orderBy('historyId').toArray())).toEqual([['barbell'], ['barbell'], ['cable'], ['cable']]);
+    expect(implementos(await db.routines.toArray())).toEqual([['barbell', 'smith', 'cable']]);
+    expect(implementos((await db.trash.toArray()).map((t) => t.data))).toEqual([['barbell', 'cable', 'machine']]);
+    await restoreFromBackup((await respaldos())[0]);
+    expect(await foto()).toEqual(foto0);
+  });
+
+  it('sentadilla que nunca tuvo implemento anotado: barra', async () => {
+    await sembrarUnion('Sentadilla', { anotado: null });
+    expect((await previewRenameExercise('Remo Mío', 'Sentadilla')).annotation).toMatchObject({ sessions: 2, implement: 'Barra' });
+  });
+
+  it.each([
+    ['ninguno anotado', 'Jalón Inventado', { anotado: null }, [null, null]],
+    ['sentadilla anotada solo con smith (barra y smith: dos)', 'Sentadilla', { anotado: 'smith' }, ['smith', null]],
+    ['implemento en la ficha del destino', 'Jalón Inventado', { metaDestino: { equipment: 'barbell', updatedAt: 2 } }, ['barbell', null]],
+    ['el origen trae el mismo', 'Jalón Inventado', { anotado: 'cable' }, ['cable', null]],
+    ['destino de tiempo', 'Plancha Mía', { metaDestino: { measurement: 'time', updatedAt: 2 } }, ['barbell', null]],
+  ])('%s: al destino no se le escribe nada', async (_, destino, opciones, suyas) => {
+    await sembrarUnion(destino, opciones);
+    const rutina = implementos(await db.routines.toArray())[0].slice(0, 2);
+    expect((await previewRenameExercise('Remo Mío', destino)).annotation).toBeNull();
+    expect((await renameExercise('Remo Mío', destino)).sessionsAnnotated).toBe(0);
+    expect(implementos(await db.history.orderBy('historyId').toArray()).slice(0, 2).map((e) => e[0])).toEqual(suyas);
+    expect(implementos(await db.routines.toArray())[0].slice(0, 2)).toEqual(rutina);
+    // las movidas sin implemento: el del origen, salvo en un destino de tiempo
+    expect(implementos(await db.history.orderBy('historyId').toArray())[3]).toEqual([destino === 'Plancha Mía' ? null : 'cable']);
+  });
+
+  it('el origen sin ficha usa el único que tiene anotado; con dos, ninguno', async () => {
+    await sembrarUnion('Jalón Inventado', { metaOrigen: { updatedAt: 1 } });
+    await renameExercise('Remo Mío', 'Jalón Inventado');
+    expect(implementos(await db.history.orderBy('historyId').toArray())[3]).toEqual(['cable']);
+  });
+
+  it('solo cambiar el nombre no anota implementos', async () => {
+    await sembrarUnion('Jalón Inventado');
+    expect((await previewRenameExercise('Remo Mío', 'Desplante')).annotation).toBeNull();
+    await renameExercise('Remo Mío', 'Desplante');
+    expect(implementos(await db.history.orderBy('historyId').toArray())).toEqual([['barbell'], [null], ['cable'], [null]]);
+    expect(implementos(await db.routines.toArray())).toEqual([[null, 'smith', null]]);
+  });
+
+  it('si la base falla, tampoco queda el implemento', async () => {
+    await sembrarUnion('Jalón Inventado');
+    const antes = await foto();
+    vi.spyOn(db.routines, 'bulkPut').mockRejectedValue(new Error('falla'));
+    expect((await renameExercise('Remo Mío', 'Jalón Inventado')).ok).toBe(false);
+    vi.restoreAllMocks();
+    expect(await foto()).toEqual(antes);
+  });
+
+  it('la confirmación lo dice', async () => {
+    await sembrarUnion('Sentadilla', { metaOrigen: { ...manual('muscleGroup', 'back'), equipment: 'cable', updatedAt: 1 } });
+    const propios = (await db.customExercises.toArray()).map((c) => c.name);
+    render(h(ConfirmProvider, null, h(FormularioEjercicio, { existingName: 'Remo Mío', allExerciseNames: nombresDelSelector(propios), customExerciseNames: propios, onSave: () => {}, onClose: () => {} })));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nombre' }), { target: { value: 'sentadilla' } });
+    fireEvent.click(screen.getByRole('button', { name: 'GUARDAR' }));
+    expect(await screen.findByText('En 1 sesión de «Sentadilla» se anota Barra, como ya se leía.')).toBeTruthy();
   });
 });
 

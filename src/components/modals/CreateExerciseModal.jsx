@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { annotationText } from '../../utils/unionImplements';
 import { X, ChevronDown, AlertTriangle } from 'lucide-react';
 import Modal from '../ui/Modal';
 import { EQUIPMENT_TYPES } from '../../constants/gymConstants';
@@ -113,6 +114,9 @@ export default function CreateExerciseModal({ existingName, allExerciseNames = [
                   </div>
                 )}
                   <div className="mt-1">Quedan los ajustes de «{renamePreview.newName}»: lo que editaste no se aplica.</div>
+                {renamePreview.annotation && (
+                  <div className="mt-1">{annotationText(renamePreview.annotation)}</div>
+                )}
               </div>
             ) : (
               <div className="bg-slate-800/60 border border-slate-700 rounded-lg px-3 py-2 text-slate-400 text-xs">

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { annotationText } from '../../utils/unionImplements';
 import { createPortal } from 'react-dom';
 import { X, ChevronRight } from 'lucide-react';
 import HojaFamilia from './HojaFamilia';
@@ -131,6 +132,7 @@ export default function FormularioEjercicio({ existingName, allExerciseNames = [
                   <p className="text-[15.5px] font-bold">Se une con uno que ya existe</p>
                   <p className="mt-2 text-sm leading-[1.45] text-ic-muted">Los dos historiales quedan como un solo ejercicio.</p>
                   <p className="mt-2 text-sm leading-[1.45] text-ic-muted">Quedan los ajustes de «{p.newName}»: lo que editaste no se aplica.</p>
+                  {p.annotation && <p className="mt-2 text-sm leading-[1.45] text-ic-muted">{annotationText(p.annotation)}</p>}
                 </div>
               )}
             </div>
