@@ -90,21 +90,28 @@ const resolveGroup = (all, keys) => {
   return resolved;
 };
 
-export function saveExerciseMeta(name, data) {
-  const all = loadExerciseMeta();
+const applySave = (all, name, data) => {
   const keys = groupKeysOf(all, name);
   const key = all[name] !== undefined
     ? name
     : (keys.length > 0 ? [...keys].sort((a, b) => stamp(all[b]) - stamp(all[a]))[0] : name);
   all[key] = { ...all[key], ...data, updatedAt: Date.now() };
-  localStorage.setItem(META_KEY, JSON.stringify(all));
-}
+};
+const applyClear = (all, name, fields) => {
+  let changed = false;
+  for (const k of groupKeysOf(all, name)) {
+    if (!fields.some(f => all[k]?.[f] !== undefined)) continue;
+    const next = { ...all[k] };
+    for (const f of fields) delete next[f];
+    all[k] = { ...next, updatedAt: Date.now() };
+    changed = true;
+  }
+  return changed;
+};
 
-// Exact-key accessors for the rename flow, which must act on a literal spelling.
-export const getRawExerciseMeta = (name) => loadExerciseMeta()[name] || {};
-export function writeRawExerciseMeta(name, meta) {
+export function saveExerciseMeta(name, data) {
   const all = loadExerciseMeta();
-  all[name] = { ...meta, updatedAt: Date.now() };
+  applySave(all, name, data);
   localStorage.setItem(META_KEY, JSON.stringify(all));
 }
 
@@ -138,13 +145,6 @@ export function getExerciseMeta(name) {
   return resolveGroup(all, keys);
 }
 
-// Exact key only (used after a rename moved the data elsewhere).
-export function deleteExerciseMeta(name) {
-  const all = loadExerciseMeta();
-  delete all[name];
-  localStorage.setItem(META_KEY, JSON.stringify(all));
-}
-
 // Merge policy for renaming into an already-existing name — same "override wins"
 // convention already used by every field below (tagOverride, equipmentOverride,
 // muscleGroupOverride): a manually-confirmed value beats an absent or auto-assigned
@@ -174,6 +174,70 @@ export function mergeExerciseMeta(sourceMeta = {}, targetMeta = {}) {
   }
   merged.favorite = !!(sourceMeta?.favorite || targetMeta?.favorite);
   return merged;
+}
+
+// ── Cambio de nombre ────────────────────────────────────────────────────────
+// Nada de esto escribe: arma el texto que va a quedar, para mostrarlo antes y escribirlo de una sola vez al confirmar.
+
+/** Lo editado en el formulario, aplicado sobre `all`: [{ name, data }] (como saveExerciseMeta) o [{ name, clear }]. */
+export function applyMetaChanges(all, changes = []) {
+  const next = { ...all };
+  for (const c of changes) { if (c.clear) applyClear(next, c.name, c.clear); else applySave(next, c.name, c.data); }
+  return next;
+}
+
+// Lo que define a un ejercicio. Al unir manda el destino: nada de esto pasa desde el otro, tampoco si el destino no tiene valor.
+const DEFINE_AL_EJERCICIO = [
+  'equipment', 'equipmentOverride', 'equipmentAssignedAt', 'equipmentAssignedBy',
+  'muscleGroup', 'muscleGroupOverride', 'muscleGroupAssignedAt', 'muscleGroupAssignedBy',
+  'family', 'unilateral', 'bilateral', 'measurement', 'companion', 'isCustom',
+];
+const resolveKeys = (all, keys) => (keys.length > 1 ? resolveGroup(all, keys) : { ...all[keys[0]] });
+
+// Favorito y estrella de Progreso quedan si cualquiera los tenía; las notas y demás campos sin formulario, solo si el destino
+// no los tiene.
+const unirAjustes = (source, target) => {
+  const libres = Object.fromEntries(Object.entries(source).filter(([k]) => !DEFINE_AL_EJERCICIO.includes(k)));
+  const merged = { ...libres, ...target };
+  if (source.favorite === true || target.favorite === true) merged.favorite = true;
+  if (source.tracked1RM === true || target.tracked1RM === true) merged.tracked1RM = true;
+  return merged;
+};
+
+// Las variantes agrupadas en una familia llamada `from` pasan a `family`. Una familia de la tabla no es del ejercicio: no se toca.
+const moverFamilia = (all, from, family) => {
+  const key = normalizeExerciseName(from);
+  if (FAMILY_NAMES.some((f) => normalizeExerciseName(f) === key)) return;
+  for (const [k, meta] of Object.entries(all)) {
+    if (typeof meta?.family === 'string' && normalizeExerciseName(meta.family) === key) all[k] = { ...meta, family };
+  }
+};
+
+/**
+ * Los ajustes pasan de `from` a `to` (todas las escrituras de cada uno). Sin `union` es el mismo ejercicio con otro nombre y
+ * pasan todos. Con `union`, `to` ya existía y manda él (ver unirAjustes). En los dos casos la familia llamada `from` sigue al
+ * ejercicio: al nombre nuevo, o a la familia del destino.
+ */
+export function renameInMeta(all, from, to, { union = false } = {}) {
+  const next = { ...all };
+  const fromKeys = groupKeysOf(all, from);
+  const toKeys = normalizeExerciseName(from) === normalizeExerciseName(to) ? [] : groupKeysOf(all, to);
+  const source = fromKeys.length ? resolveKeys(all, fromKeys) : {};
+  const target = toKeys.length ? resolveKeys(all, toKeys) : {};
+  const merged = union ? unirAjustes(source, target) : { ...target, ...source };
+  for (const k of [...fromKeys, ...toKeys]) delete next[k];
+  if (Object.keys(merged).length) next[to] = { ...merged, updatedAt: Date.now() };
+
+  const propia = union ? target.family || getFamilyEntry(to)?.family : null;
+  // Si el destino estaba en la familia del origen, queda como cabeza de su propia familia.
+  moverFamilia(next, from, propia && normalizeExerciseName(propia) !== normalizeExerciseName(from) ? propia : to);
+  return { all: next, merged: next[to] ?? {} };
+}
+
+/** El texto guardado tal cual (null si no hay). Ilegible: lanza, para no escribir encima. */
+export function readStoredMeta() {
+  const raw = localStorage.getItem(META_KEY);
+  return { key: META_KEY, raw, all: JSON.parse(raw || '{}') };
 }
 
 export function toggleFavorite(name) {
@@ -287,14 +351,7 @@ export const tableIsUnilateral = (name, equipment) => {
 // Drops fields from EVERY spelling key of an exercise (they resolve as one). Touches nothing else.
 export function clearMetaFields(name, fields) {
   const all = loadExerciseMeta();
-  let changed = false;
-  for (const k of groupKeysOf(all, name)) {
-    if (!fields.some(f => all[k]?.[f] !== undefined)) continue;
-    const next = { ...all[k] };
-    for (const f of fields) delete next[f];
-    all[k] = { ...next, updatedAt: Date.now() };
-    changed = true;
-  }
+  const changed = applyClear(all, name, fields);
   if (changed) localStorage.setItem(META_KEY, JSON.stringify(all));
   return changed;
 }

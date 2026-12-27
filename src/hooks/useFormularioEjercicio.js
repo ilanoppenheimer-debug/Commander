@@ -14,6 +14,8 @@ const RENAME_ERROR_MESSAGES = {
   'not-custom': 'Este ejercicio es del catálogo — todavía no se puede renombrar.',
   'active-session-conflict': 'Hay una sesión activa con este ejercicio. Termínala o descártala antes.',
   'backup-failed': 'No se pudo respaldar: no se cambió nada. Inténtalo de nuevo.',
+  'write-failed': 'No se pudo renombrar: no se cambió nada. Inténtalo de nuevo.',
+  'revert-failed': 'No se pudo renombrar y los ajustes del ejercicio no volvieron a como estaban. Restaura el respaldo «Antes de renombrar un ejercicio».',
   'empty-name': 'El nombre no puede quedar vacío.',
   'same-name': null,
 };
@@ -167,12 +169,14 @@ export function useFormularioEjercicio({ existingName, allExerciseNames = [], cu
   const ownGroupStamp = () => ({ muscleGroup: shownGroup, muscleGroupOverride: true, muscleGroupAssignedAt: new Date().toISOString(), muscleGroupAssignedBy: 'user-manual' });
   // Table family: its group rules, nothing is written. Any other family: the exercise carries the group of
   // the family, and so do all the other variants when it changed.
-  const writeFamilyGroup = (selfName) => {
+  // `escribir` guarda al tiro; renombrando, solo anota (ver handleSave).
+  const escribir = { save: saveExerciseMeta, clear: clearMetaFields };
+  const writeFamilyGroup = (selfName, { save } = escribir) => {
     if (tableGroup || !shownGroup) return;
     for (const n of otherMembers) {
-      if (resolveMuscleGroup(n).group !== shownGroup) saveExerciseMeta(n, ownGroupStamp());
+      if (resolveMuscleGroup(n).group !== shownGroup) save(n, ownGroupStamp());
     }
-    if (getExerciseMeta(selfName).muscleGroup !== shownGroup) saveExerciseMeta(selfName, ownGroupStamp());
+    if (getExerciseMeta(selfName).muscleGroup !== shownGroup) save(selfName, ownGroupStamp());
   };
 
   // "Unilateral con:" — the implements the row offers. A variant of the table: the ones it offers. An own
@@ -186,14 +190,14 @@ export function useFormularioEjercicio({ existingName, allExerciseNames = [], cu
   const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
   // The table is the default: what is marked is saved as the athlete's override ONLY when it differs from
   // what the exercise resolves to today; going back to the default drops the override (nothing stays saved).
-  const writeUnilateral = (name) => {
+  const writeUnilateral = (name, { save, clear } = escribir) => {
     const desired = uniOptions.filter(e => uniMarked.includes(e));
     const current = uniOptions.filter(e => isUnilateral(name, e));
     if (sameSet(desired, current)) return;
     const base = tableVariantEdit ? uniOptions.filter(e => tableIsUnilateral(name, e)) : [];
     const legacyUni = !getFamilyEntry(name) && getExerciseMeta(name).bilateral === false;
-    if (sameSet(desired, base) && !legacyUni) clearMetaFields(name, ['unilateral']);
-    else saveExerciseMeta(name, { unilateral: desired.length ? desired : false });
+    if (sameSet(desired, base) && !legacyUni) clear(name, ['unilateral']);
+    else save(name, { unilateral: desired.length ? desired : false });
   };
 
   // Keys with no value are left OUT, not set to undefined: saveExerciseMeta merges
@@ -230,12 +234,13 @@ export function useFormularioEjercicio({ existingName, allExerciseNames = [], cu
     }
 
     if (isRenameAttempt) {
-      // Persist metadata edits under the OLD name first, so the rename's merge picks
-      // up the freshest values as the "source" side, not whatever was there on open.
-      saveExerciseMeta(existingName, buildMeta());
-      writeFamilyGroup(existingName);
-      writeUnilateral(existingName);
-      const preview = await previewRenameExercise(existingName, name.trim());
+      // Nada se escribe hasta confirmar: lo editado se anota y viaja con el cambio de nombre.
+      const changes = [];
+      const anotar = { save: (n, data) => changes.push({ name: n, data }), clear: (n, clear) => changes.push({ name: n, clear }) };
+      anotar.save(existingName, buildMeta());
+      writeFamilyGroup(existingName, anotar);
+      writeUnilateral(existingName, anotar);
+      const preview = await previewRenameExercise(existingName, name.trim(), { changes });
       if (!preview.ok) { setRenameError(preview.reason); return; }
       setRenamePreview(preview);
       return;
@@ -253,7 +258,7 @@ export function useFormularioEjercicio({ existingName, allExerciseNames = [], cu
     if (!renamePreview) return;
     setRenameBusy(true);
     setRenameError(null);
-    const result = await renameExercise(renamePreview.oldName, renamePreview.newName);
+    const result = await renameExercise(renamePreview.oldName, renamePreview.newName, { changes: renamePreview.changes });
     setRenameBusy(false);
     if (!result.ok) {
       setRenamePreview(null);

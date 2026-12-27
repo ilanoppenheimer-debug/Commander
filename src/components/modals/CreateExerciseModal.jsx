@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { annotationText } from '../../utils/unionImplements';
 import { X, ChevronDown, AlertTriangle } from 'lucide-react';
 import Modal from '../ui/Modal';
 import { EQUIPMENT_TYPES } from '../../constants/gymConstants';
@@ -111,6 +112,10 @@ export default function CreateExerciseModal({ existingName, allExerciseNames = [
                     {' · '}Equipo: {renamePreview.mergedMetaPreview.equipment || '—'}
                     {' · '}Favorito: {renamePreview.mergedMetaPreview.favorite ? 'sí' : 'no'}
                   </div>
+                )}
+                  <div className="mt-1">Quedan los ajustes de «{renamePreview.newName}»: lo que editaste no se aplica.</div>
+                {renamePreview.annotation && (
+                  <div className="mt-1">{annotationText(renamePreview.annotation)}</div>
                 )}
               </div>
             ) : (

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { annotationText } from '../../utils/unionImplements';
 import { createPortal } from 'react-dom';
 import { X, ChevronRight } from 'lucide-react';
 import HojaFamilia from './HojaFamilia';
@@ -102,8 +103,8 @@ export default function FormularioEjercicio({ existingName, allExerciseNames = [
   }, []);
 
   const p = f.renamePreview;
-  // «Ya existe» también si es del catálogo o está escrito distinto: los historiales se leen como uno solo.
-  const une = !!p && !p.caseOnly && (p.willMerge || !!nombreExistente(allExerciseNames, p.newName));
+  // También si es del catálogo o está escrito distinto; cambiar solo tildes o mayúsculas no es unir.
+  const une = !!p?.willMerge;
   const conNombre = !f.isEdit || f.canRename;
   const titulo = p ? 'CAMBIAR NOMBRE' : f.isEdit ? 'EDITAR' : 'NUEVO EJERCICIO';
   const error = f.renameError && <p role="alert" className="mt-2.5 rounded-[18px] border-[1.5px] border-int-red px-4 py-3 text-[15px]">{renameErrorText(f.renameError)}</p>;
@@ -130,6 +131,8 @@ export default function FormularioEjercicio({ existingName, allExerciseNames = [
                 <div className="mt-2.5 rounded-[18px] border-[1.5px] border-ic-muted px-4 py-3.5">
                   <p className="text-[15.5px] font-bold">Se une con uno que ya existe</p>
                   <p className="mt-2 text-sm leading-[1.45] text-ic-muted">Los dos historiales quedan como un solo ejercicio.</p>
+                  <p className="mt-2 text-sm leading-[1.45] text-ic-muted">Quedan los ajustes de «{p.newName}»: lo que editaste no se aplica.</p>
+                  {p.annotation && <p className="mt-2 text-sm leading-[1.45] text-ic-muted">{annotationText(p.annotation)}</p>}
                 </div>
               )}
             </div>
