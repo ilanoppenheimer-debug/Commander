@@ -57,6 +57,7 @@ export default function Portada({ activeBlocks, history, cargando = false, barWe
 
       {!cargando && !history.length && <p className="mt-16 text-center text-ic-muted">Aquí verás tus marcas</p>}
 
+      <div className="portada-reparto" style={{ '--bloques': activeBlocks.length }}>
       {total && (
         <>
           <div className="mt-2 flex items-end gap-3" data-testid="total">
@@ -67,7 +68,7 @@ export default function Portada({ activeBlocks, history, cargando = false, barWe
             </span>
           </div>
           {total.levantamientos.map((l, i) => (
-            <button key={l.name} type="button" onClick={() => setHoja(l.name)} data-testid="levantamiento" aria-label={`${l.name}: ${l.peso == null ? 'sin dato' : `${coma(l.peso)} kg`}`} className={`block w-full ${i ? 'mt-2.5' : 'mt-5'}`}>
+            <button key={l.name} type="button" onClick={() => setHoja(l.name)} data-testid="levantamiento" aria-label={`${l.name}: ${l.peso == null ? 'sin dato' : `${coma(l.peso)} kg`}`} className="block w-full" style={{ marginTop: i ? 'calc(10px + var(--aire) * 11 / 44)' : 'calc(20px + var(--aire) * 8 / 44)' }}>
               <BarraCargada peso={l.peso} barra={barra} stock={stock} />
               <span className="mt-1.5 block text-center font-cond font-extrabold text-[14px] leading-[14px] tracking-[1.2px] uppercase text-ic-muted">{l.name}</span>
             </button>
@@ -77,7 +78,7 @@ export default function Portada({ activeBlocks, history, cargando = false, barWe
 
       {marca && (
         <>
-          <button type="button" onClick={() => onOpenSession(marca.sesion)} data-testid="ultima-marca" className="mt-2.5 w-full h-[88px] flex items-center gap-3 rounded-[18px] bg-ic-surface px-3.5 text-left">
+          <button type="button" onClick={() => onOpenSession(marca.sesion)} data-testid="ultima-marca" style={{ marginTop: 'calc(10px + var(--aire) * 14 / 44)' }} className="w-full h-[88px] flex items-center gap-3 rounded-[18px] bg-ic-surface px-3.5 text-left">
             {/* La columna nunca es más angosta que el récord con su RPE: si falta espacio, cede la escalera. */}
             <span className="grow shrink-0 max-w-full">
               <span className={`block text-[11px] font-semibold tracking-[1.4px] ${marca.nueva ? 'text-volt' : 'text-ic-muted'}`}>{marca.nueva ? 'NUEVA MARCA' : 'ÚLTIMA MARCA'}</span>
@@ -91,6 +92,7 @@ export default function Portada({ activeBlocks, history, cargando = false, barWe
           {resumen.marcas.length > 1 && <button type="button" onClick={() => setHoja('marcas')} className="w-full min-h-[40px] text-sm font-semibold text-ic-muted">Ver marcas</button>}
         </>
       )}
+      </div>
 
       {!tapado && abierto && <HojaLevantamiento levantamiento={abierto} barra={barra} stock={stock} onClose={() => setHoja(null)} onOpenSession={onOpenSession} onProgreso={onProgreso} />}
       {!tapado && hoja === 'marcas' && resumen && <HojaMarcas marcas={resumen.marcas} onClose={() => setHoja(null)} onOpenSession={onOpenSession} />}

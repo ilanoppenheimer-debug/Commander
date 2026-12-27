@@ -370,3 +370,14 @@ describe('portada', () => {
     meta.remove(); document.body.style.backgroundColor = '';
   });
 });
+
+describe('reparto del alto', () => {
+  it('las barras y la tarjeta se reparten según los bloques; la hoja queda fuera y no cambia', async () => {
+    await montar();
+    const caja = document.querySelector('.portada-reparto');
+    expect(caja.style.getPropertyValue('--bloques')).toBe(String(screen.queryAllByTestId('bloque').length));
+    expect(caja.contains(screen.getByTestId('ultima-marca'))).toBe(true);
+    click(screen.getAllByTestId('levantamiento')[0]);
+    expect(caja.contains(await screen.findByRole('dialog'))).toBe(false);
+  });
+});

@@ -46,6 +46,10 @@ const png = (b) => {
 const VOLT = [200, 240, 49];
 
 describe('íconos de la app', () => {
+  it('las franjas de la app instalada usan el fondo del diseño nuevo (vale para los dos), y sigue sin id', () => {
+    expect([manifest.theme_color, manifest.background_color, manifest.id]).toEqual(['#101215', '#101215', undefined]);
+  });
+
   it('cada ícono del manifest existe, es un PNG entero y mide lo que dice', () => {
     expect(manifest.icons).toHaveLength(4);
     for (const { src, sizes, type } of manifest.icons) {
