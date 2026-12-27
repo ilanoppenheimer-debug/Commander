@@ -11,7 +11,7 @@ export function EscaleraCorta({ valores, className }) {
   const puntos = valores.map((v, i) => [4 + (i * 98) / (valores.length - 1), 56 - ((v - min) / alto) * 44]);
   const [fx, fy] = puntos.at(-1);
   return (
-    <svg aria-hidden="true" data-testid="escalera-corta" width="112" height="62" viewBox="0 0 112 62" className={`h-auto w-[112px] max-[359px]:w-[76px] shrink-0 ${className}`}>
+    <svg aria-hidden="true" data-testid="escalera-corta" width="112" height="62" viewBox="0 0 112 62" className={`h-auto w-[112px] max-[359px]:w-[76px] min-w-0 shrink ${className}`}>
       <path d={`${peldanos(puntos)}V62H4Z`} fill="currentColor" opacity="0.1" />
       <path d={peldanos(puntos)} fill="none" stroke="currentColor" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
       <circle cx={fx} cy={fy} r="5" className="fill-ic-surface" stroke="currentColor" strokeWidth="3" />

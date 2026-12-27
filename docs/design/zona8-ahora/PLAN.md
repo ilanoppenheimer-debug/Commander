@@ -31,6 +31,7 @@ Funciones puras sobre el historial. **No se guarda nada:** se calculan al mostra
 - Con peso, solo de 1 a 12 reps. En peso corporal compite el lastre, y sin lastre no hay tope de reps.
 - Por tiempo: la serie más larga, si supera a todas las anteriores.
 - Una por ejercicio y sesión: si alguna supera el mayor peso de toda la historia del ejercicio, la más pesada; si no, la de mayor 1RM estimado y, sin estimado, la de más peso.
+- **RPE:** cada marca y cada récord lleva el RPE anotado en esa misma serie. Si en la sesión hay varias con ese peso y esas reps, el menor; una con RPE gana a una sin. Solo informa: no cambia qué es una marca, ni el récord, ni el orden. Las de tiempo no llevan.
 - Orden: de la más nueva a la más antigua. **En volt, solo las de la última sesión del historial.**
 - **Escalera de una marca:** los récords sucesivos a esas reps o más, del más antiguo al más nuevo. En peso corporal sin lastre y en «mismo peso, más reps», los escalones son reps con ese peso o más.
 
@@ -45,13 +46,14 @@ De arriba abajo:
    - Medidas: el disco más grande, 64 px (76 % del primer diseño); el peso, 48 px; el nombre, 14 px, bajo la barra sin montarse. Al menos 28 px entre los discos de una barra y los de la siguiente, y 20 px entre el total y la primera. La hoja usa la misma barra.
    - Sin dato: la barra vacía y «—».
    - Tocar una abre su hoja.
-5. **La última marca**, en una tarjeta: «82,5 × 5», el ejercicio y «antes 80 × 6», con una **escalera** de cómo subió ese récord a esas reps (hasta 6 escalones; con menos de 2, sin escalera). Dice NUEVA MARCA en volt solo si es de la última sesión; si no, ÚLTIMA MARCA en gris y la escalera en `ic-text`. Tocarla abre la sesión. Sin marcas, no aparece.
+5. **La última marca**, en una tarjeta: «82,5 × 5», el ejercicio y «antes 80 × 6», con una **escalera** de cómo subió ese récord a esas reps (hasta 6 escalones; con menos de 2, sin escalera). El peso y las reps nunca se cortan: si falta espacio, se achica la escalera. Dice NUEVA MARCA en volt solo si es de la última sesión; si no, ÚLTIMA MARCA en gris y la escalera en `ic-text`. Tocarla abre la sesión. Sin marcas, no aparece.
 6. Bajo la tarjeta, si hay más: «Ver marcas», una hoja con la lista completa, de la más nueva a la más antigua. Tocar una abre su sesión.
 
+**El RPE** va al lado del récord, «130 × 3 RPE 8», en la tarjeta, en cada marca de «Ver marcas» y en la fila de la hoja: 14 px, `ic-muted`, con coma decimal («RPE 8,5»), y también lo oyen los lectores de pantalla. En «antes …» no va. Sin RPE anotado no se muestra nada, ni guion ni espacio.
+
 **La hoja de un levantamiento:** el nombre, un selector de reps (1 a 12), la barra cargada y una **escalera en el tiempo**. Usa **reps exactas**, no «esas reps o más» (la tabla y las escaleras de la sección 1 no cambian, ni la portada, el total o las marcas). Las reglas de qué serie cuenta y de sin implemento son las de la sección 1.
-- **Con series de N reps:** el mayor peso en series de exactamente N; la escalera con cada récord a esas reps desde el primero; debajo, la serie («130 × 3») y su fecha, que abre su sesión.
-- **Sin series de N:** el estimado actual, que es el 1RM de `numeroDelCoach` llevado a N reps con `calcWorkWeight` a RPE 10 y redondeado como el «Estimado actual» de la portada. Se ve distinto: número en `ic-muted` con «≈», discos solo con borde `ic-faint`, «ESTIMADO ACTUAL» y «Sin series de N reps». Sin escalera ni fila. Los lectores de pantalla oyen que es estimado.
-- **Sin series ni estimado** (el estimado mira 12 semanas): la barra vacía, «—» y «Sin series de N reps».
+- **Con series de N reps:** el mayor peso en series de exactamente N; la escalera con cada récord a esas reps desde el primero; debajo, la serie («130 × 3 RPE 8») y su fecha, que abre su sesión.
+- **Sin series de N:** la barra vacía, «—» y «Sin series de N reps». Sin escalera ni fila, y sin estimado: la hoja solo muestra lo levantado.
 - Botones de 44 px en una fila que se desliza. Con series: fondo `ic-bg` y texto `ic-text`. Sin ellas: solo borde `ic-line` y texto `ic-faint`, y se dice al lector de pantalla. El elegido va en blanco, con «REP» o «REPS» bajo el número, y queda siempre a la vista. Ningún botón cambia de tamaño.
 - Abre en las reps de la serie que da el máximo de la portada; si hay varias con ese peso, la de más reps. Con más de 12 o sin datos, en 1.
 - La hoja mantiene el mismo alto al cambiar de reps.

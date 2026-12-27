@@ -5,10 +5,8 @@ import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vite
 import { createElement as h } from 'react';
 import { render, screen, fireEvent, waitFor, within, cleanup, act } from '@testing-library/react';
 import { instalarCloseWatcher } from './helpers/closeWatcherFalso.js';
-import { recordsDe, estimadoA, repsDelMaximo, resumenDeMarcas } from '../src/utils/marcas.js';
+import { recordsDe, repsDelMaximo, resumenDeMarcas } from '../src/utils/marcas.js';
 import { discosHasta, resumenListo, calcularResumen, textoMarca, textoAntes, fechaLarga } from '../src/utils/portada.js';
-import { calcWorkWeight } from '../src/utils/strengthMath.js';
-import { numeroDelCoach } from '../src/utils/progresoData.js';
 import { setTracked1RM } from '../src/constants/exerciseMetadata.js';
 
 vi.mock('../src/services/googleDriveService', async (io) => ({ ...(await io()), isSignedIn: async () => false, performDriveBackup: async () => {} }));
@@ -25,7 +23,7 @@ beforeAll(async () => {
 
 const DIA = 86400000;
 const HOY = Date.now();
-const s = (weight, reps) => ({ id: `s${Math.random()}`, type: 'normal', weight, reps, rpe: 8, completed: true });
+const s = (weight, reps, rpe = 8) => ({ id: `s${Math.random()}`, type: 'normal', weight, reps, rpe, completed: true });
 const ex = (name, ...sets) => ({ id: name, name, equipment: 'barbell', sets });
 const sesion = (dias, ...exercises) => ({ historyId: `h${dias}`, name: `Sesión ${dias}`, completedAt: new Date(HOY - dias * DIA).toISOString(), durationSec: 3600, blockIds: [], exercises });
 const HISTORIA = [
@@ -70,14 +68,10 @@ describe('lógica', () => {
   // 180 × 3, 120 × 9 y 90 × 5, recientes: cada fila es de reps exactas.
   const EXACTAS = [sesion(20, ex('Sentadilla', s(180, 3))), sesion(10, ex('Sentadilla', s(120, 9))), sesion(2, ex('Sentadilla', s(90, 5)))];
 
-  it('reps exactas: 180 en 3, 90 en 5, 120 en 9 y estimado en 1 y 2, el del Coach a RPE 10', () => {
+  it('reps exactas: 180 en 3, 90 en 5, 120 en 9 y nada en las demás', () => {
     const sq = lift(EXACTAS, 'Sentadilla');
     const real = (reps) => recordsDe(sq, reps).at(-1)?.peso ?? null;
     expect([1, 2, 3, 4, 5, 9].map(real)).toEqual([null, null, 180, null, 90, 120]);
-    const orm = numeroDelCoach(EXACTAS, { name: 'Sentadilla', equipment: 'barbell' });
-    expect(sq.estimado).toBe(orm);
-    for (const reps of [1, 2, 4]) expect(estimadoA(sq, reps)).toBe(Math.round(calcWorkWeight(orm, reps, 10) * 2) / 2);
-    expect(estimadoA(sq, 1)).toBe(orm); expect(estimadoA(sq, 2)).toBeLessThan(orm);
     expect(sq.peso).toBe(180); expect(repsDelMaximo(sq)).toBe(3);
   });
 
@@ -94,12 +88,23 @@ describe('lógica', () => {
     expect(repsDelMaximo(lift([], 'Sentadilla'))).toBe(1);
   });
 
-  it('máximo de hace más de 12 semanas: sigue en sus reps; sin series recientes no hay estimado', () => {
+  it('máximo de hace más de 12 semanas: sigue en sus reps, aunque haya series recientes', () => {
     const viejo = lift([sesion(200, ex('Sentadilla', s(180, 3)))], 'Sentadilla');
     expect(recordsDe(viejo, 3).at(-1).peso).toBe(180); expect(repsDelMaximo(viejo)).toBe(3);
-    expect(viejo.estimado).toBeNull(); expect(estimadoA(viejo, 1)).toBeNull();
     const conReciente = lift([sesion(200, ex('Sentadilla', s(180, 3))), sesion(2, ex('Sentadilla', s(100, 5)))], 'Sentadilla');
-    expect(estimadoA(conReciente, 1)).toBeLessThan(180); expect(recordsDe(conReciente, 3).at(-1).peso).toBe(180);
+    expect(recordsDe(conReciente, 3).at(-1).peso).toBe(180);
+  });
+
+  it('RPE del récord: el de su serie; con dos iguales el menor, y uno anotado gana a uno sin anotar', () => {
+    const rpe = (...series) => recordsDe(lift([sesion(9, ex('Sentadilla', s(100, 3, 6))), sesion(2, ex('Sentadilla', ...series))], 'Sentadilla'), 3).at(-1).rpe;
+    expect(rpe(s(130, 3, 9), s(120, 3, 7), s(130, 2, 5))).toBe(9); // ni otro peso ni otras reps
+    expect(rpe(s(130, 3, 9), s(130, 3, '8.5'))).toBe(8.5);
+    expect(rpe(s(130, 3, 0), s(130, 3, 9))).toBe(9); expect(rpe(s(130, 3, 9), s(130, 3, ''))).toBe(9);
+    for (const sin of [0, '0', '', null]) expect(rpe(s(130, 3, sin))).toBeNull();
+    expect(rpe({ ...s(130, 3, 5), type: 'warmup' }, { ...s(130, 3, 6), completed: false }, s(130, 3, 9))).toBe(9);
+    // Repetir el récord en otra sesión con menos RPE no lo cambia.
+    const h1 = [sesion(9, ex('Sentadilla', s(130, 3, 9))), sesion(2, ex('Sentadilla', s(130, 3, 7)))];
+    expect(recordsDe(lift(h1, 'Sentadilla'), 3).map((r) => [r.peso, r.rpe, r.ultima])).toEqual([[130, 9, false]]);
   });
 
   it('discos: exactos, sin pasarse si no se arma, nada bajo la barra, y hasta donde alcance el inventario', () => {
@@ -208,21 +213,58 @@ describe('portada', () => {
     expect(elegido(abrir(0))).toEqual(['3reps']);
   });
 
-  it('sin series de N: estimado con «≈», discos solo con borde, sin escalera ni fila, y se dice que es estimado', async () => {
+  it('sin series de N, aunque haya estimado: barra vacía, «—» y el aviso, sin escalera ni fila y con el mismo alto', async () => {
     await montar({ history: EXACTA });
     const hoja = abrir(0);
     const alto = () => hoja().getByTestId('detalle-reps').className;
     const antes = alto();
     expect(antes).toContain('h-[calc('); // alto fijo, no el de su contenido
-    for (const n of [1, 2]) {
+    for (const n of [1, 2, 4, 12]) {
       reps(hoja, n);
-      expect(peso(hoja)).toMatch(/^≈\d/); expect(hoja().getByTestId('peso-barra').className).toContain('text-ic-muted');
-      expect(hoja().getByRole('status').textContent).toMatch(new RegExp(`^Estimado actual: [\\d,]+ kg\\. Sin series de ${n} reps?$`));
-      expect(hoja().getByText('ESTIMADO ACTUAL')).toBeTruthy();
-      expect(conColor()).toBe(0); expect(document.querySelector('[role="dialog"] [data-plate]').className).toContain('border-ic-faint');
+      expect(peso(hoja)).toBe('—');
+      expect(hoja().getByRole('status').textContent).toBe(`Sin series de ${n} ${n === 1 ? 'rep' : 'reps'}`);
+      expect(hoja().getByTestId('detalle-reps').textContent).toBe(`Sin series de ${n} ${n === 1 ? 'rep' : 'reps'}`);
+      expect(document.querySelector('[role="dialog"]').textContent).not.toMatch(/estimado|≈/i);
+      expect(document.querySelector('[role="dialog"] [data-plate]')).toBeNull();
       expect(hoja().queryByTestId('serie-record')).toBeNull(); expect(hoja().queryByTestId('escalera-tiempo')).toBeNull();
     }
     expect(alto()).toBe(antes);
+  });
+
+  const conRpe = (rpe) => [sesion(9, ex('Sentadilla', s(120, 3, 7))), sesion(2, ex('Sentadilla', s(130, 3, rpe)))];
+  it('RPE al lado del récord en la tarjeta, la hoja y «Ver marcas», en gris, 14 px y con coma; en «antes» no', async () => {
+    await montar({ history: [sesion(20, ex('Sentadilla', s(110, 3, 7))), ...conRpe(8.5)] });
+    const revisar = (el) => {
+      const rpe = within(el).getByTestId('rpe');
+      expect(rpe.textContent).toBe(' RPE 8,5'); expect(rpe.parentElement.textContent).toBe('130 × 3 RPE 8,5');
+      expect(rpe.className).toContain('text-ic-muted'); expect(rpe.className).toContain('text-[14px]');
+      expect(rpe.closest('[aria-hidden="true"], [aria-label]:not([role="dialog"])')).toBeNull(); // lo leen los lectores de pantalla
+    };
+    const tarjeta = screen.getByTestId('ultima-marca');
+    revisar(tarjeta); expect(tarjeta.textContent).toMatch(/antes 120 × 3$/);
+    click(boton('Ver marcas'));
+    const filas = within(dialogo('Marcas')).getAllByTestId('marca');
+    revisar(filas[0]); expect(filas[0].textContent).toContain('antes 120 × 3130 × 3 RPE 8,5');
+    expect(filas[1].textContent).toMatch(/antes 110 × 3120 × 3 RPE 7$/);
+    await cw.atras();
+    revisar(abrir(0)().getByTestId('serie-record'));
+  });
+
+  it('sin RPE anotado: ni texto, ni guion, ni espacio', async () => {
+    await montar({ history: [sesion(20, ex('Sentadilla', s(110, 3, 0))), ...conRpe(0)] });
+    const limpio = (el) => { expect(within(el).queryByTestId('rpe')).toBeNull(); expect(within(el).getByText('130 × 3').textContent).toBe('130 × 3'); };
+    limpio(screen.getByTestId('ultima-marca'));
+    click(boton('Ver marcas')); limpio(within(dialogo('Marcas')).getAllByTestId('marca')[0]); await cw.atras();
+    limpio(abrir(0)().getByTestId('serie-record'));
+  });
+
+  it('en la tarjeta el récord no se recorta: cede la escalera', async () => {
+    await montar({ history: conRpe(8.5) });
+    const texto = screen.getByTestId('rpe').parentElement;
+    expect(texto.className).toContain('whitespace-nowrap'); expect(texto.className).not.toContain('truncate');
+    expect(texto.parentElement.className).toContain('shrink-0');
+    const clases = screen.getByTestId('escalera-corta').getAttribute('class').split(' ');
+    expect(clases).toContain('min-w-0'); expect(clases).toContain('shrink'); expect(clases).not.toContain('shrink-0');
   });
 
   it('doce botones; los que no tienen series solo con borde y lo dicen', async () => {
@@ -240,7 +282,7 @@ describe('portada', () => {
     const hoja = abrir(0);
     reps(hoja, 1);
     expect(peso(hoja)).toBe('—'); expect(hoja().getByRole('status').textContent).toBe('Sin series de 1 rep');
-    expect(hoja().queryByText('ESTIMADO ACTUAL')).toBeNull(); expect(document.querySelector('[role="dialog"] [data-plate]')).toBeNull();
+    expect(document.querySelector('[role="dialog"] [data-plate]')).toBeNull();
     reps(hoja, 3); expect(peso(hoja)).toBe('180');
   });
 

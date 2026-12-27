@@ -4,6 +4,7 @@ import { BarraCargada } from './BarraCargada';
 import { EscaleraCorta } from './Escaleras';
 import { HojaLevantamiento } from './HojaLevantamiento';
 import { HojaMarcas } from './HojaMarcas';
+import { Rpe } from './Rpe';
 import { escalera } from '../../utils/marcas';
 import { resumenListo, calcularResumen, textoMarca, textoAntes, coma } from '../../utils/portada';
 import { redondo } from '../../utils/progresoData';
@@ -77,10 +78,11 @@ export default function Portada({ activeBlocks, history, cargando = false, barWe
       {marca && (
         <>
           <button type="button" onClick={() => onOpenSession(marca.sesion)} data-testid="ultima-marca" className="mt-2.5 w-full h-[88px] flex items-center gap-3 rounded-[18px] bg-ic-surface px-3.5 text-left">
-            <span className="flex-1 min-w-0">
+            {/* La columna nunca es más angosta que el récord con su RPE: si falta espacio, cede la escalera. */}
+            <span className="grow shrink-0 max-w-full">
               <span className={`block text-[11px] font-semibold tracking-[1.4px] ${marca.nueva ? 'text-volt' : 'text-ic-muted'}`}>{marca.nueva ? 'NUEVA MARCA' : 'ÚLTIMA MARCA'}</span>
-              <span className="block truncate font-cond font-extrabold text-[32px] leading-tight">{textoMarca(marca)}</span>
-              <span className="flex gap-1 text-[13px] text-ic-muted">
+              <span className="block whitespace-nowrap font-cond font-extrabold text-[32px] leading-tight">{textoMarca(marca)}<Rpe rpe={marca.rpe} /></span>
+              <span className="flex w-0 min-w-full gap-1 text-[13px] text-ic-muted">
                 <span className="min-w-0 truncate">{marca.label}</span><span className="shrink-0">{`· ${textoAntes(marca)}`}</span>
               </span>
             </span>

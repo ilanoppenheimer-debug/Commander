@@ -3,7 +3,8 @@ import { X, ChevronRight } from 'lucide-react';
 import { Sheet } from '../session-new/Sheet';
 import { BarraCargada } from './BarraCargada';
 import { EscaleraTiempo } from './Escaleras';
-import { recordsDe, estimadoA, repsDelMaximo, REPS_HOJA } from '../../utils/marcas';
+import { Rpe } from './Rpe';
+import { recordsDe, repsDelMaximo, REPS_HOJA } from '../../utils/marcas';
 import { coma, fechaLarga } from '../../utils/portada';
 import { plural } from '../../utils/plural';
 
@@ -34,14 +35,13 @@ function SelectorReps({ reps, conSeries, onElegir }) {
   );
 }
 
-// Hoja de un levantamiento: el mayor peso a las reps exactas que se elijan; sin series de esas reps, el estimado actual.
+// Hoja de un levantamiento: el mayor peso a las reps exactas que se elijan; sin series de esas reps, la barra vacía.
 // Abre en las reps de la serie que da el máximo de la portada.
 export function HojaLevantamiento({ levantamiento, barra, stock, onClose, onOpenSession, onProgreso }) {
   const [reps, setReps] = useState(() => repsDelMaximo(levantamiento));
   const porReps = new Map(REPS_HOJA.map((n) => [n, recordsDe(levantamiento, n)]));
   const records = porReps.get(reps);
   const mejor = records.at(-1) ?? null;
-  const estimado = mejor ? null : estimadoA(levantamiento, reps);
   const nombre = levantamiento.name;
   const sinSeries = `Sin series de ${plural(reps, 'rep', 'reps')}`;
   return (
@@ -51,8 +51,8 @@ export function HojaLevantamiento({ levantamiento, barra, stock, onClose, onOpen
         <button type="button" onClick={onClose} aria-label="Cerrar" className="h-11 w-11 -mr-2.5 shrink-0 flex items-center justify-center text-ic-muted"><X size={22} /></button>
       </div>
       <SelectorReps reps={reps} conSeries={new Set(REPS_HOJA.filter((n) => porReps.get(n).length))} onElegir={setReps} />
-      <p className="sr-only" role="status">{mejor ? `${coma(mejor.peso)} kg` : estimado != null ? `Estimado actual: ${coma(estimado)} kg. ${sinSeries}` : sinSeries}</p>
-      <div className="mt-3"><BarraCargada peso={mejor?.peso ?? estimado} estimado={estimado != null} barra={barra} stock={stock} fondo="bg-ic-surface" /></div>
+      <p className="sr-only" role="status">{mejor ? `${coma(mejor.peso)} kg` : sinSeries}</p>
+      <div className="mt-3"><BarraCargada peso={mejor?.peso} barra={barra} stock={stock} fondo="bg-ic-surface" /></div>
       {/* Alto fijo: escalera y fila, o el aviso, ocupan lo mismo. */}
       <div data-testid="detalle-reps" className="flex flex-col h-[calc(min(170px,26vh)+68px)]">
         {mejor ? (
@@ -62,16 +62,13 @@ export function HojaLevantamiento({ levantamiento, barra, stock, onClose, onOpen
               {records.map((r) => <li key={r.t}>{`${coma(r.peso)} kg, ${fechaLarga(r.t)}`}</li>)}
             </ul>
             <button type="button" onClick={() => onOpenSession(mejor.sesion)} data-testid="serie-record" className="mt-2 w-full min-h-[56px] flex items-center gap-3 rounded-2xl bg-ic-bg px-4 text-left">
-              <span className={`font-cond font-extrabold text-[26px] ${mejor.ultima ? 'text-volt' : ''}`}>{`${coma(mejor.peso)} × ${mejor.hechas}`}</span>
+              <span className={`shrink-0 whitespace-nowrap font-cond font-extrabold text-[26px] ${mejor.ultima ? 'text-volt' : ''}`}>{`${coma(mejor.peso)} × ${mejor.hechas}`}<Rpe rpe={mejor.rpe} /></span>
               <span className="flex-1 text-sm text-ic-muted">{fechaLarga(mejor.t)}</span>
               <ChevronRight size={18} className="text-ic-faint" />
             </button>
           </>
         ) : (
-          <div className="pt-6 text-center">
-            {estimado != null && <p className="mb-1 text-[11px] font-semibold tracking-[1.4px] text-ic-muted">ESTIMADO ACTUAL</p>}
-            <p className="text-sm text-ic-muted">{sinSeries}</p>
-          </div>
+          <p className="pt-6 text-center text-sm text-ic-muted">{sinSeries}</p>
         )}
       </div>
       {levantamiento.peso != null && (

@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
 import { Sheet } from '../session-new/Sheet';
+import { Rpe } from './Rpe';
 import { textoMarca, textoAntes, fechaLarga } from '../../utils/portada';
 
 export function HojaMarcas({ marcas, onClose, onOpenSession }) {
@@ -15,9 +16,9 @@ export function HojaMarcas({ marcas, onClose, onOpenSession }) {
             <button type="button" onClick={() => onOpenSession(m.sesion)} data-testid="marca" className="w-full min-h-[60px] flex items-center gap-3 text-left">
               <span className="flex-1 min-w-0">
                 <span className="block truncate text-[14.5px]">{m.label}</span>
-                <span className="block text-[12.5px] text-ic-muted">{`${fechaLarga(m.t)} · ${textoAntes(m)}`}</span>
+                <span className="block text-[12.5px] text-ic-muted">{`${fechaLarga(m.t)} · `}<span className="inline-block">{textoAntes(m)}</span></span>
               </span>
-              <span className={`shrink-0 font-cond font-extrabold text-[26px] ${m.nueva ? 'text-volt' : ''}`}>{textoMarca(m)}</span>
+              <span className={`shrink-0 whitespace-nowrap font-cond font-extrabold text-[26px] ${m.nueva ? 'text-volt' : ''}`}>{textoMarca(m)}<Rpe rpe={m.rpe} /></span>
             </button>
           </li>
         ))}
