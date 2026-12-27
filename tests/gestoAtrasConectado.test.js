@@ -59,6 +59,7 @@ const INVENTARIO = {
   'components/routines/MenuIniciar.jsx': [3, CONECTADO],
   'components/routines/RoutinesNew.jsx': [2, CONECTADO],
   'components/routines/TemplatesAccordion.jsx': [1, VIEJO],
+  'components/selector/SelectorEjercicios.jsx': [4, CONECTADO],
   'components/session-new/CloseSheet.jsx': [3, CONECTADO],
   'components/session-new/CustomNumPadNew.jsx': [6, CONECTADO],
   'components/session-new/OrderSheet.jsx': [1, HOJA],

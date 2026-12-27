@@ -4,7 +4,7 @@ import { CustomNumPadNew } from '../session-new/CustomNumPadNew';
 import { EditTimeKeypad } from './EditTimeKeypad';
 import { Hoja, opcion } from './Hoja';
 import { NoteModal } from '../session/NoteModal';
-import ExerciseSelectorModal from '../modals/ExerciseSelectorModal';
+import SelectorEjercicios from '../selector/SelectorEjercicios';
 import { useConfirm } from '../ui/ConfirmDialog';
 import { typeBadge } from '../session-new/format';
 import { getIncrementsFor } from '../keypad/keypadConfig';
@@ -259,7 +259,7 @@ export default function SessionEditorNew({ session, history, customExercises, ad
         />
       )}
       {selector && (
-        <ExerciseSelectorModal onClose={() => setSelector(null)} onSelect={elegir} history={history} customExercises={customExercises} addCustomExercise={addCustomExercise} removeCustomExercise={removeCustomExercise} />
+        <SelectorEjercicios onClose={() => setSelector(null)} onSelect={elegir} history={history} customExercises={customExercises} addCustomExercise={addCustomExercise} removeCustomExercise={removeCustomExercise} />
       )}
     </div>
   );

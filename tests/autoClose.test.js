@@ -294,7 +294,7 @@ describe('cambios de grupo: cada unidad que queda se vuelve a mirar', () => {
   it('sustituir desde la vista (con su selector) aplica la regla', async () => {
     const l = trio(); await start(l); await put([done(l[0], 0), done(l[1], 0), l[2]]);
     await openCard(A); await a.clickRole('Más opciones'); await a.clickText('Reemplazar ejercicio');
-    fireEvent.change(await screen.findByPlaceholderText('Buscar ejercicio...'), { target: { value: 'Press Banca con Pausa' } }); await a.settle();
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Buscar ejercicio' }), { target: { value: 'Press Banca con Pausa' } }); await a.settle();
     await a.click((await screen.findAllByText('Press Banca con Pausa')).at(-1));
     expect(fins()).toEqual([now(), now(), null]);
   });

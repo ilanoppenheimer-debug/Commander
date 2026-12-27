@@ -124,21 +124,23 @@ export const makeSessionLabeler = (exercises, nameOf = (n) => n) => {
 };
 
 // ── Implement offered / default when ADDING an exercise ──────────────────────────────
-// Implements most recently used on this variant in the history (newest first, unique).
-const usedImplements = (name, history) => {
-  const key = normalizeExerciseName(name);
-  const seen = [];
-  const dated = [];
+// Implements most recently used on every variant of the history: normalized name -> [implement] (newest first, unique).
+// A list that asks for many names builds it once and passes it to defaultImplement.
+export const implementsUsed = (history) => {
+  const byName = new Map();
   for (const s of Array.isArray(history) ? history : []) {
     const t = Date.parse(s?.completedAt || s?.createdAt || '') || 0;
     for (const ex of (Array.isArray(s?.exercises) ? s.exercises : [])) {
-      if (ex?.equipment && normalizeExerciseName(ex.name) === key) dated.push([t, ex.equipment]);
+      if (!ex?.equipment) continue;
+      const key = normalizeExerciseName(ex.name);
+      if (!byName.has(key)) byName.set(key, []);
+      byName.get(key).push([t, ex.equipment]);
     }
   }
-  dated.sort((a, b) => b[0] - a[0]);
-  for (const [, eq] of dated) if (!seen.includes(eq)) seen.push(eq);
-  return seen;
+  for (const [key, dated] of byName) byName.set(key, [...new Set(dated.sort((a, b) => b[0] - a[0]).map(([, eq]) => eq))]);
+  return byName;
 };
+const usedImplements = (name, history) => implementsUsed(history).get(normalizeExerciseName(name)) ?? [];
 
 // Implement a variant starts with when it is added to a session:
 //   last one used on that variant (only if the variant offers it) -> first one the families table offers -> the exercise's own
@@ -150,8 +152,8 @@ export const fitImplement = (name, equipment) => {
   return Array.isArray(offered) && offered.length && !offered.includes(equipment) ? offered[0] : equipment;
 };
 
-export const defaultImplement = (name, history) => {
-  const last = usedImplements(name, history).find((eq) => fitImplement(name, eq) === eq); // el último usado QUE la variante ofrece
+export const defaultImplement = (name, history, used = implementsUsed(history)) => {
+  const last = (used.get(normalizeExerciseName(name)) ?? []).find((eq) => fitImplement(name, eq) === eq); // el último usado QUE la variante ofrece
   if (last) return last;
   const entry = getFamilyEntry(name);
   // A variant of the table: what it offers decides ("sin definir" when it offers nothing, e.g.

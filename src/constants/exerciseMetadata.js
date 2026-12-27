@@ -114,11 +114,27 @@ export function replaceAllExerciseMeta(all) {
   try { localStorage.setItem(META_KEY, JSON.stringify(all || {})); } catch { /* non-blocking */ }
 }
 
+// Reading one exercise parses the whole blob; lists ask for hundreds at a time. The parsed blob and its keys by identity are
+// kept while the stored text is the same, so any write (from anywhere) is seen by the next read.
+let readIndex = { raw: null, all: {}, keys: new Map() };
+const indexedMeta = () => {
+  let raw = null;
+  try { raw = localStorage.getItem(META_KEY) || '{}'; } catch { raw = '{}'; }
+  if (raw === readIndex.raw) return readIndex;
+  let all = {};
+  try { all = JSON.parse(raw) || {}; } catch { /* unreadable: as empty */ }
+  const keys = new Map();
+  for (const k of Object.keys(all)) { const n = normalizeExerciseName(k); if (keys.has(n)) keys.get(n).push(k); else keys.set(n, [k]); }
+  readIndex = { raw, all, keys };
+  return readIndex;
+};
+
 export function getExerciseMeta(name) {
-  const all = loadExerciseMeta();
-  const keys = groupKeysOf(all, name);
-  if (keys.length === 0) return {};
-  if (keys.length === 1) return all[keys[0]] || {};
+  const id = normalizeExerciseName(name);
+  const { all, keys: byId } = indexedMeta();
+  const keys = id === '' ? undefined : byId.get(id);
+  if (!keys) return {};
+  if (keys.length === 1) return { ...all[keys[0]] };
   return resolveGroup(all, keys);
 }
 
