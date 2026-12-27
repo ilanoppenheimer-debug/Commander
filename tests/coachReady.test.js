@@ -41,6 +41,7 @@ const montar = async ({ datos = {}, nuevo = true, texto = md() } = {}) => {
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: leer, writeText: async () => {} } });
   render(createElement(App));
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
+  if (nuevo) { click(await screen.findByRole('button', { name: /^Iniciar entrenamiento/ })); }
   if (nuevo) await screen.findByRole('button', { name: /PEGAR RUTINA/ });
   if (datos.routines?.length && nuevo) await screen.findByRole('button', { name: /^Plantillas/ });
 };
@@ -126,6 +127,7 @@ describe('dejar lista, reemplazar y descartar', () => {
   it.each([['ilegible', '{no'], ['de otra versión', JSON.stringify({ v: 2, id: 'a', text: 't', name: 'X', routineId: 'r', count: 1, decisions: {}, seen: { names: [], conflicts: [], archive: [] } })], ['incompleto', JSON.stringify({ v: 1, id: 'a' })]])('guardado %s: se ignora', async (_, raw) => {
     await montar(); localStorage.setItem(READY_KEY, raw);
     cleanup(); await act(async () => {}); render(createElement(App));
+    click(await screen.findByRole('button', { name: /^Iniciar entrenamiento/ }));
     await screen.findByRole('button', { name: /^PEGAR RUTINA/ }); expect(tarjeta()).toBeNull();
   });
 

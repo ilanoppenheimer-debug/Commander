@@ -1,15 +1,13 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { Settings, ChevronRight, ChevronDown, Copy, Play, Check } from 'lucide-react';
-import { getSessionTypeBreakdown } from '../../utils/routineImport/contextGenerator';
-import { countSessionSets } from '../../utils/sessionStats';
+import { ChevronRight, ChevronDown, Copy, Play, Check } from 'lucide-react';
 import { plural } from '../../utils/plural';
-import { shortBlockName, hace } from './rutinasText';
+import { hace } from './rutinasText';
 import { cycleState, copiadoHace } from './copyCycle';
 import { useConfirm } from '../ui/ConfirmDialog';
 import { useAtras, atrasManda } from '../../utils/atras';
 
-// Pestaña «Rutinas» del diseño nuevo (zona 4; docs/design/zona4-rutinas/PLAN.md). Como la vieja (RoutinesTab), sin estado propio: el
-// acordeón, el menú y la edición de nombre viven en App y las acciones también. Sin «Editar» ni «+ Nueva» (EDITOR.md).
+// Las piezas para empezar a entrenar (zona 4) que usa el menú INICIAR (zona 8): sin estado propio; el acordeón, el menú y la
+// edición de nombre viven en App y las acciones también.
 
 // El ícono del mockup: portapapeles con una flecha que entra.
 const Pegar = ({ size, strokeWidth }) => (
@@ -34,7 +32,7 @@ const Tarjeta = ({ titulo, detalle, icon: Icon, volt, ...props }) => {
   return (
   <button type="button" {...props} className={`w-full h-20 rounded-[20px] flex items-center gap-3 pl-[18px] pr-4 text-left ${volt ? 'bg-volt text-on-volt' : `${piel.tarjeta} text-ic-text`}`}>
     <span className="flex-1 min-w-0">
-      <span className="block truncate font-cond font-extrabold text-[30px] leading-none">{titulo}</span>
+      <span className="block truncate font-cond font-extrabold text-[30px] max-[359px]:text-[25px] leading-none">{titulo}</span>
       <span className="sr-only">{detalle}</span>
     </span>
     <span className={`h-[54px] w-[54px] shrink-0 rounded-full ${volt ? 'bg-ic-bg' : piel.circulo} flex items-center justify-center ${volt ? 'text-volt' : 'text-ic-text'}`}><Icon size={26} strokeWidth={2.4} /></span>
@@ -104,7 +102,7 @@ const Copiado = ({ hace: cuando, onCopy, onVer }) => {
   <div className={`relative w-full h-20 rounded-[20px] ${piel.tarjeta} flex items-center gap-3 pl-[18px] pr-4`} data-testid="copiado">
     <button type="button" aria-label="Copiar de nuevo" onClick={onCopy} className="absolute inset-0 rounded-[20px]" />
     <span className="relative flex-1 min-w-0 pointer-events-none">
-      <span className="block truncate font-cond font-extrabold text-[30px] leading-none text-ic-muted">CONTEXTO COPIADO</span>
+      <span className="block truncate font-cond font-extrabold text-[30px] max-[359px]:text-[25px] leading-none text-ic-muted">CONTEXTO COPIADO</span>
       <span className="flex items-center gap-1 mt-[5px] text-[13px] font-medium text-ic-muted">
         {cuando} ·
         <button type="button" onClick={onVer} className="pointer-events-auto -my-3 min-h-[44px] min-w-[44px] px-1 underline text-ic-text">Ver</button>
@@ -121,7 +119,7 @@ const item = 'w-full min-h-[44px] px-4 text-left text-sm';
 const aLaVista = (el) => { if (el?.closest('[data-desplaza]')) el.scrollIntoView?.({ block: 'nearest' }); };
 
 function Fila({ routine, rowKey, editingTemplateId, setEditingTemplateId, editingTemplateName, setEditingTemplateName, menuUp, setMenuUp,
-  onStartRoutine, onStartEditName, onSaveName, onToggleArchive, onRequestDelete, sinInicio = false }) {
+  onStartRoutine, onStartEditName, onSaveName, onToggleArchive, onRequestDelete }) {
   const key = rowKey(routine);
   const menu = editingTemplateId === `menu-${key}`;
   const editing = editingTemplateId === key;
@@ -171,7 +169,7 @@ function Fila({ routine, rowKey, editingTemplateId, setEditingTemplateId, editin
         }}
         className="h-11 w-9 shrink-0 flex items-center justify-center text-xl leading-none text-ic-faint"
       >⋯</button>
-      {!sinInicio && <button type="button" aria-label={`Iniciar ${nombre}`} onClick={() => onStartRoutine(routine)} className="shrink-0"><Triangulo /></button>}
+      <button type="button" aria-label={`Iniciar ${nombre}`} onClick={() => onStartRoutine(routine)} className="shrink-0"><Triangulo /></button>
       {menu && (
         <>
           <div className="fixed inset-0 z-40" data-testid="menu-fondo" onClick={() => setEditingTemplateId(null)} />
@@ -187,7 +185,7 @@ function Fila({ routine, rowKey, editingTemplateId, setEditingTemplateId, editin
 }
 
 // Las acciones para entrenar y las Plantillas: las usan esta pestaña y la hoja INICIAR (zona 8).
-export function Acciones({ history, copiedAt, copying, onCopyContext, onViewContext, pasting, onOpenImport, onStartFreestyle, ready, readyBusy, onStartReady, onDiscardReady, enCurso = null, onVolver, enHoja = false }) {
+export function Acciones({ history, copiedAt, copying, onCopyContext, onViewContext, pasting, onOpenImport, onStartFreestyle, ready, readyBusy, onStartReady, onDiscardReady, enHoja = false }) {
   const now = useReloj();
   const { copied, volt } = cycleState({ copiedAt, history, now });
   const copiar = (marcado) => copying
@@ -195,23 +193,6 @@ export function Acciones({ history, copiedAt, copying, onCopyContext, onViewCont
     : copied
       ? <Copiado hace={copiadoHace(copiedAt, now)} onCopy={onCopyContext} onVer={onViewContext} />
       : <Tarjeta titulo="COPIAR CONTEXTO" detalle="Para pedir la próxima rutina" icon={Copy} volt={marcado} onClick={onCopyContext} />;
-
-  // Con una sesión en curso no se puede iniciar otra: en su lugar, volver a ella.
-  if (enCurso !== null) {
-    return (
-      <div className="mt-4 space-y-2.5">
-        <button type="button" onClick={onVolver} data-testid="sesion-en-curso" className="w-full min-h-[80px] rounded-[20px] bg-volt text-on-volt flex items-center gap-3 pl-[18px] pr-4 py-3 text-left">
-          <span className="flex-1 min-w-0">
-            <span className="block text-xs font-semibold tracking-[1.6px]">SESIÓN EN CURSO</span>
-            <span className="block truncate font-cond font-extrabold text-[30px] leading-tight uppercase">{enCurso}</span>
-            <span className="sr-only">Volver</span>
-          </span>
-          <span className="h-[54px] w-[54px] shrink-0 rounded-full bg-ic-bg text-volt flex items-center justify-center"><ChevronRight size={28} strokeWidth={2.4} /></span>
-        </button>
-        {copiar(false)}
-      </div>
-    );
-  }
 
   return (
     <EnHoja.Provider value={enHoja}>
@@ -265,69 +246,5 @@ export function Plantillas({ activeRoutines, archivedRoutines, templatesExpanded
             </>
           ))}
         </section>
-  );
-}
-
-export default function RoutinesNew({
-  activeBlocks, history, activeRoutines, archivedRoutines,
-  templatesExpanded, setTemplatesExpanded, showArchivedTemplates, setShowArchivedTemplates,
-  onOpenSettings, onOpenBlockReport, copiedAt, copying, onCopyContext, onViewContext, pasting, onOpenImport, onStartFreestyle, onOpenSession,
-  ready, readyBusy, onStartReady, onDiscardReady, enCurso = null, onVolver,
-  ...fila
-}) {
-  const last = history[0];
-  const series = last ? countSessionSets(last) : 0;
-  const meta = last ? [hace(last.completedAt), last.durationSec > 0 ? `${Math.round(last.durationSec / 60)} min` : null, series > 0 ? plural(series, 'serie') : null].filter(Boolean).join(' · ') : '';
-
-  return (
-    <div className="mx-auto max-w-[480px] px-[18px] pt-3">
-      <header className="flex items-center justify-between min-h-[44px]">
-        <h1 className="font-cond font-extrabold text-[23px] tracking-[1.5px]">IRON <span className="text-volt">CMDR</span></h1>
-        <button type="button" onClick={onOpenSettings} aria-label="Configuración" title="Configuración" className="h-11 w-11 -mr-2.5 flex items-center justify-center text-ic-muted"><Settings size={22} /></button>
-      </header>
-
-      {activeBlocks.map((block) => {
-        const n = history.filter((s) => Array.isArray(s.blockIds) && s.blockIds.includes(block.id)).length;
-        const tipos = getSessionTypeBreakdown(block.id, history);
-        return (
-          <button key={block.id} type="button" onClick={() => onOpenBlockReport(block)} data-testid="bloque" className="mt-3 w-full min-h-[44px] text-left">
-            <span className="flex items-center gap-[9px] text-sm">
-              <span className="h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ backgroundColor: block.color || '#475569' }} />
-              <span className="flex-1 min-w-0 flex items-baseline gap-1">
-                <span className="min-w-0 truncate">{shortBlockName(block.name)}</span>
-                <span className="shrink-0 whitespace-nowrap">· {block.sessionsTarget ? `${n}/${block.sessionsTarget}` : `sesión ${n}`}</span>
-              </span>
-              <ChevronRight size={18} className="shrink-0 text-ic-faint" />
-            </span>
-            {tipos.length > 0 && <span className="block mt-1 ml-[19px] text-[13px] text-ic-muted">{tipos.map((t) => `${t.label} ${t.count}`).join(' · ')}</span>}
-          </button>
-        );
-      })}
-
-      <Acciones
-        history={history} copiedAt={copiedAt} copying={copying} onCopyContext={onCopyContext} onViewContext={onViewContext}
-        pasting={pasting} onOpenImport={onOpenImport} onStartFreestyle={onStartFreestyle}
-        ready={ready} readyBusy={readyBusy} onStartReady={onStartReady} onDiscardReady={onDiscardReady}
-        enCurso={enCurso} onVolver={onVolver}
-      />
-
-      {last && (
-        <section className="mt-5">
-          <h2 className="text-xs font-semibold tracking-[1.6px] text-ic-muted">ÚLTIMA SESIÓN</h2>
-          <button type="button" onClick={() => onOpenSession(last)} data-testid="ultima" className="w-full min-h-[44px] flex items-center gap-2 text-left">
-            <span className="flex-1 min-w-0 truncate font-cond font-extrabold text-[21px] uppercase">{last.name || 'Sin nombre'}</span>
-            <span className="shrink-0 text-[13px] text-ic-muted">{meta}</span>
-            <ChevronRight size={18} className="shrink-0 text-ic-faint" />
-          </button>
-        </section>
-      )}
-
-      <Plantillas
-        activeRoutines={activeRoutines} archivedRoutines={archivedRoutines}
-        templatesExpanded={templatesExpanded} setTemplatesExpanded={setTemplatesExpanded}
-        showArchivedTemplates={showArchivedTemplates} setShowArchivedTemplates={setShowArchivedTemplates}
-        {...fila} sinInicio={enCurso !== null}
-      />
-    </div>
   );
 }

@@ -60,7 +60,10 @@ const montar = async ({ nuevo = true, historia = true, plantillas = true, active
   leer = vi.fn(async () => texto);
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText: (...a) => leer(...a), writeText: async () => {} } });
   await arrancar();
-  if (nuevo && plantillas) await screen.findByRole('button', { name: /^Plantillas \(1\)/ });
+  if (nuevo) await screen.findByTestId('go-iniciar');
+  if (nuevo && plantillas) { // las plantillas ya leídas
+    click(screen.getByTestId('go-iniciar')); await screen.findByRole('button', { name: /^Plantillas \(1\)/ }); click(screen.getByTestId('go-iniciar'));
+  }
 };
 const abrirHoja = () => { click(boton('Iniciar entrenamiento')); return hoja(); };
 const iniciarEnCurso = async () => { act(() => { store().startSession(structuredClone(RUTINA)); }); await waitFor(() => expect(enSesion()).toBe(true)); };
@@ -69,7 +72,7 @@ const guardada = async () => JSON.stringify(await getSetting('activeSession'));
 describe('botón central sin sesión: el menú INICIAR', () => {
   it('abre desde cualquier pestaña; «atrás» y ✕ la cierran sin cambiar de pestaña', async () => {
     await montar();
-    for (const t of ['Historial', 'Bloques', 'Fuerza', 'Rutinas']) {
+    for (const t of ['Historial', 'Bloques', 'Fuerza', 'Ahora']) {
       click(tab(t));
       expect(abrirHoja()).toBeTruthy();
       for (const texto of [/^COPIAR CONTEXTO/, /^PEGAR RUTINA/, /^ENTRENAMIENTO LIBRE/, /^Plantillas \(1\)/]) expect(enHoja().getByRole('button', { name: texto })).toBeTruthy();
@@ -129,9 +132,8 @@ describe('botón central sin sesión: el menú INICIAR', () => {
 
 describe('las tarjetas en la hoja', () => {
   const fondos = (el) => ({ caja: el.className, circulo: el.querySelector('span.rounded-full').className });
-  it('en INICIAR van en ic-bg con el círculo en ic-surface; en la pestaña Rutinas no cambian', async () => {
+  it('van en ic-bg con el círculo en ic-surface, con y sin rutina lista', async () => {
     await montar();
-    expect(fondos(boton(/^PEGAR RUTINA/)).caja).toContain('bg-ic-surface');
     abrirHoja();
     const enLaHoja = fondos(enHoja().getByRole('button', { name: /^PEGAR RUTINA/ }));
     expect(enLaHoja.caja).toContain('bg-ic-bg'); expect(enLaHoja.caja).not.toContain('bg-ic-surface'); expect(enLaHoja.circulo).toContain('bg-ic-surface');
@@ -142,11 +144,6 @@ describe('las tarjetas en la hoja', () => {
     for (const name of [/^COPIAR CONTEXTO/, /^PEGAR OTRA RUTINA/, /^ENTRENAMIENTO LIBRE/]) {
       const r = fondos(enHoja().getByRole('button', { name }));
       expect(r.caja).toContain('bg-ic-bg'); expect(r.circulo).toContain('bg-ic-surface');
-    }
-    click(tab('Cerrar'));
-    for (const name of [/^COPIAR CONTEXTO/, /^PEGAR OTRA RUTINA/, /^ENTRENAMIENTO LIBRE/]) {
-      const r = fondos(boton(name));
-      expect(r.caja).not.toContain('bg-ic-'); expect(r.circulo).not.toContain('bg-ic-');
     }
   });
 });
@@ -166,16 +163,13 @@ describe('con una sesión en curso nada la reemplaza', () => {
     expect(enSesion()).toBe(true); expect(store().session.name).toBe('PIERNA');
   });
 
-  it('Rutinas muestra «Sesión en curso» sin pegar, libre ni ▶; se puede copiar y usar ⋯; la tarjeta vuelve', async () => {
-    await montar(); await iniciarEnCurso();
-    click(tab('Rutinas'));
-    const tarjeta = screen.getByTestId('sesion-en-curso');
-    expect(tarjeta.textContent).toContain('SESIÓN EN CURSO'); expect(tarjeta.textContent).toContain('PIERNA');
-    for (const texto of [/^PEGAR/, /^ENTRENAMIENTO LIBRE/]) expect(screen.queryByRole('button', { name: texto })).toBeNull();
-    expect(boton(/^COPIAR CONTEXTO/)).toBeTruthy();
-    click(boton(/^Plantillas/));
-    expect(screen.queryByRole('button', { name: 'Iniciar TORSO' })).toBeNull(); expect(boton('Opciones de TORSO')).toBeTruthy();
-    click(tarjeta); expect(enSesion()).toBe(true);
+  it('la portada se ve igual: sin acciones ni tarjeta de sesión; se vuelve con el botón central', async () => {
+    await montar();
+    const antes = document.querySelector('main').innerHTML;
+    await iniciarEnCurso(); click(tab('Ahora'));
+    await waitFor(() => expect(document.querySelector('main').innerHTML).toBe(antes));
+    for (const texto of [/^PEGAR/, /^ENTRENAMIENTO LIBRE/, /^COPIAR CONTEXTO/, /^Plantillas/]) expect(screen.queryByRole('button', { name: texto })).toBeNull();
+    click(screen.getByTestId('volver-sesion')); expect(enSesion()).toBe(true);
   });
 
   for (const nuevo of [true, false]) {
@@ -224,7 +218,7 @@ describe('salir, volver y recargar', () => {
   it('por cada pestaña y de vuelta: la serie, el descanso y lo escrito siguen; no se escribe nada de la sesión', async () => {
     const antes = await preparar(); expect(antes.reloj).toBeTruthy();
     const put = vi.spyOn(db.settings, 'put');
-    for (const t of ['Rutinas', 'Historial', 'Bloques', 'Fuerza']) {
+    for (const t of ['Ahora', 'Historial', 'Bloques', 'Fuerza']) {
       click(tab(t)); expect(enSesion()).toBe(false);
       const volver = screen.getByTestId('volver-sesion');
       expect(within(volver).getByTestId('nav-rest-time').textContent).toMatch(/^[12]:\d\d$/);
@@ -259,15 +253,15 @@ describe('cuando la sesión termina o desaparece', () => {
   it('descartada: a la primera pestaña, con la espalda en el botón', async () => {
     await montar(); await iniciarEnCurso();
     act(() => { store().discardSession(); });
-    expect(enSesion()).toBe(false); expect(boton(/^PEGAR RUTINA/)).toBeTruthy(); expect(boton('Iniciar entrenamiento')).toBeTruthy();
+    expect(enSesion()).toBe(false); expect(tab('Ahora').getAttribute('aria-current')).toBe('page'); expect(boton('Iniciar entrenamiento')).toBeTruthy();
   });
 
   it('quitada por otra vía (respaldo, reinicio): nunca una pantalla vacía; la siguiente entra normal', async () => {
     await montar(); await iniciarEnCurso();
     act(() => { sessions.useSessionStore.setState({ session: null }); });
-    expect(boton(/^PEGAR RUTINA/)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'IRON CMDR' })).toBeTruthy();
     act(() => { sessions.useSessionStore.setState({ session: { id: 's2', name: 'OTRA', startTime: Date.now(), exercises: [], phaseEnabledExIds: [] } }); });
-    expect(screen.getByTestId('sesion-en-curso')).toBeTruthy(); // apareció sin iniciarse: no quedó «dentro» de antes
+    expect(screen.getByTestId('volver-sesion')).toBeTruthy(); // apareció sin iniciarse: no quedó «dentro» de antes
   });
 
   it('apagar «Diseño nuevo» muestra la sesión en Rutinas; encenderlo la deja donde estaba', async () => {
@@ -276,7 +270,7 @@ describe('cuando la sesión termina o desaparece', () => {
     expect(screen.getByText('Sentadilla')).toBeTruthy(); expect(screen.queryByRole('navigation', { name: 'Secciones' })).toBeNull();
     act(() => { design.setState({ newDesign: true }); });
     expect(enSesion()).toBe(true); expect(central()).toBeTruthy();
-    click(tab('Rutinas')); expect(enSesion()).toBe(false);
+    click(tab('Ahora')); expect(enSesion()).toBe(false);
     act(() => { design.setState({ newDesign: false }); }); // en el viejo se ve la sesión
     act(() => { design.setState({ newDesign: true }); });
     expect(enSesion()).toBe(true); // y al encender sigue a la vista

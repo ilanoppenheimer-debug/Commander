@@ -49,7 +49,7 @@ import { useSessionClose } from "./hooks/useSessionClose";
 import { useVolumeHint } from "./hooks/useVolumeHint";
 import RoutinesTab from "./components/routines/RoutinesTab";
 import { MenuIniciar } from './components/routines/MenuIniciar';
-import RoutinesNew from "./components/routines/RoutinesNew";
+import Portada from './components/portada/Portada';
 import { useContextCopy } from "./hooks/useContextCopy";
 import { useCoachImport } from "./hooks/useCoachImport";
 import CoachImport from "./components/coach/CoachImport";
@@ -70,7 +70,7 @@ import { useSessionStore } from "./stores/sessionStore";
 import { downloadBackupAsFile } from "./services/backupService";
 import {
   Settings, TrendingUp, Shield, Zap, AlertTriangle, Loader2, Link as LinkIcon,
-  Pause, RotateCcw, RefreshCw, ClipboardList,
+  Pause, RotateCcw, RefreshCw, ClipboardList, Home,
   Flame, Utensils, Calculator, Minus, BarChart2, LayoutGrid, Layers, Clock
 } from 'lucide-react';
 import { useAtras } from './utils/atras';
@@ -249,17 +249,20 @@ function AppMain() {
   });
 
   const tabs = [
-    { id: 'routines', label: 'Rutinas',   icon: ClipboardList },
+    newDesign ? { id: 'routines', label: 'Ahora', icon: Home } : { id: 'routines', label: 'Rutinas', icon: ClipboardList },
     { id: 'history',  label: 'Historial', icon: Clock },
     { id: 'blocks',   label: 'Bloques',   icon: Layers },
     { id: 'work',     label: 'Fuerza',    icon: TrendingUp },
   ];
 
   // ── Actions ────────────────────────────────────────────────────────────────
-  // Plantilla creada desde una sesión: a Rutinas; con el diseño nuevo, además, INICIAR con Plantillas desplegado.
+  // Plantilla creada desde una sesión: a Rutinas; con el diseño nuevo, a la portada con INICIAR y Plantillas desplegado.
+  // Con una sesión en curso, el diseño nuevo no tiene dónde mostrarla: se queda donde está y solo avisa.
   const plantillaCreada = (name) => {
-    irA('routines');
-    if (newDesign) { setTemplatesExpanded(true); if (!isTraining) setIniciar(true); }
+    if (!(newDesign && isTraining)) {
+      irA('routines');
+      if (newDesign) { setTemplatesExpanded(true); setIniciar(true); }
+    }
     showNotify(`Plantilla creada: ${name}`, 'success');
   };
   const createRoutine = async () => {
@@ -412,26 +415,13 @@ function AppMain() {
         )}
 
         {newRoutines && (
-          <RoutinesNew
-            activeBlocks={safeActiveBlocks} history={safeHistory}
-            activeRoutines={activeRoutines} archivedRoutines={archivedRoutines}
-            templatesExpanded={templatesExpanded} setTemplatesExpanded={setTemplatesExpanded}
-            showArchivedTemplates={showArchivedTemplates} setShowArchivedTemplates={setShowArchivedTemplates}
-            editingTemplateId={iniciar ? null : editingTemplateId} setEditingTemplateId={setEditingTemplateId}
-            editingTemplateName={editingTemplateName} setEditingTemplateName={setEditingTemplateName}
-            menuUp={templateMenuUp} setMenuUp={setTemplateMenuUp}
-            rowKey={rowKey}
+          <Portada
+            activeBlocks={safeActiveBlocks} history={safeHistory} cargando={dbHistory === undefined}
+            barWeight={barWeight} barUnit={barUnit} inventory={inventory} tapado={!!editingSession}
             onOpenSettings={() => setShowSettings(true)}
             onOpenBlockReport={(block) => setReportBlock(block)}
-            copiedAt={contextCopy.copiedAt} copying={contextCopy.busy} onCopyContext={contextCopy.copy}
-            onViewContext={() => { setCoachContext({ text: contextCopy.copiedText, failed: false }); setShowCoachContext(true); }}
-            pasting={coach.loading} onOpenImport={() => coach.paste()}
-            ready={coach.ready} readyBusy={coach.readyBusy} onStartReady={coach.startReady} onDiscardReady={discardReadyRoutine}
-            onStartFreestyle={startFreestyleSession} onOpenSession={setDetailSession}
-            enCurso={isTraining ? (session.name || 'Sin nombre') : null} onVolver={entrar}
-            onStartRoutine={startRoutineFromTemplate}
-            onStartEditName={startEditingTemplateName} onSaveName={saveTemplateName}
-            onToggleArchive={toggleArchiveRoutine} onRequestDelete={(id) => setRoutineToDelete(id)}
+            onOpenSession={setDetailSession}
+            onProgreso={(l) => setSobreDetalle({ name: l.name, equipment: l.equipment, sesion: null })}
           />
         )}
 
@@ -501,15 +491,15 @@ function AppMain() {
           />
         )}
 
-        {newDesign && detailSession && !editingSession && sobreDetalle && (
+        {newDesign && !editingSession && sobreDetalle && (
           <ProgresoSobre
             key={`${sobreDetalle.name}|${sobreDetalle.equipment}`} ejercicio={sobreDetalle} history={safeHistory} barUnit={barUnit} onAviso={showNotify}
             onClose={() => setSobreDetalle(null)}
-            onOpenSession={(s) => setSobreDetalle(s._id === detailSession._id ? null : { ...sobreDetalle, sesion: s })} // la de abajo no se apila de nuevo
+            onOpenSession={(s) => setSobreDetalle(s._id === detailSession?._id ? null : { ...sobreDetalle, sesion: s })} // la de abajo no se apila de nuevo
           />
         )}
 
-        {newDesign && detailSession && !editingSession && sobreDetalle?.sesion && (
+        {newDesign && !editingSession && sobreDetalle?.sesion && (
           <SessionDetailNew
             key={sobreDetalle.sesion._id} session={sobreDetalle.sesion} blocksById={blocksById} barUnit={barUnit}
             onClose={() => setSobreDetalle((v) => ({ ...v, sesion: null }))}

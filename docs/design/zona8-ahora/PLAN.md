@@ -1,6 +1,6 @@
 # Zona 8 — «Ahora» y el botón central
 
-**Estado: A1 y A2 implementados; por hacer, L (logo), M (menú del botón) y A3 (portada).** Aprobado por Ilan (26 diciembre 2026). Mockups: `ahora.png` / `ahora.html`, y `boton.html` para el movimiento del menú. En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo»; con el viejo, 0 diff. Las cifras del mockup son inventadas.
+**Estado: A1, A2, L (logo), M (menú del botón) y A3 (portada) implementados.** Aprobado por Ilan (26 diciembre 2026). Mockups: `ahora.png` / `ahora.html`, y `boton.html` para el movimiento del menú. En lo visual manda el mockup; en el comportamiento, este texto. Solo con «Diseño nuevo»; con el viejo, 0 diff. Las cifras del mockup son inventadas.
 
 **La idea:** la primera pestaña muestra lo que has levantado y da un motivo para abrir la app sin ir a entrenar. El botón central es siempre «entrenar». Nada se repite entre los dos.
 
@@ -56,7 +56,7 @@ De arriba abajo:
 - «Ver progreso» abre Progreso encima, como desde el detalle.
 - Para lectores de pantalla, los récords como lista.
 
-- Sin historial: una sola línea, «Aquí verás tus marcas», y nada más.
+- Sin historial: IRON CMDR, ⚙ y los bloques activos, y debajo una sola línea, «Aquí verás tus marcas».
 - Todo cabe a 360×760. A 360×640 se desplaza y la última fila no queda tapada por el botón.
 - Peso siempre en kg, con coma.
 
@@ -81,6 +81,7 @@ De arriba abajo:
 
 **Contenido de INICIAR:** lo que hoy está en Rutinas, con las mismas piezas y el mismo comportamiento: rutina lista (primero), copiar contexto, pegar rutina, entrenamiento libre y Plantillas (se despliega ahí mismo, con ⋯). Se cierra al iniciar. Al copiar el contexto queda abierta, para ver «Contexto copiado».
 - Lo que hoy lleva a Rutinas («Iniciar» del Historial vacío, plantilla creada) abre este menú; una plantilla creada, con Plantillas desplegado.
+- **Desde A3, con una sesión en curso, copiar contexto y las plantillas (renombrar, archivar, borrar, archivadas) esperan a que termine la sesión:** ya no hay pestaña donde usarlos. Si se crea una plantilla desde el Historial con una sesión en curso, se queda en el Historial y solo sale el aviso «Plantilla creada».
 - La sección ÚLTIMA SESIÓN desaparece: está en Historial.
 
 **La espalda:** `espalda.svg`, en esta carpeta: silueta llena con pocos cortes, simplificada a partir de una imagen que Ilan generó con IA. Un solo path (5 KB), sin dependencias, en un archivo aparte.
