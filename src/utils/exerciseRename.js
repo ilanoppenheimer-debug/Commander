@@ -42,7 +42,8 @@ const activeSessionHas = (name) => list(useSessionStore.getState().session?.exer
  * as the live guard — a preview shown to the user seconds earlier is not trusted blindly
  * at write time.
  *
- * `changes`: what was edited in the form (see applyMetaChanges); it is written together with the rename.
+ * `changes`: what was edited in the form (see applyMetaChanges); it is written together with the rename, and NOT applied when
+ * joining an exercise that already exists (that one rules).
  * `newName` comes back as it will be stored: when joining an exercise that already exists, with THAT one's spelling.
  */
 export const previewRenameExercise = async (oldName, newName, { changes = [] } = {}) => {
@@ -77,7 +78,7 @@ export const previewRenameExercise = async (oldName, newName, { changes = [] } =
     sessionsAffected: changedRows(historyRows, oldName, to).length,
     routinesAffected: changedRows(routineRows, oldName, to).length,
     willMerge,
-    mergedMetaPreview: willMerge ? renameInMeta(applyMetaChanges(loadExerciseMeta(), changes), oldName, to).merged : null,
+    mergedMetaPreview: willMerge ? renameInMeta(loadExerciseMeta(), oldName, to, { union: true }).merged : null,
     caseOnly,
     changes,
   };
@@ -140,7 +141,7 @@ export const renameExercise = async (oldName, newName, { changes = [] } = {}) =>
     if (activeSessionHas(from)) return { ok: false, reason: 'active-session-conflict' };
 
     const meta = readStoredMeta();
-    const next = renameInMeta(applyMetaChanges(meta.all, changes), from, to).all;
+    const next = renameInMeta(willMerge ? meta.all : applyMetaChanges(meta.all, changes), from, to, { union: willMerge }).all;
     written.push(writeVerified(meta.key, JSON.stringify(next)));
     if (!written.at(-1).ok) return fail('write-failed');
 

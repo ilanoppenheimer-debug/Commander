@@ -17,6 +17,10 @@ import FormularioEjercicio from '../src/components/selector/FormularioEjercicio.
 import { ConfirmProvider } from '../src/components/ui/ConfirmDialog.jsx';
 import { nombresDelSelector } from '../src/utils/selectorEjercicios.js';
 import { routineMd, exBlock } from './fixtures/builders.js';
+import { getExerciseMeta, getMeasurement, isUnilateral, resolveFamily, resolveMuscleGroup } from '../src/constants/exerciseMetadata.js';
+import { resolveHistoryEquipment } from '../src/utils/exerciseVariant.js';
+import { resumenDeMarcas } from '../src/utils/marcas.js';
+import { computeAll1RMs } from '../src/utils/strengthMath.js';
 
 vi.mock('../src/services/logger', () => ({ logger: { debug() {}, info() {}, warn() {}, error() {} } }));
 
@@ -81,22 +85,33 @@ describe('cambiar el nombre', () => {
     expect(meta()['ZANCADA mia']).toMatchObject({ favorite: true, tracked1RM: true, notes: 'nota inventada' });
   });
 
-  it('lo editado viaja con el cambio: la vista previa lo muestra sin escribirlo, y el respaldo guarda lo de antes', async () => {
+  it('lo editado viaja con el cambio: nada se escribe antes, y el respaldo guarda lo de antes', async () => {
     await sembrar();
     const antes = await foto();
     const changes = [{ name: 'Zancada Mía', data: manual('equipment', 'smith') }, { name: 'Curl Mío', data: manual('muscleGroup', 'core') }];
-    const previa = await previewRenameExercise('Zancada Mía', 'Curl Mío', { changes });
-    expect(previa.mergedMetaPreview).toMatchObject({ equipment: 'smith', favorite: true });
+    await previewRenameExercise('Zancada Mía', 'Desplante', { changes });
     expect(await foto()).toEqual(antes);
-    await renameExercise('Zancada Mía', 'Curl Mío', { changes });
-    expect(meta()['Curl Mío']).toMatchObject({ equipment: 'smith', muscleGroup: 'core' });
+    await renameExercise('Zancada Mía', 'Desplante', { changes });
+    expect(meta().Desplante).toMatchObject({ equipment: 'smith' }); expect(meta()['Curl Mío']).toMatchObject({ muscleGroup: 'core' });
     const [respaldo] = await respaldos();
     expect(respaldo.data.exerciseMetadata).toEqual(antes.meta); expect(respaldo.data.history).toEqual(antes.history);
+  });
+
+  it('al unir no se aplica lo editado, ni al destino ni a otros', async () => {
+    await sembrar();
+    const changes = [{ name: 'Zancada Mía', data: manual('equipment', 'smith') }, { name: 'Otro Ejercicio', data: manual('muscleGroup', 'core') }];
+    const previa = await previewRenameExercise('Zancada Mía', 'Curl Mío', { changes });
+    expect(previa.mergedMetaPreview).toMatchObject({ equipment: 'cable', favorite: true, tracked1RM: true, notes: 'nota inventada' });
+    expect(previa.mergedMetaPreview.muscleGroup).toBeUndefined();
+    await renameExercise('Zancada Mía', 'Curl Mío', { changes });
+    const { updatedAt, ...m } = meta()['Curl Mío'];
+    expect(m).toEqual({ equipment: 'cable', favorite: true, tracked1RM: true, notes: 'nota inventada' });
+    expect(Object.keys(meta())).toEqual(['Curl Mío']);
   });
 });
 
 describe('unir conserva el destino', () => {
-  const DESTINO = { ...manual('equipment', 'barbell'), defaultTag: 'main_lift', tracked1RM: false, notes: 'del destino', updatedAt: 9 };
+  const DESTINO = { ...manual('equipment', 'barbell'), defaultTag: 'main_lift', tracked1RM: false, favorite: false, notes: 'del destino', updatedAt: 9 };
   it.each([
     ['uno propio', 'Curl Mío', 'Curl Mío', ['Curl Mío']],
     ['uno propio escrito distinto', 'curl  mio', 'Curl Mío', ['Curl Mío']],
@@ -112,7 +127,8 @@ describe('unir conserva el destino', () => {
     expect(previa).toMatchObject({ willMerge: true, newName: destino, sessionsAffected: 2, routinesAffected: 2 });
     expect((await renameExercise('Zancada Mía', escrito)).to).toBe(destino);
     const m = meta()[destino];
-    expect(m).toMatchObject({ equipment: 'barbell', defaultTag: 'main_lift', notes: 'del destino', muscleGroup: 'legs', measurement: 'reps', favorite: true, tracked1RM: true });
+    expect(m).toMatchObject({ equipment: 'barbell', defaultTag: 'main_lift', notes: 'del destino', favorite: true, tracked1RM: true });
+    expect(m.muscleGroup).toBeUndefined(); expect(m.measurement).toBeUndefined();
     expect(Object.keys(meta())).toEqual([destino]);
     expect((await db.customExercises.toArray()).map((c) => c.name).sort()).toEqual(propios);
     expect(nombres(await db.history.toArray()).slice(0, 2).map((n) => n[0])).toEqual([destino, destino]);
@@ -124,6 +140,108 @@ describe('unir conserva el destino', () => {
     expect(await renameExercise('Zancada Mía', 'Curl Mío')).toMatchObject({ sessionsChanged: 1, routinesChanged: 0 });
     const despues = await foto();
     expect(despues.history.slice(1)).toEqual(antes.history.slice(1)); expect(despues.routines).toEqual(antes.routines);
+  });
+});
+
+describe('familias llamadas como el ejercicio', () => {
+  const sembrarFamilia = (extra = {}) => sembrar({ propios: ['Zancada Mía', 'Zancada Atrás', 'Curl Mío'], meta: {
+    'Zancada Mía': { family: 'Zancada Mía', equipment: 'dumbbell', updatedAt: 1 },
+    'Zancada Atrás': { family: 'zancada mia', equipment: 'barbell', updatedAt: 2 },
+    'Zancada Lateral': { family: 'Zancada Mía', updatedAt: 3 },
+    'Otro Ejercicio': { family: 'Otra', updatedAt: 4 },
+    ...extra,
+  } });
+  const familias = () => Object.fromEntries(Object.entries(meta()).map(([k, m]) => [k, m.family]));
+
+  it('renombrar: sus variantes siguen al nombre nuevo, en la misma escritura', async () => {
+    await sembrarFamilia();
+    const antes = await foto();
+    await renameExercise('Zancada Mía', 'Desplante');
+    expect(familias()).toEqual({ Desplante: 'Desplante', 'Zancada Atrás': 'Desplante', 'Zancada Lateral': 'Desplante', 'Otro Ejercicio': 'Otra' });
+    expect(meta()['Zancada Atrás']).toEqual({ ...antes.meta['Zancada Atrás'], family: 'Desplante' });
+  });
+
+  it.each([
+    ['con familia propia', { 'Curl Mío': { family: 'Brazos Míos' } }, 'Curl Mío', 'Brazos Míos'],
+    ['sin familia', {}, 'Curl Mío', 'Curl Mío'],
+    ['de la tabla', {}, 'sentadilla', 'Sentadilla'],
+    ['que estaba en la del origen', { 'Curl Mío': { family: 'Zancada Mía' } }, 'Curl Mío', 'Curl Mío'],
+  ])('unir a uno %s: pasan a la del destino', async (_, extra, escrito, familia) => {
+    await sembrarFamilia(extra);
+    await renameExercise('Zancada Mía', escrito);
+    expect(meta()['Zancada Atrás'].family).toBe(familia); expect(meta()['Zancada Lateral'].family).toBe(familia);
+    expect(meta()['Otro Ejercicio'].family).toBe('Otra');
+  });
+
+  it('si falla la base, las familias vuelven', async () => {
+    await sembrarFamilia();
+    const antes = await foto();
+    vi.spyOn(db.routines, 'bulkPut').mockRejectedValue(new Error('falla'));
+    await renameExercise('Zancada Mía', 'Desplante');
+    vi.restoreAllMocks();
+    expect(await foto()).toEqual(antes);
+  });
+
+  it('un ejercicio propio llamado como una familia de la tabla no se la lleva', async () => {
+    await sembrar({ propios: ['Remo'], meta: { 'Remo Inventado': { family: 'Remo', updatedAt: 1 } } });
+    await renameExercise('Remo', 'Tirón Mío');
+    expect(meta()['Remo Inventado'].family).toBe('Remo');
+  });
+});
+
+describe('unir desde el formulario', () => {
+  // Como el caso real: «Remo Mío» (polea, espalda) unido a otro sin tocar nada más.
+  const origen = { ...manual('equipment', 'cable'), ...manual('muscleGroup', 'back'), favorite: true, tracked1RM: true, updatedAt: 1 };
+  const automatica = { equipment: 'barbell', muscleGroup: 'legs', updatedAt: 2 };
+  const aMano = { ...manual('equipment', 'barbell'), ...manual('muscleGroup', 'legs'), updatedAt: 2 };
+
+  const unir = async (escrito, destino, previa) => {
+    await sembrar({
+      propios: ['Remo Mío', 'Curl Mío'],
+      history: [{ historyId: 'h1', completedAt: '2026-11-01T12:00:00Z', exercises: [{ id: 'o', name: 'Remo Mío', equipment: 'cable', sets: [set] }] }, { historyId: 'h2', completedAt: '2026-11-02T12:00:00Z', exercises: [{ id: 'd', name: previa, equipment: 'barbell', sets: [{ ...set, weight: 100, reps: 3 }] }] }],
+      routines: [], trash: [], meta: { 'Remo Mío': origen, ...(destino ? { [previa]: destino } : {}) },
+    });
+    const propios = (await db.customExercises.toArray()).map((c) => c.name);
+    render(h(ConfirmProvider, null, h(FormularioEjercicio, { existingName: 'Remo Mío', allExerciseNames: nombresDelSelector(propios), customExerciseNames: propios, onSave: () => {}, onClose: () => {} })));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Nombre' }), { target: { value: escrito } });
+    fireEvent.click(screen.getByRole('button', { name: 'GUARDAR' }));
+    await screen.findByText('CAMBIAR NOMBRE');
+    expect(screen.getByText(`Quedan los ajustes de «${previa}»: lo que editaste no se aplica.`)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'UNIR' }));
+    await waitFor(async () => expect(await db.customExercises.where('name').equals('Remo Mío').count()).toBe(0));
+  };
+  // Lo que ya era del destino, leído por las mismas funciones que usa la app. El rótulo («· barra») no cuenta: aparece al
+  // haber dos implementos.
+  const lectura = async (nombre) => {
+    const todas = await db.history.toArray();
+    const suyas = todas.filter((s) => s.historyId === 'h2').map((s) => s.exercises);
+    const resumen = resumenDeMarcas(todas);
+    const rm = computeAll1RMs(todas, { weeksBack: null }).filter((r) => r.name === nombre && r.equipment === 'barbell');
+    return JSON.stringify({
+      implemento: resolveHistoryEquipment(suyas[0][0]), suyas,
+      meta: { equipo: getExerciseMeta(nombre).equipment, musculo: getExerciseMeta(nombre).muscleGroup, grupo: resolveMuscleGroup(nombre).group, familia: resolveFamily(nombre), medicion: getMeasurement(nombre), lado: isUnilateral(nombre, 'barbell') },
+      rm: rm.map((r) => [r.current1RM, r.sampleSize]), total: resumen.total,
+      marcas: resumen.marcas.filter((m) => m.name === nombre && m.equipment === 'barbell').map(({ grupo, ...m }) => m),
+    }, (k, v) => (k === 'label' || k === 'varios' ? undefined : v));
+  };
+
+  it.each([
+    ['del catálogo sin metadata', 'sentadilla', null, 'Sentadilla'],
+    ['del catálogo con metadata automática', 'Sentadilla', automatica, 'Sentadilla'],
+    ['del catálogo puesta a mano', 'Sentadilla', aMano, 'Sentadilla'],
+    ['de la tabla', 'sissy squat', null, 'Sissy Squat'],
+    ['propio sin metadata', 'curl mio', null, 'Curl Mío'],
+    ['propio puesto a mano', 'Curl Mío', aMano, 'Curl Mío'],
+  ])('destino %s: queda como estaba, más favorito y estrella', async (_, escrito, destino, nombre) => {
+    let antes; let metaAntes;
+    const add = db.backups.add.bind(db.backups);
+    vi.spyOn(db.backups, 'add').mockImplementation(async (e) => { antes = await lectura(nombre); metaAntes = getExerciseMeta(nombre); return add(e); });
+    await unir(escrito, destino, nombre);
+    expect(JSON.parse(await lectura(nombre))).toEqual(JSON.parse(antes));
+    const { updatedAt, favorite, tracked1RM, ...despues } = getExerciseMeta(nombre);
+    const { updatedAt: u, ...previo } = metaAntes;
+    expect(despues).toEqual(previo);
+    expect([favorite, tracked1RM]).toEqual([true, true]);
   });
 });
 

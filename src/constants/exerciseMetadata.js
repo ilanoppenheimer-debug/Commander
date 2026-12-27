@@ -186,22 +186,52 @@ export function applyMetaChanges(all, changes = []) {
   return next;
 }
 
+// Lo que define a un ejercicio. Al unir manda el destino: nada de esto pasa desde el otro, tampoco si el destino no tiene valor.
+const DEFINE_AL_EJERCICIO = [
+  'equipment', 'equipmentOverride', 'equipmentAssignedAt', 'equipmentAssignedBy',
+  'muscleGroup', 'muscleGroupOverride', 'muscleGroupAssignedAt', 'muscleGroupAssignedBy',
+  'family', 'unilateral', 'bilateral', 'measurement', 'companion', 'isCustom',
+];
+const resolveKeys = (all, keys) => (keys.length > 1 ? resolveGroup(all, keys) : { ...all[keys[0]] });
+
+// Favorito y estrella de Progreso quedan si cualquiera los tenía; las notas y demás campos sin formulario, solo si el destino
+// no los tiene.
+const unirAjustes = (source, target) => {
+  const libres = Object.fromEntries(Object.entries(source).filter(([k]) => !DEFINE_AL_EJERCICIO.includes(k)));
+  const merged = { ...libres, ...target };
+  if (source.favorite === true || target.favorite === true) merged.favorite = true;
+  if (source.tracked1RM === true || target.tracked1RM === true) merged.tracked1RM = true;
+  return merged;
+};
+
+// Las variantes agrupadas en una familia llamada `from` pasan a `family`. Una familia de la tabla no es del ejercicio: no se toca.
+const moverFamilia = (all, from, family) => {
+  const key = normalizeExerciseName(from);
+  if (FAMILY_NAMES.some((f) => normalizeExerciseName(f) === key)) return;
+  for (const [k, meta] of Object.entries(all)) {
+    if (typeof meta?.family === 'string' && normalizeExerciseName(meta.family) === key) all[k] = { ...meta, family };
+  }
+};
+
 /**
- * Los ajustes pasan de `from` a `to` (todas las escrituras de cada uno). Al unir gana el destino, salvo lo puesto a mano solo en
- * el origen (mergeExerciseMeta); la estrella de Progreso queda si cualquiera de los dos la tenía.
+ * Los ajustes pasan de `from` a `to` (todas las escrituras de cada uno). Sin `union` es el mismo ejercicio con otro nombre y
+ * pasan todos. Con `union`, `to` ya existía y manda él (ver unirAjustes). En los dos casos la familia llamada `from` sigue al
+ * ejercicio: al nombre nuevo, o a la familia del destino.
  */
-export function renameInMeta(all, from, to) {
+export function renameInMeta(all, from, to, { union = false } = {}) {
   const next = { ...all };
   const fromKeys = groupKeysOf(all, from);
   const toKeys = normalizeExerciseName(from) === normalizeExerciseName(to) ? [] : groupKeysOf(all, to);
-  const resolve = (keys) => (keys.length > 1 ? resolveGroup(all, keys) : { ...all[keys[0]] });
-  const source = fromKeys.length ? resolve(fromKeys) : {};
-  const target = toKeys.length ? resolve(toKeys) : {};
-  const merged = mergeExerciseMeta(source, target);
-  if (source.tracked1RM === true || target.tracked1RM === true) merged.tracked1RM = true;
+  const source = fromKeys.length ? resolveKeys(all, fromKeys) : {};
+  const target = toKeys.length ? resolveKeys(all, toKeys) : {};
+  const merged = union ? unirAjustes(source, target) : { ...target, ...source };
   for (const k of [...fromKeys, ...toKeys]) delete next[k];
-  next[to] = { ...merged, updatedAt: Date.now() };
-  return { all: next, merged: next[to] };
+  if (Object.keys(merged).length) next[to] = { ...merged, updatedAt: Date.now() };
+
+  const propia = union ? target.family || getFamilyEntry(to)?.family : null;
+  // Si el destino estaba en la familia del origen, queda como cabeza de su propia familia.
+  moverFamilia(next, from, propia && normalizeExerciseName(propia) !== normalizeExerciseName(from) ? propia : to);
+  return { all: next, merged: next[to] ?? {} };
 }
 
 /** El texto guardado tal cual (null si no hay). Ilegible: lanza, para no escribir encima. */

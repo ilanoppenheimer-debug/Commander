@@ -112,6 +112,7 @@ export default function CreateExerciseModal({ existingName, allExerciseNames = [
                     {' · '}Favorito: {renamePreview.mergedMetaPreview.favorite ? 'sí' : 'no'}
                   </div>
                 )}
+                  <div className="mt-1">Quedan los ajustes de «{renamePreview.newName}»: lo que editaste no se aplica.</div>
               </div>
             ) : (
               <div className="bg-slate-800/60 border border-slate-700 rounded-lg px-3 py-2 text-slate-400 text-xs">

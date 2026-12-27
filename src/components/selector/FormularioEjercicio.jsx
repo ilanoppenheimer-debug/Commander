@@ -130,6 +130,7 @@ export default function FormularioEjercicio({ existingName, allExerciseNames = [
                 <div className="mt-2.5 rounded-[18px] border-[1.5px] border-ic-muted px-4 py-3.5">
                   <p className="text-[15.5px] font-bold">Se une con uno que ya existe</p>
                   <p className="mt-2 text-sm leading-[1.45] text-ic-muted">Los dos historiales quedan como un solo ejercicio.</p>
+                  <p className="mt-2 text-sm leading-[1.45] text-ic-muted">Quedan los ajustes de «{p.newName}»: lo que editaste no se aplica.</p>
                 </div>
               )}
             </div>
