@@ -1,10 +1,11 @@
 import { formatSetSummary } from './formatters';
 import { normalizeExerciseName } from './exerciseName';
 import { computeExercise1RM } from './strengthMath';
-import { makeVariantMatcher, createVariantIndex, variantLabel, resolveHistoryEquipment, isTimeMeasured, EQUIPMENT_LABEL_ES } from './exerciseVariant';
+import { makeVariantMatcher, createVariantIndex, resolveHistoryEquipment, isTimeMeasured } from './exerciseVariant';
 import { getExerciseMeta } from '../constants/exerciseMetadata';
 import { isComparable1RMEquipment } from '../constants/gymConstants';
 import { canonicalExerciseName } from '../constants/exerciseFamilies';
+import { implementText, isByTime, mixesImplements } from './coachImplement';
 
 // ONE formatter for "what did I do on this exercise, session by session". Used by the
 // Coach context ("Últimos registros por ejercicio") and by "Enviar al Coach" in the
@@ -72,8 +73,7 @@ const formatSets = (sets, companion, plus = false) => {
  * (normalized name + implement; see createVariantIndex).
  * Returns Map<"normalizedName|equipment", Appearance[]>; Appearance = { time, iso,
  * sessionName, sessionType, name (spelling used that day), equipment (the group's
- * implement, or null), label (how to print it: "Nombre · implemento" only when the name
- * has more than one variant in this scope, else just the name), sets (work sets only) }.
+ * implement, or null), sets (work sets only) }.
  * `sinceMs` limits the window; `include(exercise)` filters which exercises are kept.
  */
 export const collectAppearances = (history, { sinceMs = 0, include = () => true } = {}) => {
@@ -94,7 +94,7 @@ export const collectAppearances = (history, { sinceMs = 0, include = () => true 
   for (const { session, iso, time, ex, sets } of items) {
     const { key, equipment } = index.keyOf(ex);
     if (!byKey.has(key)) byKey.set(key, []);
-    byKey.get(key).push({ time, iso, sessionName: session.name || '', sessionType: extractPrefix(session.name), name: ex.name, equipment, rawEquipment: resolveHistoryEquipment(ex), label: index.labelFor(canonicalExerciseName(ex.name), equipment), sets });
+    byKey.get(key).push({ time, iso, sessionName: session.name || '', sessionType: extractPrefix(session.name), name: ex.name, equipment, rawEquipment: resolveHistoryEquipment(ex), sets });
   }
   for (const apps of byKey.values()) apps.sort((a, b) => b.time - a.time);
   return byKey;
@@ -162,27 +162,32 @@ export const buildExerciseShareText = (exName, history, { count = 6, equipment: 
   const apps = all.slice(0, count);
   if (apps.length === 0) return null;
 
-  // Per-line implement labels use what each appearance recorded (time-measured exercises are
-  // one variant, but their lines still say which implement was used).
-  const mixed = !wanted && new Set(apps.map(a => a.rawEquipment)).size > 1;
+  // Contrato v1.8.10: the implement goes outside the name. One for all -> its own line; otherwise each appearance says its
+  // own. Time-measured exercises say none.
+  const byTime = isByTime(exName, apps.flatMap(a => a.sets));
+  const mixed = !byTime && !wanted && new Set(apps.map(a => a.rawEquipment)).size > 1;
+  const stated = byTime || mixed ? null : wanted || apps[0].rawEquipment;
   const companion = getExerciseMeta(exName).companion;
 
   const display = apps[0].name;
   const variants = [...new Set(apps.map(a => a.name))].filter(n => n !== display);
 
-  const out = [`Historial de ${wanted ? variantLabel(display, wanted) : display}${variants.length ? ` (también registrado como: ${variants.join(', ')})` : ''}`];
+  const out = [`Historial de ${display}${variants.length ? ` (también registrado como: ${variants.join(', ')})` : ''}`];
+  if (!byTime && !mixed) out.push(`Implemento: ${implementText(stated)}`);
 
   const equipment = wanted || apps[0].rawEquipment;
   if (isComparable1RMEquipment(equipment)) {
     const orm = computeExercise1RM(display, history, { weeksBack: 12, equipment: wanted });
     if (orm.current1RM != null && orm.sampleSize >= 1) {
-      out.push(`1RM estimado: ${Math.round(orm.current1RM * 2) / 2} kg (N=${orm.sampleSize}, últimas 12 semanas) — referencia, no máximo del día`);
+      // Sin implemento pedido, el 1RM sale de todo el nombre: se dice cuál es, o que son todos.
+      const all = mixesImplements(history, display, wanted, stated) ? ', todos los implementos' : mixed ? `, ${implementText(equipment)}` : '';
+      out.push(`1RM estimado: ${Math.round(orm.current1RM * 2) / 2} kg (N=${orm.sampleSize}, últimas 12 semanas${all}) — referencia, no máximo del día`);
     }
   }
 
   out.push(apps.length === 1 ? 'Última aparición:' : `Últimas ${apps.length} apariciones:`);
   for (const a of apps) {
-    const eq = mixed ? (EQUIPMENT_LABEL_ES[a.rawEquipment] || a.rawEquipment || 'sin equipo') : null;
+    const eq = mixed ? implementText(a.rawEquipment) : null;
     out.push(`- ${formatAppearance(a, companion, eq)}`);
   }
   return out.join('\n');

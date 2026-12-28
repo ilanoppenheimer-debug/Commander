@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  variantLabel, EQUIPMENT_LABEL_ES, makeSessionLabeler, createVariantIndex, matchesVariant,
+  variantLabel, EQUIPMENT_LABEL_ES, createVariantIndex, matchesVariant,
   makeVariantMatcher, equipmentMatches, resolveHistoryEquipment, isTimeMeasured,
   defaultImplement, offeredImplements, fitImplement,
 } from '../src/utils/exerciseVariant.js';
@@ -38,87 +38,6 @@ describe('variantLabel — formato "Nombre · implemento"', () => {
 
   it('un implemento desconocido se muestra tal cual, sin romper', () => {
     expect(variantLabel('Press Banca', 'raro')).toBe('Press Banca · raro');
-  });
-});
-
-describe('makeSessionLabeler — v1.8.3: dos implementos en la MISMA sesión llevan siempre sufijo', () => {
-  const sesion = [
-    ex('Elevaciones Laterales', 'cable'),
-    ex('Elevaciones Laterales', 'dumbbell'),
-    ex('Press Banca', 'barbell'),
-  ];
-
-  it('caso real: Elevaciones Laterales con polea y con mancuerna en la misma sesión', () => {
-    const label = makeSessionLabeler(sesion);
-    expect(label(sesion[0])).toBe('Elevaciones Laterales · polea');
-    expect(label(sesion[1])).toBe('Elevaciones Laterales · mancuerna');
-  });
-
-  it('un nombre con un solo implemento queda sin sufijo', () => {
-    const label = makeSessionLabeler(sesion);
-    expect(label(sesion[2])).toBe('Press Banca');
-  });
-
-  it('el mismo nombre con el mismo implemento dos veces no se separa', () => {
-    const s = [ex('Press Banca', 'barbell'), ex('Press Banca', 'barbell')];
-    const label = makeSessionLabeler(s);
-    expect(label(s[0])).toBe('Press Banca');
-  });
-
-  it('mayúsculas y tildes no crean otro nombre: se separan igual', () => {
-    const s = [ex('Elevaciones laterales', 'cable'), ex('ELEVACIONES LATERALES', 'dumbbell')];
-    const label = makeSessionLabeler(s);
-    expect(label(s[0])).toBe('Elevaciones laterales · polea');
-    expect(label(s[1])).toBe('ELEVACIONES LATERALES · mancuerna');
-  });
-
-  it('nameOf imprime la grafía canónica y el sufijo usa ese nombre', () => {
-    const s = [ex('elevaciones laterales', 'cable'), ex('elevaciones laterales', 'dumbbell')];
-    const label = makeSessionLabeler(s, canonicalExerciseName);
-    expect(label(s[0])).toBe('Elevaciones Laterales · polea');
-    expect(label(s[1])).toBe('Elevaciones Laterales · mancuerna');
-  });
-
-  it('nameOf también aplica cuando no hay sufijo', () => {
-    const s = [ex('press banca', 'barbell')];
-    expect(makeSessionLabeler(s, canonicalExerciseName)(s[0])).toBe('Press Banca');
-  });
-
-  it('un ejercicio por tiempo nunca se separa aunque aparezca con dos implementos', () => {
-    const s = [ex('Plancha', 'bodyweight'), ex('Plancha', 'machine')];
-    const label = makeSessionLabeler(s);
-    expect(label(s[0])).toBe('Plancha');
-    expect(label(s[1])).toBe('Plancha');
-  });
-
-  it('una sesión vieja sin implemento usa la metadata del ejercicio', () => {
-    setMeta('Remo Mancuerna', { equipment: 'dumbbell' });
-    const s = [ex('Remo Mancuerna', null), ex('Remo Mancuerna', 'cable')];
-    const label = makeSessionLabeler(s);
-    expect(label(s[0])).toBe('Remo Mancuerna · mancuerna');
-    expect(label(s[1])).toBe('Remo Mancuerna · polea');
-  });
-
-  it('el implemento guardado en la sesión gana sobre la metadata', () => {
-    setMeta('Press Banca', { equipment: 'dumbbell' });
-    const s = [ex('Press Banca', 'barbell'), ex('Press Banca', 'smith')];
-    const label = makeSessionLabeler(s);
-    expect(label(s[0])).toBe('Press Banca · barra');
-  });
-
-  it('cada sesión se etiqueta por separado: un implemento por sesión no lleva sufijo', () => {
-    const a = [ex('Elevaciones Laterales', 'cable')];
-    const b = [ex('Elevaciones Laterales', 'dumbbell')];
-    expect(makeSessionLabeler(a)(a[0])).toBe('Elevaciones Laterales');
-    expect(makeSessionLabeler(b)(b[0])).toBe('Elevaciones Laterales');
-  });
-
-  it('entradas vacías o inválidas no rompen', () => {
-    expect(() => makeSessionLabeler(undefined)).not.toThrow();
-    expect(() => makeSessionLabeler(null)).not.toThrow();
-    const label = makeSessionLabeler([]);
-    expect(label(ex('Press Banca', 'barbell'))).toBe('Press Banca');
-    expect(makeSessionLabeler([{ sets: [] }, null])(ex('Press Banca'))).toBe('Press Banca');
   });
 });
 

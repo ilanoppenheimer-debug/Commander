@@ -1,5 +1,5 @@
 # Iron Commander — Contrato YAML app ↔ Coach
-**v1.8.9 · 23 diciembre 2026** *(v1.3: 4 oct, una fase = un bloque. v1.4: 5 oct, header y notas de `backoff_pct` / `aplica_a`. v1.5: `backoff_pct` por ejercicio; back-off que sigue al top; identidad de nombres sin mayúsculas ni tildes; "Tiempo" es por ejercicio; 1RM por ventana móvil. v1.6: secciones del CONTEXTO PARA COACH y "Enviar al Coach". v1.7: formato único; dónde se ve cada texto del Coach; rangos de RPE y plan por set; Top sets con último top y 1RM; sufijo "plan". v1.7.1: ejercicios por tiempo. v1.7.2: tipo de set y variantes de `máx s`; unilaterales por tiempo.)*
+**v1.8.10 · 27 diciembre 2026** *(v1.3: 4 oct, una fase = un bloque. v1.4: 5 oct, header y notas de `backoff_pct` / `aplica_a`. v1.5: `backoff_pct` por ejercicio; back-off que sigue al top; identidad de nombres sin mayúsculas ni tildes; "Tiempo" es por ejercicio; 1RM por ventana móvil. v1.6: secciones del CONTEXTO PARA COACH y "Enviar al Coach". v1.7: formato único; dónde se ve cada texto del Coach; rangos de RPE y plan por set; Top sets con último top y 1RM; sufijo "plan". v1.7.1: ejercicios por tiempo. v1.7.2: tipo de set y variantes de `máx s`; unilaterales por tiempo.)*
 
 > **Qué cambió en v1.8 (taxonomía de ejercicios):**
 > - El nombre es la **variante sin implemento**; el implemento va en `equipo` y **separa los números** (§3, Catálogo 8.1). Nombres nuevos: Catálogo 8.4.
@@ -26,6 +26,8 @@
 > **v1.8.8 (23-dic):** «multipower» pasa a llamarse **«smith»** en la app y en los reportes (`· smith`); en el YAML ya era `smith`, no cambia. **`Tiempo`:** el ejercicio se cierra solo al marcar su última serie (§5). **RPE sin anotar:** ya no sale `@ RPE 0`, y esas series ahora cuentan para el 1RM (§5): algún 1RM puede haber subido sin que cambie el rendimiento. Catálogo v2.1: **Fondos** y **Dominadas Supinas**.
 >
 > **v1.8.9 (23-dic, misma fecha):** corrección del CONTEXTO (§5). Los ejercicios de **peso corporal sin lastre** ya aparecen en «Última sesión» y en «Top sets recientes»; antes se omitían como «sin datos», aunque se hubieran hecho. El **mejor set** usa solo series hechas. El reporte de sesión no cambia.
+>
+> **v1.8.10 (27-dic):** los textos para el Coach dicen **siempre con qué implemento se hizo** cada ejercicio, fuera del nombre: línea **`Implemento:`** en los reportes y **`[implemento]`** en el CONTEXTO (§5). Ya no sale «Nombre · implemento». Al importar, un implemento pegado al nombre se lee como `equipo` (§3). El dato que acompaña a una serie por tiempo (dificultad o pulsaciones) lo decide lo guardado en la serie (§5). En «Top sets recientes», el **1RM estimado** sale solo con barra, mancuerna, smith y landmine, como en el reporte de sesión (§5). **Los reportes anteriores ya pegados en el Coach siguen siendo válidos.**
 
 > Documento de referencia única para el formato de rutinas que el Coach entrega y la app importa.
 > Vive en dos lugares: el repo de la app (`docs/`) y el conocimiento del Project del Coach.
@@ -183,6 +185,12 @@ Se aceptan sin distinguir mayúsculas (`Landmine` = `landmine`), pero **solo en 
 
 El `equipo` también define los incrementos del teclado y el ícono.
 
+**El implemento nunca se escribe en el nombre del YAML: va en `equipo`.** Si igual llega pegado al nombre, como `Hip Thrust · barra` o `Hip Thrust [barra]`, la app lo lee como `equipo` y avisa:
+
+- Solo si el final es **exactamente** un implemento como lo escribe la app: `barra`, `mancuerna`, `polea`, `máquina`, `smith`, `kettlebell`, `landmine`, `banda elástica`, `peso corporal`, `otro` o `sin definir` (este último no pone equipo).
+- Si el ejercicio trae `equipo`, **manda el `equipo`**.
+- Si el atleta ya tiene un ejercicio llamado literalmente así, se usa ese.
+
 ### `familia` — nuevo en v1.8
 
 Opcional, **solo para ejercicios que no están en el Catálogo**:
@@ -310,6 +318,7 @@ El tiempo va en la columna **Reps**. Es el **objetivo** del set: cuenta regresiv
 
 ```
 ## Sentadilla [main_lift]
+  Implemento: barra
   Plan: Top 150×5 @8 · Back 132×5 @7.5–8 (2 series)
   Rango del bloque: 3-6 reps, RPE 7.5-8.5
   Bloque: Bloque 3A — Intensificación (9 sesiones)
@@ -322,10 +331,12 @@ El tiempo va en la columna **Reps**. Es el **objetivo** del set: cuenta regresiv
   Tiempo: 24 min
 ```
 
-- **Nombre con implemento:** cuando un nombre tiene más de un implemento en el período del reporte, se muestra como **"Curl de Bíceps · barra"**, y sus números (1RM, top sets, último registro) son de ese implemento. Con un solo implemento en el período, sale el nombre a secas. **Si el mismo nombre aparece con dos implementos en una sesión** (ej. Elevaciones Laterales con polea en un superset y con mancuerna en otro), esa sesión siempre los separa: `Elevaciones Laterales · polea` / `· mancuerna`.
+- **`Implemento:`** es **lo que se hizo, no lo recetado**: compáralo con tu plan. Va en una línea propia bajo cada ejercicio, nunca en el nombre. Valores: `barra`, `mancuerna`, `polea`, `máquina`, `smith`, `kettlebell`, `landmine`, `banda elástica`, `peso corporal`, `otro`, o `sin definir` cuando la app no lo sabe. Los ejercicios por tiempo no la llevan.
+  - **Mismo nombre con dos implementos en una sesión** (ej. Elevaciones Laterales con polea en un superset y con mancuerna en otro): salen **dos ejercicios con el mismo título**. **No es un duplicado**: se distinguen por la línea `Implemento:`.
+  - Los números de cada ejercicio (1RM incluido) son de ese implemento. Si un número mezcla varios porque no se sabe con cuál se hizo, lo dice: `todos los implementos`.
 - **`Plan:`** = tu tabla para ese ejercicio, tal como la escribiste, guardada al importar. Un tipo por fila (`W`, `Top`, `Back`, `Normal`, `AMRAP`, `Drop`…); filas idénticas seguidas se juntan como `(N series)`; los warmups salen si estaban en la tabla; una fila sin peso (back calculado por la app) sale como `Back 5 reps @8`. **Describe, no evalúa:** la app no compara lo real con el plan; esa lectura es tuya. Como el plan es del ejercicio, borrar o recrear series en el gym no lo altera.
   - Un ejercicio **agregado** por el atleta en la sesión no tiene línea `Plan:`.
-  - Un ejercicio **sustituido** lleva `Sustituye a: <ejercicio original>` y tampoco trae plan (el del original no aplica).
+  - Un ejercicio **sustituido** lleva `Sustituye a: <ejercicio original>`, con el implemento del original entre corchetes si se sabe (`Sustituye a: Jalón al Pecho [polea]`), y tampoco trae plan (el del original no aplica).
   - **Sesiones anteriores a v1.8.7:** el plan se reconstruye desde los sets que lo conservaron. Si alguna serie con datos se había recreado sin plan, la línea sale como `Plan (parcial):` y puede faltar alguna fila.
 - **`Rango del bloque:`** = los `params` de reps y RPE del bloque (§2), solo en ejercicios con tag en `aplica_a`. Antes de v1.8.7 esta línea se llamaba `Plan:`.
 - **`PC`** en la columna de peso = peso corporal sin carga externa.
@@ -342,7 +353,7 @@ El tiempo va en la columna **Reps**. Es el **objetivo** del set: cuenta regresiv
 - **Volumen**: peso × reps, sin warmups. Bodyweight sin lastre y ejercicios por tiempo aportan 0; con lastre (`PC+10`) cuenta solo el lastre (10 × reps). **Con mancuernas y en unilaterales el peso es por mancuerna / por lado**, así que el volumen en kg de esos ejercicios está subestimado (no se multiplica ×2). Para comparar entre ejercicios, usar series, no kg.
 - **`molestia reportada`**: única marca automática. Es señal de seguridad, no evaluación.
 - Un ejercicio sin ningún set con datos **no aparece**.
-- Ejercicios con `medición: tiempo`: tiempo real (ej. `42 s`) más el `compañero` como sufijo. Llevan tu `Plan:` (ej. `Plan: Normal 38s (3 series)`) pero nunca `Rango del bloque:`.
+- Ejercicios con `medición: tiempo`: tiempo real (ej. `42 s`) y, si se anotó, su dato: `1`, `2` o `3` salen como dificultad (`Baja`, `Media`, `Alta`) y de `30` a `250` como pulsaciones (`142 bpm`). **Manda lo guardado en la serie**, no la configuración actual del ejercicio. Llevan tu `Plan:` (ej. `Plan: Normal 38s (3 series)`) pero nunca `Rango del bloque:`.
 - El orden de los ejercicios es el orden de ejecución.
 - **Ya no hay sufijo `· plan …` por set** (hasta v1.8.6 lo había): el plan va una sola vez, en la línea `Plan:` del ejercicio.
 - Las notas del atleta salen como `Nota ejercicio:` / `Nota set N:`.
@@ -362,19 +373,25 @@ Press Banca [secondary] · n=2
 
 ### CONTEXTO PARA COACH
 
-Lo que el atleta pega al pedir una sesión. Todos los nombres salen con la grafía canónica del Catálogo, aunque el historial tenga otra. Secciones, en orden:
+Lo que el atleta pega al pedir una sesión. Todos los nombres salen con la grafía canónica del Catálogo, aunque el historial tenga otra.
+
+**Implemento:** cada dato de un ejercicio lleva **`[implemento]`** antes de los números (`Press Inclinado: [mancuerna] 30 kg × 8`), con los mismos valores de la línea `Implemento:`. Es lo que se hizo y no es parte del nombre. Un nombre con dos implementos sale en dos líneas. Los ejercicios por tiempo no lo llevan. En «Top sets», «Últimos registros» y «Series por ejercicio», las apariciones viejas sin implemento se suman al único que tenga ese nombre en la ventana; con dos o más quedan aparte, como `[sin definir]`.
+
+Secciones, en orden:
 
 | Sección | Qué trae |
 |---|---|
 | **Última sesión** | Todos los ejercicios de la última sesión con su mejor set: el de más peso (empate: más reps); sin lastre, el de más reps; por tiempo, el más largo. Warmup y drop solo si no hubo otros. «Sin datos» significa que de verdad no se registró nada. En CONTEXTOS anteriores a v1.8.9 podía ser un ejercicio de peso corporal que sí se hizo. |
-| **Top sets recientes (últimas 8 semanas)** | Solo main lifts. Por lift (e implemento, si en esas 8 semanas hubo más de uno, como "Press Banca · mancuerna"): **mejor** set (mismo criterio que «Última sesión», solo series hechas) y **último** top; los que van sin lastre o por tiempo salen al final; debajo, el **1RM estimado** con N, confianza y "ventana 12 semanas". |
-| **Últimos registros por ejercicio (últimas 8 semanas, sin main lifts)** | Una línea por ejercicio (e implemento, si en esas 8 semanas hubo más de uno; los de tiempo nunca se separan) con su última aparición: sets de trabajo (máx. 4), fecha y tipo de sesión. Ejercicios de tiempo con su compañero. Si la última aparición de un ejercicio con lastre fue sin carga, se agrega la última con carga. |
+| **Top sets recientes (últimas 8 semanas)** | Solo main lifts. Por lift **e implemento**: **mejor** set (mismo criterio que «Última sesión», solo series hechas) y **último** top; los que van sin lastre o por tiempo salen al final; debajo, el **1RM estimado** con N, confianza y "ventana 12 semanas", **solo con barra, mancuerna, smith y landmine** (con polea, máquina, los demás implementos o `sin definir` no sale). |
+| **Últimos registros por ejercicio (últimas 8 semanas, sin main lifts)** | Una línea por ejercicio **e implemento** (los de tiempo nunca se separan) con su última aparición: sets de trabajo (máx. 4), fecha y tipo de sesión. Ejercicios de tiempo con su compañero. Si la última aparición de un ejercicio con lastre fue sin carga, se agrega la última con carga. |
 | **Bloques activos** | Bloque, tipo, params, sesiones, fase, tags de `aplica_a`. |
 | **Sesiones del bloque por tipo** | Conteo por tipo de sesión. Debajo, **«Fuera del bloque»**: sesiones desde el inicio del bloque que no quedaron asociadas a él porque no tienen ningún ejercicio con tag de `aplica_a` (hoy, las ACCESORIOS), con conteo y última fecha. Solo lectura. |
-| **Series por ejercicio (sin warmups, completadas)** | Conteo crudo de series por ejercicio en dos ventanas hacia atrás desde que se genera el contexto: **7 días** y **8–14 días**. Separado en **Split** (LEGS / TORSO / DL), **ACCESORIOS** y **Otras**. Serie = no warmup, no marcada incompleta y con datos (reps, peso o segundos). Sin reglas de planificación: incluye skills y cardio; un hold unilateral por tiempo cuenta por fila (un set por lado = 2). El implemento aparece solo si hubo más de uno en la ventana. **La app no agrupa por músculo**: el agrupamiento lo hace el Coach con su Plantilla. Sin sesiones en 14 días, lo dice explícitamente. |
+| **Series por ejercicio (sin warmups, completadas)** | Conteo crudo de series por ejercicio en dos ventanas hacia atrás desde que se genera el contexto: **7 días** y **8–14 días**. Separado en **Split** (LEGS / TORSO / DL), **ACCESORIOS** y **Otras**. Serie = no warmup, no marcada incompleta y con datos (reps, peso o segundos). Sin reglas de planificación: incluye skills y cardio; un hold unilateral por tiempo cuenta por fila (un set por lado = 2). Una fila por ejercicio **e implemento**. **La app no agrupa por músculo**: el agrupamiento lo hace el Coach con su Plantilla. Sin sesiones en 14 días, lo dice explícitamente. |
 | **Frecuencia** | Sesiones en 7 días, 14 días y total. |
 
-**Fuera de la ventana de 8 semanas:** el atleta lo manda a pedido con **"Enviar al Coach"** desde el historial del ejercicio (últimas 6 apariciones, equipo en cada línea, 1RM si es barra, mancuerna, smith o landmine).
+**Fuera de la ventana de 8 semanas:** el atleta lo manda a pedido con **"Enviar al Coach"** desde el historial del ejercicio (últimas 6 apariciones, 1RM si es barra, mancuerna, smith o landmine). Lleva la línea `Implemento:` cuando todas son del mismo; si no, cada aparición dice el suyo.
+
+**Reporte de bloque:** un apartado por ejercicio e implemento, con la misma línea `Implemento:` bajo el título.
 
 ### Exportar ejercicios — nuevo en v1.8
 
@@ -395,10 +412,10 @@ En Ajustes → Datos. Es la **lista viva** de ejercicios: Familia → variante �
 
 ## 7. Rol del Coach como QA de datos
 
-El Coach ve **solo el texto del reporte**. Dentro de ese límite, puede y debe señalar **incoherencias que sugieran un error de registro o de cálculo**: volúmenes que no cuadran con peso × reps, ejercicios duplicados, sets vacíos donde debería haber datos, saltos imposibles de carga, un implemento que no corresponde al ejercicio.
+El Coach ve **solo el texto del reporte**. Dentro de ese límite, puede y debe señalar **incoherencias que sugieran un error de registro o de cálculo**: volúmenes que no cuadran con peso × reps, ejercicios duplicados (dos ejercicios con el mismo nombre y distinta línea `Implemento:` no lo son), sets vacíos donde debería haber datos, saltos imposibles de carga, un implemento que no corresponde al ejercicio o distinto del que recetaste.
 
 No puede detectar bugs de interfaz ni de persistencia. Pero las incoherencias en los datos exportados sí son visibles, y ya han servido para encontrar bugs reales (notas multilínea perdidas, el bloque fantasma `2A-T2`, el rango del bloque sobre isométricos, el back-off fijo sobre el top anterior, la duración de los supersets, el sufijo «plan» que se perdía al recrear series).
 
 ---
 
-**Fin del contrato v1.8.9**
+**Fin del contrato v1.8.10**

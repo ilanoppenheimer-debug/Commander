@@ -3,6 +3,7 @@ import { formatSetSummary, formatVolume } from './formatters';
 import { getSessionTypeBreakdown } from './routineImport/contextGenerator';
 import { localDateStr } from './localDate';
 import { createVariantIndex } from './exerciseVariant';
+import { implementText, isByTime } from './coachImplement';
 
 const PAIN_WORDS = ['dolor', 'molestia', 'pinchazo', 'tiron', 'tirón', 'lesion', 'lesión', 'pinzamiento'];
 const hasPainKeyword = (text) => {
@@ -146,7 +147,7 @@ export const generateBlockReport = (block, allHistory, allBlocks = []) => {
   const exerciseVariants = keyOrder.map(k => ({
     key: k,
     name: nameByKey.get(k),
-    label: vIndex.labelFor(nameByKey.get(k), equipmentByKey.get(k)),
+    equipment: equipmentByKey.get(k),
   }));
 
   // Weekly + total volume, sets, RPE — loaded work only for volume (kg·rep needs a
@@ -210,18 +211,20 @@ export const generateBlockReport = (block, allHistory, allBlocks = []) => {
     }
   }
 
-  for (const { key, name, label } of exerciseVariants) {
+  for (const { key, name, equipment } of exerciseVariants) {
     const inVariant = (ex) => vIndex.keyOf(ex).key === key;
     const best = bestSetForExercise(inVariant, blockSessions);
     const companion = getCompanion(name);
 
     let exSets = 0, exVolume = 0;
+    const done = [];
     blockSessions.forEach(s => {
       (s.exercises || []).forEach(ex => {
         if (!ex?.name || !inVariant(ex)) return;
         (ex.sets || []).forEach(set => {
           if (!hasData(set) || !isWorkSet(set)) return;
           exSets++;
+          done.push(set);
           const w = parseFloat(set.weight) || 0;
           const r = parseInt(set.reps, 10) || 0;
           if (w > 0 && r > 0) exVolume += w * r;
@@ -233,7 +236,8 @@ export const generateBlockReport = (block, allHistory, allBlocks = []) => {
     if (exSets === 0) continue;
 
     lines.push('');
-    lines.push(`## ${label}`);
+    lines.push(`## ${name}`);
+    if (!isByTime(name, done)) lines.push(`  Implemento: ${implementText(equipment)}`);
 
     if (best) {
       let bestLine = `  Mejor set: ${formatSetSummary(best.set, 'kg', companion)} (${best.date})`;

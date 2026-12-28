@@ -4,7 +4,8 @@ import { exercisePlan, formatCoachPlan } from './coachPlan';
 import { getExerciseMeta, getCompanion, getMeasurement } from '../constants/exerciseMetadata';
 import { localDateStr } from './localDate';
 import { isComparable1RMEquipment } from '../constants/gymConstants';
-import { makeSessionLabeler } from './exerciseVariant';
+import { isTimeMeasured } from './exerciseVariant';
+import { implementText, isByTime, mixesImplements } from './coachImplement';
 
 const DAYS_ES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
@@ -132,9 +133,6 @@ export const generateSessionReport = (session, { blocks = [], allSessions = [], 
     }
   }
 
-  // A name done with more than one implement in THIS session always carries it (Contrato §5).
-  const reportName = makeSessionLabeler(exercises);
-
   const supersetTimeDone = new Set(); // supersets whose single "Tiempo" line is already out
 
   for (const [i, ex] of exercises.entries()) {
@@ -178,9 +176,16 @@ export const generateSessionReport = (session, { blocks = [], allSessions = [], 
     // Exercise header (only pushed once we know there's content)
     const supersetTag = ex.supersetId ? ` [superset ${supersetLetters.get(ex.supersetId)}]` : '';
     lines.push('');
-    lines.push(`## ${reportName(ex)}${tag ? ` [${tag}]` : ''}${supersetTag}`);
+    lines.push(`## ${ex.name}${tag ? ` [${tag}]` : ''}${supersetTag}`);
+    // Lo que se hizo (no lo recetado), siempre aparte del nombre (Contrato §5).
+    const done = ex.equipment || exMeta.equipment || null;
+    if (!isByTime(ex.name, sets)) lines.push(`  Implemento: ${implementText(done)}`);
     // Un ejercicio que reemplazó a otro en la sesión: se dice cuál, y el plan del original no se compara ni se muestra.
-    if (ex.replacedFrom?.name) lines.push(`  Sustituye a: ${ex.replacedFrom.name}`);
+    if (ex.replacedFrom?.name) {
+      const { name, equipment: saved } = ex.replacedFrom;
+      const was = isTimeMeasured(name) ? null : saved || getExerciseMeta(name).equipment || null;
+      lines.push(`  Sustituye a: ${name}${was ? ` [${implementText(was)}]` : ''}`);
+    }
 
     // Plan del Coach del EJERCICIO (copia de las filas de su tabla; en sesiones viejas, el de las series que conservaron plan, «parcial» si
     // alguna serie con datos no lo tiene). Ejercicio agregado o sustituido: sin línea. Describe, no evalúa: no se compara con lo real.
@@ -213,7 +218,8 @@ export const generateSessionReport = (session, { blocks = [], allSessions = [], 
       const orm = computeExercise1RM(ex.name, allSessions, { weeksBack: 12, equipment: ex.equipment || null });
       if (orm.current1RM != null && orm.sampleSize >= 1) {
         const rounded = Math.round(orm.current1RM * 2) / 2;
-        lines.push(`  1RM est.: ${rounded} kg (confianza ${confianza1RM(orm.sampleSize)}, N=${orm.sampleSize}) — referencia, no máximo del día`);
+        const all = mixesImplements(allSessions, ex.name, ex.equipment, equipment) ? ', todos los implementos' : '';
+        lines.push(`  1RM est.: ${rounded} kg (confianza ${confianza1RM(orm.sampleSize)}, N=${orm.sampleSize}${all}) — referencia, no máximo del día`);
       }
     }
 

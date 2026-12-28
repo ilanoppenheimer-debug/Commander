@@ -51,7 +51,7 @@ describe('CONTEXTO · Última sesión', () => {
     ] });
     const texto = (await generateCoachContext()).split('## Top')[0].split('## Últimos')[0];
     expect(texto).toContain('Ejercicios: 3 (1 sin datos, omitido)');
-    expect(texto).toContain('  - Dominadas: 10 kg × 8\n  - Push-Ups: PC × 20\n  - Plancha: 35 s\n');
+    expect(texto).toContain('  - Dominadas: [peso corporal] 10 kg × 8\n  - Push-Ups: [peso corporal] PC × 20\n  - Plancha: 35 s\n');
     expect(texto).not.toContain('Vacío');
   });
 });

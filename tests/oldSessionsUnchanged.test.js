@@ -20,9 +20,9 @@ describe('sesiones viejas con series sin completar / vacías', () => {
   it('reporte de sesión: igual que antes (las series guardadas se imprimen tal cual)', () => {
     expect(generateSessionReport(vieja())).toBe([
       '=== REPORTE DE SESIÓN ===', 'Fecha: 2026-06-12 (viernes, 11:30)', 'Sesión: LEGS', '',
-      '## Sentadilla [main_lift]', '  Real:', '    1. NORMAL  100 kg × 5 @ RPE 8', '    2. NORMAL  100 kg × 5', '    3. NORMAL  —', '    4. NORMAL  —',
+      '## Sentadilla [main_lift]', '  Implemento: barra', '  Real:', '    1. NORMAL  100 kg × 5 @ RPE 8', '    2. NORMAL  100 kg × 5', '    3. NORMAL  —', '    4. NORMAL  —',
       '  Volumen: 1000 kg·rep', '',
-      '## Prensa', '  Real:', '    1. NORMAL  200 kg × 10', '  Volumen: 2000 kg·rep', '',
+      '## Prensa', '  Implemento: máquina', '  Real:', '    1. NORMAL  200 kg × 10', '  Volumen: 2000 kg·rep', '',
       '## Resumen', '- 5 series · 3000 kg·rep', '- RPE promedio: 8.0', '', '=== PEDIDO ===', 'Análisis libre',
     ].join('\n'));
   });
@@ -30,7 +30,7 @@ describe('sesiones viejas con series sin completar / vacías', () => {
   it('CONTEXTO (series por ejercicio): igual que antes', () => {
     expect(buildSeriesPorEjercicio([vieja()], Date.parse(NOW))).toEqual([
       '## Series por ejercicio (sin warmups, completadas)', 'Split (LEGS / TORSO / DL):',
-      '  - Prensa: 7 días 1 · 8–14 días 0', '  - Sentadilla: 7 días 1 · 8–14 días 0', '',
+      '  - Prensa: [máquina] 7 días 1 · 8–14 días 0', '  - Sentadilla: [barra] 7 días 1 · 8–14 días 0', '',
     ]);
   });
 

@@ -3,7 +3,7 @@ import { EQUIPMENT_TYPES } from '../../constants/gymConstants';
 import { X, AlertTriangle, Info, Check, ChevronDown, ChevronRight, Loader2, Play, Save, FileText, Layers } from 'lucide-react';
 import Modal from '../ui/Modal';
 import { parseRoutineMarkdown } from '../../utils/routineImport/parser';
-import { matchRoutineExercises } from '../../utils/routineImport/exerciseMatching';
+import { matchRoutineExercises, literalNames } from '../../utils/routineImport/exerciseMatching';
 import { convertImportedToRoutine, findExistingTemplate, createExerciseFromImport, syncExerciseMetadataFromImport, detectMeasurementSignals } from '../../utils/routineImport/converter';
 import { setMeasurement } from '../../constants/exerciseMetadata';
 import { TagPicker } from '../blocks/TagPicker';
@@ -47,7 +47,7 @@ export default function RoutineImportWizard({ onClose, onSaved, onStartSession, 
     setProcessing(true);
     setMeasurementOverrides({}); // fresh parse (or a re-parse after "← Editar texto") starts clean
     try {
-      const result = parseRoutineMarkdown(text);
+      const result = parseRoutineMarkdown(text, { literalNames: await literalNames() });
       if (!result.success) {
         setWarnings(result.errors);
         setParsed(null);

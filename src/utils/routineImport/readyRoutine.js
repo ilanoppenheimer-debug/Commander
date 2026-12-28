@@ -3,7 +3,8 @@
 import { measurementNotices, resolvedName } from './flow';
 import { parseRoutineMarkdown } from './parser';
 import { cleanRoutineText } from './cleanText';
-import { matchRoutineExercises } from './exerciseMatching';
+import { matchRoutineExercises, literalNames } from './exerciseMatching';
+import { splitImplementSuffix } from '../coachImplement';
 import { normalizeExerciseName, sameExercise } from '../exerciseName';
 import { writeVerified } from '../verifiedStorage';
 import { DEFAULT_EXERCISE_DB } from '../../constants/gymConstants';
@@ -44,7 +45,7 @@ export const writeReady = (data) => {
  */
 export const readyAfterRename = async (from, to) => {
   const stored = readReady();
-  const result = stored && parseRoutineMarkdown(cleanRoutineText(stored.text));
+  const result = stored && parseRoutineMarkdown(cleanRoutineText(stored.text), { literalNames: await literalNames() });
   if (!result?.success) return null;
   const { mappings } = await matchRoutineExercises(result.routine);
   const overrides = { ...stored.decisions.overrides };
@@ -54,6 +55,9 @@ export const readyAfterRename = async (from, to) => {
     const shown = names[i] != null && sameExercise(names[i], from);
     if (!shown && !sameExercise(resolvedName(e.name, mappings, overrides), from)) return;
     overrides[e.name] = to;
+    // Un nombre literal con el implemento pegado deja de serlo al renombrarlo: la próxima lectura lo parte.
+    const base = splitImplementSuffix(e.name)?.name;
+    if (base && !result.routine.exercises.some((o) => o !== e && sameExercise(o.name, base))) overrides[base] = to;
     if (shown) names[i] = to;
     touched = true;
   });

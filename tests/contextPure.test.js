@@ -18,7 +18,7 @@ describe('Series por ejercicio — ventanas de 7 y 8–14 días', () => {
       sess('LEGS', 10, [ex('Sentadilla', 'barbell', { sets: [st(100, 5, 8), st(100, 5, 8)] })]),
     ], NOW);
     expect(out[0]).toBe(TITLE);
-    expect(out).toContain('  - Sentadilla: 7 días 3 · 8–14 días 2');
+    expect(out).toContain('  - Sentadilla: [barra] 7 días 3 · 8–14 días 2');
     expect(out.at(-1)).toBe('');
   });
 
@@ -26,9 +26,9 @@ describe('Series por ejercicio — ventanas de 7 y 8–14 días', () => {
     const fila = (dias) => buildSeriesPorEjercicio([
       sess('LEGS', dias, [ex('Sentadilla', 'barbell', { sets: [st(100, 5, 8)] })]),
     ], NOW).find((l) => l.startsWith('  - Sentadilla'));
-    expect(fila(6.9)).toBe('  - Sentadilla: 7 días 1 · 8–14 días 0');
-    expect(fila(7.5)).toBe('  - Sentadilla: 7 días 0 · 8–14 días 1');
-    expect(fila(13.9)).toBe('  - Sentadilla: 7 días 0 · 8–14 días 1');
+    expect(fila(6.9)).toBe('  - Sentadilla: [barra] 7 días 1 · 8–14 días 0');
+    expect(fila(7.5)).toBe('  - Sentadilla: [barra] 7 días 0 · 8–14 días 1');
+    expect(fila(13.9)).toBe('  - Sentadilla: [barra] 7 días 0 · 8–14 días 1');
     expect(fila(14.1)).toBeUndefined();
   });
 
@@ -60,10 +60,10 @@ describe('Series por ejercicio — qué es una serie', () => {
     buildSeriesPorEjercicio([sess('TORSO', 1, [ex(name, equipment, { sets })])], NOW);
 
   it('sin warmups', () => {
-    expect(one([st(60, 5, '', { type: 'warmup' }), st(100, 5, 8)])).toContain('  - Press Banca: 7 días 1 · 8–14 días 0');
+    expect(one([st(60, 5, '', { type: 'warmup' }), st(100, 5, 8)])).toContain('  - Press Banca: [barra] 7 días 1 · 8–14 días 0');
   });
   it('no marcada incompleta (`completed: false` no cuenta)', () => {
-    expect(one([st(100, 5, 8), st(100, 5, 8, { completed: false })])).toContain('  - Press Banca: 7 días 1 · 8–14 días 0');
+    expect(one([st(100, 5, 8), st(100, 5, 8, { completed: false })])).toContain('  - Press Banca: [barra] 7 días 1 · 8–14 días 0');
   });
   it('con datos: reps, peso o segundos; un set vacío no cuenta aunque diga completado', () => {
     const sets = [
@@ -73,10 +73,10 @@ describe('Series por ejercicio — qué es una serie', () => {
       { type: 'normal', seconds: 40, completed: true },
       { type: 'normal', weight: '0', reps: '0', seconds: 0, completed: true },
     ];
-    expect(one(sets)).toContain('  - Press Banca: 7 días 3 · 8–14 días 0');
+    expect(one(sets)).toContain('  - Press Banca: [barra] 7 días 3 · 8–14 días 0');
   });
   it('un set sin la marca `completed` pero con datos cuenta (como en el 1RM)', () => {
-    expect(one([{ type: 'normal', weight: '100', reps: '5' }])).toContain('  - Press Banca: 7 días 1 · 8–14 días 0');
+    expect(one([{ type: 'normal', weight: '100', reps: '5' }])).toContain('  - Press Banca: [barra] 7 días 1 · 8–14 días 0');
   });
   it('un ejercicio sin ninguna serie válida no aparece', () => {
     const out = one([st(60, 5, '', { type: 'warmup' })], 'Facepull', 'cable');
@@ -158,7 +158,7 @@ describe('Series por ejercicio — bloques Split / ACCESORIOS / Otras', () => {
       sess('LEGS', 1, [ex('Sentadilla', 'barbell', { sets })]),
       sess('LEGS', 5, [ex('Sentadilla', 'barbell', { sets })]),
     ]);
-    expect(out).toContain('  - Sentadilla: 7 días 2 · 8–14 días 0');
+    expect(out).toContain('  - Sentadilla: [barra] 7 días 2 · 8–14 días 0');
   });
 
   it('el mismo ejercicio en bloques distintos no se mezcla', () => {
@@ -166,7 +166,7 @@ describe('Series por ejercicio — bloques Split / ACCESORIOS / Otras', () => {
       sess('LEGS', 1, [ex('Facepull', 'cable', { sets })]),
       sess('ACCESORIOS', 1, [ex('Facepull', 'cable', { sets })]),
     ]);
-    expect(out.filter((l) => l === '  - Facepull: 7 días 1 · 8–14 días 0')).toHaveLength(2);
+    expect(out.filter((l) => l === '  - Facepull: [polea] 7 días 1 · 8–14 días 0')).toHaveLength(2);
   });
 });
 
@@ -174,23 +174,23 @@ describe('Series por ejercicio — nombres', () => {
   const sets = [st(100, 5, 8)];
   it('sale el nombre canónico del Catálogo aunque el historial tenga otra grafía', () => {
     const out = buildSeriesPorEjercicio([sess('TORSO', 1, [ex('press banca', 'barbell', { sets })])], NOW);
-    expect(out).toContain('  - Press Banca: 7 días 1 · 8–14 días 0');
+    expect(out).toContain('  - Press Banca: [barra] 7 días 1 · 8–14 días 0');
   });
   it('las grafías del mismo ejercicio se suman', () => {
     const out = buildSeriesPorEjercicio([
       sess('TORSO', 1, [ex('press banca', 'barbell', { sets })]),
       sess('TORSO', 2, [ex('PRESS BANCA', 'barbell', { sets })]),
     ], NOW);
-    expect(out).toContain('  - Press Banca: 7 días 2 · 8–14 días 0');
+    expect(out).toContain('  - Press Banca: [barra] 7 días 2 · 8–14 días 0');
   });
-  it('el implemento aparece solo si hubo más de uno en la ventana', () => {
+  it('cada fila dice su implemento; con dos, dos filas', () => {
     const uno = buildSeriesPorEjercicio([sess('TORSO', 1, [ex('Elevaciones Laterales', 'cable', { sets })])], NOW);
-    expect(uno).toContain('  - Elevaciones Laterales: 7 días 1 · 8–14 días 0');
+    expect(uno).toContain('  - Elevaciones Laterales: [polea] 7 días 1 · 8–14 días 0');
     const dos = buildSeriesPorEjercicio([sess('TORSO', 1, [
       ex('Elevaciones Laterales', 'cable', { sets }), ex('Elevaciones Laterales', 'dumbbell', { sets }),
     ])], NOW);
-    expect(dos).toContain('  - Elevaciones Laterales · polea: 7 días 1 · 8–14 días 0');
-    expect(dos).toContain('  - Elevaciones Laterales · mancuerna: 7 días 1 · 8–14 días 0');
+    expect(dos).toContain('  - Elevaciones Laterales: [polea] 7 días 1 · 8–14 días 0');
+    expect(dos).toContain('  - Elevaciones Laterales: [mancuerna] 7 días 1 · 8–14 días 0');
   });
   it('un ejercicio por tiempo nunca se separa por implemento', () => {
     const t = { type: 'normal', seconds: 30, completed: true };
