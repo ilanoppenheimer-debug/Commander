@@ -10,7 +10,6 @@ import { useAtras, atrasManda } from '../../utils/atras';
 
 // Historial del diseño nuevo (zona 6, H2): sesiones agrupadas, buscador y hoja «Filtrar». El modo, la búsqueda y los filtros viven
 // en App (sobreviven al cambio de pestaña); el detalle es un modal encima, así la lista conserva su posición.
-const MODOS = [['log', 'Sesiones'], ['stats', 'Progreso']];
 const chip = (on) => `min-h-[44px] px-[17px] rounded-full border-[1.5px] text-sm font-semibold ${on ? 'bg-ic-text text-ic-bg border-ic-text' : 'border-ic-line text-ic-muted'}`;
 const rotulo = 'text-[11px] font-semibold tracking-[0.12em] uppercase text-ic-muted';
 
@@ -87,7 +86,7 @@ function Fila({ session, color, onOpen }) {
   );
 }
 
-export default function HistoryNew({ history, blocksById, activeBlockIds, mode, setMode, search, setSearch, filtros, setFiltros, onOpenSession, onOpenSettings, onStartTraining, progreso, setProgreso, onAviso, barUnit }) {
+export default function HistoryNew({ history, blocksById, activeBlockIds, mode, search, setSearch, filtros, setFiltros, onOpenSession, onOpenSettings, onStartTraining, progreso, setProgreso, onAviso, barUnit }) {
   const [hoja, setHoja] = useState(false);
   const sesiones = useMemo(() => filtrarSesiones(history, { search, ...filtros }, { activeBlockIds }), [history, search, filtros, activeBlockIds]);
   const grupos = useMemo(() => agrupar(sesiones), [sesiones]);
@@ -100,19 +99,12 @@ export default function HistoryNew({ history, blocksById, activeBlockIds, mode, 
   // El color de la fase: solo si la sesión es de un bloque (con dos, elegir uno sería inventar).
   const color = (s) => (s.blockIds?.length === 1 ? blocksById.get(s.blockIds[0])?.color : undefined);
 
-  // Título y pestañas; Progreso pone a la derecha del título su botón de enviar.
+  // Historial y Progreso tienen cada uno su pestaña en la barra: aquí solo va el título, con su botón a la derecha.
   const cabecera = (accion = null) => (
-    <>
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="font-cond font-extrabold text-[32px] leading-none uppercase">Historial</h1>
-        {accion}
-      </div>
-      <div role="tablist" className="mt-4 flex gap-1 rounded-xl bg-ic-surface p-1">
-        {MODOS.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => setMode(id)} className={`flex-1 min-h-[40px] rounded-lg text-sm font-semibold ${mode === id ? 'bg-ic-text text-ic-bg' : 'text-ic-muted'}`}>{label}</button>
-        ))}
-      </div>
-    </>
+    <div className="flex min-h-[28px] items-center justify-between gap-2">
+      <h1 className="font-cond font-extrabold text-[32px] leading-none uppercase">{mode === 'stats' ? 'Progreso' : 'Historial'}</h1>
+      {accion}
+    </div>
   );
 
   return (

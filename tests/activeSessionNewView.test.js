@@ -566,9 +566,9 @@ describe('corte en App por el interruptor', () => {
     await waitFor(() => expect(screen.queryByRole('progressbar')).toBeTruthy(), { timeout: 5000 });
     await mount(true, 'history'); // con el diseño nuevo se entra directo a la sesión, aunque la app se haya cerrado en otra pestaña
     await waitFor(() => expect(screen.queryByRole('progressbar')).toBeTruthy(), { timeout: 5000 });
-    fireEvent.click(screen.getByRole('button', { name: 'Bloques' })); // al salir, en Bloques vuelve el encabezado de siempre (ahí está Ajustes)
-    await waitFor(() => expect(header()).toBeTruthy());
-    expect(main().className).toMatch(/max-w-md/);
+    fireEvent.click(screen.getByRole('button', { name: 'Historial' })); // al salir, ninguna pestaña del diseño nuevo trae el encabezado viejo
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Historial' })).toBeTruthy());
+    expect(header()).toBeNull();
     await mount(false);
     await waitFor(() => expect(screen.queryByText('Finalizar sesión')).toBeTruthy());
     expect(header()).toBeTruthy(); expect(main().className).toMatch(/max-w-md/); expect(main().className).toMatch(/\bp-4\b/); expect(main().className).not.toContain('bg-ic-bg'); expect(main().parentElement.className).toContain('min-h-screen'); expect(main().parentElement.className).not.toContain('h-[100dvh]');

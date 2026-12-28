@@ -20,6 +20,7 @@ import { RestTimerProvider } from "./context/RestTimerContext";
 import WorkTab from "./components/work/WorkTab";
 import { BlocksTab } from "./components/blocks/BlocksTab";
 import { BlockReportModal } from "./components/blocks/BlockReportModal";
+import { useBarraNueva } from "./hooks/useBarraNueva";
 import ActiveSession from "./components/ActiveSession";
 import ActiveSessionNew from "./components/ActiveSessionNew";
 import ErrorFallback from "./components/ErrorFallback";
@@ -255,6 +256,7 @@ function AppMain() {
     { id: 'blocks',   label: 'Bloques',   icon: Layers },
     newDesign ? { id: 'work', label: 'Calculadora', icon: Calculator } : { id: 'work', label: 'Fuerza', icon: TrendingUp },
   ];
+  const barra = useBarraNueva({ nuevo: newDesign, cargando: isMigrating, tabs, activeTab, setActiveTab, historyMode, setHistoryMode, irA });
 
   // ── Actions ────────────────────────────────────────────────────────────────
   // Plantilla creada desde una sesión: a Rutinas; con el diseño nuevo, a la portada con INICIAR y Plantillas desplegado.
@@ -450,7 +452,7 @@ function AppMain() {
         {newHistory && (
           <HistoryNew
             history={safeHistory} blocksById={blocksById} activeBlockIds={activeBlockIds}
-            mode={historyMode} setMode={setHistoryMode} search={historySearch} setSearch={setHistorySearch}
+            mode={historyMode} search={historySearch} setSearch={setHistorySearch}
             filtros={historyFiltros} setFiltros={setHistoryFiltros}
             onOpenSession={setDetailSession}
             progreso={progreso} setProgreso={setProgreso} onAviso={showNotify} barUnit={barUnit}
@@ -579,7 +581,7 @@ function AppMain() {
         )}
       </main>
 
-      <BottomNav tabs={tabs} activeTab={activeTab} isTraining={isTraining} onSelect={irA} nuevo={newDesign} enSesion={fullBleedSession} lista={!!coach.ready} menuAbierto={newDesign && iniciar && !session} onIniciar={() => (iniciar ? cerrarIniciar() : setIniciar(true))} onEntrar={entrar} />
+      <BottomNav tabs={barra.tabs} activeTab={barra.activa} isTraining={isTraining} onSelect={barra.ir} nuevo={newDesign} enSesion={fullBleedSession} lista={!!coach.ready} menuAbierto={newDesign && iniciar && !session} onIniciar={() => (iniciar ? cerrarIniciar() : setIniciar(true))} onEntrar={entrar} />
 
       {newDesign && (
         <MenuIniciar
@@ -609,7 +611,7 @@ function AppMain() {
           accent={accent} setAccent={setAccent}
           showNotify={showNotify}
           onClose={() => setShowSettings(false)}
-          onGoToHistory={() => { setActiveTab('history'); setShowSettings(false); }}
+          onGoToHistory={() => { barra.irHistorial(); setShowSettings(false); }}
           showPreSessionPreview={showPreSessionPreview}
           setShowPreSessionPreview={setShowPreSessionPreview}
           restBgMode={restBgMode}

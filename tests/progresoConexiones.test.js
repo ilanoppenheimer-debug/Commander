@@ -92,7 +92,7 @@ describe('desde el detalle', () => {
     expect(enSobre().getByRole('button', { name: 'Mejores' }).getAttribute('aria-pressed')).toBe('true');
     expect(enSobre().getByRole('button', { name: 'Todo' }).getAttribute('aria-pressed')).toBe('true');
     volver(); volver();
-    click(screen.getByRole('tab', { name: 'Progreso' }));
+    click(screen.getByRole('button', { name: 'Progreso' }));
     expect(screen.getByRole('button', { name: 'Recientes' }).getAttribute('aria-pressed')).toBe('true');
   });
 
@@ -120,7 +120,7 @@ describe('desde el detalle', () => {
 
 describe('el número abre la calculadora', () => {
   const calc = () => screen.queryByTestId('calculadora');
-  const irAProgreso = async () => { await montar(); click(await screen.findByRole('tab', { name: 'Progreso' }, { timeout: 10000 })); };
+  const irAProgreso = async () => { await montar(); click(await screen.findByRole('button', { name: 'Progreso' }, { timeout: 10000 })); };
 
   it('con el ejercicio y el mismo número; volver deja Progreso como estaba', async () => {
     await irAProgreso();
