@@ -208,7 +208,7 @@ describe('sitios que usaban window.confirm', () => {
     fireEvent.click(await screen.findByTitle('Restaurar'));
     const d = await dialogo();
     expect(within(d).getByText('¿Restaurar este respaldo?')).toBeTruthy();
-    expect(within(d).getByTestId('confirm-message').textContent).toMatch(/Reemplaza tus datos por el respaldo/);
+    expect(within(d).getByTestId('confirm-message').textContent).toMatch(/Reemplaza tus datos por este respaldo[\s\S]*Ahora: 0 sesiones[\s\S]*Respaldo del /);
     expect(within(d).getByRole('button', { name: 'Restaurar' }).className).toMatch(/bg-red-600/);
     fireEvent.click(within(d).getByRole('button', { name: 'Cancelar' }));
     await waitFor(() => expect(screen.queryByTestId('confirm-dialog')).toBeNull());

@@ -22,7 +22,7 @@ const HOJA = 'Sheet'; // solo usa <Sheet>, que se registra sola
 const VIEJO = 'solo diseño viejo'; // «atrás» no existe ahí
 const INVENTARIO = {
   'App.jsx': [1, MODAL],
-  'components/DataBackupTab.jsx': [1, MODAL],
+  'components/DataBackupTab.jsx': [2, MODAL],
   'components/blocks/BloqueForm.jsx': [1, 'createPortal de una Pantalla, que se registra'],
   'components/blocks/BloqueHoja.jsx': [1, CONECTADO],
   'components/blocks/BlockCreateModal.jsx': [2, CONECTADO],

@@ -1,17 +1,21 @@
 import { db } from '../db/database';
 import { logger } from './logger';
 import { buildFilename } from '../utils/downloadNaming';
-import { loadExerciseMeta, replaceAllExerciseMeta } from '../constants/exerciseMetadata';
+import { loadExerciseMeta, META_KEY } from '../constants/exerciseMetadata';
 import { isExcludedSetting, stripExcludedSettings, sanitizeBackup } from './backupSecrets';
+import { MARKS_TO_REPEAT } from './migrationMarks';
+import { writeVerified } from '../utils/verifiedStorage';
 
 const APP_VERSION = '14.1';
 // Rotación por tipo (cada grupo rota por separado, para que una ráfaga de respaldos previos a un cambio no saque el de cierre de sesión):
 //  - 'session': los de cierre de sesión (trigger 'session-completed')
-//  - 'pre': todos los demás (antes de acciones, migraciones, restaurar…)
+//  - 'restore': las copias de antes de restaurar, aparte: las migraciones que corren al recargar no las sacan
+//  - 'pre': todos los demás (antes de acciones, migraciones…)
 const MAX_AUTO_BACKUPS = 7;
-export const autoBackupGroup = (trigger) => (trigger === 'session-completed' ? 'session' : trigger === 'pre-session-edit' ? 'edit' : 'pre');
+const GROUPS = { 'session-completed': 'session', 'pre-session-edit': 'edit', 'pre-restore': 'restore' };
+export const autoBackupGroup = (trigger) => GROUPS[trigger] || 'pre';
 // Los de editar sesiones van aparte y son menos: corregir varias seguidas no empuja fuera a los demás, ni al revés.
-const MAX_BY_GROUP = { session: MAX_AUTO_BACKUPS, pre: MAX_AUTO_BACKUPS, edit: 3 };
+const MAX_BY_GROUP = { session: MAX_AUTO_BACKUPS, pre: MAX_AUTO_BACKUPS, edit: 3, restore: 3 };
 
 // localStorage preferences worth carrying across devices — small, user-set, and cheap
 // to snapshot as plain strings. Mirrors key names owned by their respective modules
@@ -79,9 +83,24 @@ export const createBackup = async () => {
   };
 };
 
+const isRow = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const isList = (v) => Array.isArray(v) && v.every(isRow);
+const absent = (v) => v === undefined || v === null;
+
+// Se valida TODO antes de tocar la base. `history` y `routines` son obligatorias; el resto puede faltar (respaldos viejos).
+const shapeError = (data) => {
+  if (!isRow(data)) return 'Campos faltantes';
+  for (const name of ['history', 'routines']) if (!isList(data[name])) return name === 'history' ? 'No trae el historial' : 'No trae las plantillas';
+  for (const name of ['customExercises', 'settings', 'blocks', 'trash']) if (!absent(data[name]) && !isList(data[name])) return 'Tiene datos dañados';
+  for (const name of ['exerciseMetadata', 'preferences']) if (!absent(data[name]) && !isRow(data[name])) return 'Tiene datos dañados';
+  return null;
+};
+
 export const validateBackup = async (backupObj) => {
   if (!backupObj || typeof backupObj !== 'object') return { valid: false, error: 'Formato inválido' };
   if (!backupObj.version || !backupObj.data) return { valid: false, error: 'Campos faltantes' };
+  const error = shapeError(backupObj.data);
+  if (error) return { valid: false, error };
 
   const dataStr = JSON.stringify(backupObj.data);
   const expectedChecksum = await sha256(dataStr);
@@ -91,61 +110,65 @@ export const validateBackup = async (backupObj) => {
   return { valid: true };
 };
 
+// Lo que un respaldo trae para localStorage (otro motor: fuera de la transacción). Cada escritura se comprueba releyendo.
+// Devuelve `revert`, que deja todo como estaba y dice si de verdad quedó así; si algo no se pudo escribir, ya lo llamó y lanza.
+const writeLocal = ({ exerciseMetadata, preferences }) => {
+  const writes = [];
+  if (!absent(exerciseMetadata)) writes.push([META_KEY, JSON.stringify(exerciseMetadata)]);
+  if (!absent(preferences)) for (const [name, key] of Object.entries(PREF_KEYS)) writes.push([key, preferences[name] ?? null]);
+  const done = [];
+  const revert = () => done.reduceRight((ok, w) => w.revert() && ok, true);
+  for (const [key, raw] of writes) {
+    const w = writeVerified(key, raw);
+    done.push(w);
+    if (!w.ok) throw restoreError(new Error('Sin espacio en el teléfono'), revert());
+  }
+  return revert;
+};
+const restoreError = (cause, reverted) => Object.assign(cause instanceof Error ? cause : new Error(String(cause)), { aMedias: !reverted });
+
+// Se queda lo del teléfono: las credenciales y el estado de Drive (backupSecrets) y la fecha del último respaldo en Drive
+// (con la del respaldo, al recargar se subiría solo y la rotación de Drive podría borrar archivos antiguos).
+const staysLocal = (r) => isExcludedSetting(r?.key) || r?.key === 'lastBackupDate';
+
+// Escribe. No confirma, no copia y no recarga: eso es de services/restore.js, el único camino de la app.
 export const restoreFromBackup = async (backupObj) => {
   const validation = await validateBackup(backupObj);
   if (!validation.valid) throw new Error(validation.error);
 
-  const { history, routines, customExercises, settings, blocks, trash, exerciseMetadata, preferences } = backupObj.data;
-  const hasBlocks = Array.isArray(blocks);
-  // Igual que blocks: un backup viejo (sin papelera) deja la papelera actual intacta; uno con papelera la REEMPLAZA.
-  const hasTrash = Array.isArray(trash);
-  // Old backups (pre- this change) omit these — leave localStorage untouched in that
-  // case, same non-destructive-fallback precedent as hasBlocks above for pre-14.2.
-  const hasExerciseMetadata = exerciseMetadata != null && typeof exerciseMetadata === 'object';
-  const hasPreferences = preferences != null && typeof preferences === 'object';
+  const { history, routines, customExercises, settings, blocks, trash } = backupObj.data;
+  // Una tabla que el respaldo no trae (respaldos viejos) se deja como está; una que trae la REEMPLAZA.
+  const has = (v) => Array.isArray(v);
 
-  await db.transaction('rw', db.history, db.routines, db.customExercises, db.settings, db.blocks, db.trash, async () => {
-    // El token de Drive y el estado de conexión de ESTE teléfono no se pisan ni se borran: se guardan antes del clear() y se
-    // vuelven a poner. Los de un respaldo (los viejos aún los traen) se ignoran.
-    const localKept = (await db.settings.toArray()).filter((r) => isExcludedSetting(r?.key));
-    await Promise.all([
-      db.history.clear(),
-      db.routines.clear(),
-      db.customExercises.clear(),
-      db.settings.clear(),
-      // Old backups (pre-14.2) omit blocks — leave db.blocks intact in that case.
-      ...(hasBlocks ? [db.blocks.clear()] : []),
-      ...(hasTrash ? [db.trash.clear()] : []),
-    ]);
-    if (Array.isArray(history)) await db.history.bulkPut(history);
-    if (Array.isArray(routines)) await db.routines.bulkPut(routines);
-    if (Array.isArray(customExercises)) await db.customExercises.bulkPut(customExercises);
-    if (Array.isArray(settings)) await db.settings.bulkPut(stripExcludedSettings(settings));
-    if (localKept.length) await db.settings.bulkPut(localKept);
-    if (hasBlocks) await db.blocks.bulkPut(blocks);
-    if (hasTrash) await db.trash.bulkPut(trash);
-  });
-
-  // localStorage isn't part of the Dexie transaction above (different storage engine) —
-  // restore = return to the snapshot, so a present field fully REPLACES the target's
-  // current value (never merges), same as Dexie's clear()+bulkPut() for everything else.
-  if (hasExerciseMetadata) replaceAllExerciseMeta(exerciseMetadata);
-  if (hasPreferences) {
-    for (const [name, key] of Object.entries(PREF_KEYS)) {
-      const value = preferences[name];
-      try {
-        if (value == null) localStorage.removeItem(key);
-        else localStorage.setItem(key, value);
-      } catch { /* non-blocking */ }
-    }
+  const revertLocal = writeLocal(backupObj.data);
+  try {
+    await db.transaction('rw', db.history, db.routines, db.customExercises, db.settings, db.blocks, db.trash, async () => {
+      await db.history.clear();
+      await db.history.bulkPut(history);
+      await db.routines.clear();
+      await db.routines.bulkPut(routines);
+      if (has(customExercises)) { await db.customExercises.clear(); await db.customExercises.bulkPut(customExercises); }
+      if (has(blocks)) { await db.blocks.clear(); await db.blocks.bulkPut(blocks); }
+      if (has(trash)) { await db.trash.clear(); await db.trash.bulkPut(trash); }
+      if (has(settings)) {
+        const local = (await db.settings.toArray()).filter(staysLocal);
+        await db.settings.clear();
+        await db.settings.bulkPut(settings.filter((r) => !staysLocal(r)));
+        if (local.length) await db.settings.bulkPut(local);
+      } else {
+        // Las preferencias del teléfono se quedan, pero las migraciones tienen que repasar lo restaurado.
+        await db.settings.bulkDelete([...MARKS_TO_REPEAT]);
+      }
+    });
+  } catch (e) {
+    throw restoreError(e, revertLocal());
   }
 
   logger.info('Backup restored', {
-    historySessions: history?.length || 0,
-    blocksRestored: hasBlocks ? blocks.length : 'not in backup — left intact',
-    trashRestored: hasTrash ? trash.length : 'not in backup — left intact',
-    exerciseMetadataRestored: hasExerciseMetadata,
-    preferencesRestored: hasPreferences,
+    historySessions: history.length,
+    blocksRestored: has(blocks) ? blocks.length : 'not in backup — left intact',
+    trashRestored: has(trash) ? trash.length : 'not in backup — left intact',
+    settingsRestored: has(settings),
     timestamp: backupObj.timestamp,
   });
 };
@@ -182,7 +205,8 @@ export const parseBackupFile = (file) =>
 
 // ── Auto-backups (stored in Dexie backups table) ───────────────────────────
 
-export const createAutoBackup = async (trigger = 'manual') => {
+// `conservar`: id que la rotación no puede borrar (el respaldo que se está restaurando). La copia recién hecha tampoco.
+export const createAutoBackup = async (trigger = 'manual', { conservar } = {}) => {
   try {
     const snapshot = await createBackup();
     const entry = { ...snapshot, trigger, createdAt: new Date().toISOString() };
@@ -192,7 +216,7 @@ export const createAutoBackup = async (trigger = 'manual') => {
     const toDelete = [];
     for (const [group, max] of Object.entries(MAX_BY_GROUP)) {
       const mine = all.filter((b) => autoBackupGroup(b.trigger) === group);
-      if (mine.length > max) toDelete.push(...mine.slice(0, mine.length - max));
+      if (mine.length > max) toDelete.push(...mine.filter((b) => b.id !== id && b.id !== conservar).slice(0, mine.length - max));
     }
     await Promise.all(toDelete.map(b => db.backups.delete(b.id)));
 
@@ -206,13 +230,6 @@ export const createAutoBackup = async (trigger = 'manual') => {
 
 export const listAutoBackups = () =>
   db.backups.orderBy('createdAt').reverse().toArray();
-
-export const restoreFromAutoBackup = async (backupId) => {
-  const entry = await db.backups.get(backupId);
-  if (!entry) throw new Error('Respaldo no encontrado');
-  await createAutoBackup('pre-restore');
-  await restoreFromBackup(entry);
-};
 
 export const downloadAutoBackupAsFile = async (backup) => {
   const label = backup.trigger ? backup.trigger.replace(/-/g, '_') : 'auto';

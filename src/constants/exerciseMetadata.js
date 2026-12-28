@@ -31,7 +31,7 @@ export const MUSCLE_GROUP_OPTIONS = [
 ];
 
 // In-memory store (backed by localStorage key 'ironCmdrExMeta')
-const META_KEY = 'ironCmdrExMeta';
+export const META_KEY = 'ironCmdrExMeta';
 
 export function loadExerciseMeta() {
   try {
@@ -115,8 +115,8 @@ export function saveExerciseMeta(name, data) {
   localStorage.setItem(META_KEY, JSON.stringify(all));
 }
 
-// Full replace, not merge — used by backup restore, where the backup IS the snapshot to
-// return to, same semantics as Dexie's clear()+bulkPut() for the rest of a restore.
+
+// Full replace, not merge (la taxonomía escribe el resultado completo). La restauración NO usa esta: comprueba cada escritura.
 export function replaceAllExerciseMeta(all) {
   try { localStorage.setItem(META_KEY, JSON.stringify(all || {})); } catch { /* non-blocking */ }
 }

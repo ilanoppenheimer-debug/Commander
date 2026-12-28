@@ -282,9 +282,9 @@ describe('en la app', () => {
   });
 
   it('restaurando un respaldo, «atrás» no cierra Ajustes', async () => {
-    await db.backups.add({ createdAt: '2026-12-20T10:00:00-03:00', reason: 'manual', data: {} });
-    vi.spyOn(backup, 'restoreFromAutoBackup').mockReturnValue(new Promise(() => {}));
+    await db.backups.add({ createdAt: '2026-12-20T10:00:00-03:00', trigger: 'manual', version: 1, data: { history: [], routines: [] } });
     await montar(); await ajustes();
+    vi.spyOn(backup, 'createAutoBackup').mockReturnValue(new Promise(() => {})); // después de arrancar: las migraciones también copian
     click(await screen.findByRole('button', { name: /Automáticos/ }));
     const restaurar = () => within(screen.getByTestId('auto-backups')).getAllByTitle('Restaurar')[0];
     await waitFor(() => expect(restaurar()).toBeTruthy());
@@ -293,7 +293,7 @@ describe('en la app', () => {
     await atras(); expect(confirmacion()).toBeNull(); // «atrás» es Cancelar
     click(restaurar()); await pregunta('¿Restaurar este respaldo?');
     click(within(confirmacion()).getByRole('button', { name: 'Restaurar' }));
-    await waitFor(() => expect(backup.restoreFromAutoBackup).toHaveBeenCalled());
+    await waitFor(() => expect(backup.createAutoBackup).toHaveBeenCalled());
     for (let i = 0; i < 2; i++) expect(await atras()).toBe(true);
     expect(enAjustes()).toBe(true);
   });

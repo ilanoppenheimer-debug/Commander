@@ -18,6 +18,12 @@ const toDate = (v) => (v instanceof Date ? v : new Date(v));
 
 export const fmtDateTime = (v) => toDate(v).toLocaleString(LOCALE, { hourCycle: 'h23' });
 export const fmtDate = (v, opts) => toDate(v).toLocaleDateString(LOCALE, opts);
+// «20 dic» (con año solo si no es el actual) y «20 dic 18:40», para comparar de un vistazo.
+export const fmtShortDay = (v) => {
+  const d = toDate(v);
+  return d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }).replace(/[.-]/g, ' ').replace(/ +/g, ' ').trim();
+};
+export const fmtShortDayTime = (v) => `${fmtShortDay(v)} ${toDate(v).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`;
 export const fmtNumber = (n) => Number(n).toLocaleString(LOCALE);
 
 // ── Textos exportados (al Coach, reporte de sesión/bloque, compartir) ────────────────────────────────────────────────

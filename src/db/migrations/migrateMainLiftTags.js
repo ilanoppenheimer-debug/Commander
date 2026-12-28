@@ -1,4 +1,5 @@
 import { loadExerciseMeta, saveExerciseMeta } from '../../constants/exerciseMetadata';
+import { normalizeExerciseName } from '../../utils/exerciseName';
 
 const MIGRATION_FLAG_KEY = 'ironcmdr_mainlift_tags_v1';
 
@@ -40,8 +41,12 @@ export const migrateMainLiftTags = () => {
   const all = loadExerciseMeta();
   let updated = 0;
 
+  // Lo puesto a mano manda, aunque esté escrito de otra forma («Press Banca» / «press banca») o sea «sin etiqueta».
+  const manual = new Set(Object.entries(all).filter(([, m]) => m.tagOverride === true || m.tagAssignedBy === 'user-manual')
+    .map(([name]) => normalizeExerciseName(name)));
+
   for (const [name, meta] of Object.entries(all)) {
-    if (meta.defaultTag) continue;
+    if (meta.defaultTag || manual.has(normalizeExerciseName(name))) continue;
 
     const inferredTag = inferTag(name);
     if (!inferredTag) continue;

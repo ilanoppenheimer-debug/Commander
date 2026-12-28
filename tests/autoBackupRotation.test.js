@@ -12,15 +12,16 @@ const make = async (trigger, n) => { for (let i = 0; i < n; i++) { await createA
 const triggers = async () => (await listAutoBackups()).map((b) => b.trigger);
 
 describe('rotación por tipo', () => {
-  it('el grupo: solo session-completed es "de sesión"; el resto (pre-*, manual…) es "pre"', () => {
+  it('el grupo: session-completed es "de sesión", pre-restore va aparte y el resto (pre-*, manual…) es "pre"', () => {
     expect(autoBackupGroup('session-completed')).toBe('session');
-    for (const t of ['pre-restore', 'pre-review-trim-name', 'manual', undefined]) expect(autoBackupGroup(t)).toBe('pre');
+    expect(autoBackupGroup('pre-restore')).toBe('restore');
+    for (const t of ['pre-block-close', 'pre-review-trim-name', 'manual', undefined]) expect(autoBackupGroup(t)).toBe('pre');
   });
   it('7 de cierre de sesión y 7 previos conviven (14 en total) y el más viejo de cada grupo es el que sale', async () => {
-    await make('session-completed', 9); await make('pre-restore', 9);
+    await make('session-completed', 9); await make('pre-block-close', 9);
     const t = await triggers();
     expect(t.filter((x) => x === 'session-completed')).toHaveLength(7);
-    expect(t.filter((x) => x === 'pre-restore')).toHaveLength(7);
+    expect(t.filter((x) => x === 'pre-block-close')).toHaveLength(7);
     expect(t).toHaveLength(14);
   });
   it('una ráfaga de respaldos previos NO saca los de cierre de sesión (antes sí: la rotación era una sola de 7)', async () => {
@@ -37,10 +38,10 @@ describe('rotación por tipo', () => {
     expect(t.filter((x) => x === 'session-completed')).toHaveLength(7);
   });
   it('los previos de distinto tipo comparten el mismo grupo: salen los 7 más nuevos entre todos', async () => {
-    await make('pre-restore', 4); await make('pre-taxonomia-v1', 4);
+    await make('pre-block-close', 4); await make('pre-taxonomia-v1', 4);
     const t = await triggers();
     expect(t).toHaveLength(7);
-    expect(t.filter((x) => x === 'pre-taxonomia-v1')).toHaveLength(4); expect(t.filter((x) => x === 'pre-restore')).toHaveLength(3);
+    expect(t.filter((x) => x === 'pre-taxonomia-v1')).toHaveLength(4); expect(t.filter((x) => x === 'pre-block-close')).toHaveLength(3);
   });
   it('la lista es una sola, ordenada por fecha (más nueva primero), mezclando los dos grupos', async () => {
     await make('session-completed', 1); await make('pre-restore', 1); await make('session-completed', 1); await make('pre-restore', 1);

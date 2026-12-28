@@ -84,11 +84,11 @@ describe('restoreFromBackup: no trae ni pisa el token del teléfono', () => {
     expect((await settingsMap()).barUnit).toBe('lb');
   });
 
-  it('respaldo sin la lista de ajustes: el resto se borra como siempre, pero el token local sobrevive', async () => {
+  it('respaldo sin la lista de ajustes: las preferencias y el token del teléfono se quedan', async () => {
     await db.settings.bulkPut([{ key: 'googleToken', value: TOKEN }, { key: 'barUnit', value: 'kg' }]);
     const b = await svc.createBackup(); const { settings, ...data } = b.data; // eslint-disable-line no-unused-vars
     await svc.restoreFromBackup({ ...b, data, checksum: undefined });
-    const s = await settingsMap(); expect(s.googleToken).toEqual(TOKEN); expect(s.barUnit).toBeUndefined();
+    const s = await settingsMap(); expect(s.googleToken).toEqual(TOKEN); expect(s.barUnit).toBe('kg');
   });
 
   it('una clave que parece una credencial en un respaldo se ignora y la local se conserva', async () => {

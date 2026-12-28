@@ -243,12 +243,13 @@ describe('persistencia', () => {
   it('abrir, calcular, limitar o sumar no escribe nada', async () => {
     const todo = async () => JSON.stringify(await Promise.all(db.tables.map((t) => t.toArray())));
     await db.open(); const antes = await todo();
-    const set = vi.fn(); localStorage.setItem = set;
+    const set = vi.fn(); const original = localStorage.setItem; localStorage.setItem = set;
     mount(); abrirHoja(); tap('lb'); tap('kg'); listo();
     escribe('142,5'); fireEvent.click(limitar('25')); elegir('1'); abrirBarra(); escribe('30'); tap('LISTO');
     tab('Sumar'); tap('Agregar disco de 10 kg'); tab('Fuerza'); tab('Cargar');
     expect(setInventory).not.toHaveBeenCalled();
     expect(set).not.toHaveBeenCalled();
+    localStorage.setItem = original;
     expect(await todo()).toBe(antes);
   });
   it('tocar un disco escribe solo ese: apagar 0, encender la cantidad de fábrica; la otra unidad igual', () => {
