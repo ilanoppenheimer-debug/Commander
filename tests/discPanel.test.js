@@ -7,6 +7,7 @@ import { render, screen, fireEvent, cleanup, act, within } from '@testing-librar
 import { DiscPanel } from '../src/components/session-new/DiscPanel.jsx';
 import { useCalculatorStore, calculatorInitial, SIN_USO_MS } from '../src/stores/calculatorStore.js';
 import { db } from '../src/db/database.js';
+import { useDesignStore } from '../src/stores/designStore.js';
 import { boot, T0 } from './helpers/activeSessionHarness.js';
 
 const KG = { 25: 1, 20: 3, 15: 2, 10: 2, 5: 2, 2.5: 2, 1.25: 0 };
@@ -39,7 +40,7 @@ describe('DiscPanel', () => {
     const v = draw();
     fireEvent.click(disco(25)); fireEvent.click(disco(25)); expect(fila()).toBeNull();
     fireEvent.click(disco(25)); fireEvent.click(document.body); expect(fila()).toBeNull();
-    fireEvent.click(disco(25)); v.rerender(h(DiscPanel, { equipment: 'barbell', weight: '112.5', inventory: { kg: KG }, barWeight: 20, onPick })); expect(fila()).toBeNull();
+    fireEvent.click(disco(25)); v.rerender(h(DiscPanel, { equipment: 'barbell', weight: '120', inventory: { kg: KG }, barWeight: 20, onPick })); expect(fila()).toBeNull();
   });
   it('no se arma: el texto y los más cercanos; tocar uno lo entrega como texto', () => {
     draw({ weight: '111' }); expect(screen.getByRole('status').textContent).toBe('No se arma con estos discos'); expect(drawn()).toEqual([]);
@@ -129,6 +130,29 @@ describe('en la vista nueva', () => {
     act(() => { useCalculatorStore.getState().usar({ limites: { kg: { 25: 0 }, lb: {} } }); });
     vi.setSystemTime(Date.now() + SIN_USO_MS);
     act(() => { document.dispatchEvent(new Event('visibilitychange')); }); expect(limites()).toEqual({});
+    // Volver a la app desde la sesión no cuenta como uso: dos mitades suman las 6 horas.
+    act(() => { useCalculatorStore.getState().usar({ limites: { kg: { 25: 0 }, lb: {} } }); });
+    for (const queda of [{ 25: 0 }, {}]) {
+      vi.setSystemTime(Date.now() + SIN_USO_MS / 2);
+      act(() => { document.dispatchEvent(new Event('visibilitychange')); }); expect(limites()).toEqual(queda);
+    }
+  });
+
+  it('«atrás», en orden: el selector de saltos, la fila del disco y el teclado', async () => {
+    let watcher = null;
+    window.CloseWatcher = class { constructor() { watcher = this; } destroy() { watcher = null; } };
+    useDesignStore.setState({ newDesign: true });
+    try {
+      await start('barbell'); await press(calc());
+      const atras = async () => { await a.wait(20); act(() => { watcher.onclose(); }); await a.wait(320); };
+      await press(disco(25)); expect(fila()).toBeTruthy();
+      const chip = within(screen.getByRole('dialog', { name: 'Teclado' })).getByRole('button', { name: '+2,5' });
+      fireEvent.mouseDown(chip); await a.wait(600); fireEvent.mouseUp(chip);
+      expect(screen.getByRole('dialog', { name: 'Incremento chico' })).toBeTruthy();
+      await atras(); expect(screen.queryByRole('dialog', { name: 'Incremento chico' })).toBeNull(); expect(fila()).toBeTruthy();
+      await atras(); expect(fila()).toBeNull(); expect(panel()).toBeTruthy();
+      await atras(); expect(screen.queryByRole('dialog', { name: 'Teclado' })).toBeNull();
+    } finally { delete window.CloseWatcher; useDesignStore.setState({ newDesign: false }); }
   });
 
   it.each(['smith', 'dumbbell', 'machine', 'cable', 'kettlebell', 'band', 'bodyweight', null])('%s: sin ícono', async (equipment) => {

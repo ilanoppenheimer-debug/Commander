@@ -16,10 +16,10 @@ import { NUMERO, BLOQUE_NUMERO, tamanoNumero, DIBUJO } from './comun';
 const PASO = 'shrink-0 w-14 h-12 rounded-full border border-ic-line font-cond font-extrabold text-lg text-ic-muted tabular-nums';
 
 // Sin `setInventory` (Cargar abierto encima de Progreso) no hay «Discos ▾». `capa`: la del «atrás» de lo que se abre aquí.
-export function Cargar({ inventory, setInventory, barWeight, barUnit, globalIncrementOverrides, capa = 40 }) {
+export function Cargar({ inventory, setInventory, barWeight, barUnit, globalIncrementOverrides, capa = 40, barraAparte = false }) {
   const s = useCalculatorStore();
   const unit = s.unit ?? (barUnit === 'lb' ? 'lb' : 'kg');
-  const edicion = useBarraEdicion({ unit, barWeight, barUnit, capa }); // bajo la hoja (47)
+  const edicion = useBarraEdicion({ unit, barWeight, barUnit, capa, aparte: barraAparte }); // bajo la hoja (47)
   const [hoja, setHoja] = useState(false);
   const [nuevo, setNuevo] = useState(true); // el primer dígito reemplaza lo que había
   const disco = useLimitarDisco({ unit, capa });

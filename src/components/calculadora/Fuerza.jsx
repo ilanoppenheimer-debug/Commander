@@ -35,6 +35,8 @@ export function Fuerza({ valores, onValores, medios, onMedios, unit, implemento 
   const { kg, reps, rpe } = valores;
   const oneRM = estimate1RM(kg, reps, rpe !== '' ? rpe : null);
   const numero = oneRM ? coma(redondear(oneRM)) : '—';
+  // Fuera de la tabla de RPE se calcula como al fallo (Epley): se avisa.
+  const alFallo = isUnsetRpe(rpe) ? 'Sin RPE: como al fallo' : parseFloat(rpe) < 6 ? 'RPE menor que 6: como al fallo' : null;
 
   const regla = CAMPOS.find(([id]) => id === campo)?.[2];
   const poner = (v) => { onValores({ ...valores, [campo]: v }); setNuevo(false); };
@@ -51,7 +53,7 @@ export function Fuerza({ valores, onValores, medios, onMedios, unit, implemento 
       <div className="shrink-0 flex flex-col items-center">
         <p data-testid="uno-rm" className={NUMERO} style={tamano(numero)}>{numero}</p>
         <p data-testid="rotulo-1rm" className="text-sm leading-tight text-ic-muted text-center">1RM estimado, {unit}{implemento && ` · ${implemento}`}</p>
-        {oneRM && isUnsetRpe(rpe) ? <p className="text-xs leading-tight text-ic-faint">Sin RPE: como al fallo</p> : null}
+        {oneRM && alFallo ? <p className="text-xs leading-tight text-ic-faint">{alFallo}</p> : null}
       </div>
 
       <div className="shrink-0 grid grid-cols-3 gap-2 px-2">

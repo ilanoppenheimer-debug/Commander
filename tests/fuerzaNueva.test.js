@@ -52,6 +52,14 @@ describe('la tabla', () => {
     expect(screen.getByText('Sin RPE: como al fallo')).toBeTruthy();
     expect(marcadas()).toEqual([]);
   });
+  it('RPE escrito menor que 6: su aviso, con el mismo cálculo', () => {
+    poner('100', '5', '5'); mount();
+    expect(screen.getByText('RPE menor que 6: como al fallo')).toBeTruthy();
+    expect(screen.queryByText('Sin RPE: como al fallo')).toBeNull();
+    expect(uno()).toBe(String(Math.round(estimate1RM(100, 5, null))));
+    cleanup(); poner('100', '5', '6'); mount();
+    expect(screen.queryByText(/como al fallo/)).toBeNull();
+  });
   it('sin kg o sin reps: «—» en el número y en la tabla, y nada se toca', () => {
     for (const [kg, reps] of [['', '5'], ['100', '']]) {
       poner(kg, reps, '8'); mount();
@@ -123,6 +131,16 @@ describe('desde Progreso', () => {
     expect(screen.queryByRole('tablist')).toBeNull();
     fireEvent.click(screen.getByTestId('campo-kg')); escribe('100'); tap('LISTO');
     expect(useCalculatorStore.getState().fuerza).toEqual({ kg: '90', reps: '5', rpe: '7' });
+  });
+  it('Cargar encima parte con la barra de Equipo, y lo que se cambie ahí no pasa a la pestaña', async () => {
+    useCalculatorStore.getState().usar({ barra: { valor: '57', unit: 'kg' } });
+    sobre('barbell'); fireEvent.click(celda(1, 9));
+    await screen.findByTestId('peso-objetivo');
+    expect(screen.getByTestId('barra-peso').textContent).toBe('Barra 20 ▾');
+    fireEvent.click(screen.getByTestId('barra-peso'));
+    fireEvent.click(screen.getAllByTestId('barra-rapida')[1]); tap('LISTO');
+    expect(screen.getByTestId('barra-peso').textContent).toBe('Barra 15 ▾');
+    expect(useCalculatorStore.getState().barra).toEqual({ valor: '57', unit: 'kg' });
   });
   it('las cargas se tocan solo con barra y smith', () => {
     for (const [imp, se] of [['barbell', true], ['smith', true], ['landmine', false], ['dumbbell', false], [null, false]]) {
