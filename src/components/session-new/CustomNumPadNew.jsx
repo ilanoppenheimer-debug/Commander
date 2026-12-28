@@ -6,6 +6,7 @@ import { applyDelta, getIncrementsFor } from '../keypad/keypadConfig';
 import { useLongPress } from '../../hooks/useLongPress';
 import { fmtEs, typeBadge } from './format';
 import { typeDigit, typeDot } from './keypadRules';
+import { useCalculatorStore } from '../../stores/calculatorStore';
 import { DiscPanel, DISC_EQUIPMENT } from './DiscPanel';
 import { ForcePanel } from './ForcePanel';
 import { useAtras, atrasManda } from '../../utils/atras';
@@ -16,7 +17,7 @@ const buzz = (ms) => { if (navigator.vibrate) navigator.vibrate(ms); };
 
 // Teclado de «Diseño nuevo» (zona 2). Habla el mismo API del hook que CustomNumPad, con dos cosas más: `replaceOnType` (la primera tecla reemplaza lo que
 // puso la app) y la papelera de la serie. El de la vista actual no cambia.
-export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOverrides, activeField, setIndex, prevSet, replaceOnType = [], onChange, onSave, onClose, onNext, onSwitchField, onDelete, onSaveIncrement, barUnit = 'kg', inventory, barWeight, discsOff = [], onToggleDisc, oneRM = null, encabezado = null, sinCalculadora = false }) {
+export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOverrides, activeField, setIndex, prevSet, replaceOnType = [], onChange, onSave, onClose, onNext, onSwitchField, onDelete, onSaveIncrement, barUnit = 'kg', inventory, barWeight, oneRM = null, encabezado = null, sinCalculadora = false }) {
   const [shouldRender, setShouldRender] = useState(false);
   const [animateIn, setAnimateIn] = useState(false);
   const [selector, setSelector] = useState(null); // 'small' | 'large' | null
@@ -39,6 +40,8 @@ export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOver
   }, [shouldRender]);
 
   useEffect(() => { setSelector(null); }, [activeField, setIndex]);
+  // Las 6 horas de los límites de discos se revisan al abrir el teclado (sin contar como uso).
+  useEffect(() => { if (open && !sinCalculadora) useCalculatorStore.getState().revisar(false); }, [open, sinCalculadora]);
 
   const current = String(set?.[activeField] ?? '');
   const replace = replaceOnType.includes(activeField);
@@ -112,7 +115,7 @@ export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOver
           </span>
         </div>
 
-        {panel && calculator === 'discs' && <DiscPanel equipment={equipment} weight={set?.weight} unit={barUnit} inventory={inventory} barWeight={barWeight} off={discsOff} onToggle={onToggleDisc} />}
+        {panel && calculator === 'discs' && <DiscPanel equipment={equipment} weight={set?.weight} unit={barUnit} inventory={inventory} barWeight={barWeight} capa={48} activo={!selector} onPick={(w) => { onChange('weight', w); buzz(12); }} />}
         {panel && calculator === 'force' && <ForcePanel oneRM={oneRM} reps={set?.reps} rpe={set?.rpe} equipment={equipment} onPick={(w) => { onChange('weight', w); onSwitchField('weight'); }} />}
 
         <div className={`grid grid-cols-3 gap-2 ${panel && calculator ? 'mt-2' : 'mt-3'}`}>

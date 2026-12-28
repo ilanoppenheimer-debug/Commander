@@ -5,47 +5,62 @@ import React from 'react';
 import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, act, within } from '@testing-library/react';
 import { DiscPanel } from '../src/components/session-new/DiscPanel.jsx';
-import { useDiscsOffStore, offOf } from '../src/stores/discsOffStore.js';
+import { useCalculatorStore, calculatorInitial, SIN_USO_MS } from '../src/stores/calculatorStore.js';
+import { db } from '../src/db/database.js';
 import { boot, T0 } from './helpers/activeSessionHarness.js';
 
-const KG = { 25: 4, 20: 4, 15: 2, 10: 2, 5: 2, 2.5: 2, 1.25: 0 };
+const KG = { 25: 1, 20: 3, 15: 2, 10: 2, 5: 2, 2.5: 2, 1.25: 0 };
 const h = React.createElement;
-const draw = (props) => { cleanup(); return render(h(DiscPanel, { equipment: 'barbell', weight: '110', inventory: { kg: KG }, barWeight: 20, off: [], onToggle: () => {}, ...props })); };
-const list = () => screen.queryByTestId('disc-list')?.textContent.replace(/\u00a0/g, ' ') ?? null;
+const onPick = vi.fn();
+const draw = (props) => { cleanup(); return render(h(DiscPanel, { equipment: 'barbell', weight: '110', inventory: { kg: KG }, barWeight: 20, onPick, ...props })); };
 const drawn = () => [...document.querySelectorAll('[data-plate]')].map((e) => Number(e.dataset.plate));
-afterEach(() => cleanup());
+const disco = (p) => screen.getAllByRole('button', { name: new RegExp(`^Limitar disco de ${String(p).replace('.', ',')} `) }).at(-1);
+const fila = () => screen.queryByRole('group', { name: /hoy$/ });
+const opciones = () => within(fila()).getAllByRole('button').map((b) => b.textContent);
+const elegir = (t) => fireEvent.click(within(fila()).getByRole('button', { name: t }));
+const flecha = () => screen.queryByRole('button', { name: 'Usar todos los discos' });
+const cercanos = () => screen.queryAllByTestId('peso-cercano').map((e) => e.textContent);
+const limites = () => useCalculatorStore.getState().limites.kg;
+afterEach(() => { cleanup(); onPick.mockClear(); useCalculatorStore.setState(calculatorInitial()); });
 
 describe('DiscPanel', () => {
-  it('barra: por lado, restando la barra; chips solo de los discos que hay en Equipo', () => {
-    draw(); expect(list()).toBe('25 · 20'); expect(drawn()).toEqual([25, 20]); expect(screen.getByText('por lado · barra 20')).toBeTruthy();
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['25', '20', '15', '10', '5', '2,5']);
+  it('barra: la de Cargar, con los discos que hay de sobra; sin lista ni chips', () => {
+    draw(); expect(drawn()).toEqual([25, 20]); expect(screen.getByText('Por lado · barra 20')).toBeTruthy();
+    draw({ weight: '170' }); expect(drawn()).toEqual([25, 25, 25]);
+    expect(screen.queryByTestId('disc-list')).toBeNull(); expect(screen.queryByLabelText('Disco de 25')).toBeNull(); expect(flecha()).toBeNull();
   });
-  it('un disco apagado se quita del cálculo y queda tachado; tocarlo avisa', () => {
-    const onToggle = vi.fn(); draw({ off: [25], onToggle });
-    expect(list()).toBe('20 · 20 · 5');
-    const chip = screen.getByLabelText('Disco de 25'); expect(chip.getAttribute('aria-pressed')).toBe('false'); expect(chip.innerHTML).toContain('line-through');
-    fireEvent.click(chip); expect(onToggle).toHaveBeenCalledWith(25);
+  it('tocar un disco: «De 25 por lado, hoy» con 0, los menores y Todos; la flecha vuelve a todos', () => {
+    draw({ weight: '170' }); fireEvent.click(disco(25));
+    expect(fila().textContent).toContain('De 25 por lado, hoy'); expect(opciones()).toEqual(['0', '1', '2', 'Todos']);
+    elegir('1'); expect(fila()).toBeNull(); expect(drawn()).toEqual([25, 20, 20, 10]); expect(limites()).toEqual({ 25: 1 });
+    fireEvent.click(flecha()); expect(drawn()).toEqual([25, 25, 25]); expect(limites()).toEqual({});
   });
-  it('si no se arma exacto: sin dibujo y el aviso', () => {
-    for (const weight of ['111', '10', '999']) { draw({ weight }); expect(screen.getByText('No se arma con estos discos'), weight).toBeTruthy(); expect(drawn()).toEqual([]); expect(screen.queryByTestId('panel-barbell')).toBeNull(); }
+  it('la fila se cierra al elegir, al tocar el mismo disco, al tocar fuera y al cambiar el peso', () => {
+    const v = draw();
+    fireEvent.click(disco(25)); fireEvent.click(disco(25)); expect(fila()).toBeNull();
+    fireEvent.click(disco(25)); fireEvent.click(document.body); expect(fila()).toBeNull();
+    fireEvent.click(disco(25)); v.rerender(h(DiscPanel, { equipment: 'barbell', weight: '112.5', inventory: { kg: KG }, barWeight: 20, onPick })); expect(fila()).toBeNull();
   });
-  it('sin peso escrito no dice nada; el peso de la barra sola se nombra', () => {
-    draw({ weight: '' }); expect(list()).toBeNull(); expect(screen.queryByText('No se arma con estos discos')).toBeNull();
-    draw({ weight: '20' }); expect(list()).toBe('Solo la barra');
+  it('no se arma: el texto y los más cercanos; tocar uno lo entrega como texto', () => {
+    draw({ weight: '111' }); expect(screen.getByRole('status').textContent).toBe('No se arma con estos discos'); expect(drawn()).toEqual([]);
+    expect(cercanos()).toEqual(['110', '115']); fireEvent.click(screen.getByText('115')); expect(onPick).toHaveBeenCalledWith('115');
+    draw({ weight: '10' }); expect(cercanos()).toEqual(['20']);
   });
-  it('landmine: discos completos en un extremo, sin restar la barra, también con discos apagados', () => {
-    draw({ equipment: 'landmine', weight: '45' }); expect(list()).toBe('25 · 20'); expect(screen.getByText('en un extremo')).toBeTruthy(); expect(screen.getByTestId('load-landmine')).toBeTruthy();
-    draw({ equipment: 'landmine', weight: '45', off: [25] }); expect(list()).toBe('20 · 20 · 5');
-    draw({ equipment: 'landmine', weight: '0.3' }); expect(screen.getByText('No se arma con estos discos')).toBeTruthy();
+  it('sin peso o con la barra sola: barra vacía, sin aviso', () => {
+    for (const weight of ['', '20']) { draw({ weight }); expect(screen.queryByRole('status')).toBeNull(); expect(drawn()).toEqual([]); expect(screen.getByTestId('barra-discos')).toBeTruthy(); }
   });
-});
-
-describe('discos apagados: en memoria y por sesión', () => {
-  it('alterna, se separa por unidad y otra sesión parte limpia', () => {
-    const st = () => useDiscsOffStore.getState();
-    st().toggle('s1', 'kg', 25); st().toggle('s1', 'lb', 45); st().toggle('s1', 'kg', 20); st().toggle('s1', 'kg', 20);
-    expect(offOf(st(), 's1', 'kg')).toEqual([25]); expect(offOf(st(), 's1', 'lb')).toEqual([45]); expect(offOf(st(), 's2', 'kg')).toEqual([]);
-    st().toggle('s2', 'kg', 15); expect(offOf(st(), 's2', 'kg')).toEqual([15]); expect(offOf(st(), 's2', 'lb')).toEqual([]);
+  it('landmine: un extremo, sin restar la barra; «De 25, hoy» y el límite cuenta los de ese extremo (1 y 3)', () => {
+    draw({ equipment: 'landmine', weight: '100' });
+    expect(screen.getByText('En un extremo')).toBeTruthy(); expect(screen.getByTestId('load-landmine')).toBeTruthy();
+    const barra = () => [...screen.getByTestId('barra-discos').querySelectorAll('[data-plate]')].map((e) => Number(e.dataset.plate));
+    expect(barra()).toEqual([25, 25, 25, 25]);
+    fireEvent.click(disco(25)); expect(fila().getAttribute('aria-label')).toBe('De 25, hoy'); expect(opciones()).toEqual(['0', '1', '2', '3', 'Todos']);
+    elegir('3'); expect(barra()).toEqual([25, 25, 25, 20, 5]);
+    fireEvent.click(disco(25)); elegir('1'); expect(barra()).toEqual([25, 20, 20, 20, 15]);
+    draw({ equipment: 'landmine', weight: '0.3' }); expect(screen.getByRole('status')).toBeTruthy(); expect(cercanos()).toEqual(['2,5']);
+  });
+  it('no cambia el inventario', () => {
+    const antes = JSON.stringify(KG); draw({ weight: '170' }); fireEvent.click(disco(25)); elegir('0'); expect(JSON.stringify(KG)).toBe(antes);
   });
 });
 
@@ -56,7 +71,7 @@ describe('en la vista nueva', () => {
   afterEach(async () => {
     a?.stop(); a = null;
     const { useSessionStore, cancelPendingSessionPersist } = await import('../src/stores/sessionStore.js');
-    cancelPendingSessionPersist(); useSessionStore.setState({ session: null }); useDiscsOffStore.setState({ sessionId: null, off: {} });
+    cancelPendingSessionPersist(); useSessionStore.setState({ session: null }); vi.setSystemTime(T0);
   });
   const start = async (equipment) => {
     const set = { id: 's', type: 'normal', weight: '110', reps: '5', rpe: '8', completed: false };
@@ -80,18 +95,44 @@ describe('en la vista nueva', () => {
     fireEvent.keyDown(window, { key: 'Escape' }); await a.wait(320); await openPad(); expect(panel()).toBeNull();
   });
 
-  it('apagar un disco recalcula, se recuerda al reabrir y no toca Equipo ni el dibujo de la tarjeta', async () => {
+  it('limitar y volver: cambia el dibujo de la tarjeta, se recuerda al reabrir y deja la sesión idéntica en Zustand y en Dexie', async () => {
     await start('barbell');
     const card = () => screen.getByTestId('load-barbell').innerHTML;
-    const before = card();
-    await press(calc()); await press(pad().getByLabelText('Disco de 25'));
-    expect(list()).toBe('20 · 20 · 5'); expect(card()).toBe(before); expect(inventory.kg).toEqual(KG);
+    const { useSessionStore } = await import('../src/stores/sessionStore.js');
+    const todo = async () => JSON.stringify([useSessionStore.getState().session, await Promise.all(db.tables.map((t) => t.toArray()))]);
+    const conCalc = card();
+    await press(calc()); await a.wait(1500);
+    const antes = await todo();
+    await press(disco(25)); await press(within(fila()).getByRole('button', { name: '0' }));
+    expect(drawn()).toContain(20); expect(card()).not.toBe(conCalc); expect(await todo()).toBe(antes);
     fireEvent.keyDown(window, { key: 'Escape' }); await a.wait(320); await openPad(); await press(calc());
-    expect(list()).toBe('20 · 20 · 5');
+    expect(flecha()).toBeTruthy(); expect(screen.queryByRole('button', { name: /^Limitar disco de 25 / })).toBeNull();
+    await press(flecha()); await a.wait(1500); expect(card()).toBe(conCalc); expect(await todo()).toBe(antes); expect(inventory.kg).toEqual(KG);
+  });
+
+  it('el peso cercano escribe en KG como una tecla: no marca la serie ni cambia de campo', async () => {
+    await start('barbell'); await press(calc());
+    for (const key of ['Backspace', 'Backspace', 'Backspace', '1', '1', '1']) { fireEvent.keyDown(window, { key }); await a.settle(); }
+    await press(screen.getByText('115'));
+    expect(field('weight').querySelector('[data-value]').textContent).toBe('115'); expect(field('weight').getAttribute('aria-pressed')).toBe('true');
+    const { useSessionStore } = await import('../src/stores/sessionStore.js');
+    const s = useSessionStore.getState().session.exercises[0].sets[0];
+    expect(String(s.weight)).toBe('115'); expect(s.completed).toBe(false);
+  });
+
+  it('las 6 horas se revisan al abrir el teclado y al volver a la app', async () => {
+    await start('barbell');
+    fireEvent.keyDown(window, { key: 'Escape' }); await a.wait(320);
+    act(() => { useCalculatorStore.getState().usar({ limites: { kg: { 25: 0 }, lb: {} } }); });
+    vi.setSystemTime(Date.now() + SIN_USO_MS);
+    await openPad(); expect(limites()).toEqual({});
+    act(() => { useCalculatorStore.getState().usar({ limites: { kg: { 25: 0 }, lb: {} } }); });
+    vi.setSystemTime(Date.now() + SIN_USO_MS);
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); }); expect(limites()).toEqual({});
   });
 
   it.each(['smith', 'dumbbell', 'machine', 'cable', 'kettlebell', 'band', 'bodyweight', null])('%s: sin ícono', async (equipment) => {
     await start(equipment); expect(calc()).toBeNull();
   });
-  it('landmine sí lo tiene', async () => { await start('landmine'); await press(calc()); expect(screen.getByText('en un extremo')).toBeTruthy(); });
+  it('landmine sí lo tiene', async () => { await start('landmine'); await press(calc()); expect(screen.getByText('En un extremo')).toBeTruthy(); });
 });
