@@ -1,6 +1,7 @@
 import { useLayoutEffect } from 'react';
 import { TrendingUp } from 'lucide-react';
 import { SIN_FILTROS } from '../utils/historyView';
+import { avisarToqueDeBarra } from '../utils/toqueDeBarra';
 
 // Barra del «Diseño nuevo» (docs/design/zona11-bloques/PLAN.md §1): Ahora · Historial · (centro) · Progreso · Calculadora.
 // Progreso no es una pestaña guardada: es `history` con el modo `stats`, y Historial es `history` con `log`. Bloques ya no
@@ -16,6 +17,7 @@ export function useBarraNueva({ nuevo, cargando, tabs, activeTab, setActiveTab, 
     tabs: [ahora, historial, { id: 'progreso', label: 'Progreso', icon: TrendingUp }, calculadora],
     activa: activeTab === 'history' && historyMode === 'stats' ? 'progreso' : activeTab,
     ir: (id) => {
+      avisarToqueDeBarra();
       if (id === 'history' || id === 'progreso') { setHistoryMode(id === 'progreso' ? 'stats' : 'log'); irA('history'); return; }
       irA(id);
     },

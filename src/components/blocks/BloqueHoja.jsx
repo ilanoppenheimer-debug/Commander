@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronRight, X } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/database';
 import { activateBlock, pauseBlock, resumeBlock, completeBlock, previewBlockClose, previewBlockDelete, smartDeleteBlock, cloneBlock } from '../../db/blocks';
@@ -154,8 +154,7 @@ function Contenido({ block, history, onClose, onVerSesiones }) {
         <div className="flex shrink-0 items-start gap-3">
           <span className="mt-2.5 h-3 w-3 shrink-0 rounded-[2px]" style={{ backgroundColor: block.color || '#475569' }} />
           <h2 className="min-w-0 flex-1 font-cond font-extrabold text-[30px] leading-none uppercase break-words pt-1">{nombre}</h2>
-          <button type="button" onClick={abrirMenu} aria-label="Opciones del bloque" className="h-11 w-11 shrink-0 flex items-center justify-center text-2xl leading-none text-ic-muted">⋯</button>
-          <button type="button" onClick={onClose} aria-label="Cerrar" className="h-11 w-11 -ml-3 -mr-2.5 shrink-0 flex items-center justify-center text-ic-muted"><X size={22} /></button>
+          <button type="button" onClick={abrirMenu} aria-label="Opciones del bloque" className="h-11 w-11 -mr-2.5 shrink-0 flex items-center justify-center text-2xl leading-none text-ic-muted">⋯</button>
         </div>
         <div className="min-h-0 overflow-y-auto">
           <p className="mt-2 text-sm text-ic-muted">{meta}</p>
@@ -166,9 +165,7 @@ function Contenido({ block, history, onClose, onVerSesiones }) {
               <button type="button" onClick={copiar} disabled={!listo} className="mt-4 h-14 w-full flex items-center justify-center gap-2 rounded-[28px] bg-volt text-on-volt font-cond font-extrabold text-2xl tracking-[0.08em] disabled:opacity-40">
                 {copiado ? <><Check size={20} strokeWidth={3} />COPIADO</> : 'COPIAR REPORTE'}
               </button>
-              <button type="button" onClick={() => onVerSesiones(block.id)} className="mt-2 w-full min-h-[48px] flex items-center text-left text-base font-semibold">
-                <span className="flex-1">Ver sus sesiones</span><ChevronRight size={18} className="text-ic-faint" />
-              </button>
+              <button type="button" onClick={() => onVerSesiones(block.id)} className="mt-2 w-full min-h-[48px] text-base font-semibold">Ver sus sesiones</button>
             </>
           )}
         </div>

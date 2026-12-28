@@ -95,7 +95,7 @@ describe('editar', () => {
     await new Promise((r) => setTimeout(r, 50));
     click(within(form()).getByRole('button', { name: 'Volver' }));
     expect(form()).toBeNull(); expect(confirmacion()).toBeNull();
-    click(boton('Cerrar'));
+    click(screen.getByTestId('hoja-bloque'));
     click(within(lista()).getByRole('button', { name: '+ Nuevo' }));
     await new Promise((r) => setTimeout(r, 50));
     expect(n.n).toBe(0);

@@ -16,10 +16,10 @@ function Fila({ block, sesiones, grande, onOpen }) {
       <button type="button" onClick={() => onOpen(block.id)} data-testid="fila-bloque" className={`w-full ${grande ? 'min-h-[76px]' : 'min-h-[60px]'} py-2 flex items-center gap-3 text-left`}>
         <span className="h-3 w-3 shrink-0 rounded-[2px]" style={{ backgroundColor: block.color || '#475569' }} />
         <span className="min-w-0 flex-1">
-          <span className={`block font-cond font-extrabold uppercase leading-tight break-words ${grande ? 'text-[30px]' : 'text-[22px]'}`}>{shortBlockName(block.name)}</span>
+          <span className={`block font-cond font-extrabold leading-tight break-words ${grande ? 'text-[30px]' : 'text-[22px]'}`}>{shortBlockName(block.name)}</span>
           {fechas && <span className="block text-[13px] text-ic-muted">{fechas}</span>}
         </span>
-        <span className="shrink-0 whitespace-nowrap font-cond font-extrabold text-[15px] text-ic-muted">{conteoCorto(block, sesiones)}</span>
+        <span className="shrink-0 whitespace-nowrap text-[13px] text-ic-muted">{conteoCorto(block, sesiones)}</span>
       </button>
     </li>
   );
@@ -39,10 +39,9 @@ export function BloquesPantalla({ blocksById, history, onClose, onVerSesiones })
   return (
     <>
       <Pantalla
-        label="Bloques" testid="pantalla-bloques" onClose={onClose}
+        label="Bloques" titulo="Bloques" capa="z-[30]" bajoBarra testid="pantalla-bloques" onClose={onClose}
         accion={<button type="button" onClick={() => setCreando(true)} className="min-h-[44px] pl-3 text-[15px] font-semibold">+ Nuevo</button>}
       >
-        <h1 className="font-cond font-extrabold text-[32px] leading-none uppercase">Bloques</h1>
         {blocksById.size === 0 && <p className="py-16 text-center text-sm text-ic-muted">Sin bloques</p>}
         {seccion('En curso', grupos.active, true)}
         {seccion('Pausados', grupos.paused)}
@@ -56,7 +55,7 @@ export function BloquesPantalla({ blocksById, history, onClose, onVerSesiones })
             {archivados && filas(grupos.archived)}
           </section>
         )}
-        <div className="h-4" />
+        <div className="h-16" />{/* lo que asoma el botón central de la barra */}
       </Pantalla>
       {creando && <BloqueForm onClose={() => setCreando(false)} />}
       {hoja && <BloqueHoja key={hoja} id={hoja} history={history} onClose={() => setHoja(null)} onVerSesiones={onVerSesiones} />}

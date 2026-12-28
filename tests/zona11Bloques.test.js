@@ -106,6 +106,15 @@ describe('la lista', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Historial' })).toBeTruthy();
   });
 
+  it('la barra sigue a la vista y cualquier toque en ella cierra la lista', async () => {
+    await montar();
+    for (const pestana of ['Historial', 'Progreso', 'Ahora']) {
+      await abrirLista();
+      click(within(nav()).getByRole('button', { name: pestana }));
+      expect(screen.queryByTestId('pantalla-bloques')).toBeNull();
+    }
+  });
+
   it('vacía', async () => {
     await montar({ blocks: [], history: [] });
     await abrirLista();
@@ -171,7 +180,7 @@ describe('la hoja', () => {
     vi.spyOn(db.history, 'toArray').mockImplementation(() => new Promise((res) => { soltar.push(() => real().then(res)); }));
     await abrirDeLista('6A · Intensificación', '6A · Intensificación');
     expect(boton('COPIAR REPORTE').disabled).toBe(true);
-    click(boton('Cerrar'));
+    click(screen.getByTestId('hoja-bloque'));
     await abrirDeLista('5B · Base', '5B · Base');
     expect(boton('COPIAR REPORTE').disabled).toBe(true);
     click(boton('COPIAR REPORTE'));
@@ -202,11 +211,11 @@ describe('la hoja', () => {
     const ver = async (fila, esperado, quitar) => {
       await abrirDeLista(fila, fila); menu();
       if (quitar) await screen.findByRole('button', { name: quitar });
-      await waitFor(() => expect(opciones(fila).filter((t) => t !== 'Cerrar' && t !== 'Opciones del bloque')).toEqual(expect.arrayContaining(esperado)));
+      await waitFor(() => expect(opciones(fila).filter((t) => t !== 'Cerrar')).toEqual(expect.arrayContaining(esperado)));
       const vistas = opciones(fila);
       for (const t of ['Activar', 'Pausar', 'Reanudar', 'Completar', 'Archivar', 'Borrar']) expect(vistas.includes(t)).toBe(esperado.includes(t));
       click(within(screen.getAllByRole('dialog', { name: fila }).at(-1)).getByRole('button', { name: 'Cerrar' }));
-      click(within(screen.getByRole('dialog', { name: fila })).getByRole('button', { name: 'Cerrar' }));
+      click(screen.getByTestId('hoja-bloque'));
       expect(screen.queryByRole('dialog', { name: fila })).toBeNull();
     };
     await ver('6A · Intensificación', ['Ver reporte', 'Pausar', 'Completar', 'Archivar'], 'Archivar');
@@ -303,7 +312,7 @@ describe('todo queda al día sin recargar', () => {
     await waitFor(() => expect(screen.queryByTestId('bloque')).toBeNull()); // «Ahora»
     menu(); click(await screen.findByRole('button', { name: 'Reanudar' })); // la misma hoja ya lo ve pausado
     await waitFor(() => expect(screen.getByTestId('bloque')).toBeTruthy());
-    click(boton('Cerrar'));
+    click(screen.getByTestId('hoja-bloque'));
     await abrirLista();
     await abrirDeLista('6A · Intensificación', '6A · Intensificación'); menu(); click(boton('Completar')); await confirmar('Completar');
     await waitFor(() => expect(filasDe('Anteriores')[0]).toContain('6A · Intensificación'));
