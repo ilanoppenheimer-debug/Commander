@@ -30,13 +30,13 @@ const inline = (set, equipment) => {
 // Tocar la fila de un miembro abre su hoja de series (nombre, series en lista, + Serie): no existe «abrirlo suelto» fuera del grupo.
 // Todo sale de los miembros (enriquecidos con sus sugeridos) y de las reglas de utils/sessionProgress. El descanso sigue siendo el del último del grupo.
 // `onJoinNext` (o null): suma al grupo el ejercicio de justo debajo (toggleSuperset sobre el último miembro); solo si hay uno libre debajo.
-export function SupersetCardNew({ members, firstIndex, history, actions, barUnit, inventory, barWeight, onJoinNext = null }) {
+export function SupersetCardNew({ members, history, actions, barUnit, inventory, barWeight, onJoinNext = null }) {
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
   const [sheetId, setSheetId] = useState(null); // el miembro cuya hoja de series está abierta
   const [timePad, setTimePad] = useState(null); // { member, i }: teclado de segundos de una serie de tiempo (registrar un tiempo sin el reloj)
-  // Un grupo ya finalizado no tiene turno; si le quedó un reloj corriendo, ese miembro se sigue mostrando para poder detenerlo.
-  const held = members.find((m) => m.finishedAt && timedHoldOfExercise(m.id));
+  // Un reloj corriendo manda en la tarjeta: ese miembro se muestra aunque no sea su turno (se reordenó) o el grupo esté finalizado.
+  const held = members.find((m) => timedHoldOfExercise(m.id));
   const due = held || groupTurn(members);
   const target = due || members[members.length - 1];
   const { round, rounds } = groupRoundInfo(members);
@@ -56,7 +56,7 @@ export function SupersetCardNew({ members, firstIndex, history, actions, barUnit
       <div className="flex items-center justify-between">
         <span className="text-xs font-bold tracking-[0.14em] text-ic-muted">{groupName(members.length)} <span className="font-medium tracking-normal text-ic-faint">· ronda {round} de {rounds}</span></span>
         <span className="flex -mr-2">
-          <button type="button" onClick={() => actions.toggleSuperset(firstIndex)} aria-label="Separar superset" className="h-11 w-11 flex items-center justify-center text-volt"><LinkIcon size={20} /></button>
+          <button type="button" onClick={() => actions.splitGroup(members[0].id)} aria-label="Separar superset" className="h-11 w-11 flex items-center justify-center text-volt"><LinkIcon size={20} /></button>
           <button type="button" onClick={() => setMenu(true)} aria-label="Más opciones" className="h-11 w-11 flex items-center justify-center text-ic-muted text-[22px] leading-none">⋯</button>
         </span>
       </div>

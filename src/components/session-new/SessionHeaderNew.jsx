@@ -1,6 +1,13 @@
 import { useState, useEffect } from 'react';
 import { formatElapsed } from '../session/SessionTimer';
 
+// Lista con flechas (sin engranaje: ese dibujo es Ajustes).
+const OrderIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M6 4v16M3 7l3-3 3 3M3 17l3 3 3-3M13 6h8M13 12h8M13 18h8" />
+  </svg>
+);
+
 // Reloj de la sesión: solo pantalla (como SessionTimer), con las cifras en font-cond.
 function SessionClock({ startTime }) {
   const [sec, setSec] = useState(() => (startTime ? Math.floor((Date.now() - new Date(startTime).getTime()) / 1000) : 0));
@@ -14,8 +21,8 @@ function SessionClock({ startTime }) {
 }
 
 // Cabecera: nombre · reloj · Finalizar, y debajo la barra de avance (series hechas / totales) en volt.
-// `block` = nombre del bloque activo principal (o null: sin bloque no se muestra nada); `onMenu` abre el ⋯ de la sesión (Ordenar ejercicios, Ajustes). Pegada arriba (sticky): no tapa la primera tarjeta porque ocupa su lugar en el flujo.
-export function SessionHeaderNew({ name, startTime, done, total, onFinish, block = null, onMenu }) {
+// `block` = nombre del bloque activo principal (o null: sin bloque no se muestra nada); `onOrder` abre la pantalla «Ejercicios». Pegada arriba (sticky): no tapa la primera tarjeta porque ocupa su lugar en el flujo.
+export function SessionHeaderNew({ name, startTime, done, total, onFinish, block = null, onOrder }) {
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
   return (
     <header className="sticky top-0 z-30 bg-ic-bg pt-3 pb-2">
@@ -25,8 +32,8 @@ export function SessionHeaderNew({ name, startTime, done, total, onFinish, block
           {block && <div className="truncate text-[11px] text-ic-faint" data-testid="session-block">{block}</div>}
         </div>
         <SessionClock startTime={startTime} />
-        {onMenu && (
-          <button type="button" onClick={onMenu} aria-label="Opciones de la sesión" className="h-11 w-11 shrink-0 flex items-center justify-center text-ic-muted text-[22px] leading-none">⋯</button>
+        {onOrder && (
+          <button type="button" onClick={onOrder} aria-label="Ordenar y editar ejercicios" title="Ordenar y editar ejercicios" className="h-11 w-11 shrink-0 flex items-center justify-center rounded-xl bg-ic-surface text-ic-text"><OrderIcon /></button>
         )}
         <button type="button" onClick={onFinish} className="h-11 px-4 shrink-0 rounded-full border-[1.5px] border-ic-line text-ic-text text-sm font-semibold">Finalizar</button>
       </div>

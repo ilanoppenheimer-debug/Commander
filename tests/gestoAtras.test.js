@@ -150,24 +150,24 @@ describe('pila: solo lo de más arriba', () => {
     expect(detalle()).toBeNull();
   });
 
-  it('hoja de opciones de la sesión en curso', async () => {
+  it('pantalla «Ejercicios» de la sesión en curso', async () => {
     await montar();
     act(() => { sessions.useSessionStore.getState().startSession(RUTINA); });
-    click(await screen.findByRole('button', { name: /Opciones de la sesión|Menú/ }));
-    expect(dialogo('Opciones de la sesión')).toBeTruthy();
+    click(await screen.findByRole('button', { name: 'Ordenar y editar ejercicios' }));
+    expect(dialogo('Ordenar y editar ejercicios')).toBeTruthy();
     await atrasTocado();
-    expect(dialogo('Opciones de la sesión')).toBeNull();
+    expect(dialogo('Ordenar y editar ejercicios')).toBeNull();
     expect(sessions.useSessionStore.getState().session).toBeTruthy();
   });
 
   it('la alerta de fin de descanso se apaga antes que la hoja que tapa', async () => {
     await montar();
     act(() => { sessions.useSessionStore.getState().startSession(RUTINA); });
-    click(await screen.findByRole('button', { name: /Opciones de la sesión|Menú/ }));
+    click(await screen.findByRole('button', { name: 'Ordenar y editar ejercicios' }));
     act(() => { window.dispatchEvent(new CustomEvent('iron-cmdr:start-rest-timer', { detail: { seconds: 1 } })); });
     await waitFor(() => expect(screen.queryByRole('alertdialog', { name: 'Descanso terminado' })).toBeTruthy(), { timeout: 5000 });
     await atrasTocado();
-    expect(screen.queryByRole('alertdialog')).toBeNull(); expect(dialogo('Opciones de la sesión')).toBeTruthy();
+    expect(screen.queryByRole('alertdialog')).toBeNull(); expect(dialogo('Ordenar y editar ejercicios')).toBeTruthy();
   }, 15000);
 
   it('manda lo que se ve arriba, no lo último en aparecer: la hoja de cierre tapa la alerta', async () => {

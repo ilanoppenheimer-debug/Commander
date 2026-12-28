@@ -15,7 +15,7 @@ import { FinishedState } from './DoneMarks';
 import { timedHoldOfExercise } from '../../utils/timedSetTimerStorage';
 
 // Tarjeta del ejercicio abierto (ejercicio suelto o miembro de superset de a uno; el grupo como tarjeta única llega en Z1-C).
-export function ExerciseCardNew({ exercise, index, count, history, actions, barUnit, inventory, barWeight }) {
+export function ExerciseCardNew({ exercise, history, actions, barUnit, inventory, barWeight }) {
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
 
@@ -34,8 +34,8 @@ export function ExerciseCardNew({ exercise, index, count, history, actions, barU
       <div className="flex items-center justify-between">
         <h2 className="font-cond font-extrabold text-4xl leading-none uppercase break-words min-w-0">{exercise.name || 'Ejercicio'}</h2>
         <div className="flex shrink-0 -mr-2">
-          {index < count - 1 && (
-            <button type="button" onClick={() => actions.toggleSuperset(index)} aria-label="Encadenar con el de abajo (superset)" className={`h-11 w-11 flex items-center justify-center ${exercise.supersetId ? 'text-volt' : 'text-ic-muted'}`}>
+          {actions.canJoinBelow(exercise.id) && (
+            <button type="button" onClick={() => actions.joinBelow(exercise.id)} aria-label="Encadenar con el de abajo (superset)" className={`h-11 w-11 flex items-center justify-center ${exercise.supersetId ? 'text-volt' : 'text-ic-muted'}`}>
               <LinkIcon size={20} />
             </button>
           )}

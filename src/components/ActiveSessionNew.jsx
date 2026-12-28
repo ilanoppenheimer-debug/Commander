@@ -11,8 +11,8 @@ import { ExerciseCompactRow } from './session-new/ExerciseCompactRow';
 import { SupersetFoldedCard } from './session-new/SupersetFoldedCard';
 import { ExerciseCardNew } from './session-new/ExerciseCardNew';
 import { SupersetCardNew } from './session-new/SupersetCardNew';
-import { OrderSheet } from './session-new/OrderSheet';
-import { SessionMenuSheet } from './session-new/SessionMenuSheet';
+import { EjerciciosScreen } from './session-new/EjerciciosScreen';
+import { hasUnitBelow, unitsOf } from '../utils/exerciseUnits';
 import { useActiveSession } from '../hooks/useActiveSession';
 import { RestRow } from './session-new/RestRow';
 import { currentExerciseId, progressCounts, groupMembers, firstPendingSetIndex, groupTurn, isExercisePending } from '../utils/sessionProgress';
@@ -36,7 +36,6 @@ export default function ActiveSessionNew({
   showNotify,
   globalIncrementOverrides = {},
   setGlobalIncrementOverrides,
-  onOpenSettings,
   onRequestFinish,
 }) {
   const s = useActiveSession({ onFinishMission, onDiscardSession, history, showNotify, autoClose: true });
@@ -58,8 +57,8 @@ export default function ActiveSessionNew({
   const [lockedNote, setLockedNote] = useState(null);
   const lockTimer = useRef(null);
   useEffect(() => () => clearTimeout(lockTimer.current), []);
-  const [orderOpen, setOrderOpen] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  // Pantalla «Ejercicios»: `keep` = la tarjeta que estaba abierta, para volver a ella aunque al ordenar haya cambiado «el en curso».
+  const [order, setOrder] = useState(null); // { keep }
   // Tarjeta que se queda abierta mientras corre el descanso de su ÚLTIMA serie (para corregirla): cuando el en curso pasa del ejercicio X al siguiente y X
   // quedó terminado con su descanso corriendo, X sigue abierta; al terminar el descanso (o saltarlo) pasa al siguiente. Sin descanso, de inmediato. Solo ejercicios
   // sueltos (el superset ya se comporta bien y no cambia). Tocar otro ejercicio antes la suelta.
@@ -80,6 +79,14 @@ export default function ActiveSessionNew({
   }, [currentId, session?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { keepOpenRef.current = false; }); // la marca del borrado vale para un solo render
   useEffect(() => { if (stickyId && !restRunning) setStickyId(null); }, [restRunning, stickyId]);
+  // Con un descanso corriendo, si cambia el orden, un grupo o un nombre, el «Sigue» se vuelve a calcular (useRestTimer; el tiempo no se toca).
+  const shape = exercises.map((e) => `${e?.id}:${e?.supersetId ?? ''}:${e?.name ?? ''}`).join('|');
+  const shapeRef = useRef(shape);
+  useEffect(() => {
+    if (shapeRef.current === shape) return;
+    shapeRef.current = shape;
+    window.dispatchEvent(new CustomEvent('iron-cmdr:rest-structure-changed', { detail: { exercises: exercisesRef.current } }));
+  }, [shape]);
   // Un hold corriendo (o detenido sin confirmar) pertenece a la tarjeta que lo muestra: plegarla desmontaría su hook y soltaría el Wake Lock.
   // Mientras exista, esa tarjeta es la abierta y las demás filas no la reemplazan (en la fila plegada se ve el tiempo si, tras recargar, no era la abierta).
   const heldId = exercises.find((e) => e?.id && timedHoldOfExercise(e.id))?.id ?? null;
@@ -111,7 +118,6 @@ export default function ActiveSessionNew({
 
   if (!session) return null;
   const { done, total } = progressCounts(exercises);
-  const count = exercises.length;
   // FINALIZAR SESIÓN: algo hecho y ningún ejercicio pendiente (todo hecho, o lo que falta se cortó a mano). La barra sigue contando series.
   const allClosed = done > 0 && !exercises.some(isExercisePending);
 
@@ -138,12 +144,25 @@ export default function ActiveSessionNew({
   // El cierre es la hoja «Antes de guardar», que monta App (tiene que sobrevivir a esta vista): acá solo se pide, con el teclado cerrado.
   const requestFinish = () => { if (keypad.open) keypad.close(); onRequestFinish?.(); };
 
+  // Con un reloj corriendo, nada de lo que desmontaría su tarjeta: borrar o cambiar ese ejercicio, ni unir o separar su grupo.
+  const held = (ids) => ids.some((id) => timedHoldOfExercise(id));
+  const unless = (ids, run) => { if (held(ids)) showNotify?.('Tiempo en curso', 'info'); else run(); };
+  const unitIds = (id, extra = 0) => {
+    const units = unitsOf(exercises);
+    const i = units.findIndex((u) => u.members.some((m) => m.id === id));
+    return units.slice(i, i + 1 + extra).flatMap((u) => u.members.map((m) => m.id));
+  };
+
   const actions = {
     ...s,
+    joinBelow: (id) => unless(unitIds(id, 1), () => s.joinBelow(id)),
+    splitGroup: (id) => unless(unitIds(id), () => s.splitGroup(id)),
+    deleteExercise: (ex) => unless([ex.id], () => s.deleteExercise(ex)),
+    canJoinBelow: (id) => hasUnitBelow(exercises, id),
     editSet: (ex, i, set, field = 'weight') => keypad.openFor(ex.id, i, field, set),
     finishExercise: (id) => finishUnit(exercises.filter((e) => e?.id === id), () => s.finishExercise(id), null, 'Ejercicio finalizado'),
     finishGroup: (supersetId) => finishUnit(groupMembers(exercises, supersetId), () => s.finishGroup(supersetId), supersetId, 'Superset finalizado'),
-    replaceExercise: (id) => exerciseSelector.openToReplace(id),
+    replaceExercise: (id) => unless([id], () => exerciseSelector.openToReplace(id)),
     deleteSet: (ex, i) => { keepOpenRef.current = true; setStickyId(null); setManualId(openId); s.deleteSet(ex, i); },
   };
 
@@ -163,7 +182,7 @@ export default function ActiveSessionNew({
       )}
 
       <SessionHeaderNew
-        name={session.name} startTime={session.startTime} done={done} total={total} onFinish={requestFinish} onMenu={() => setMenuOpen(true)}
+        name={session.name} startTime={session.startTime} done={done} total={total} onFinish={requestFinish} onOrder={() => setOrder({ keep: openId })}
         block={activeBlocks.length > 0 ? activeBlocks[0].name : null}
       />
       <CoachPlanRow sessionId={session.id} contextNotes={session.contextNotes} closingNotes={session.closingNotes} />
@@ -179,11 +198,9 @@ export default function ActiveSessionNew({
           const groupOpen = inGroup && openEx?.supersetId === ex.supersetId;
           if (groupOpen) {
             if (!firstOfGroup) return null;
-            // «Unir el siguiente»: el ejercicio de justo debajo del ÚLTIMO miembro, si no está ya en otro grupo (toggleSuperset sobre ese miembro: comportamiento actual).
-            const lastIdx = Math.max(...members.map((m) => exercises.findIndex((e) => e?.id === m.id)));
-            const below = exercises[lastIdx + 1];
-            const joinNext = below && !below.supersetId ? () => actions.toggleSuperset(lastIdx) : null;
-            return <SupersetCardNew key={`g-${ex.supersetId}`} members={members} firstIndex={index} history={history} actions={actions} barUnit={barUnit} inventory={inventory} barWeight={barWeight} onJoinNext={joinNext} />;
+            // «Unir el siguiente»: la unidad de abajo, entera (un suelto o un grupo).
+            const joinNext = actions.canJoinBelow(ex.id) ? () => actions.joinBelow(ex.id) : null;
+            return <SupersetCardNew key={`g-${ex.supersetId}`} members={members} history={history} actions={actions} barUnit={barUnit} inventory={inventory} barWeight={barWeight} onJoinNext={joinNext} />;
           }
           // Grupo plegado: UNA tarjeta (en el lugar de su primer miembro) con sus miembros como filas; los demás miembros no se dibujan aparte.
           if (inGroup) {
@@ -191,7 +208,7 @@ export default function ActiveSessionNew({
             return <SupersetFoldedCard key={`f-${ex.supersetId}`} members={members} onOpen={openFolded} lockedNote={lockedNote} />;
           }
           const row = ex.id === openId
-            ? <ExerciseCardNew key={ex.id || index} exercise={ex} index={index} count={count} history={history} actions={actions} barUnit={barUnit} inventory={inventory} barWeight={barWeight} />
+            ? <ExerciseCardNew key={ex.id || index} exercise={ex} history={history} actions={actions} barUnit={barUnit} inventory={inventory} barWeight={barWeight} />
             : <ExerciseCompactRow key={ex.id || index} exercise={ex} onOpen={() => openFolded(ex)} hold={timedHoldOfExercise(ex.id)} note={lockedNote === ex.id ? 'Tiempo en curso' : null} />;
           return row;
         })}
@@ -205,8 +222,13 @@ export default function ActiveSessionNew({
       {allClosed && (
         <button type="button" onClick={requestFinish} className="mt-4 h-14 w-full rounded-[28px] bg-volt text-on-volt font-cond font-extrabold text-2xl tracking-[0.08em]">FINALIZAR SESIÓN</button>
       )}
-      {menuOpen && <SessionMenuSheet onClose={() => setMenuOpen(false)} onOrder={() => setOrderOpen(true)} onSettings={onOpenSettings ? onOpenSettings : null} />}
-      {orderOpen && <OrderSheet exercises={exercises} onMove={s.moveExercise} onClose={() => setOrderOpen(false)} />}
+      {order && (
+        <EjerciciosScreen
+          exercises={exercises} history={history} actions={actions}
+          held={exercises.filter((e) => e?.id && timedHoldOfExercise(e.id)).map((e) => e.id)}
+          onClose={() => { setStickyId(null); setManualId(order.keep); setOrder(null); }}
+        />
+      )}
 
       {keypad.open && keypad.target && (
         <CustomNumPadNew

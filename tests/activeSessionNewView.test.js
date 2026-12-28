@@ -126,7 +126,7 @@ describe('vista nueva · cifra grande', () => {
   }, 60000);
 });
 
-const ordenar = async (a) => { await a.click(screen.getByRole('button', { name: 'Opciones de la sesión' })); await a.click(screen.getByText('Ordenar ejercicios')); };
+const ordenar = async (a) => a.click(screen.getByRole('button', { name: 'Ordenar y editar ejercicios' }));
 
 describe('vista nueva · Z1-B', () => {
   const emptyRoutine = () => ({ id: null, name: 'LEGS', exercises: [
@@ -201,20 +201,21 @@ describe('vista nueva · Z1-B', () => {
   it('una hoja ya no avisa a la burbuja del descanso (con el diseño nuevo no hay burbuja: el descanso es la fila, la hoja y el ícono de la barra)', async () => {
     const a = await boot({ routine: emptyRoutine(), view: 'new' });
     const seen = []; const on = (e) => seen.push(e.type); ['iron-cmdr:keypad-opened', 'iron-cmdr:keypad-closed'].forEach((t) => window.addEventListener(t, on));
-    await a.click(screen.getByRole('button', { name: 'Opciones de la sesión' })); expect(screen.getByRole('dialog')).toBeTruthy();
+    await ordenar(a); expect(screen.getByRole('dialog')).toBeTruthy();
     fireEvent.keyDown(document, { key: 'Escape' }); await a.settle();
     expect(seen).toEqual([]);
     ['iron-cmdr:keypad-opened', 'iron-cmdr:keypad-closed'].forEach((t) => window.removeEventListener(t, on));
     a.stop();
   }, 60000);
 
-  it('Ordenar: sube y baja ejercicios con moveExercise; los extremos no se mueven', async () => {
+  it('Ordenar: desde «Ejercicios», sube y baja; los extremos se apagan', async () => {
     const a = await boot({ routine: emptyRoutine(), view: 'new' });
     await ordenar(a);
-    expect(screen.getByRole('button', { name: 'Subir Sentadilla' }).disabled).toBe(true);
-    await a.click(screen.getByRole('button', { name: 'Bajar Sentadilla' }));
+    await a.click(within(screen.getByTestId('ejercicios')).getByRole('button', { name: /^Sentadilla/ }));
+    expect(screen.getByRole('button', { name: 'Subir' }).disabled).toBe(true);
+    await a.click(screen.getByRole('button', { name: 'Bajar' }));
     expect((await store()).getState().session.exercises.map((e) => e.id)).toEqual(['e2', 'e1']);
-    expect(screen.getByRole('button', { name: 'Bajar Sentadilla' }).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: 'Bajar' }).disabled).toBe(true);
     a.stop();
   }, 60000);
 });
@@ -386,12 +387,13 @@ describe('vista nueva · Z1-D: «Unir el siguiente» y cabecera', () => {
     a.stop();
   }, 60000);
 
-  it('sin ejercicio debajo, o con uno que ya está en otro grupo, no aparece', async () => {
+  it('sin nada debajo no aparece; con un grupo debajo, lo suma entero y queda el id de arriba', async () => {
     let a = await boot({ routine: mk([]), view: 'new' });
     await menu(a); expect(screen.queryByText('Unir el siguiente')).toBeNull(); a.stop();
     const otro = [{ ...free, supersetId: 'g2' }, { id: 'e4', name: 'Remo', equipment: 'cable', restSeconds: 60, supersetId: 'g2', sets: [st('d1', { weight: '30', reps: '10' })] }];
     a = await boot({ routine: mk(otro), view: 'new' });
-    await menu(a); expect(screen.queryByText('Unir el siguiente')).toBeNull(); a.stop();
+    await menu(a); await a.click(screen.getByText('Unir el siguiente'));
+    expect((await store()).getState().session.exercises.map((e) => e.supersetId)).toEqual(['g1', 'g1', 'g1', 'g1']); a.stop();
   }, 90000);
 
   it('la tarjeta suelta (un ejercicio) no lo ofrece: ahí está la cadena de siempre', async () => {
@@ -401,15 +403,12 @@ describe('vista nueva · Z1-D: «Unir el siguiente» y cabecera', () => {
     a.stop();
   }, 60000);
 
-  it('cabecera: ⋯ de la sesión → Ordenar ejercicios y Ajustes (Ajustes llama a onOpenSettings; sin la prop no hay fila)', async () => {
-    let called = 0;
-    let a = await boot({ routine: routine(), view: 'new', props: { onOpenSettings: () => { called += 1; } } });
-    expect(screen.queryByRole('button', { name: 'Configuración' })).toBeNull(); // el engranaje ya no está
-    await a.click(screen.getByRole('button', { name: 'Opciones de la sesión' }));
-    expect(screen.getByText('Ordenar ejercicios')).toBeTruthy(); await a.click(screen.getByText('Ajustes')); expect(called).toBe(1); a.stop();
-    a = await boot({ routine: routine(), view: 'new' });
-    await a.click(screen.getByRole('button', { name: 'Opciones de la sesión' }));
-    expect(screen.getByText('Ordenar ejercicios')).toBeTruthy(); expect(screen.queryByText('Ajustes')).toBeNull(); a.stop();
+  it('cabecera: el botón Ordenar abre «Ejercicios»; Ajustes ya no está en la sesión', async () => {
+    const a = await boot({ routine: routine(), view: 'new', props: { onOpenSettings: () => {} } });
+    expect(screen.queryByRole('button', { name: 'Configuración' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Opciones de la sesión' })).toBeNull();
+    await ordenar(a);
+    expect(screen.getByTestId('ejercicios')).toBeTruthy(); expect(screen.queryByText('Ajustes')).toBeNull(); a.stop();
   }, 60000);
 
   it('cabecera: solo el nombre del bloque activo («Bloque 3A», sin conteo); sin bloque no se muestra nada (ni «Modo libre»)', async () => {
@@ -467,7 +466,7 @@ describe('vista nueva · Z1-C: dibujo de la carga', () => {
   }, 60000);
 });
 
-describe('vista nueva · Z1-E: cabecera fija, ⋯ de la sesión y FINALIZAR SESIÓN', () => {
+describe('vista nueva · Z1-E: cabecera fija, Ordenar y FINALIZAR SESIÓN', () => {
   const r = () => ({ id: null, name: 'LEGS', exercises: [
     { id: 'e1', name: 'Sentadilla', equipment: 'barbell', restSeconds: 300, sets: [st('s1', { weight: '100', reps: '3' }), st('s2', { weight: '100', reps: '3' })] },
     { id: 'e2', name: 'Dominadas', equipment: 'bodyweight', restSeconds: 90, sets: [st('s3', { weight: '10', reps: '6' })] },
@@ -479,7 +478,7 @@ describe('vista nueva · Z1-E: cabecera fija, ⋯ de la sesión y FINALIZAR SESI
     const header = document.querySelector('header');
     expect(header.className).toMatch(/\bsticky\b/); expect(header.className).toContain('top-0'); expect(header.className).toContain('bg-ic-bg');
     ['session-clock'].forEach((id) => expect(within(header).getByTestId(id)).toBeTruthy());
-    expect(within(header).getByRole('button', { name: 'Opciones de la sesión' })).toBeTruthy(); expect(within(header).getByRole('button', { name: 'Finalizar' })).toBeTruthy(); expect(within(header).getByRole('progressbar')).toBeTruthy();
+    expect(within(header).getByRole('button', { name: 'Ordenar y editar ejercicios' })).toBeTruthy(); expect(within(header).getByRole('button', { name: 'Finalizar' })).toBeTruthy(); expect(within(header).getByRole('progressbar')).toBeTruthy();
     expect(header.className).not.toMatch(/\b(fixed|absolute)\b/); // en el flujo: la primera tarjeta queda debajo, no detrás
     a.stop();
   }, 60000);
@@ -561,7 +560,7 @@ describe('corte en App por el interruptor', () => {
     expect(main().parentElement.className).toContain('h-[100dvh]'); expect(main().className).toContain('min-h-0'); // <main> es el que se desplaza: la cabecera sticky se queda pegada
     expect(screen.getByRole('button', { name: /Ahora/ })).toBeTruthy(); // barra inferior
     expect([...document.querySelectorAll('[data-plate]')].map((n) => Number(n.getAttribute('data-plate')))).toEqual([20]); // App pasa el inventario y la barra: 60 = 20 + 2×20
-    fireEvent.click(screen.getByRole('button', { name: 'Opciones de la sesión' })); fireEvent.click(await screen.findByText('Ajustes')); await screen.findByText('Configuración', { selector: 'h2' }); // ⋯ de la cabecera nueva → Ajustes
+    fireEvent.click(screen.getByRole('button', { name: 'Ahora' })); fireEvent.click(await screen.findByRole('button', { name: 'Configuración' })); await screen.findByText('Configuración', { selector: 'h2' }); // Ajustes se abre desde «Ahora» con la sesión en curso
     cleanup(); await mount(true);
     await waitFor(() => expect(screen.queryByRole('progressbar')).toBeTruthy(), { timeout: 5000 });
     await mount(true, 'history'); // con el diseño nuevo se entra directo a la sesión, aunque la app se haya cerrado en otra pestaña

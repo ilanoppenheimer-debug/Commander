@@ -27,6 +27,11 @@ import { describeNextSet, isLastInSupersetGroup } from "../utils/sessionFlow";
 import { editedKey, keysOfExercise, shiftAfterRemoval, shiftAfterInsertion } from "../utils/editedDerivedWeight";
 import { markKey, mark, unmark, markedFields, clearExerciseMarks, removeSetMarks, restoreSetMarks } from "../utils/suggestedMarks";
 
+// Solo vista nueva: de qué serie salió el descanso, para rehacer su «Sigue» si se reordena. Aparte del evento de inicio (ese es igual en las dos).
+const noteRestOrigin = (autoClose, exId, setIdx) => {
+  if (autoClose) window.dispatchEvent(new CustomEvent('iron-cmdr:rest-origin', { detail: { exId, setIdx } }));
+};
+
 // `autoClose`: HECHA (y borrar la última serie pendiente) cierra el ejercicio solo, ver utils/autoClose. Lo pide la vista nueva.
 export function useActiveSession({ onFinishMission, onDiscardSession, history, showNotify, autoClose = false }) {
   // ── Zustand store ──────────────────────────────────────────────────────────
@@ -46,6 +51,11 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
   const storeFinishEx          = useSessionStore(s => s.finishExercise);
   const storeFinishGroup       = useSessionStore(s => s.finishSupersetGroup);
   const storeToggleSS    = useSessionStore(s => s.toggleSuperset);
+
+  const storeMoveUnit    = useSessionStore(s => s.moveUnit);
+  const storeMoveInGroup = useSessionStore(s => s.moveInGroup);
+  const storeJoinBelow   = useSessionStore(s => s.joinBelow);
+  const storeSplitGroup  = useSessionStore(s => s.splitGroup);
 
   const exercises        = session?.exercises ?? [];
 
@@ -286,6 +296,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
         window.dispatchEvent(new CustomEvent('iron-cmdr:start-rest-timer', {
           detail: { seconds: restSecs, exerciseName: ex.name, next: describeNextSet(ex, setIdx, exercises) }
         }));
+        noteRestOrigin(autoClose, ex.id, setIdx);
       }
     }
   }, [storeToggleCompleted, storeUpdateSet, exercises, autoClose]);
@@ -310,6 +321,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
         window.dispatchEvent(new CustomEvent('iron-cmdr:start-rest-timer', {
           detail: { seconds: restSecs, exerciseName: ex.name, next: describeNextSet(ex, setIdx, exercises) }
         }));
+        noteRestOrigin(autoClose, ex.id, setIdx);
       }
     }
   }, [storeToggleCompleted, exercises, autoClose]);
@@ -359,6 +371,11 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     updateExercise: storeUpdateEx,
     moveExercise,
     toggleSuperset,
+    // Solo la vista nueva: por unidades
+    moveUnit: storeMoveUnit,
+    moveInGroup: storeMoveInGroup,
+    joinBelow: storeJoinBelow,
+    splitGroup: storeSplitGroup,
     finishExercise: storeFinishEx,
     cutByHand,
     finishGroup: storeFinishGroup,

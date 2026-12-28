@@ -275,11 +275,11 @@ describe('cambios de grupo: cada unidad que queda se vuelve a mirar', () => {
     expect(fins()).toEqual([null, null, null]); // sin ninguna hecha
   });
 
-  it('reordenar puede separar el grupo: misma regla', async () => {
+  it('reordenar no separa el grupo ni cierra a nadie', async () => {
     await start(trio()); await hecha();
-    await a.clickRole('Opciones de la sesión'); await a.clickText('Ordenar ejercicios'); await a.clickRole(`Subir ${C}`);
-    expect(a.store().exercises.map((e) => [e.id, e.supersetId ?? null])).toEqual([['a', null], ['c', null], ['b', null]]);
-    expect(fins()).toEqual([now(), null, null]);
+    await a.clickRole('Ordenar y editar ejercicios'); await a.click(within(screen.getByTestId('ejercicios')).getByRole('button', { name: new RegExp(`^${C}`) })); await a.clickRole('Subir');
+    expect(a.store().exercises.map((e) => [e.id, e.supersetId])).toEqual([['c', undefined], ['a', 'g'], ['b', 'g']]); // el suelto salta el grupo entero
+    expect(fins()).toEqual([null, null, null]);
   });
 
   it('sustituir: con series pendientes el grupo sigue abierto; con todo hecho y sin hora, cierra', async () => {
