@@ -11,7 +11,7 @@ const A = 'Sentadilla'; const B = 'Extensión Katana'; const C = 'Curl Bayesiano
 const routine = (l) => ({ id: null, name: 'LEGS', exercises: l });
 const trio = () => [ex('a', A), ex('b', B, { supersetId: 'g' }), ex('c', C, { supersetId: 'g' }), ex('d', D)];
 
-beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(T0); });
+beforeAll(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(T0); URL.createObjectURL ??= () => 'blob:x'; URL.revokeObjectURL ??= () => {}; }); // jsdom no las trae: las usa la alarma del descanso
 afterAll(() => { vi.useRealTimers(); });
 let a;
 afterEach(async () => {
@@ -123,5 +123,57 @@ describe('«Sigue» del descanso', () => {
     expect(stored()).toEqual({ ...first, next: `${D} · serie 1` });
     await row(A); await a.clickText('Borrar');
     expect(stored().next).toBeNull(); expect(stored().startedAt).toBe(first.startedAt); expect(stored().duration).toBe(first.duration);
+  }, 60000);
+});
+
+describe('al cerrar «Ejercicios», la tarjeta abierta sigue abierta por lo mismo que antes', () => {
+  const short = () => routine([ex('a', A, { sets: [st('x')] }), ex('b', B), ex('d', D)]);
+  const start = async () => boot({ routine: short(), view: 'new', withRest: true });
+  const expire = async () => { a.tick(200); await a.settle(600); };
+  const skip = async () => { await a.act(async () => { window.dispatchEvent(new CustomEvent('iron-cmdr:cancel-rest-timer')); }); await a.settle(); };
+  const sheetOff = async (name) => a.click(screen.getByRole('dialog', { name: `Opciones de ${name}` }).parentElement);
+  const moveUp = async (name, times = 1) => { await row(name); for (let k = 0; k < times; k++) await a.click(screen.getByRole('button', { name: 'Subir' })); await sheetOff(name); };
+  const ways = [['termina solo', expire], ['se salta', skip]];
+
+  for (const [how, end] of ways) {
+    it(`retenida por el descanso, sin mover nada: sigue retenida y, cuando ${how}, pasa al en curso`, async () => {
+      a = await start(); await a.clickRole(/^HECHA/); expect(openName()).toBe(A);
+      await open(); await close(); expect(openName()).toBe(A);
+      await end(); expect(openName()).toBe(B);
+    }, 60000);
+
+    it(`retenida por el descanso y reordenando: cuando ${how}, pasa al en curso del orden NUEVO`, async () => {
+      a = await start(); await a.clickRole(/^HECHA/);
+      await open(); await moveUp(D); expect(list()).toBe('a d b'); await close(); expect(openName()).toBe(A);
+      await end(); expect(openName()).toBe(D);
+    }, 60000);
+
+    it(`el descanso ${how} con la lista abierta: al cerrar va directo al en curso`, async () => {
+      a = await start(); await a.clickRole(/^HECHA/);
+      await open(); await end(); await close(); expect(openName()).toBe(B);
+    }, 60000);
+  }
+
+  it('elegida a mano antes de abrir: sigue a mano (no la suelta el fin del descanso)', async () => {
+    a = await start(); await a.clickRole(/^HECHA/);
+    await a.click(screen.getByRole('button', { name: new RegExp(D) })); expect(openName()).toBe(D);
+    await open(); await close(); expect(openName()).toBe(D); // sin mover: no es el en curso
+    await open(); await moveUp(D, 2); await close(); expect(openName()).toBe(D);
+    await skip(); expect(openName()).toBe(D);
+  }, 60000);
+
+  it('era el en curso y no se cambió nada: queda sin fijar (al dejar de ser el en curso, la vista lo sigue)', async () => {
+    a = await start(); expect(openName()).toBe(A);
+    await open(); await close(); expect(openName()).toBe(A);
+    const { useSessionStore } = await import('../src/stores/sessionStore.js');
+    await a.clickRole(/^HECHA/); await skip(); expect(openName()).toBe(B);
+    await open(); await close();
+    await a.act(async () => { useSessionStore.getState().moveUnit('d', 1); }); await a.settle();
+    expect(openName()).toBe(D);
+  }, 60000);
+
+  it('era el en curso y al reordenar dejó de serlo: vuelve a esa tarjeta', async () => {
+    a = await start(); expect(openName()).toBe(A);
+    await open(); await moveUp(D, 2); expect(list()).toBe('d a b'); await close(); expect(openName()).toBe(A);
   }, 60000);
 });

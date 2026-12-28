@@ -57,8 +57,8 @@ export default function ActiveSessionNew({
   const [lockedNote, setLockedNote] = useState(null);
   const lockTimer = useRef(null);
   useEffect(() => () => clearTimeout(lockTimer.current), []);
-  // Pantalla «Ejercicios»: `keep` = la tarjeta que estaba abierta, para volver a ella aunque al ordenar haya cambiado «el en curso».
-  const [order, setOrder] = useState(null); // { keep }
+  // Pantalla «Ejercicios»: al abrir se anota qué tarjeta estaba abierta y por qué (retenida por el descanso, elegida a mano o por ser «el en curso»).
+  const [order, setOrder] = useState(null); // { keep, why: 'rest' | 'manual' | 'current', current }
   // Tarjeta que se queda abierta mientras corre el descanso de su ÚLTIMA serie (para corregirla): cuando el en curso pasa del ejercicio X al siguiente y X
   // quedó terminado con su descanso corriendo, X sigue abierta; al terminar el descanso (o saltarlo) pasa al siguiente. Sin descanso, de inmediato. Solo ejercicios
   // sueltos (el superset ya se comporta bien y no cambia). Tocar otro ejercicio antes la suelta.
@@ -104,6 +104,15 @@ export default function ActiveSessionNew({
   useEffect(() => { if (goTick > 0) document.querySelector('[data-open-card]')?.scrollIntoView?.({ block: 'start', behavior: 'auto' }); }, [goTick]);
   const stickyOpen = stickyId && exercises.some((e) => e?.id === stickyId) ? stickyId : null;
   const openId = heldId || stickyOpen || (manualId && exercises.some((e) => e?.id === manualId) ? manualId : currentId);
+  const openOrder = () => setOrder({ keep: openId, why: stickyOpen && openId === stickyOpen ? 'rest' : openId === manualId ? 'manual' : 'current', current: currentId });
+  // Al cerrar se vuelve a esa tarjeta sin cambiar POR QUÉ estaba abierta: la retenida por el descanso sigue retenida (y si el descanso ya terminó, va al
+  // en curso); la que era «el en curso» queda sin fijar, salvo que al reordenar haya dejado de serlo.
+  const closeOrder = () => {
+    const { keep, why, current } = order;
+    setStickyId(why === 'rest' && restRunning ? keep : null);
+    setManualId(why === 'manual' || (why === 'current' && currentId !== current) ? keep : null);
+    setOrder(null);
+  };
   const openFolded = (ex) => {
     const held = exercises.find((e) => e?.id && timedHoldOfExercise(e.id));
     if (held && held.id !== ex.id) { setLockedNote(ex.id); clearTimeout(lockTimer.current); lockTimer.current = setTimeout(() => setLockedNote(null), 2200); return; }
@@ -182,7 +191,7 @@ export default function ActiveSessionNew({
       )}
 
       <SessionHeaderNew
-        name={session.name} startTime={session.startTime} done={done} total={total} onFinish={requestFinish} onOrder={() => setOrder({ keep: openId })}
+        name={session.name} startTime={session.startTime} done={done} total={total} onFinish={requestFinish} onOrder={openOrder}
         block={activeBlocks.length > 0 ? activeBlocks[0].name : null}
       />
       <CoachPlanRow sessionId={session.id} contextNotes={session.contextNotes} closingNotes={session.closingNotes} />
@@ -226,7 +235,7 @@ export default function ActiveSessionNew({
         <EjerciciosScreen
           exercises={exercises} history={history} actions={actions}
           held={exercises.filter((e) => e?.id && timedHoldOfExercise(e.id)).map((e) => e.id)}
-          onClose={() => { setStickyId(null); setManualId(order.keep); setOrder(null); }}
+          onClose={closeOrder}
         />
       )}
 
