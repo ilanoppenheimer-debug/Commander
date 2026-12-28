@@ -1,4 +1,5 @@
 import { db } from './database';
+import { escriturasBloqueadas } from '../utils/escrituras';
 
 // ── History ────────────────────────────────────────────────────────────────
 export const saveSession = (session) =>
@@ -82,11 +83,12 @@ export const getSetting = async (key) => {
   return row?.value;
 };
 
+// Con una restauración en curso no se escribe (ver utils/escrituras).
 export const setSetting = (key, value) =>
-  db.settings.put({ key, value });
+  (escriturasBloqueadas() ? Promise.resolve() : db.settings.put({ key, value }));
 
 export const deleteSetting = (key) =>
-  db.settings.delete(key);
+  (escriturasBloqueadas() ? Promise.resolve() : db.settings.delete(key));
 
 // ── Bulk operations ────────────────────────────────────────────────────────
 export const getDatabaseCounts = async () => ({

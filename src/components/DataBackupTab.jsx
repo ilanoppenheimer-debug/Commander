@@ -20,9 +20,10 @@ import {
 import { DriveError, userMessage } from '../services/driveErrors';
 import {
   createBackup, downloadBackupAsFile, parseBackupFile,
-  validateBackup, restoreFromBackup,
-  createAutoBackup, listAutoBackups, restoreFromAutoBackup, downloadAutoBackupAsFile,
+  listAutoBackups, downloadAutoBackupAsFile,
 } from '../services/backupService';
+import { restaurar } from '../services/restore';
+import { db } from '../db/database';
 import { getDatabaseCounts, clearAllData } from '../db/repository';
 import { clearReady } from '../utils/routineImport/readyRoutine';
 import { getSetting, getCustomExercises, getAllHistory } from '../db/repository';
@@ -62,19 +63,19 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
   const [driveBackups, setDriveBackups]   = useState([]);
   const [showAllBackups, setShowAllBackups] = useState(false);
   const [counts, setCounts]               = useState(null);
-  const [restoring, setRestoring]         = useState(false);
-  const [restoreSource, setRestoreSource] = useState(null);
+  // Qué se está restaurando (id de Drive, id del automático o 'archivo'): una a la vez.
+  const [restaurando, setRestaurando]     = useState(null);
+  const [escribiendo, setEscribiendo]     = useState(false); // ya confirmada: la pantalla queda bloqueada hasta recargar
   const [resetConfirm, setResetConfirm]   = useState('');
   const [showLogs, setShowLogs]           = useState(false);
   const [logs, setLogs]                   = useState([]);
   const [logFilter, setLogFilter]         = useState('all');
   const [autoBackups, setAutoBackups]     = useState([]);
-  const [restoringAuto, setRestoringAuto] = useState(null);
   const fileInputRef = useRef(null);
   const [subiendo, setSubiendo] = useState(false);
   const [borrando, setBorrando] = useState(false);
   // «Atrás» no hace nada mientras se guarda, se restaura o se borra (capa vacía sobre Ajustes).
-  useAtras(() => {}, { capa: 200, activo: subiendo || restoring || !!restoringAuto || borrando });
+  useAtras(() => {}, { capa: 200, activo: subiendo || !!restaurando || borrando });
   const trash = useTrash();
   const trashCount = Array.isArray(trash) ? trash.length : 0;
 
@@ -150,46 +151,12 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
     }
   };
 
-  const handleRestoreFromDrive = async (fileId) => {
-    setRestoreSource(fileId);
-    setRestoring(true);
-    try {
-      const backup = await downloadBackupFromDrive(fileId);
-      const before = await createBackup();
-      await restoreFromBackup(backup);
-      showNotify?.('Listo. Recarga la app.', 'success');
-    } catch (e) {
-      showNotify?.('Error restaurando: ' + (e instanceof DriveError ? e.message : String(e)), 'error');
-    } finally {
-      setRestoring(false);
-      setRestoreSource(null);
-    }
-  };
-
   const handleDownloadLocal = async () => {
     try {
       const filename = await downloadBackupAsFile();
       showNotify?.(`Descargado: ${filename}`, 'success');
     } catch (e) {
       showNotify?.('Error: ' + String(e), 'error');
-    }
-  };
-
-  const handleRestoreFromFile = async (file) => {
-    if (!file) return;
-    setRestoring(true);
-    try {
-      const backup = await parseBackupFile(file);
-      const v = await validateBackup(backup);
-      if (!v.valid) throw new Error(v.error);
-      await createBackup(); // pre-restore safety backup
-      await restoreFromBackup(backup);
-      showNotify?.('Listo. Recarga la app.', 'success');
-    } catch (e) {
-      showNotify?.('Error: ' + String(e), 'error');
-    } finally {
-      setRestoring(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -208,25 +175,64 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
     setBorrando(false);
   };
 
-  const handleRestoreAutoBackup = async (backup) => {
-    const confirmed = await confirm({
-      title: '¿Restaurar este respaldo?',
-      message: `Reemplaza tus datos por el respaldo del ${fmtDateTime(backup.createdAt)}. Antes se guarda un respaldo de seguridad.`,
-      confirmLabel: 'Restaurar',
-      danger: true,
-    });
-    if (!confirmed) return;
-    setRestoringAuto(backup.id);
+  // Los tres orígenes pasan por services/restore: validar → confirmar → copia → restaurar → recargar.
+  const restaurarDesde = async (origen, leer, { conservar } = {}) => {
+    if (restaurando) return;
+    setRestaurando(origen);
+    let recarga = false;
     try {
-      await restoreFromAutoBackup(backup.id);
-      showNotify?.('Listo. Recarga la app.', 'success');
-      await loadStatus();
+      const r = await restaurar({
+        leer,
+        conservar,
+        confirmar: (message) => confirm({ title: '¿Restaurar este respaldo?', message, confirmLabel: 'Restaurar', danger: true }),
+        alEscribir: () => setEscribiendo(true),
+      });
+      recarga = r.estado === 'restaurado';
+      if (!recarga) setEscribiendo(false);
+      if (r.estado === 'invalido') showNotify?.(`Ese respaldo no sirve: ${r.error}. No se cambió nada.`, 'error');
+      if (r.estado === 'fallo') showNotify?.('No se pudo restaurar. No se cambió nada.', 'error');
+      if (r.estado === 'sin-copia') await avisarSinCopia();
+      if (r.estado === 'a-medias') await avisarAMedias(r.copiaId);
     } catch (e) {
-      showNotify?.('Error restaurando: ' + String(e), 'error');
+      showNotify?.('Error restaurando: ' + (e instanceof DriveError ? e.message : (e?.message ?? String(e))), 'error');
     } finally {
-      setRestoringAuto(null);
+      if (!recarga) { setEscribiendo(false); setRestaurando(null); loadStatus().catch(() => {}); }
     }
   };
+
+  const avisarSinCopia = async () => {
+    const descargar = await confirm({
+      title: 'Respaldo sin restaurar',
+      message: 'No se pudo guardar la copia. No se cambió nada.',
+      confirmLabel: 'Descargar un respaldo',
+      cancelLabel: 'Cerrar',
+    });
+    if (descargar) await handleDownloadLocal();
+  };
+
+  const avisarAMedias = async (copiaId) => {
+    const descargar = await confirm({
+      title: 'Restauración incompleta',
+      message: 'No se pudo restaurar todo. La copia de antes de restaurar está en Respaldos automáticos.',
+      confirmLabel: 'Descargar la copia',
+      cancelLabel: 'Cerrar',
+    });
+    if (descargar) await downloadAutoBackupAsFile(await db.backups.get(copiaId));
+  };
+
+  const handleRestoreFromDrive = (fileId) => restaurarDesde(fileId, () => downloadBackupFromDrive(fileId));
+
+  const handleRestoreFromFile = async (file) => {
+    if (!file) return;
+    await restaurarDesde('archivo', () => parseBackupFile(file));
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleRestoreAutoBackup = (backup) => restaurarDesde(backup.id, async () => {
+    const entry = await db.backups.get(backup.id);
+    if (!entry) throw new Error('Respaldo no encontrado');
+    return entry;
+  }, { conservar: backup.id });
 
   const handleShowLogs = async () => {
     const recent = await getRecentLogs(100);
@@ -322,10 +328,10 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
                         </div>
                         <button
                           onClick={() => handleRestoreFromDrive(f.id)}
-                          disabled={restoring && restoreSource === f.id}
+                          disabled={!!restaurando || subiendo}
                           className="text-accent-400 hover:text-accent-300 font-bold transition flex items-center gap-1"
                         >
-                          {restoring && restoreSource === f.id ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
+                          {restaurando === f.id ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
                           Restaurar
                         </button>
                       </div>
@@ -366,7 +372,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
           </button>
           <label className="w-full py-2 bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs rounded-lg flex items-center justify-center gap-2 transition border border-slate-600 cursor-pointer">
             <Upload size={14} /> Restaurar desde archivo
-            <input ref={fileInputRef} type="file" accept=".json" className="hidden" onChange={(e) => handleRestoreFromFile(e.target.files?.[0])} />
+            <input ref={fileInputRef} type="file" accept=".json" className="hidden" disabled={!!restaurando || subiendo} onChange={(e) => handleRestoreFromFile(e.target.files?.[0])} />
           </label>
         </div>
       </section>
@@ -376,7 +382,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
         <Disclosure title="Automáticos" count={autoBackups.length} testId="auto-backups">
         <div className="bg-slate-800 rounded-xl border border-slate-700 p-4 space-y-3">
           <p className="text-[10px] text-slate-500">
-            Al terminar cada sesión y antes de cada cambio grande. Se guardan los últimos 7 de cada tipo.
+            Al terminar cada sesión y antes de cada cambio grande. Se guardan los más recientes de cada tipo.
           </p>
           {autoBackups.length === 0 ? (
             <p className="text-slate-600 text-sm text-center py-2">Aún no hay.</p>
@@ -398,11 +404,11 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
                     </button>
                     <button
                       onClick={() => handleRestoreAutoBackup(b)}
-                      disabled={restoringAuto === b.id}
+                      disabled={!!restaurando || subiendo}
                       className="p-1.5 text-accent-400 hover:text-accent-300 bg-slate-800 rounded-lg border border-slate-700 hover:border-accent-500/50 transition disabled:opacity-50"
                       title="Restaurar"
                     >
-                      {restoringAuto === b.id ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
+                      {restaurando === b.id ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
                     </button>
                   </div>
                 </li>
@@ -493,6 +499,14 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
           onClose={() => setShowStrongWizard(false)}
           onGoToHistory={() => { setShowStrongWizard(false); onGoToHistory?.(); }}
         />
+      )}
+
+      {escribiendo && (
+        <Modal isOpen onClose={() => {}} atras={() => {}} closeOnBackdrop={false} closeOnEscape={false} capa="z-[230]" size="sm" align="center">
+          <div role="status" data-testid="restaurando" className="bg-slate-900 rounded-2xl border border-slate-700 p-5 flex items-center justify-center gap-3 text-sm font-bold text-white">
+            <Loader2 size={18} className="animate-spin" /> Restaurando…
+          </div>
+        </Modal>
       )}
 
       {/* Logs modal */}

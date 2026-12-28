@@ -2,6 +2,7 @@ import { stripRuntimeFields } from '../utils/runtimeFields';
 import { create } from 'zustand';
 import { setSetting, deleteSetting } from '../db/repository';
 import { db } from '../db/database';
+import { escriturasBloqueadas } from '../utils/escrituras';
 import { SET_TYPES } from '../constants/gymConstants';
 import { getExerciseMeta } from '../constants/exerciseMetadata';
 import { fitImplement } from '../utils/exerciseVariant';
@@ -33,6 +34,7 @@ const clearPending = () => { clearTimeout(_debounceTimer); _debounceTimer = null
 // Al salir, Dexie no alcanza: abre la transacción después de varios turnos y la página ya no existe. Aquí se pide y se
 // confirma dentro del mismo evento, sobre el mismo almacén y con la misma forma { key, value }. false si no se pudo.
 const writeAtOnce = (session) => {
+  if (escriturasBloqueadas()) return true; // hay una restauración en curso: lo de memoria no se escribe
   try {
     const tx = db.backendDB().transaction('settings', 'readwrite');
     if (session) tx.objectStore('settings').put({ key: 'activeSession', value: session });
@@ -52,6 +54,8 @@ const persistToDb = (session) => {
   _pending = { session };
   _debounceTimer = setTimeout(() => { const pending = takePending(); if (pending) writeToDb(pending.session); }, 500);
 };
+// Antes de restaurar: lo que esperaba los 500 ms queda escrito (y entra en la copia previa).
+export const guardarSesionPendiente = async () => { const pending = takePending(); if (pending) await writeToDb(pending.session); };
 // Sin esperar los 500 ms: HECHA con cierre automático (la app puede cerrarse justo después).
 const persistNow = (session) => { clearPending(); writeToDb(session); };
 
