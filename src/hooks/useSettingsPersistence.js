@@ -1,3 +1,4 @@
+import { inventarioSinGuardar } from './inventarioSinGuardar';
 import { useEffect } from 'react';
 import { setSetting } from '../db/repository';
 import { setBackgroundMode } from '../features/restBackground';
@@ -17,7 +18,7 @@ export function useSettingsPersistence({
   useEffect(() => { if (isSettingsLoaded.current) setSetting('activeTab', activeTab); }, [activeTab]);
   useEffect(() => { if (isSettingsLoaded.current) setSetting('historyMode', historyMode); }, [historyMode]);
   useEffect(() => { if (isSettingsLoaded.current) setSetting('modes', modes); }, [modes]);
-  useEffect(() => { if (isSettingsLoaded.current) setSetting('inventory', inventory); }, [inventory]);
+  useEffect(() => { if (isSettingsLoaded.current && !inventarioSinGuardar.has(inventory)) setSetting('inventory', inventory); }, [inventory]);
   useEffect(() => { if (isSettingsLoaded.current) setSetting('showPreSessionPreview', showPreSessionPreview); }, [showPreSessionPreview]);
   useEffect(() => { if (isSettingsLoaded.current) setSetting('globalIncrementOverrides', globalIncrementOverrides); }, [globalIncrementOverrides]);
   useEffect(() => { setBackgroundMode(restBgMode); if (isSettingsLoaded.current) setSetting('restBackgroundMode', restBgMode); }, [restBgMode]);

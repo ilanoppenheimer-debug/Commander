@@ -6,6 +6,7 @@ import { purgeExpiredTrash } from '../db/trash';
 import { migrateFromLocalStorageIfNeeded, fixHardcodedRoutineIds, sanitizeInvalidSetValues } from '../db/migrations';
 import { migrateLegacyModes } from '../db/migrations/migrateLegacyModes';
 import { migrateMainLiftTags } from '../db/migrations/migrateMainLiftTags';
+import { inventarioSinGuardar } from './inventarioSinGuardar';
 import { migrateAddNotesFields } from '../db/migrations/migrateAddNotesFields';
 import { migrateMuscleGroups } from '../db/migrations/migrateMuscleGroups';
 import { migrateBackfillBlock2A } from '../db/migrations/migrateBackfillBlock2A';
@@ -52,10 +53,12 @@ export function useStartupLoad({
       if (s.modes !== undefined && Array.isArray(s.modes) && s.modes.length > 0) setModes(s.modes);
       if (s.inventory !== undefined) {
         // Bug 1 fix: spread defaults first, then user data (user data wins)
-        setInventory({
+        const completo = {
           kg: { ...DEFAULT_INVENTORY_STATE.kg, ...(s.inventory?.kg || {}) },
           lb: { ...DEFAULT_INVENTORY_STATE.lb, ...(s.inventory?.lb || {}) },
-        });
+        };
+        if (s.newDesign) inventarioSinGuardar.add(completo); // diseño nuevo: abrir la app no reescribe el inventario (TECLADO.md §4)
+        setInventory(completo);
       }
 
       if (s.showPreSessionPreview !== undefined) setShowPreSessionPreview(s.showPreSessionPreview);

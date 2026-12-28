@@ -25,7 +25,7 @@ La portada sigue acercándose sin pasarse cuando el peso no se arma exacto. El n
 Cambia solo el panel. Teclas, saltos, campos, SIG, ✓ y papelera quedan igual, y sigue abriéndose con el ícono de KG.
 - **La barra con el número en cada disco** (la de Cargar). Se van la lista «25 · 25 · 10» y la fila de chips.
 - Debajo, una fila de alto fijo: «Por lado · barra 20».
-- **Tocar un disco** lo marca, y la fila pasa a «De 25 por lado, hoy» con 0, los menores que los puestos y **Todos**. Mismas reglas que en Cargar: se cierra al elegir, al escribir, al tocar fuera y con «atrás».
+- **Tocar un disco** lo marca, y la fila pasa a «De 25 por lado, hoy» con 0 hasta los puestos, y **Todos** (si el texto no cabe, «De 25, hoy»). Mismas reglas que en Cargar: se cierra al elegir, al escribir, al tocar fuera y con «atrás».
 - **No se arma:** el texto y los pesos más cercanos. Tocar uno lo escribe en KG, como la tabla de Fuerza; no marca la serie ni avanza de campo.
 - **Landmine:** su dibujo y los discos de un extremo, sin restar la barra. Se tocan igual («De 20, hoy»), y el límite cuenta los de ese extremo.
 - «Atrás», en orden: el selector de saltos, la fila del disco, el teclado.

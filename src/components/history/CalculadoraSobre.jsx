@@ -20,7 +20,7 @@ function CargarEncima({ barUnit, onClose }) {
   return (
     <Pantalla label="Cargar" capa="z-[95]" testid="cargar-encima" onClose={onClose} accion={titulo('Cargar')}>
       <div className="h-full flex flex-col -mx-[18px] px-4 pb-3">
-        {equipo && <Cargar {...equipo} barUnit={barUnit} capa={96} />}
+        {equipo && <Cargar {...equipo} barUnit={barUnit} capa={96} barraAparte />}
       </div>
     </Pantalla>
   );

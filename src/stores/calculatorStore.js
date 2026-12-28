@@ -22,6 +22,10 @@ export const useCalculatorStore = create((set) => ({
   ...calculatorInitial(),
   // Cada toque: guarda el cambio y anota que se usó. No revisa los límites.
   usar: (cambio) => set((s) => ({ ...(typeof cambio === 'function' ? cambio(s) : cambio), usadaEn: Date.now() })),
-  // Al abrir la pantalla y al volver a la app: pasadas 6 horas sin usarla, los límites se borran.
-  revisar: () => set((s) => ({ limites: s.usadaEn && Date.now() - s.usadaEn >= SIN_USO_MS ? SIN_LIMITES : s.limites, usadaEn: Date.now() })),
+  // Al abrir y al volver a la app: pasadas 6 horas sin usarla, se borran los límites y la barra escrita (vuelve la de Equipo).
+  // `cuenta`: abrir la calculadora es usarla; la sesión solo revisa (ahí cuenta usar el panel de discos).
+  revisar: (cuenta = true) => set((s) => {
+    const vencida = s.usadaEn && Date.now() - s.usadaEn >= SIN_USO_MS;
+    return { ...(vencida ? { limites: SIN_LIMITES, barra: null } : null), ...(cuenta ? { usadaEn: Date.now() } : null) };
+  }),
 }));

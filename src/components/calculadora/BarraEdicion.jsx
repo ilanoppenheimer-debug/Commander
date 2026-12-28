@@ -6,16 +6,24 @@ import { escribir } from './Teclado';
 import { BARRAS, barraEn, PASTILLA, NUMERO, BLOQUE_NUMERO, tamanoNumero } from './comun';
 
 // Editar la barra (DISCOS.md §3), igual en Cargar y en Sumar: el número grande pasa a ser el de la barra.
-export function useBarraEdicion({ unit, barWeight, barUnit, capa = 40 }) {
-  const guardada = useCalculatorStore((s) => s.barra);
+// `aparte`: parte de la barra de Equipo y lo que se cambie no pasa a la pestaña (Cargar abierto desde Progreso).
+export function useBarraEdicion({ unit, barWeight, barUnit, capa = 40, aparte = false }) {
+  const compartida = useCalculatorStore((s) => s.barra);
   const usar = useCalculatorStore((s) => s.usar);
+  const [propia, setPropia] = useState(null);
+  const guardada = aparte ? propia : compartida;
   const [abierta, setAbierta] = useState(false);
   const [nuevo, setNuevo] = useState(true); // el primer dígito reemplaza lo que había
   const cerrar = () => setAbierta(false);
   useAtras(cerrar, { capa, activo: abierta });
   const barra = barraEn(unit, guardada, barWeight, barUnit);
   const valor = abierta && !nuevo && guardada?.unit === unit ? guardada.valor : String(barra);
-  const poner = (v, limpio = false) => { usar({ barra: { valor: v, unit } }); setNuevo(limpio); };
+  const poner = (v, limpio = false) => {
+    const barraNueva = { valor: v, unit };
+    if (aparte) setPropia(barraNueva);
+    usar(aparte ? {} : { barra: barraNueva });
+    setNuevo(limpio);
+  };
   return {
     unit, barra, valor, abierta, cerrar,
     abrir: () => { setAbierta(true); setNuevo(true); },

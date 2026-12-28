@@ -55,7 +55,7 @@ describe('landmine: discos en la punta', () => {
     expect(plates(77.5)).toEqual([25, 25, 25, 2.5]);
   });
   it('sin peso o inventario que no alcanza: barra sin discos', () => {
-    for (const w of [null, 12.3, 500]) { expect(plates(w)).toEqual([]); expect(screen.queryByTestId('load-landmine')).toBeTruthy(); cleanup(); }
+    for (const [w, inv] of [[null], [12.3], [45, { 25: 0, 20: 0 }]]) { expect(plates(w, inv)).toEqual([]); expect(screen.queryByTestId('load-landmine')).toBeTruthy(); cleanup(); }
     expect(draw(h(LandmineDrawing, { plates: [], size: 138 })).querySelector('g[transform] rect').getAttribute('width')).toBe('67');
   });
   it('fila plegada: barra con un disco genérico a 34 px, sin depender del peso ni del inventario', () => {

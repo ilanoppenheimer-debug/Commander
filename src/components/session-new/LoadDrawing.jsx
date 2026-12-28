@@ -3,6 +3,8 @@ import { LastreDrawing } from './LastreDrawing';
 import { Silhouette } from './Silhouette';
 import { SmithDrawing } from './SmithDrawing';
 import { LandmineDrawing } from './LandmineDrawing';
+import { useCalculatorStore } from '../../stores/calculatorStore';
+import { discosUsables } from '../../utils/discos';
 import { canonicalExerciseName, isHungLoad, SILHOUETTE_BY_NAME } from '../../constants/exerciseFamilies';
 import { platesForLoad } from '../../utils/lastre';
 import { platesPerSide, plateColor, plateSize } from '../../utils/plateDrawing';
@@ -11,22 +13,25 @@ const ZONE_W = 138; // ancho de la zona del dibujo en la serie actual
 const PLATE_BG = { red: 'bg-int-red', blue: 'bg-int-blue', yellow: 'bg-int-yellow', green: 'bg-int-green', white: 'bg-ic-text', grey: 'bg-ic-faint' };
 
 // Dibujo de la carga según el implemento, en la serie actual:
-//  · barra → discos por lado con los colores reales, calculados con plateMath y el inventario de Equipo (si no se puede calcular, sin dibujo);
+//  · barra → discos por lado con los colores reales, calculados con plateMath y los discos que hay (utils/discos.js, con los límites de ese rato; si no se puede calcular, sin dibujo);
 //  · mancuernas → mancuerna;  · kettlebell → pesa rusa (el mismo dibujo del botón central de la barra);
 //  · Smith → dibujo fijo;  · landmine → barra corta con los discos en la punta (lastre: completos, por unidad; sin restar la barra; en la fila plegada, un disco genérico);
 //  · máquina / polea → pila de placas;  · peso corporal: sin lastre → silueta del movimiento; con lastre → sus discos (si el inventario no alcanza, silueta); en la
 //    fila plegada, siempre la silueta;  · el resto → sin dibujo.
 // `weight` = el peso que se ve (real o sugerido). Decorativo: aria-hidden.
 export function LoadDrawing({ equipment, weight, barUnit = 'kg', inventory, barWeight, name, small = false }) {
+  const limites = useCalculatorStore((s) => s.limites[barUnit]);
+  const stock = inventory?.[barUnit];
+  const usable = (porDisco) => stock && discosUsables(stock, limites, porDisco);
   if (equipment === 'bodyweight') {
     const canonical = canonicalExerciseName(name);
-    const plates = small ? null : platesForLoad({ load: weight, inventory: inventory?.[barUnit] });
+    const plates = small ? null : platesForLoad({ load: weight, inventory: usable(1) });
     if (plates?.length) return <LastreDrawing plates={plates} hung={isHungLoad(name)} unit={barUnit} />;
     const id = SILHOUETTE_BY_NAME[canonical];
     return id ? <Silhouette id={id} size={small ? 34 : 138} /> : null;
   }
   if (equipment === 'barbell') {
-    const side = platesPerSide({ weight, barWeight, inventory: inventory?.[barUnit] });
+    const side = platesPerSide({ weight, barWeight, inventory: usable(2) });
     if (!side) return null;
     const scale = small ? 0.3 : 1.4;
     // Si no caben en la zona, se comprime solo el ANCHO (la altura dice qué disco es).
@@ -44,7 +49,7 @@ export function LoadDrawing({ equipment, weight, barUnit = 'kg', inventory, barW
   }
   if (equipment === 'smith') return <span aria-hidden="true" className="flex shrink-0"><SmithDrawing size={small ? 34 : 138} /></span>;
   if (equipment === 'landmine') {
-    const plates = small ? [20] : platesForLoad({ load: weight, inventory: inventory?.[barUnit] }) || [];
+    const plates = small ? [20] : platesForLoad({ load: weight, inventory: usable(1) }) || [];
     return <span aria-hidden="true" className="flex shrink-0"><LandmineDrawing plates={plates} unit={small ? 'kg' : barUnit} size={small ? 34 : 138} /></span>;
   }
   if (equipment === 'dumbbell') {

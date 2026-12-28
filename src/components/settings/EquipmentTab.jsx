@@ -1,10 +1,13 @@
 import React from 'react';
 import { Info, ChevronDown } from 'lucide-react';
 import { PLATE_CONFIG } from '../../constants/gymConstants';
+import { useDesignStore } from '../../stores/designStore';
+import DiscosQueHay from './DiscosQueHay';
 
 // Pestaña "Equipo" de Ajustes. El estado expandido/colapsado del inventario vive en SettingsModal (sobrevive al
 // cambio de pestaña); el inventario, la barra y su unidad llegan por props desde App.
 export default function EquipmentTab({ inventory, setInventory, barWeight, setBarWeight, barUnit, setBarUnit, plateInventoryExpanded, setPlateInventoryExpanded }) {
+  const nuevo = useDesignStore((st) => st.newDesign);
   const totalPlateCount = Object.values(inventory?.kg || {}).reduce((s, v) => s + (v || 0), 0)
     + Object.values(inventory?.lb || {}).reduce((s, v) => s + (v || 0), 0);
 
@@ -41,6 +44,7 @@ export default function EquipmentTab({ inventory, setInventory, barWeight, setBa
             </div>
           </div>
         </section>
+        {nuevo ? <DiscosQueHay inventory={inventory} setInventory={setInventory} barUnit={barUnit} /> : (
         <section>
           <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
             <button
@@ -87,6 +91,7 @@ export default function EquipmentTab({ inventory, setInventory, barWeight, setBa
             )}
           </div>
         </section>
+        )}
       </div>
   );
 }
