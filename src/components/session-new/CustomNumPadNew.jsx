@@ -5,6 +5,7 @@ import { KeypadGrid } from '../keypad/KeypadGrid';
 import { applyDelta, getIncrementsFor } from '../keypad/keypadConfig';
 import { useLongPress } from '../../hooks/useLongPress';
 import { fmtEs, typeBadge } from './format';
+import { isUnsetRpe } from '../../utils/rpe';
 import { typeDigit, typeDot } from './keypadRules';
 import { useCalculatorStore } from '../../stores/calculatorStore';
 import { DiscPanel, DISC_EQUIPMENT } from './DiscPanel';
@@ -122,7 +123,8 @@ export function CustomNumPadNew({ open, set, exerciseName, equipment, globalOver
           {FIELDS.map(([field, label]) => {
             const active = field === activeField;
             const raw = String(set?.[field] ?? '');
-            const text = active ? raw.replace('.', ',') : fmtEs(raw);
+            // Un RPE sin anotar (las series nacen con 0) se ve «—». Solo lo que se ve: el valor y lo que escriben las teclas no cambian.
+            const text = field === 'rpe' && isUnsetRpe(raw) ? '' : active ? raw.replace('.', ',') : fmtEs(raw);
             return (
               <div key={field} className="relative min-w-0">
               <button type="button" onClick={() => onSwitchField(field)} aria-pressed={active} data-field={field}

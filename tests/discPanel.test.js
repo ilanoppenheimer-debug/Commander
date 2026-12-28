@@ -32,9 +32,25 @@ describe('DiscPanel', () => {
   });
   it('tocar un disco: «De 25 por lado, hoy» con 0, los menores y Todos; la flecha vuelve a todos', () => {
     draw({ weight: '170' }); fireEvent.click(disco(25));
-    expect(fila().textContent).toContain('De 25 por lado, hoy'); expect(opciones()).toEqual(['0', '1', '2', 'Todos']);
+    expect(fila().getAttribute('aria-label')).toBe('De 25 por lado, hoy'); expect(opciones()).toEqual(['0', '1', '2', '3', 'Todos']);
     elegir('1'); expect(fila()).toBeNull(); expect(drawn()).toEqual([25, 20, 20, 10]); expect(limites()).toEqual({ 25: 1 });
     fireEvent.click(flecha()); expect(drawn()).toEqual([25, 25, 25]); expect(limites()).toEqual({});
+  });
+  it('con un disco puesto: 0 · 1 · Todos; elegir 1 no cambia el dibujo, deja el límite, sale la flecha y queda marcado', () => {
+    const kg = { 25: 2, 20: 0, 15: 0, 10: 2, 5: 2, 2.5: 2, 1.25: 2 };
+    for (const [equipment, peso, despues, antes, sin] of [['barbell', '142.5', '110', [25, 25, 10, 1.25], [25, 10, 10]], ['landmine', '61.25', '45', [25, 25, 10, 1.25], [25, 10, 10]]]) {
+      const ver = (weight) => h(DiscPanel, { equipment, weight, inventory: { kg }, barWeight: 20, onPick });
+      cleanup(); useCalculatorStore.setState(calculatorInitial());
+      const v = render(ver(peso));
+      const barra = () => [...screen.getByTestId('barra-discos').querySelectorAll('[data-plate]')].map((e) => Number(e.dataset.plate));
+      expect(barra(), equipment).toEqual(antes); expect(flecha()).toBeNull();
+      v.rerender(ver(despues)); expect(barra()).toEqual(sin);
+      v.rerender(ver(peso)); fireEvent.click(disco(10));
+      expect(opciones()).toEqual(['0', '1', 'Todos']); elegir('1');
+      expect(barra()).toEqual(antes); expect(flecha()).toBeTruthy(); expect(limites()).toEqual({ 10: 1 });
+      fireEvent.click(disco(10)); expect(within(fila()).getByRole('button', { name: '1' }).className).toContain('!bg-ic-text'); fireEvent.click(document.body);
+      v.rerender(ver(despues)); expect(barra(), equipment).toEqual([25, 10, 5, 5]);
+    }
   });
   it('la fila se cierra al elegir, al tocar el mismo disco, al tocar fuera y al cambiar el peso', () => {
     const v = draw();
@@ -55,7 +71,7 @@ describe('DiscPanel', () => {
     expect(screen.getByText('En un extremo')).toBeTruthy(); expect(screen.getByTestId('load-landmine')).toBeTruthy();
     const barra = () => [...screen.getByTestId('barra-discos').querySelectorAll('[data-plate]')].map((e) => Number(e.dataset.plate));
     expect(barra()).toEqual([25, 25, 25, 25]);
-    fireEvent.click(disco(25)); expect(fila().getAttribute('aria-label')).toBe('De 25, hoy'); expect(opciones()).toEqual(['0', '1', '2', '3', 'Todos']);
+    fireEvent.click(disco(25)); expect(fila().getAttribute('aria-label')).toBe('De 25, hoy'); expect(opciones()).toEqual(['0', '1', '2', '3', '4', 'Todos']);
     elegir('3'); expect(barra()).toEqual([25, 25, 25, 20, 5]);
     fireEvent.click(disco(25)); elegir('1'); expect(barra()).toEqual([25, 20, 20, 20, 15]);
     draw({ equipment: 'landmine', weight: '0.3' }); expect(screen.getByRole('status')).toBeTruthy(); expect(cercanos()).toEqual(['2,5']);
@@ -153,6 +169,19 @@ describe('en la vista nueva', () => {
       await atras(); expect(fila()).toBeNull(); expect(panel()).toBeTruthy();
       await atras(); expect(screen.queryByRole('dialog', { name: 'Teclado' })).toBeNull();
     } finally { delete window.CloseWatcher; useDesignStore.setState({ newDesign: false }); }
+  });
+
+  it('un RPE sin anotar (0) se ve «—», con y sin el campo activo; el valor guardado no cambia', async () => {
+    const set = { id: 's', type: 'normal', weight: '110', reps: '5', rpe: 0, completed: false };
+    a = await boot({ routine: { name: 'T', exercises: [{ id: 'e', name: 'Press', equipment: 'barbell', sets: [set] }] }, view: 'new', props: { inventory, barWeight: 20 } });
+    await openPad();
+    const { useSessionStore } = await import('../src/stores/sessionStore.js');
+    const guardado = () => useSessionStore.getState().session.exercises[0].sets[0].rpe;
+    const visto = () => field('rpe').querySelector('[data-value]').textContent;
+    const antes = guardado();
+    expect(visto()).toBe('—'); await press(field('rpe')); expect(visto()).toBe('—'); expect(guardado()).toBe(antes);
+    fireEvent.keyDown(window, { key: '8' }); await a.settle(); expect(visto()).toBe('8'); expect(String(guardado())).toBe('8');
+    expect(screen.getByRole('dialog', { name: 'Teclado' })).toBeTruthy();
   });
 
   it.each(['smith', 'dumbbell', 'machine', 'cable', 'kettlebell', 'band', 'bodyweight', null])('%s: sin ícono', async (equipment) => {

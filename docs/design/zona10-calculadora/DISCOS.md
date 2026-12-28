@@ -17,7 +17,7 @@ Lo encendido y apagado **queda guardado** en el `inventory` de siempre, con `set
 
 ## 2. Límite de ese rato
 Hay discos, pero están ocupados.
-- Tocar un disco de la barra lo marca y muestra, debajo del dibujo, «De 25 por lado, hoy»: 0, los números menores que los puestos, y **Todos**. Con más de tres números, sin el texto, para que quepa en una fila (el nombre queda en `aria-label`); como máximo 0 y los cuatro más altos.
+- Tocar un disco de la barra lo marca y muestra, debajo del dibujo, «De 25 por lado, hoy»: 0 hasta los puestos, y **Todos** (con un 10 puesto: 0 · 1 · Todos). Elegir los que ya están puestos no cambia el dibujo, pero deja el límite para los pesos siguientes. Con un límite puesto, su número sale marcado. Si el texto no cabe, «De 25, hoy». Con más de tres números, sin el texto, para que quepa en una fila (el nombre queda en `aria-label`); como máximo 0 y los cuatro más altos.
 - La fila se cierra al escribir, al tocar fuera y con «atrás».
 - Se borra tras 6 horas sin usar la calculadora.
 - En la pantalla principal no hay lista de límites. Solo un **punto volt junto a «Discos»** cuando existe alguno en la unidad en uso. En la hoja, ese disco lleva «×N» y aparece «Quitar límites».

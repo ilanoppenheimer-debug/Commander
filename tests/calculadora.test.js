@@ -92,7 +92,7 @@ describe('límite de ese rato', () => {
     mount(); escribe('142,5');
     fireEvent.click(limitar('25'));
     expect(limitar('25').getAttribute('aria-pressed')).toBe('true');
-    expect(opciones()).toEqual(['0', '1', 'Todos']);
+    expect(opciones()).toEqual(['0', '1', '2', 'Todos']);
     expect(fila().textContent).toContain('De 25 por lado, hoy');
     elegir('1');
     expect(fila()).toBeNull();
@@ -108,7 +108,7 @@ describe('límite de ese rato', () => {
   it('con más de tres números, sin el texto: como máximo 0 y los cuatro más altos', () => {
     mount(); escribe('420');
     fireEvent.click(screen.getByRole('button', { name: 'Limitar disco de 25 kg, 8 iguales' })); // no caben de a uno: ×8
-    expect(opciones()).toEqual(['0', '4', '5', '6', '7', 'Todos']);
+    expect(opciones()).toEqual(['0', '5', '6', '7', '8', 'Todos']);
     expect(screen.queryByText('De 25 por lado, hoy')).toBeNull();
   });
   it('la fila se cierra al escribir, al tocar fuera y al abrir la barra; elegir 0 quita el disco', () => {
