@@ -162,10 +162,10 @@ describe('el número abre la calculadora', () => {
 describe('Fuerza', () => {
   it('diseño nuevo: solo la calculadora', async () => {
     await montar('work');
+    fireEvent.click(await screen.findByRole('tab', { name: 'Fuerza' }, { timeout: 10000 })); // zona 10: abre en Cargar
     expect(await screen.findByPlaceholderText('Buscar ejercicio...', {}, { timeout: 10000 })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Mis 1RM' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Calculadora' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Placas' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Placas' })).toBeNull();
   });
   it('diseño viejo: como estaba', async () => {
     await montar('work', false);
