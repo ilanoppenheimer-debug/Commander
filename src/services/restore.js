@@ -10,6 +10,7 @@ import { clearAllTimedSetTimers } from '../utils/timedSetTimerStorage';
 import { recargarApp } from '../utils/recargar';
 import { fmtShortDay, fmtShortDayTime } from '../utils/dateFormat';
 import { logger } from './logger';
+import { LOCAL_MARKS_TO_REPEAT } from './migrationMarks';
 
 let enCurso = false;
 /** Solo para tests: en la app, tras restaurar el candado dura hasta la recarga. */
@@ -71,6 +72,8 @@ export const restaurar = async ({ leer, confirmar, conservar, alEscribir }) => {
       return { estado: e?.aMedias ? 'a-medias' : 'fallo', error: String(e), copiaId: copia.id };
     }
     listo = true;
+    // Solo si salió bien: esas migraciones repasan lo restaurado al recargar.
+    try { LOCAL_MARKS_TO_REPEAT.forEach((k) => localStorage.removeItem(k)); } catch { /* sin almacenamiento: no hay marcas */ }
     // Cronómetros de la sesión que ya no está (si el respaldo no trae ajustes, la sesión en curso sigue y los suyos también).
     if (Array.isArray(backup.data.settings)) { clearRestTimerStorage(); clearAllTimedSetTimers(); }
     recargarApp();

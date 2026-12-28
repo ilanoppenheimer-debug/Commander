@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'fs';
 import path from 'path';
-import { SETTINGS_MARKS, LOCAL_MARKS, MARKS_TO_REPEAT } from '../src/services/migrationMarks.js';
+import { SETTINGS_MARKS, LOCAL_MARKS, MARKS_TO_REPEAT, LOCAL_MARKS_TO_REPEAT } from '../src/services/migrationMarks.js';
 import { isExcludedSetting } from '../src/services/backupSecrets.js';
 
 // Preferencias y datos que no son marcas.
@@ -59,5 +59,6 @@ describe('marcas de migración: una sola lista', () => {
   it('se repiten las que repasan datos; la de fases antiguas no (duplicaría bloques)', () => {
     expect([...MARKS_TO_REPEAT].sort()).toEqual(['addNotesFieldsMigratedV1', 'backfillBlock2ABlockIdsV1', 'cleanupResidualBlocksV1', 'muscleGroupsMigratedV1',
       'reviewUndoV1', 'routinesDedupeV1', 'sanitizedInvalidSets_v1', 'taxonomyV1']);
+    expect([...LOCAL_MARKS_TO_REPEAT].sort()).toEqual(['MIGRATED_ROUTINE_IDS_V2', 'ironcmdr_mainlift_tags_v1']); // la del almacenamiento antiguo no
   });
 });

@@ -336,3 +336,56 @@ describe('rotación', () => {
     expect((await db.backups.where('trigger').equals('pre-block-close').toArray()).map((x) => x.id)).toEqual(pre);
   });
 });
+
+describe('marcas de localStorage: se repiten solo tras una restauración que termina bien', () => {
+  const MARCAS = ['MIGRATED_ROUTINE_IDS_V2', 'ironcmdr_mainlift_tags_v1'];
+  const marcar = () => { for (const k of [...MARCAS, 'MIGRATED_TO_DEXIE_V1']) localStorage.setItem(k, k === MARCAS[1] ? 'done' : '1'); };
+  const marcas = () => MARCAS.map((k) => localStorage.getItem(k));
+
+  it('con éxito se borran las dos; la del almacenamiento antiguo y la de fases antiguas se quedan', async () => {
+    const { b } = await respaldoA(); marcar();
+    await restaurarYa(sin(b, 'settings'));
+    expect(marcas()).toEqual([null, null]);
+    expect(localStorage.getItem('MIGRATED_TO_DEXIE_V1')).toBe('1');
+    const { LOCAL_MARKS, SETTINGS_MARKS } = await import('../src/services/migrationMarks.js');
+    expect(LOCAL_MARKS.MIGRATED_TO_DEXIE_V1).toBe('conservar'); expect(SETTINGS_MARKS.legacyModesMigratedV2).toBe('conservar');
+  });
+  it.each([
+    ['cancelar', async (b) => restaurarYa(b, { confirmar: async () => false }), 'cancelado'],
+    ['respaldo inválido', async (b) => restaurarYa(sin(b, 'history')), 'invalido'],
+    ['copia fallida', async (b) => { vi.spyOn(db.backups, 'add').mockRejectedValue(new Error('lleno')); return restaurarYa(b); }, 'sin-copia'],
+    ['fallo de la base (revertida)', async (b) => { vi.spyOn(db.blocks, 'bulkPut').mockRejectedValue(new Error('falló')); return restaurarYa(b); }, 'fallo'],
+  ])('%s: las marcas quedan como estaban', async (_, correr, estado) => {
+    const { b } = await respaldoA(); marcar();
+    expect((await correr(b)).estado).toBe(estado);
+    expect(marcas()).toEqual(['1', 'done']);
+  });
+
+  it('al recargar, lo de un respaldo antiguo se migra; la etiqueta puesta a mano se conserva y repetirlo da lo mismo', async () => {
+    const { fixHardcodedRoutineIds } = await import('../src/db/migrations.js');
+    const { migrateMainLiftTags } = await import('../src/db/migrations/migrateMainLiftTags.js');
+    const { getExerciseMeta } = await import('../src/constants/exerciseMetadata.js');
+    await sembrarA();
+    await db.routines.put({ routineId: 'routine-1', id: 'routine-1', name: 'ANTIGUA', exercises: [] });
+    localStorage.setItem('ironCmdrExMeta', JSON.stringify({
+      'Peso Muerto': {},
+      Sentadilla: { defaultTag: 'accessory', tagOverride: true, tagAssignedBy: 'user-manual' },
+      'Press Banca': { defaultTag: null, tagOverride: true, tagAssignedBy: 'user-manual' }, // «sin etiqueta», a mano
+      'press banca': {},
+    }));
+    const b = await svc.createBackup();
+    await sembrarB(); marcar();
+    await restaurarYa(b);
+    const arrancar = async () => { await fixHardcodedRoutineIds(); migrateMainLiftTags(); };
+    await arrancar();
+    expect(getExerciseMeta('Peso Muerto').defaultTag).toBe('main_lift');
+    expect(getExerciseMeta('Sentadilla').defaultTag).toBe('accessory');
+    expect(getExerciseMeta('Press Banca').defaultTag ?? null).toBeNull();
+    const ids = (await db.routines.toArray()).map((r) => r.routineId);
+    expect(ids).not.toContain('routine-1'); expect(ids).toHaveLength(2);
+    const una = await foto();
+    localStorage.removeItem(MARCAS[0]); localStorage.removeItem(MARCAS[1]);
+    await arrancar();
+    expect(await foto()).toBe(una);
+  });
+});

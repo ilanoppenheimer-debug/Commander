@@ -22,11 +22,14 @@ export const SETTINGS_MARKS = Object.freeze({
   reviewDismissedV1: 'conservar',
 });
 
-// Marcas en localStorage. No se tocan al restaurar.
+// Marcas en localStorage. Las de `repetir` se borran tras CUALQUIER restauración que termine bien: no viajan en el respaldo, así que
+// sin esto lo restaurado de un respaldo antiguo quedaba sin migrar. Las dos solo completan lo que falta.
 export const LOCAL_MARKS = Object.freeze({
   MIGRATED_TO_DEXIE_V1: 'conservar',       // importa el almacenamiento antiguo del teléfono: repetirla lo traería encima
-  MIGRATED_ROUTINE_IDS_V2: 'conservar',
-  ironcmdr_mainlift_tags_v1: 'conservar',
+  MIGRATED_ROUTINE_IDS_V2: 'repetir',
+  ironcmdr_mainlift_tags_v1: 'repetir',
 });
 
-export const MARKS_TO_REPEAT = Object.freeze(Object.keys(SETTINGS_MARKS).filter((k) => SETTINGS_MARKS[k] === 'repetir'));
+const toRepeat = (marks) => Object.freeze(Object.keys(marks).filter((k) => marks[k] === 'repetir'));
+export const MARKS_TO_REPEAT = toRepeat(SETTINGS_MARKS);
+export const LOCAL_MARKS_TO_REPEAT = toRepeat(LOCAL_MARKS);
