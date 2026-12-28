@@ -126,9 +126,9 @@ describe('el número abre la calculadora', () => {
     await irAProgreso();
     const numero = screen.getByTestId('numero').textContent;
     click(screen.getByRole('button', { name: `Calcular series de trabajo con ${numero}` }));
-    expect(within(calc()).getByPlaceholderText('Buscar ejercicio...').value).toBe('Sentadilla');
-    expect(within(calc()).getByText('1RM estimado').nextElementSibling.textContent).toBe(`${numero}kg`);
-    expect(within(calc()).getByText(/Series de trabajo/)).toBeTruthy();
+    expect(within(calc()).getByRole('heading', { name: 'Sentadilla' })).toBeTruthy();
+    expect(within(calc()).getByTestId('uno-rm').textContent).toBe(numero);
+    expect(within(calc()).getByTestId('tabla')).toBeTruthy();
     escape();
     expect(calc()).toBeNull();
     expect(screen.getByRole('button', { name: 'Sentadilla' }).getAttribute('aria-pressed')).toBe('true');
@@ -140,8 +140,8 @@ describe('el número abre la calculadora', () => {
     curvaDe('Curl');
     const numero = enSobre().getByTestId('numero').textContent;
     click(enSobre().getByTestId('numero').closest('button'));
-    expect(within(calc()).getByText('Ejercicio · mancuerna')).toBeTruthy();
-    expect(within(calc()).getByText('1RM estimado').nextElementSibling.textContent).toBe(`${numero}kg`);
+    expect(within(calc()).getByTestId('rotulo-1rm').textContent).toBe('1RM estimado, kg · Mancuerna');
+    expect(within(calc()).getByTestId('uno-rm').textContent).toBe(numero);
     escape();
     expect(calc()).toBeNull(); expect(sobre()).not.toBeNull();
   });
@@ -163,7 +163,7 @@ describe('Fuerza', () => {
   it('diseño nuevo: solo la calculadora', async () => {
     await montar('work');
     fireEvent.click(await screen.findByRole('tab', { name: 'Fuerza' }, { timeout: 10000 })); // zona 10: abre en Cargar
-    expect(await screen.findByPlaceholderText('Buscar ejercicio...', {}, { timeout: 10000 })).toBeTruthy();
+    expect(await screen.findByTestId('fuerza', {}, { timeout: 10000 })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Mis 1RM' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Placas' })).toBeNull();
   });

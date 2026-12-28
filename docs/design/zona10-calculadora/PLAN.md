@@ -2,7 +2,7 @@
 
 **Estado: aprobado por Ilan (27 diciembre 2026), sin implementar.** Mockups: `discos.png` y `fuerza.png` (datos inventados). Solo con «Diseño nuevo»; con el viejo, 0 diff.
 
-> **Los puntos 1 (Cargar) y 3 (Sumar) los reemplaza [`DISCOS.md`](DISCOS.md)** (aprobado el 28 diciembre 2026, mockup `discos.png`). El cálculo (punto 2) se mantiene.
+> **Los puntos 1 (Cargar) y 3 (Sumar) los reemplaza [`DISCOS.md`](DISCOS.md)** (aprobado el 28 diciembre 2026, mockup `discos.png`). El cálculo (punto 2) se mantiene. **El punto 4 (Fuerza) lo reemplaza [`FUERZA.md`](FUERZA.md).**
 
 Lo que más se usa es armar la barra. Por eso la pantalla abre en los discos, con un solo nivel de pestañas: **Cargar · Sumar · Fuerza**. En la barra inferior pasa a llamarse «Calculadora», con ícono de calculadora.
 
@@ -48,6 +48,8 @@ Se tocan los discos que se ven puestos **en un lado** y da el total.
 - «Barra N» es la misma de Cargar. Al tocarla, el teclado ocupa el lugar de los botones, con LISTO.
 
 ## 4. Fuerza
+
+> Reemplazado por [`FUERZA.md`](FUERZA.md) (mockup `fuerza.png`). Queda como historia.
 - Arriba, el **1RM estimado**; debajo **KG · REPS · RPE**; debajo la tabla: 1, 2, 3, 4, 5, 6, 8, 10 y 12 reps por @7, @8, @9 y @10. Entera, sin deslizar.
 - La tabla es ayuda visual rápida: cuatro columnas. **Tocar el encabezado** alterna con @7,5 · @8,5 · @9,5.
 - En blanco, la celda de la serie escrita, si está en la tabla.

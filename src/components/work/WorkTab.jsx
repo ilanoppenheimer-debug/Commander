@@ -13,7 +13,7 @@ export default function WorkTab({ workSubTab, setWorkSubTab, platesSubTab, setPl
   if (useNewDesign()) { // zona 10: otra pantalla; la de abajo queda como estaba
     return (
       <ErrorBoundary FallbackComponent={ErrorFallback}>
-        <CalculadoraNew history={history} barUnit={barUnit} barWeight={barWeight} inventory={inventory} setInventory={setInventory} globalIncrementOverrides={globalIncrementOverrides} />
+        <CalculadoraNew barUnit={barUnit} barWeight={barWeight} inventory={inventory} setInventory={setInventory} globalIncrementOverrides={globalIncrementOverrides} />
       </ErrorBoundary>
     );
   }

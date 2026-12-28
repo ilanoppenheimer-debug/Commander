@@ -219,14 +219,6 @@ describe('Sumar', () => {
   });
 });
 
-describe('Fuerza', () => {
-  it('es la calculadora de 1RM de hoy, sin «Mis 1RM»', () => {
-    mount(); tab('Fuerza');
-    expect(screen.getByText('Reps')).toBeTruthy(); expect(screen.getByText('RPE (opcional)')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Mis 1RM' })).toBeNull();
-  });
-});
-
 describe('memoria', () => {
   it('cambiar de pestaña conserva el peso y la barra', () => {
     const v = mount(); escribe('80'); v.unmount(); mount();
