@@ -14,6 +14,8 @@ export const calculatorInitial = () => ({
   usadaEn: 0,
   puestos: [], // Sumar: [{ id, weight, unit }]
   unidadDiscos: null,
+  fuerza: { kg: '', reps: '', rpe: '' }, // la serie escrita en Fuerza
+  medios: false, // @7,5 · @8,5 · @9,5
 });
 
 export const useCalculatorStore = create((set) => ({

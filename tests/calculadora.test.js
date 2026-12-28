@@ -29,6 +29,8 @@ const escribe = (txt) => [...txt].forEach((t) => fireEvent.click(within(screen.g
 const barra = () => [...screen.getByTestId('barra-discos').querySelectorAll('[data-plate]')].map((e) => Number(e.dataset.plate));
 const peso = () => screen.getByTestId('peso-objetivo').textContent;
 const textoBarra = () => screen.getByTestId('barra-peso').textContent;
+const editando = () => screen.queryByTestId('numero-barra');
+const abrirBarra = () => fireEvent.click(screen.getByTestId('barra-peso'));
 const limitar = (p) => screen.getAllByRole('button', { name: `Limitar disco de ${p} kg` }).at(-1);
 const fila = () => screen.queryByRole('group', { name: /por lado, hoy/ });
 const opciones = () => within(fila()).getAllByRole('button').map((b) => b.textContent);
@@ -113,8 +115,8 @@ describe('límite de ese rato', () => {
     mount(); escribe('142,5');
     fireEvent.click(limitar('25')); escribe('0'); expect(fila()).toBeNull();
     escribe(''); tap('Borrar'); fireEvent.click(limitar('10')); fireEvent.click(screen.getByTestId('unidad')); expect(fila()).toBeNull();
-    fireEvent.click(limitar('10')); fireEvent.click(screen.getByTestId('barra-peso')); expect(fila()).toBeNull();
-    fireEvent.click(screen.getByTestId('barra-peso'));
+    fireEvent.click(limitar('10')); abrirBarra(); expect(fila()).toBeNull();
+    tap('LISTO');
     fireEvent.click(limitar('10')); elegir('0');
     expect(barra()).not.toContain(10);
   });
@@ -127,14 +129,44 @@ describe('límite de ese rato', () => {
 });
 
 describe('barra', () => {
-  it('se escribe aquí (30), con 20 · 15 · 10 · 0 en la fila', () => {
-    mount(); escribe('130');
-    fireEvent.click(screen.getByTestId('barra-peso'));
-    expect(screen.getAllByTestId('barra-rapida').map((e) => e.textContent)).toEqual(['20', '15', '10', '0']);
-    escribe('30');
-    expect(textoBarra()).toBe('Barra 30');
+  it('57 en Cargar: el número grande es el de la barra, con la fila 20 · 15 · 10 · 0 y LISTO; el total no cambia', () => {
+    mount(); escribe('157');
+    abrirBarra();
+    expect(screen.queryByTestId('peso-objetivo')).toBeNull();
+    expect(screen.queryByTestId('paso')).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Discos/ })).toBeNull();
+    expect(screen.getByText('Peso de la barra o máquina, kg')).toBeTruthy();
+    expect(screen.getByTestId('fila-extra').textContent).toBe('2015100LISTO');
+    expect(editando().textContent).toBe('20');
+    escribe('57');
+    expect(editando().textContent).toBe('57');
+    expect(editando().className).toContain('text-volt');
     expect(barra()).toEqual([25, 25]);
-    expect(peso()).toBe('130');
+    expect(screen.queryByRole('button', { name: /^Limitar/ })).toBeNull(); // los discos no se tocan
+    tap('LISTO');
+    expect(editando()).toBeNull();
+    expect(peso()).toBe('157');
+    expect(textoBarra()).toBe('Barra 57 ▾');
+    abrirBarra(); escribe('30'); tap('LISTO'); // el primer dígito reemplaza
+    expect(textoBarra()).toBe('Barra 30 ▾');
+    expect(peso()).toBe('157');
+  });
+  it('57 y 30 en Sumar: el total se recalcula con la barra', () => {
+    mount(); tab('Sumar'); tap('Agregar disco de 25 kg');
+    for (const [v, total] of [['57', '107'], ['30', '80']]) {
+      abrirBarra();
+      expect(screen.queryByTestId('total-suma')).toBeNull();
+      expect(screen.queryByTestId('botones-discos')).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Sacar/ })).toBeNull();
+      escribe(v);
+      expect(editando().textContent).toBe(v);
+      tap('LISTO');
+      expect(screen.getByTestId('total-suma').textContent).toBe(total);
+      expect(textoBarra()).toBe(`Barra ${v} ▾`);
+    }
+  });
+  it('una barra rápida pone ese peso y el dígito siguiente lo reemplaza', () => {
+    mount(); abrirBarra(); tap('15'); expect(editando().textContent).toBe('15'); escribe('8'); expect(editando().textContent).toBe('8');
   });
   it('al cambiar de unidad, 20 kg = 45 lb y 15 kg = 35 lb, en los dos sentidos; otra se convierte como siempre', () => {
     for (const [kg, lb] of [[20, '45'], [15, '35'], [30, '66,14']]) {
@@ -151,44 +183,39 @@ describe('barra', () => {
 });
 
 describe('Sumar', () => {
-  it('solo los anillos de los discos que hay; uno apagado ya puesto sigue en la barra', () => {
+  it('sin «Discos ▾»; solo los anillos de los discos que hay; uno apagado en Cargar ya puesto sigue en la barra', () => {
     mount(); tab('Sumar');
+    expect(screen.queryByRole('button', { name: /^Discos/ })).toBeNull();
     expect(anillos()).toEqual(['25', '20', '15', '10', '5', '2,5', '1,25']);
     expect(screen.queryByRole('button', { name: 'Vaciar' })).toBeNull();
     tap('Agregar disco de 25 kg');
-    abrirHoja(); fireEvent.click(disco('25')); listo();
+    tab('Cargar'); abrirHoja(); fireEvent.click(disco('25')); listo(); tab('Sumar');
     expect(anillos()).not.toContain('25');
     expect(barra()).toEqual([25]);
     expect(screen.getByTestId('total-suma').textContent).toBe('70');
     tap('Vaciar'); expect(screen.getByTestId('total-suma').textContent).toBe('20');
   });
-  it('mezcla kg y lb: total en la unidad de Equipo y la equivalencia solo entonces', () => {
+  it('«Usar lb» / «Usar kg» mezcla sin borrar lo puesto; la equivalencia solo entonces', () => {
     mount(); tab('Sumar');
     tap('Agregar disco de 25 kg'); tap('Agregar disco de 25 kg');
     expect(screen.getByTestId('total-otra').textContent).toBe('');
-    abrirHoja(); tap('lb'); listo();
+    tap('Usar lb');
     expect(screen.getByTestId('total-otra').textContent).toBe('');
     tap('Agregar disco de 45 lb');
     expect(screen.getByTestId('total-suma').textContent).toBe('160,8');
     expect(screen.getByTestId('total-otra').textContent).toBe('= 354,6 lb');
     tap('Sacar disco de 45 lb');
     expect(screen.getByTestId('total-suma').textContent).toBe('120');
+    tap('Usar kg');
+    expect(barra()).toEqual([25, 25]);
   });
   it('la barra va en la unidad de Equipo aunque Cargar esté en la otra', () => {
     mount(); abrirHoja(); tap('lb'); listo(); tab('Sumar');
     expect(textoBarra()).toBe('Barra 20 ▾');
     expect(screen.getByTestId('unidad').textContent).toBe('kg');
-    fireEvent.click(screen.getByTestId('barra-peso')); escribe('15'); tap('LISTO');
+    abrirBarra(); escribe('15'); tap('LISTO');
     tab('Cargar');
     expect(textoBarra()).toBe('Barra 35 ▾');
-  });
-});
-
-describe('Fuerza', () => {
-  it('es la calculadora de 1RM de hoy, sin «Mis 1RM»', () => {
-    mount(); tab('Fuerza');
-    expect(screen.getByText('Reps')).toBeTruthy(); expect(screen.getByText('RPE (opcional)')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Mis 1RM' })).toBeNull();
   });
 });
 
@@ -218,7 +245,7 @@ describe('persistencia', () => {
     await db.open(); const antes = await todo();
     const set = vi.fn(); localStorage.setItem = set;
     mount(); abrirHoja(); tap('lb'); tap('kg'); listo();
-    escribe('142,5'); fireEvent.click(limitar('25')); elegir('1'); fireEvent.click(screen.getByTestId('barra-peso')); escribe('30');
+    escribe('142,5'); fireEvent.click(limitar('25')); elegir('1'); abrirBarra(); escribe('30'); tap('LISTO');
     tab('Sumar'); tap('Agregar disco de 10 kg'); tab('Fuerza'); tab('Cargar');
     expect(setInventory).not.toHaveBeenCalled();
     expect(set).not.toHaveBeenCalled();
@@ -263,21 +290,18 @@ describe('persistencia', () => {
 });
 
 describe('«atrás»', () => {
-  it('cierra primero la hoja, después la edición de la barra o la fila del disco', () => {
+  const conAtras = () => {
     let watcher = null;
     window.CloseWatcher = class { constructor() { watcher = this; } destroy() { watcher = null; } };
     vi.useFakeTimers();
-    mount();
-    const atras = () => { act(() => { vi.advanceTimersByTime(1); }); act(() => { watcher.onclose(); }); };
-    const editando = () => screen.getByTestId('barra-peso').getAttribute('aria-pressed');
-    fireEvent.click(screen.getByTestId('barra-peso')); abrirHoja();
-    atras();
-    expect(hoja()).toBeNull(); expect(editando()).toBe('true');
-    atras();
-    expect(editando()).toBe('false');
-    fireEvent.click(limitar('25'));
-    atras();
-    expect(fila()).toBeNull();
+    return () => { act(() => { vi.advanceTimersByTime(1); }); act(() => { watcher.onclose(); }); };
+  };
+  it('cierra la hoja; en la barra, vuelve al total; y cierra la fila del disco', () => {
+    const atras = conAtras(); mount();
+    abrirHoja(); atras(); expect(hoja()).toBeNull();
+    abrirBarra(); atras(); expect(editando()).toBeNull(); expect(peso()).toBe('100');
+    fireEvent.click(limitar('25')); atras(); expect(fila()).toBeNull();
+    tab('Sumar'); abrirBarra(); atras(); expect(editando()).toBeNull(); expect(screen.getByTestId('total-suma')).toBeTruthy();
     delete window.CloseWatcher;
   });
 });

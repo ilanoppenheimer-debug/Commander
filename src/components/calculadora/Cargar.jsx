@@ -8,18 +8,20 @@ import { Teclado, escribir } from './Teclado';
 import { BarraDiscos } from './BarraDiscos';
 import { FilaDiscos } from './FilaDiscos';
 import { HojaDiscos } from './HojaDiscos';
-import { BARRAS, barraEn, PASTILLA, NUMERO, BLOQUE_NUMERO, tamanoNumero, DIBUJO } from './comun';
+import { useBarraEdicion, NumeroBarra, FilaBarra } from './BarraEdicion';
+import { PASTILLA, NUMERO, BLOQUE_NUMERO, tamanoNumero, DIBUJO } from './comun';
 
 const PASO = 'shrink-0 w-14 h-12 rounded-full border border-ic-line font-cond font-extrabold text-lg text-ic-muted tabular-nums';
 
-export function Cargar({ inventory, setInventory, barWeight, barUnit, globalIncrementOverrides }) {
+// Sin `setInventory` (Cargar abierto encima de Progreso) no hay «Discos ▾». `capa`: la del «atrás» de lo que se abre aquí.
+export function Cargar({ inventory, setInventory, barWeight, barUnit, globalIncrementOverrides, capa = 40 }) {
   const s = useCalculatorStore();
   const unit = s.unit ?? (barUnit === 'lb' ? 'lb' : 'kg');
-  const [enBarra, setEnBarra] = useState(false);
+  const edicion = useBarraEdicion({ unit, barWeight, barUnit, capa }); // bajo la hoja (47)
   const [marcado, setMarcado] = useState(null); // disco de la barra que se está limitando: { p, i }
   const [hoja, setHoja] = useState(false);
   const [nuevo, setNuevo] = useState(true); // el primer dígito reemplaza lo que había
-  useAtras(() => { setEnBarra(false); setMarcado(null); }, { capa: 40, activo: enBarra || marcado != null }); // bajo la hoja (47)
+  useAtras(() => setMarcado(null), { capa, activo: marcado != null });
   useEffect(() => { // tocar fuera cierra la fila del disco
     if (!marcado) return undefined;
     const fuera = (e) => { if (!e.target.closest?.('[data-fila-limite],[data-plate]')) setMarcado(null); };
@@ -27,7 +29,7 @@ export function Cargar({ inventory, setInventory, barWeight, barUnit, globalIncr
     return () => document.removeEventListener('click', fuera);
   }, [marcado]);
 
-  const barra = barraEn(unit, s.barra, barWeight, barUnit);
+  const { barra, abierta: enBarra } = edicion;
   const stock = inventory?.[unit] ?? {};
   const limites = s.limites[unit] ?? {};
   // Hay o no hay: cada disco que está en Equipo se supone de sobra, salvo que tenga un límite de este rato.
@@ -45,17 +47,14 @@ export function Cargar({ inventory, setInventory, barWeight, barUnit, globalIncr
     });
     setMarcado(null);
   };
-  const ponerPeso = (v) => { s.usar({ peso: String(v) }); setNuevo(true); setMarcado(null); setEnBarra(false); };
-  const escribirBarra = (v) => s.usar({ barra: { valor: v, unit } });
-  const valorBarra = enBarra && !nuevo && s.barra?.unit === unit ? s.barra.valor : String(barra);
+  const ponerPeso = (v) => { s.usar({ peso: String(v) }); setNuevo(true); setMarcado(null); edicion.cerrar(); };
 
+  // Tocar una tecla también cierra la fila del disco: es tocar fuera.
   const tecla = (t) => {
-    if (enBarra) escribirBarra(escribir(valorBarra, t, nuevo)); else s.usar((st) => ({ peso: escribir(st.peso, t, nuevo) }));
-    setNuevo(false); // la fila del disco se cierra sola: tocar una tecla es tocar fuera
+    if (enBarra) edicion.tecla(t); else { s.usar((st) => ({ peso: escribir(st.peso, t, nuevo) })); setNuevo(false); }
   };
-  const borrar = () => { if (enBarra) escribirBarra(valorBarra.slice(0, -1)); else s.usar((st) => ({ peso: st.peso.slice(0, -1) })); setNuevo(false); };
-  const vaciar = () => { if (enBarra) escribirBarra(''); else s.usar({ peso: '' }); setNuevo(false); };
-  const enfocarBarra = (on) => { setEnBarra(on); setMarcado(null); setNuevo(true); };
+  const borrar = () => { if (enBarra) edicion.borrar(); else { s.usar((st) => ({ peso: st.peso.slice(0, -1) })); setNuevo(false); } };
+  const vaciar = () => { if (enBarra) edicion.vaciar(); else { s.usar({ peso: '' }); setNuevo(false); } };
 
   const paso = getIncrementsFor('weight', 'barbell', null, globalIncrementOverrides).small;
   const puestos = marcado ? (lado || []).filter((p) => p === marcado.p).length : 0;
@@ -69,23 +68,26 @@ export function Cargar({ inventory, setInventory, barWeight, barUnit, globalIncr
 
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-1">
-      <div className={`${BLOQUE_NUMERO} justify-between gap-2 px-2 [@media(max-width:340px)]:px-0`}>
-        {boton(-paso, '−')}
-        <button type="button" data-testid="peso-objetivo" aria-label={`Peso ${coma(s.peso) || 'vacío'} ${unit}`} onClick={() => enfocarBarra(false)} className={`flex-1 min-w-0 min-h-11 ${NUMERO}`} style={tamanoNumero(coma(s.peso), 'clamp(176px, calc(100vw - 188px), 196px)')}>
-          {coma(s.peso)}
-        </button>
-        {boton(paso, '+')}
-      </div>
-
-      <FilaDiscos unit={unit} barra={valorBarra} enBarra={enBarra} onBarra={() => enfocarBarra(!enBarra)} conLimites={Object.keys(limites).length > 0} onDiscos={() => { setMarcado(null); setHoja(true); }} />
+      {enBarra ? <NumeroBarra edicion={edicion} /> : (
+        <>
+          <div className={`${BLOQUE_NUMERO} justify-between gap-2 px-2 [@media(max-width:340px)]:px-0`}>
+            {boton(-paso, '−')}
+            <button type="button" data-testid="peso-objetivo" aria-label={`Peso ${coma(s.peso) || 'vacío'} ${unit}`} onClick={() => setNuevo(true)} className={`flex-1 min-w-0 min-h-11 ${NUMERO}`} style={tamanoNumero(coma(s.peso), 'clamp(176px, calc(100vw - 188px), 196px)')}>
+              {coma(s.peso)}
+            </button>
+            {boton(paso, '+')}
+          </div>
+          <FilaDiscos unit={unit} barra={edicion.valor} onBarra={() => { setMarcado(null); setNuevo(true); edicion.abrir(); }} conLimites={Object.keys(limites).length > 0} onDiscos={setInventory && (() => { setMarcado(null); setHoja(true); })} />
+        </>
+      )}
 
       <div data-testid="dibujo" className={DIBUJO}>
         {lado ? (
-          <BarraDiscos discos={lado.map((weight) => ({ weight, unit }))} unit={unit} rotulo="Limitar" marcado={marcado?.i} onTocar={(d) => { setEnBarra(false); setMarcado(marcado?.i === d.i ? null : { p: d.weight, i: d.i }); }} />
+          <BarraDiscos discos={lado.map((weight) => ({ weight, unit }))} unit={unit} rotulo="Limitar" marcado={marcado?.i} onTocar={enBarra ? undefined : (d) => setMarcado(marcado?.i === d.i ? null : { p: d.weight, i: d.i })} />
         ) : (
           <div className="h-full flex flex-col items-center justify-center gap-2">
             <p role="status" className="text-sm text-ic-muted">No se arma con estos discos</p>
-            <div className="flex gap-2">
+            <div className={`flex gap-2 ${enBarra ? 'invisible' : ''}`}>
               {[cercanos.abajo, cercanos.arriba].filter((v) => v != null).map((v) => (
                 <button key={v} type="button" data-testid="peso-cercano" onClick={() => ponerPeso(v)} className="h-11 min-w-[96px] px-4 rounded-full border border-ic-line font-cond font-extrabold text-xl text-ic-text">{coma(v)}</button>
               ))}
@@ -96,11 +98,7 @@ export function Cargar({ inventory, setInventory, barWeight, barUnit, globalIncr
 
       {/* Casi siempre vacía; guarda su lugar para que nada salte. */}
       <div data-testid="fila-extra" className="shrink-0 h-[46px] flex items-center justify-center">
-        {enBarra && (
-          <div className="w-full grid grid-cols-4 gap-2 px-2">
-            {BARRAS[unit].map((v) => <button key={v} type="button" data-testid="barra-rapida" className={PASTILLA} onClick={() => { escribirBarra(v); setNuevo(true); }}>{v}</button>)}
-          </div>
-        )}
+        {enBarra && <FilaBarra edicion={edicion} />}
         {!enBarra && marcado && puestos > 0 && (
           <div data-fila-limite role="group" aria-label={`De ${coma(marcado.p)} por lado, hoy`} className="flex items-center justify-center gap-2 [@media(max-width:340px)]:gap-1">
             {opciones.length <= 3 && <span aria-hidden="true" className="min-w-0 mr-1 text-[13px] leading-tight text-ic-muted">De {coma(marcado.p)} por lado, hoy</span>}
