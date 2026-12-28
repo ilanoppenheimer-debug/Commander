@@ -88,7 +88,10 @@ describe('portada y menú, diseño nuevo', () => {
     await montar();
     click(boton(/PEGAR RUTINA/)); await screen.findByRole('dialog', { name: 'Pegar rutina' });
     cleanup();
-    await montar({ menu: false }); click(screen.getByTestId('bloque')); await screen.findByRole('heading', { name: 'Reporte de bloque' }); expect(screen.getByText('Bloque 6A — Resiliencia')).toBeTruthy();
+    await montar({ menu: false }); click(screen.getByTestId('bloque'));
+    await screen.findByRole('dialog', { name: '6A · Resiliencia' }); // zona 11: la hoja del bloque, no el reporte del diseño viejo
+    await waitFor(() => expect(boton('COPIAR REPORTE').disabled).toBe(false));
+    click(boton('Opciones del bloque')); click(boton('Ver reporte'));
     expect(screen.getByRole('textbox').value).toContain('## Sesiones por tipo');
     cleanup();
     await montar({ menu: false }); click(boton('Configuración')); await screen.findByText('Descanso fuera de la app');
@@ -196,13 +199,13 @@ describe('barra inferior, diseño nuevo', () => {
   const nav = () => screen.getByRole('navigation', { name: 'Secciones' });
   const botones = () => within(nav()).getAllByRole('button');
 
-  it('sin sesión: cuatro íconos y el botón central en todas las pestañas, del mismo alto que en sesión; el encabezado de siempre solo en Bloques', async () => {
+  it('sin sesión: cuatro íconos y el botón central en todas las pestañas, del mismo alto que en sesión; sin el encabezado viejo', async () => {
     await montar({ menu: false });
-    for (const t of ['Historial', 'Bloques', 'Calculadora', 'Ahora']) {
+    for (const t of ['Historial', 'Progreso', 'Calculadora', 'Ahora']) {
       click(within(nav()).getByRole('button', { name: t }));
-      expect(botones().map((b) => b.getAttribute('aria-label'))).toEqual(['Ahora', 'Historial', 'Bloques', 'Calculadora', 'Iniciar entrenamiento']);
+      expect(botones().map((b) => b.getAttribute('aria-label'))).toEqual(['Ahora', 'Historial', 'Progreso', 'Calculadora', 'Iniciar entrenamiento']);
       for (const b of botones().slice(0, 4)) { expect(b.className).toContain('h-[52px]'); expect(b.textContent).toBe(''); }
-      expect(!!screen.queryByText('Iron Cmdr')).toBe(t === 'Bloques'); // Historial y Calculadora van sin él (zonas 6 y 10)
+      expect(screen.queryByText('Iron Cmdr')).toBeNull();
     }
     click(boton('Iniciar entrenamiento')); click(boton('ENTRENAMIENTO LIBRE'));
     expect(nav().dataset.testid).toBe('bottom-nav-compact');

@@ -72,7 +72,7 @@ const guardada = async () => JSON.stringify(await getSetting('activeSession'));
 describe('botón central sin sesión: el menú INICIAR', () => {
   it('abre desde cualquier pestaña; «atrás» y ✕ la cierran sin cambiar de pestaña', async () => {
     await montar();
-    for (const t of ['Historial', 'Bloques', 'Calculadora', 'Ahora']) {
+    for (const t of ['Historial', 'Progreso', 'Calculadora', 'Ahora']) {
       click(tab(t));
       expect(abrirHoja()).toBeTruthy();
       for (const texto of [/^COPIAR CONTEXTO/, /^PEGAR RUTINA/, /^ENTRENAMIENTO LIBRE/, /^Plantillas \(1\)/]) expect(enHoja().getByRole('button', { name: texto })).toBeTruthy();
@@ -158,7 +158,7 @@ describe('con una sesión en curso nada la reemplaza', () => {
   });
 
   it('un intento rechazado desde otra pestaña lleva a la abierta', async () => {
-    await montar(); await iniciarEnCurso(); click(tab('Bloques')); expect(enSesion()).toBe(false);
+    await montar(); await iniciarEnCurso(); click(tab('Progreso')); expect(enSesion()).toBe(false);
     act(() => { store().startSession(null); });
     expect(enSesion()).toBe(true); expect(store().session.name).toBe('PIERNA');
   });
@@ -218,7 +218,7 @@ describe('salir, volver y recargar', () => {
   it('por cada pestaña y de vuelta: la serie, el descanso y lo escrito siguen; no se escribe nada de la sesión', async () => {
     const antes = await preparar(); expect(antes.reloj).toBeTruthy();
     const put = vi.spyOn(db.settings, 'put');
-    for (const t of ['Ahora', 'Historial', 'Bloques', 'Calculadora']) {
+    for (const t of ['Ahora', 'Historial', 'Progreso', 'Calculadora']) {
       click(tab(t)); expect(enSesion()).toBe(false);
       const volver = screen.getByTestId('volver-sesion');
       expect(within(volver).getByTestId('nav-rest-time').textContent).toMatch(/^[12]:\d\d$/);
@@ -242,10 +242,10 @@ describe('salir, volver y recargar', () => {
   it('la alarma de descanso se ve y se apaga desde otra pestaña', async () => {
     await montar(); await iniciarEnCurso();
     act(() => { window.dispatchEvent(new CustomEvent('iron-cmdr:start-rest-timer', { detail: { seconds: 1, exerciseName: 'Sentadilla' } })); });
-    click(tab('Bloques'));
+    click(tab('Progreso'));
     const alarma = await screen.findByRole('alertdialog', { name: 'Descanso terminado' }, { timeout: 5000 });
     click(within(alarma).getByRole('button', { name: 'APAGAR' }));
-    expect(screen.queryByRole('alertdialog')).toBeNull(); expect(enSesion()).toBe(false); expect(tab('Bloques').getAttribute('aria-current')).toBe('page');
+    expect(screen.queryByRole('alertdialog')).toBeNull(); expect(enSesion()).toBe(false); expect(tab('Progreso').getAttribute('aria-current')).toBe('page');
   }, 20000);
 });
 

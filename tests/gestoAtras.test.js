@@ -67,7 +67,7 @@ describe('pestañas', () => {
   it('en la primera no hay watcher (sale de la app); en otra, «atrás» vuelve a la primera', async () => {
     await montar();
     expect(await watchers()).toBe(0);
-    for (const nombre of ['Historial', 'Bloques', 'Calculadora']) {
+    for (const nombre of ['Historial', 'Progreso', 'Calculadora']) {
       click(tab(nombre)); await unWatcher(); expect(await watchers()).toBe(1);
       await atrasTocado();
       expect(enAhora()).toBe(true);
@@ -341,7 +341,7 @@ describe('hojas del Historial', () => {
     click(boton('Filtrar'));
     await atrasTocado();
     expect(dialogo('Filtrar')).toBeNull(); expect(enAhora()).toBe(false);
-    click(screen.getByRole('tab', { name: /Progreso/ }));
+    click(tab('Progreso'));
     click(screen.getByRole('button', { name: /Otros/ }));
     expect(dialogo('Ejercicios')).toBeTruthy();
     await atrasTocado();

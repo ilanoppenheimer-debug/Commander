@@ -136,11 +136,9 @@ describe('historial en pantalla', () => {
     await montar();
     click(boton('Filtrar')); click(enHoja('1 año')); click(enHoja('Ver 5 sesiones'));
     buscar('legs'); expect(filas()).toHaveLength(2);
-    click(screen.getByRole('tab', { name: 'Progreso' }));
+    click(screen.getByRole('button', { name: 'Progreso' }));
     expect(filas()).toHaveLength(0); expect(screen.getAllByText('Sentadilla').length).toBeGreaterThan(0);
     click(boton('Ahora')); click(boton('Historial'));
-    expect(screen.getByRole('tab', { name: 'Progreso' }).getAttribute('aria-selected')).toBe('true');
-    click(screen.getByRole('tab', { name: 'Sesiones' }));
     expect(filas()).toHaveLength(2); expect(screen.getByTestId('aplicados').textContent).toContain('1 año');
   });
 

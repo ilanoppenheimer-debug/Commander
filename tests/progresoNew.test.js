@@ -171,14 +171,14 @@ describe('en la app', () => {
   };
   it('abrir el detalle y volver deja el mismo ejercicio y lista; también al cambiar de pestaña', async () => {
     await montar();
-    click(await screen.findByRole('tab', { name: 'Progreso' }, { timeout: 10000 }));
+    click(await screen.findByRole('button', { name: 'Progreso' }, { timeout: 10000 }));
     await screen.findByRole('group', { name: 'Ejercicio' });
     otro('Press Banca'); click(boton('Mejores'));
     click(screen.getAllByTestId('fila')[0]);
     click(await screen.findByRole('button', { name: 'Volver' }));
     expect(boton('Press Banca').getAttribute('aria-pressed')).toBe('true');
     expect(boton('Mejores').getAttribute('aria-pressed')).toBe('true');
-    click(screen.getByRole('tab', { name: 'Sesiones' })); click(screen.getByRole('tab', { name: 'Progreso' }));
+    click(screen.getByRole('button', { name: 'Historial' })); click(screen.getByRole('button', { name: 'Progreso' }));
     expect(boton('Press Banca').getAttribute('aria-pressed')).toBe('true');
   });
   it('con el diseño viejo no está', async () => {

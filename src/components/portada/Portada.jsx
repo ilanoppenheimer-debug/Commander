@@ -9,6 +9,7 @@ import { escalera } from '../../utils/marcas';
 import { resumenListo, calcularResumen, textoMarca, textoAntes, coma } from '../../utils/portada';
 import { redondo } from '../../utils/progresoData';
 import { shortBlockName } from '../routines/rutinasText';
+import { BloqueHoja } from '../blocks/BloqueHoja';
 
 // El resumen del historial se calcula después de pintar, para no atrasar la apertura, y se guarda en memoria.
 function useResumen(history, cargando) {
@@ -28,9 +29,10 @@ function useResumen(history, cargando) {
 
 // Primera pestaña del diseño nuevo (docs/design/zona8-ahora/PLAN.md, sección 2): lo levantado. Entrenar es del botón central.
 // `tapado`: hay algo que va debajo de las hojas (el editor de una sesión); las hojas esperan sin dibujarse.
-export default function Portada({ activeBlocks, history, cargando = false, barWeight, barUnit = 'kg', inventory, tapado = false, onOpenSettings, onOpenBlockReport, onOpenSession, onProgreso }) {
+export default function Portada({ activeBlocks, history, cargando = false, barWeight, barUnit = 'kg', inventory, tapado = false, onOpenSettings, onVerSesiones, onOpenSession, onProgreso }) {
   const resumen = useResumen(history, cargando);
   const [hoja, setHoja] = useState(null); // nombre del levantamiento, 'marcas' o null
+  const [bloque, setBloque] = useState(null); // id del bloque con su hoja abierta
   const barra = barUnit === 'kg' ? Number(barWeight) : 20; // la portada habla siempre en kg
   const stock = inventory?.kg;
   const total = resumen?.total;
@@ -47,7 +49,7 @@ export default function Portada({ activeBlocks, history, cargando = false, barWe
       {activeBlocks.map((block) => {
         const n = history.filter((s) => Array.isArray(s.blockIds) && s.blockIds.includes(block.id)).length;
         return (
-          <button key={block.id} type="button" onClick={() => onOpenBlockReport(block)} data-testid="bloque" className="w-full min-h-[34px] flex items-center gap-[9px] text-left text-sm">
+          <button key={block.id} type="button" onClick={() => setBloque(block.id)} data-testid="bloque" className="w-full min-h-[34px] flex items-center gap-[9px] text-left text-sm">
             <span className="h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ backgroundColor: block.color || '#475569' }} />
             <span className="flex-1 min-w-0 truncate">{shortBlockName(block.name)}</span>
             <span className="shrink-0 whitespace-nowrap text-[13px] text-ic-muted">{block.sessionsTarget ? `${n}/${block.sessionsTarget}` : `Sesión ${n}`}</span>
@@ -95,6 +97,7 @@ export default function Portada({ activeBlocks, history, cargando = false, barWe
       </div>
 
       {!tapado && abierto && <HojaLevantamiento levantamiento={abierto} barra={barra} stock={stock} onClose={() => setHoja(null)} onOpenSession={onOpenSession} onProgreso={onProgreso} />}
+      {!tapado && bloque && <BloqueHoja key={bloque} id={bloque} history={history} onClose={() => setBloque(null)} onVerSesiones={onVerSesiones} />}
       {!tapado && hoja === 'marcas' && resumen && <HojaMarcas marcas={resumen.marcas} onClose={() => setHoja(null)} onOpenSession={onOpenSession} />}
     </div>
   );

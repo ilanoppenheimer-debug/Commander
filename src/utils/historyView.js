@@ -1,7 +1,8 @@
 // Pestaña Historial del diseño nuevo (zona 6, H2): filtros, grupos por semana/mes y los ejercicios que se ofrecen. Todo puro.
 import { sameExercise, buildDisplayNameIndex, normalizeExerciseName } from './exerciseName';
 
-export const SIN_FILTROS = { exercise: '', period: 'all', sort: 'newest' };
+// `block` es el de «Ver sus sesiones» (zona 11): temporal, no se guarda.
+export const SIN_FILTROS = { exercise: '', period: 'all', sort: 'newest', block: '' };
 export const PERIODOS = [['all', 'Todo'], ['block', 'Este bloque'], ['3m', '3 meses'], ['year', '1 año']];
 export const ORDENES = [['newest', 'Más reciente'], ['oldest', 'Más antigua']];
 const DIAS_PERIODO = { '3m': 90, year: 365 };
@@ -16,11 +17,12 @@ export const coincide = (session, busqueda) => {
   return !q || plano(session.name).includes(q) || (session.exercises || []).some((ex) => plano(ex?.name).includes(q));
 };
 
-export const filtrarSesiones = (history, { search = '', exercise = '', period = 'all', sort = 'newest' } = {}, { activeBlockIds = [], now = Date.now() } = {}) => {
+export const filtrarSesiones = (history, { search = '', exercise = '', period = 'all', sort = 'newest', block = '' } = {}, { activeBlockIds = [], now = Date.now() } = {}) => {
   // «Este bloque» sin bloque activo (se cerró con el filtro puesto) no esconde nada.
   const porBloque = period === 'block' && activeBlockIds.length > 0;
   const dias = DIAS_PERIODO[period];
   return history.filter((s) => coincide(s, search)
+    && (!block || (s.blockIds || []).includes(block))
     && (!exercise || (s.exercises || []).some((ex) => sameExercise(ex?.name, exercise)))
     && (!porBloque || (s.blockIds || []).some((id) => activeBlockIds.includes(id)))
     && (!dias || !s.completedAt || now - tiempo(s) <= dias * DIA))

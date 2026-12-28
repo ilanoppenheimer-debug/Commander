@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, ListFilter, X } from 'lucide-react';
 import ProgresoNew from './ProgresoNew';
 import { SheetFrame } from '../session-new/SheetFrame';
+import { BloquesPantalla } from '../blocks/BloquesPantalla';
+import { TOQUE_DE_BARRA } from '../../utils/toqueDeBarra';
+import { shortBlockName } from '../routines/rutinasText';
 import { SIN_FILTROS, PERIODOS, ORDENES, filtrarSesiones, agrupar, fechaFila, nombresDeEjercicios, favoritosDe1RM } from '../../utils/historyView';
 import { getTracked1RM, hasAnyTracked1RMSelection, getExerciseMeta } from '../../constants/exerciseMetadata';
 import { isComparable1RMEquipment } from '../../constants/gymConstants';
@@ -10,7 +13,6 @@ import { useAtras, atrasManda } from '../../utils/atras';
 
 // Historial del diseño nuevo (zona 6, H2): sesiones agrupadas, buscador y hoja «Filtrar». El modo, la búsqueda y los filtros viven
 // en App (sobreviven al cambio de pestaña); el detalle es un modal encima, así la lista conserva su posición.
-const MODOS = [['log', 'Sesiones'], ['stats', 'Progreso']];
 const chip = (on) => `min-h-[44px] px-[17px] rounded-full border-[1.5px] text-sm font-semibold ${on ? 'bg-ic-text text-ic-bg border-ic-text' : 'border-ic-line text-ic-muted'}`;
 const rotulo = 'text-[11px] font-semibold tracking-[0.12em] uppercase text-ic-muted';
 
@@ -87,12 +89,20 @@ function Fila({ session, color, onOpen }) {
   );
 }
 
-export default function HistoryNew({ history, blocksById, activeBlockIds, mode, setMode, search, setSearch, filtros, setFiltros, onOpenSession, onOpenSettings, onStartTraining, progreso, setProgreso, onAviso, barUnit }) {
+export default function HistoryNew({ history, blocksById, activeBlockIds, mode, search, setSearch, filtros, setFiltros, onOpenSession, onOpenSettings, onStartTraining, progreso, setProgreso, onAviso, barUnit }) {
   const [hoja, setHoja] = useState(false);
+  const [bloques, setBloques] = useState(false);
+  // La lista deja la barra a la vista: tocar una pestaña la cierra.
+  useEffect(() => {
+    const cerrar = () => setBloques(false);
+    window.addEventListener(TOQUE_DE_BARRA, cerrar);
+    return () => window.removeEventListener(TOQUE_DE_BARRA, cerrar);
+  }, []);
   const sesiones = useMemo(() => filtrarSesiones(history, { search, ...filtros }, { activeBlockIds }), [history, search, filtros, activeBlockIds]);
   const grupos = useMemo(() => agrupar(sesiones), [sesiones]);
   const periodo = filtros.period === 'block' && activeBlockIds.length === 0 ? 'all' : filtros.period;
   const aplicados = [
+    filtros.block ? shortBlockName(blocksById.get(filtros.block)?.name) || 'Bloque' : null,
     filtros.exercise || null,
     periodo !== 'all' ? PERIODOS.find(([id]) => id === periodo)?.[1] : null,
     filtros.sort !== 'newest' ? ORDENES.find(([id]) => id === filtros.sort)?.[1] : null,
@@ -100,26 +110,24 @@ export default function HistoryNew({ history, blocksById, activeBlockIds, mode, 
   // El color de la fase: solo si la sesión es de un bloque (con dos, elegir uno sería inventar).
   const color = (s) => (s.blockIds?.length === 1 ? blocksById.get(s.blockIds[0])?.color : undefined);
 
-  // Título y pestañas; Progreso pone a la derecha del título su botón de enviar.
+  // Historial y Progreso tienen cada uno su pestaña en la barra: aquí solo va el título, con su botón a la derecha.
   const cabecera = (accion = null) => (
-    <>
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="font-cond font-extrabold text-[32px] leading-none uppercase">Historial</h1>
-        {accion}
-      </div>
-      <div role="tablist" className="mt-4 flex gap-1 rounded-xl bg-ic-surface p-1">
-        {MODOS.map(([id, label]) => (
-          <button key={id} type="button" role="tab" aria-selected={mode === id} onClick={() => setMode(id)} className={`flex-1 min-h-[40px] rounded-lg text-sm font-semibold ${mode === id ? 'bg-ic-text text-ic-bg' : 'text-ic-muted'}`}>{label}</button>
-        ))}
-      </div>
-    </>
+    <div className="flex min-h-[28px] items-center justify-between gap-2">
+      <h1 className="font-cond font-extrabold text-[32px] leading-none uppercase">{mode === 'stats' ? 'Progreso' : 'Historial'}</h1>
+      {accion}
+    </div>
+  );
+
+  const verSesiones = (id) => { setSearch(''); setFiltros({ ...SIN_FILTROS, block: id }); setBloques(false); };
+  const aBloques = (
+    <button type="button" onClick={() => setBloques(true)} className="-my-2 -mr-2 min-h-[44px] min-w-[44px] px-2 text-[15px] font-semibold text-ic-muted">Bloques</button>
   );
 
   return (
     <div className="mx-auto max-w-[480px] px-[18px] pt-4">
       {mode === 'stats' ? (
         <ProgresoNew history={history} barUnit={barUnit} cabecera={cabecera} vista={progreso} setVista={setProgreso} onOpenSession={onOpenSession} onAviso={onAviso} />
-      ) : cabecera()}
+      ) : cabecera(aBloques)}
 
       {mode === 'stats' ? null : history.length === 0 ? (
         <div className="py-16 space-y-3 text-center">
@@ -161,6 +169,7 @@ export default function HistoryNew({ history, blocksById, activeBlockIds, mode, 
           ))}
         </>
       )}
+      {bloques && <BloquesPantalla blocksById={blocksById} history={history} onClose={() => setBloques(false)} onVerSesiones={verSesiones} />}
       {hoja && <HojaFiltrar history={history} search={search} filtros={{ ...filtros, period: periodo }} activeBlockIds={activeBlockIds} onApply={(f) => { setFiltros(f); setHoja(false); }} onClose={() => setHoja(false)} />}
     </div>
   );

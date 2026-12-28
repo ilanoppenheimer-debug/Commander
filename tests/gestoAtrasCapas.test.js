@@ -302,11 +302,11 @@ describe('en la app', () => {
     await montar();
     const rutina = { name: 'PIERNA', exercises: [{ id: 1, name: 'Sentadilla', equipment: 'barbell', sets: [{ id: 's1', weight: 100, reps: 5, completed: false }] }] };
     await act(async () => { sessions.useSessionStore.getState().startSession(rutina); });
-    click(screen.getByRole('button', { name: /^Bloques$/i }));
+    click(screen.getByRole('button', { name: /^Progreso$/i }));
     act(() => { window.dispatchEvent(new CustomEvent('iron-cmdr:start-rest-timer', { detail: { seconds: 1 } })); });
     await screen.findByRole('alertdialog', { name: 'Descanso terminado' }, { timeout: 4000 });
     await atras();
     expect(screen.queryByRole('alertdialog', { name: 'Descanso terminado' })).toBeNull();
-    expect(screen.getByText('Bloques activos')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'Progreso' })).toBeTruthy();
   }, 15000);
 });
