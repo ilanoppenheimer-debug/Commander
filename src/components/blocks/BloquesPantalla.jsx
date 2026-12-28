@@ -4,6 +4,7 @@ import { agruparBloques, conteoCorto, fechasDeBloque, sesionesPorBloque } from '
 import { shortBlockName } from '../routines/rutinasText';
 import { Pantalla } from '../history/Pantalla';
 import { BloqueHoja } from './BloqueHoja';
+import { BloqueForm } from './BloqueForm';
 
 // La lista de bloques, encima de Historial (docs/design/zona11-bloques/PLAN.md §3). Solo lee.
 const rotulo = 'text-[11px] font-semibold tracking-[0.12em] uppercase text-ic-muted';
@@ -27,6 +28,7 @@ function Fila({ block, sesiones, grande, onOpen }) {
 export function BloquesPantalla({ blocksById, history, onClose, onVerSesiones }) {
   const [hoja, setHoja] = useState(null); // id del bloque
   const [archivados, setArchivados] = useState(false);
+  const [creando, setCreando] = useState(false);
   const cuenta = useMemo(() => sesionesPorBloque(history), [history]);
   const grupos = useMemo(() => agruparBloques([...blocksById.values()], cuenta), [blocksById, cuenta]);
   const filas = (lista, grande) => <ul>{lista.map((b) => <Fila key={b.id} block={b} sesiones={cuenta.get(b.id) || 0} grande={grande} onOpen={setHoja} />)}</ul>;
@@ -36,7 +38,10 @@ export function BloquesPantalla({ blocksById, history, onClose, onVerSesiones })
 
   return (
     <>
-      <Pantalla label="Bloques" testid="pantalla-bloques" onClose={onClose}>
+      <Pantalla
+        label="Bloques" testid="pantalla-bloques" onClose={onClose}
+        accion={<button type="button" onClick={() => setCreando(true)} className="min-h-[44px] pl-3 text-[15px] font-semibold">+ Nuevo</button>}
+      >
         <h1 className="font-cond font-extrabold text-[32px] leading-none uppercase">Bloques</h1>
         {blocksById.size === 0 && <p className="py-16 text-center text-sm text-ic-muted">Sin bloques</p>}
         {seccion('En curso', grupos.active, true)}
@@ -53,6 +58,7 @@ export function BloquesPantalla({ blocksById, history, onClose, onVerSesiones })
         )}
         <div className="h-4" />
       </Pantalla>
+      {creando && <BloqueForm onClose={() => setCreando(false)} />}
       {hoja && <BloqueHoja key={hoja} id={hoja} history={history} onClose={() => setHoja(null)} onVerSesiones={onVerSesiones} />}
     </>
   );

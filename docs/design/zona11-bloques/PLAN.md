@@ -1,6 +1,6 @@
 # Zona 11 — Bloques sale de la barra, Progreso entra
 
-**Aprobado por Ilan (28 diciembre 2026), sin implementar.** Mockup: `bloques.png` (datos inventados; la línea de la barra inferior queda como hoy). Solo con «Diseño nuevo»; con el viejo, 0 diff.
+**Aprobado por Ilan (28 diciembre 2026), implementado.** Mockup: `bloques.png` (datos inventados; la línea de la barra inferior queda como hoy). Solo con «Diseño nuevo»; con el viejo, 0 diff.
 
 **Por qué:** Ilan casi no abre Bloques. Los crea y cierra el Coach al importar, y lo que manda es el Contexto. El bloque en curso ya se ve en «Ahora».
 
@@ -33,7 +33,10 @@ Se abre desde la lista **y desde el bloque de «Ahora»** (hoy ahí se abre el r
 - **COPIAR REPORTE** (volt): el texto de `generateBlockReport`, tal cual. Al copiar, «✓ COPIADO». Si copiar falla, se abre el texto.
 - **Ver sus sesiones:** va a Historial filtrado por ese bloque. El filtro se ve como los demás («6A · Intensificación · Limpiar») y no se guarda.
 - Sin sesiones: no aparece ninguno de los dos.
-- **⋯:** Ver reporte · Editar · Activar, Pausar o Reanudar · Completar · Archivar o Borrar. Según el estado, con las mismas funciones, confirmaciones y respaldo previo de hoy.
+- **⋯:** Ver reporte · Editar · Activar, Pausar o Reanudar · Completar · Repetir bloque · Archivar o Borrar. Según el estado, con las mismas funciones, confirmaciones y respaldo previo de hoy.
+  - **Repetir bloque** (como «Clonar» hoy): confirma, crea un borrador con los mismos parámetros y abre su edición. El original no cambia.
+  - **Completar confirma siempre** con diseño nuevo. Sin plantillas: «¿Completar el bloque?», botón «Completar». Con plantillas: la confirmación de hoy (lista y «Completar y archivar»). No dice que sea irreversible: restaurar el respaldo «Antes de cerrar un bloque» (Ajustes → Datos) lo deshace, junto con todo lo registrado después.
+  - **Archivar o Borrar:** el texto sale de `previewBlockDelete`. Un archivado al que «Archivar» no le haría nada no lo ofrece.
 
 ## 5. Crear y editar
 Los mismos campos y reglas de hoy, con el estilo nuevo, salvo el **color**: no se ofrece. Al editar, el color guardado no cambia; al crear, el que ya pone el tipo elegido.

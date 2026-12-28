@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronRight, X } from 'lucide-react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../db/database';
-import { activateBlock, pauseBlock, resumeBlock, completeBlock, previewBlockClose, previewBlockDelete, smartDeleteBlock } from '../../db/blocks';
+import { activateBlock, pauseBlock, resumeBlock, completeBlock, previewBlockClose, previewBlockDelete, smartDeleteBlock, cloneBlock } from '../../db/blocks';
 import { generateBlockReport } from '../../utils/blockReport';
 import { conteoLargo, fechasDeBloque, rangosDeBloque } from '../../utils/bloquesVista';
 import { plural } from '../../utils/plural';
@@ -12,6 +12,7 @@ import { SheetFrame } from '../session-new/SheetFrame';
 import { Hoja, opcion } from '../history/Hoja';
 import { ReportSheet } from '../history/ReportSheet';
 import { useConfirm } from '../ui/ConfirmDialog';
+import { BloqueForm } from './BloqueForm';
 
 // La hoja de un bloque (docs/design/zona11-bloques/PLAN.md §4). Se abre desde la lista y desde «Ahora». Abrirla no escribe
 // nada: las acciones llaman a las funciones de db/blocks.js, con las confirmaciones de siempre.
@@ -47,9 +48,10 @@ function Contenido({ block, history, onClose, onVerSesiones }) {
   const [abierto, setAbierto] = useState(null); // { texto, original, falloCopia }
   const [copiado, setCopiado] = useState(false);
   const [error, setError] = useState('');
+  const [editando, setEditando] = useState(null); // 'este' o el borrador recién repetido
   const ocupado = useRef(false);
   const encima = useRef(false);
-  encima.current = menu || !!abierto;
+  encima.current = menu || !!abierto || !!editando;
   const sesiones = history.filter((s) => Array.isArray(s.blockIds) && s.blockIds.includes(block.id)).length;
   const reporte = useReporte(sesiones > 0 ? block : null, history);
   const listo = !!reporte?.texto;
@@ -102,6 +104,15 @@ function Contenido({ block, history, onClose, onVerSesiones }) {
     if (ok) await completeBlock(block.id);
   }); };
 
+  const repetir = () => { setMenu(false); hacer(async () => {
+    if (!(await confirm({
+      title: '¿Crear un bloque nuevo?', message: `«${block.name}»: crea un borrador con los mismos parámetros. El original no cambia.`,
+      confirmLabel: 'Crear bloque', capa: CONFIRMA,
+    }))) return;
+    const copia = await cloneBlock(block.id);
+    if (copia) setEditando(copia);
+  }); };
+
   const quitar = () => { setMenu(false); hacer(async () => {
     const { action, routines } = await previewBlockDelete(block.id);
     const archive = action === 'archive';
@@ -128,10 +139,12 @@ function Contenido({ block, history, onClose, onVerSesiones }) {
   const hayQuitar = borrado && !(estado === 'archived' && borrado === 'archive');
   const acciones = [
     sesiones > 0 && ['Ver reporte', () => { setMenu(false); if (listo) setAbierto({ texto: reporte.texto, original: reporte.texto }); }, !listo],
+    ['Editar', () => { setMenu(false); setEditando('este'); }],
     estado === 'draft' && ['Activar', () => cambiar(activateBlock)],
     estado === 'active' && ['Pausar', () => cambiar(pauseBlock)],
     estado === 'paused' && ['Reanudar', () => cambiar(resumeBlock)],
     (estado === 'active' || estado === 'paused') && ['Completar', completar],
+    ['Repetir bloque', repetir],
     hayQuitar && [borrado === 'archive' ? 'Archivar' : 'Borrar', quitar],
   ].filter(Boolean);
 
@@ -164,6 +177,10 @@ function Contenido({ block, history, onClose, onVerSesiones }) {
         <Hoja titulo={nombre} onClose={() => setMenu(false)}>
           {acciones.map(([rotulo, accion, inactiva]) => <button key={rotulo} type="button" onClick={accion} disabled={inactiva} className={`${opcion} disabled:opacity-40`}>{rotulo}</button>)}
         </Hoja>
+      )}
+      {editando && (
+        // De un bloque repetido se vuelve a donde se estaba antes de su hoja: el borrador ya está en la lista.
+        <BloqueForm block={editando === 'este' ? block : editando} sesiones={editando === 'este' ? sesiones : 0} onClose={() => { setEditando(null); if (editando !== 'este') onClose(); }} />
       )}
       {abierto && (
         <ReportSheet
