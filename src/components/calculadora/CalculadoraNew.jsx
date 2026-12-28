@@ -28,7 +28,7 @@ export default function CalculadoraNew({ history, barUnit, barWeight, inventory,
         ))}
       </div>
       {tab === 'cargar' && <Cargar inventory={inventory} setInventory={setInventory} barWeight={barWeight} barUnit={barUnit} globalIncrementOverrides={globalIncrementOverrides} />}
-      {tab === 'sumar' && <Sumar inventory={inventory} setInventory={setInventory} barWeight={barWeight} barUnit={barUnit} />}
+      {tab === 'sumar' && <Sumar inventory={inventory} barWeight={barWeight} barUnit={barUnit} />}
       {tab === 'fuerza' && <div className="-mx-4"><StrengthCalculator history={history} barUnit={barUnit} /></div>}
     </div>
   );

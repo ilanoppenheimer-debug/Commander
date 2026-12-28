@@ -27,15 +27,16 @@ export function BarraDiscos({ discos, unit, onTocar, rotulo, marcado }) {
     return () => window.removeEventListener('resize', medir);
   }, []);
   const grupos = agrupar(discos, ancho);
+  const Disco = onTocar ? 'button' : 'span';
   const porDisco = Math.min(46, grupos.length ? ancho / grupos.length - 3 : 46);
   return (
     <div ref={caja} data-testid="barra-discos" className="relative h-full -mx-4 flex items-center overflow-hidden">
       <span aria-hidden="true" className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-2 bg-ic-line" />
       <span aria-hidden="true" className="relative ml-10 mr-1 w-2 h-[34%] rounded-sm bg-ic-faint" />
       {grupos.map((d) => (
-        <button // toda la altura del dibujo, para que los chicos también se puedan tocar
-          key={d.i} type="button" data-plate={d.weight} data-unit={d.unit} onClick={() => onTocar(d)}
-          aria-label={`${rotulo} disco de ${coma(d.weight)} ${d.unit}${d.n > 1 ? `, ${d.n} iguales` : ''}`}
+        <Disco // toda la altura del dibujo, para que los chicos también se puedan tocar
+          key={d.i} data-plate={d.weight} data-unit={d.unit}
+          {...(onTocar ? { type: 'button', onClick: () => onTocar(d), 'aria-label': `${rotulo} disco de ${coma(d.weight)} ${d.unit}${d.n > 1 ? `, ${d.n} iguales` : ''}` } : {})}
           className="relative h-full py-1.5 shrink-0 mr-[3px] flex items-center"
           aria-pressed={marcado === undefined || marcado === null ? undefined : marcado === d.i}
           style={{ width: porDisco }}
@@ -45,7 +46,7 @@ export function BarraDiscos({ discos, unit, onTocar, rotulo, marcado }) {
             {d.unit !== unit && <span className="text-[10px]">{d.unit}</span>}
             {d.n > 1 && <span className="text-[11px]">×{d.n}</span>}
           </span>
-        </button>
+        </Disco>
       ))}
     </div>
   );
