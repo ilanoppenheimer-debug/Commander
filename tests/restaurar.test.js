@@ -208,8 +208,8 @@ describe('la confirmación', () => {
   it('compara Ahora y Respaldo (fecha y sesiones) y dice cuántas menos hay', async () => {
     const { b } = await respaldoA();
     const t = await texto({ ...b, timestamp: '2026-12-20T18:40:00' });
-    expect(t).toMatch(/Ahora: 3 sesiones · última .*27/);
-    expect(t).toMatch(/Respaldo del .*20.*18:40.*: 2 sesiones · última .*12/);
+    expect(t).toMatch(/Ahora: 3 sesiones · última 27 dic( 2026)?\n/);
+    expect(t).toMatch(/Respaldo del 20 dic( 2026)? 18:40: 2 sesiones · última 12 dic/);
     expect(t).toContain('1 sesión menos que ahora');
     expect(t).not.toContain('sesión en curso');
   });

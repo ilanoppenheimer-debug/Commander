@@ -8,7 +8,7 @@ import { bloquearEscrituras, desbloquearEscrituras } from '../utils/escrituras';
 import { clearRestTimerStorage } from '../utils/restTimerStorage';
 import { clearAllTimedSetTimers } from '../utils/timedSetTimerStorage';
 import { recargarApp } from '../utils/recargar';
-import { fmtDateTime, fmtDate } from '../utils/dateFormat';
+import { fmtShortDay, fmtShortDayTime } from '../utils/dateFormat';
 import { logger } from './logger';
 
 let enCurso = false;
@@ -17,7 +17,7 @@ export const reiniciarRestauracion = () => { enCurso = false; desbloquearEscritu
 
 const ultima = (history) => history.reduce((max, h) => (h?.completedAt && (!max || h.completedAt > max) ? h.completedAt : max), null);
 const sesiones = (n) => `${n} ${n === 1 ? 'sesión' : 'sesiones'}`;
-const linea = (titulo, n, fecha) => `${titulo}: ${sesiones(n)}${fecha ? ` · última ${fmtDate(fecha)}` : ''}`;
+const linea = (titulo, n, fecha) => `${titulo}: ${sesiones(n)}${fecha ? ` · última ${fmtShortDay(fecha)}` : ''}`;
 
 /** El texto de la confirmación: Ahora contra Respaldo, y qué pasa con la sesión en curso. */
 export const resumenDeRestauracion = async (backup) => {
@@ -28,7 +28,7 @@ export const resumenDeRestauracion = async (backup) => {
     'Reemplaza tus datos por este respaldo. Antes se guarda una copia de lo de ahora.',
     '',
     linea('Ahora', actual.length, ultima(actual)),
-    linea(cuando ? `Respaldo del ${fmtDateTime(cuando)}` : 'Respaldo sin fecha', history.length, ultima(history)),
+    linea(cuando ? `Respaldo del ${fmtShortDayTime(cuando)}` : 'Respaldo sin fecha', history.length, ultima(history)),
   ];
   const menos = actual.length - history.length;
   if (menos > 0) lineas.push(`${sesiones(menos)} menos que ahora`);

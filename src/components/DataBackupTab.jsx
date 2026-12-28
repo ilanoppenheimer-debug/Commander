@@ -382,7 +382,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
         <Disclosure title="Automáticos" count={autoBackups.length} testId="auto-backups">
         <div className="bg-slate-800 rounded-xl border border-slate-700 p-4 space-y-3">
           <p className="text-[10px] text-slate-500">
-            Al terminar cada sesión y antes de cada cambio grande. Se guardan los más recientes de cada tipo.
+            Al terminar cada sesión y antes de cada cambio grande. Se guardan los últimos 7 de cada tipo.
           </p>
           {autoBackups.length === 0 ? (
             <p className="text-slate-600 text-sm text-center py-2">Aún no hay.</p>
