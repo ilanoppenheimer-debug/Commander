@@ -256,7 +256,7 @@ function AppMain() {
     { id: 'blocks',   label: 'Bloques',   icon: Layers },
     newDesign ? { id: 'work', label: 'Calculadora', icon: Calculator } : { id: 'work', label: 'Fuerza', icon: TrendingUp },
   ];
-  const barra = useBarraNueva({ nuevo: newDesign, cargando: isMigrating, tabs, activeTab, setActiveTab, historyMode, setHistoryMode, irA });
+  const barra = useBarraNueva({ nuevo: newDesign, cargando: isMigrating, tabs, activeTab, setActiveTab, historyMode, setHistoryMode, irA, setHistoryFiltros, setHistorySearch });
 
   // ── Actions ────────────────────────────────────────────────────────────────
   // Plantilla creada desde una sesión: a Rutinas; con el diseño nuevo, a la portada con INICIAR y Plantillas desplegado.
@@ -422,7 +422,7 @@ function AppMain() {
             activeBlocks={safeActiveBlocks} history={safeHistory} cargando={dbHistory === undefined}
             barWeight={barWeight} barUnit={barUnit} inventory={inventory} tapado={!!editingSession}
             onOpenSettings={() => setShowSettings(true)}
-            onOpenBlockReport={(block) => setReportBlock(block)}
+            onVerSesiones={barra.verSesiones}
             onOpenSession={setDetailSession}
             onProgreso={(l) => setSobreDetalle({ name: l.name, equipment: l.equipment, sesion: null })}
           />

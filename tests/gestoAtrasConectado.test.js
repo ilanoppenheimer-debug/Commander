@@ -23,6 +23,7 @@ const VIEJO = 'solo diseño viejo'; // «atrás» no existe ahí
 const INVENTARIO = {
   'App.jsx': [1, MODAL],
   'components/DataBackupTab.jsx': [1, MODAL],
+  'components/blocks/BloqueHoja.jsx': [1, CONECTADO],
   'components/blocks/BlockCreateModal.jsx': [2, CONECTADO],
   'components/blocks/BlockEditModal.jsx': [2, CONECTADO],
   'components/blocks/BlockReportModal.jsx': [3, CONECTADO],

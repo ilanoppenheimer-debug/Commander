@@ -88,7 +88,10 @@ describe('portada y menú, diseño nuevo', () => {
     await montar();
     click(boton(/PEGAR RUTINA/)); await screen.findByRole('dialog', { name: 'Pegar rutina' });
     cleanup();
-    await montar({ menu: false }); click(screen.getByTestId('bloque')); await screen.findByRole('heading', { name: 'Reporte de bloque' }); expect(screen.getByText('Bloque 6A — Resiliencia')).toBeTruthy();
+    await montar({ menu: false }); click(screen.getByTestId('bloque'));
+    await screen.findByRole('dialog', { name: '6A · Resiliencia' }); // zona 11: la hoja del bloque, no el reporte del diseño viejo
+    await waitFor(() => expect(boton('COPIAR REPORTE').disabled).toBe(false));
+    click(boton('Opciones del bloque')); click(boton('Ver reporte'));
     expect(screen.getByRole('textbox').value).toContain('## Sesiones por tipo');
     cleanup();
     await montar({ menu: false }); click(boton('Configuración')); await screen.findByText('Descanso fuera de la app');

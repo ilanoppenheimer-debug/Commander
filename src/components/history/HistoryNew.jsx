@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, ListFilter, X } from 'lucide-react';
+import { Search, ListFilter, X, ChevronRight } from 'lucide-react';
 import ProgresoNew from './ProgresoNew';
 import { SheetFrame } from '../session-new/SheetFrame';
+import { BloquesPantalla } from '../blocks/BloquesPantalla';
+import { shortBlockName } from '../routines/rutinasText';
 import { SIN_FILTROS, PERIODOS, ORDENES, filtrarSesiones, agrupar, fechaFila, nombresDeEjercicios, favoritosDe1RM } from '../../utils/historyView';
 import { getTracked1RM, hasAnyTracked1RMSelection, getExerciseMeta } from '../../constants/exerciseMetadata';
 import { isComparable1RMEquipment } from '../../constants/gymConstants';
@@ -88,10 +90,12 @@ function Fila({ session, color, onOpen }) {
 
 export default function HistoryNew({ history, blocksById, activeBlockIds, mode, search, setSearch, filtros, setFiltros, onOpenSession, onOpenSettings, onStartTraining, progreso, setProgreso, onAviso, barUnit }) {
   const [hoja, setHoja] = useState(false);
+  const [bloques, setBloques] = useState(false);
   const sesiones = useMemo(() => filtrarSesiones(history, { search, ...filtros }, { activeBlockIds }), [history, search, filtros, activeBlockIds]);
   const grupos = useMemo(() => agrupar(sesiones), [sesiones]);
   const periodo = filtros.period === 'block' && activeBlockIds.length === 0 ? 'all' : filtros.period;
   const aplicados = [
+    filtros.block ? shortBlockName(blocksById.get(filtros.block)?.name) || 'Bloque' : null,
     filtros.exercise || null,
     periodo !== 'all' ? PERIODOS.find(([id]) => id === periodo)?.[1] : null,
     filtros.sort !== 'newest' ? ORDENES.find(([id]) => id === filtros.sort)?.[1] : null,
@@ -107,11 +111,18 @@ export default function HistoryNew({ history, blocksById, activeBlockIds, mode, 
     </div>
   );
 
+  const verSesiones = (id) => { setSearch(''); setFiltros({ ...SIN_FILTROS, block: id }); setBloques(false); };
+  const aBloques = (
+    <button type="button" onClick={() => setBloques(true)} className="-my-2 -mr-2 min-h-[44px] px-2 flex items-center gap-1 text-[15px] font-semibold text-ic-muted">
+      Bloques<ChevronRight size={16} aria-hidden="true" />
+    </button>
+  );
+
   return (
     <div className="mx-auto max-w-[480px] px-[18px] pt-4">
       {mode === 'stats' ? (
         <ProgresoNew history={history} barUnit={barUnit} cabecera={cabecera} vista={progreso} setVista={setProgreso} onOpenSession={onOpenSession} onAviso={onAviso} />
-      ) : cabecera()}
+      ) : cabecera(aBloques)}
 
       {mode === 'stats' ? null : history.length === 0 ? (
         <div className="py-16 space-y-3 text-center">
@@ -153,6 +164,7 @@ export default function HistoryNew({ history, blocksById, activeBlockIds, mode, 
           ))}
         </>
       )}
+      {bloques && <BloquesPantalla blocksById={blocksById} history={history} onClose={() => setBloques(false)} onVerSesiones={verSesiones} />}
       {hoja && <HojaFiltrar history={history} search={search} filtros={{ ...filtros, period: periodo }} activeBlockIds={activeBlockIds} onApply={(f) => { setFiltros(f); setHoja(false); }} onClose={() => setHoja(false)} />}
     </div>
   );
