@@ -3,7 +3,7 @@ import { plateColor, plateSize } from '../../utils/plateDrawing';
 import { coma } from '../../utils/portada';
 
 export const BG = { red: 'bg-int-red text-white', blue: 'bg-int-blue text-white', yellow: 'bg-int-yellow text-ic-bg', green: 'bg-int-green text-white', white: 'bg-ic-text text-ic-bg', grey: 'bg-ic-faint text-white' };
-const COMODO = 26; // px por disco con el número legible de lado a lado
+const COMODO = 47; // px por disco para que se pueda tocar (44) con su separación
 
 // Los iguales y seguidos se juntan («×N») solo cuando no caben de a uno.
 export const agrupar = (discos, ancho) => {
@@ -17,7 +17,7 @@ export const agrupar = (discos, ancho) => {
 };
 
 // Un lado de la barra, con el número en cada disco. Tocar uno llama a `onTocar(disco)`.
-export function BarraDiscos({ discos, unit, onTocar, rotulo }) {
+export function BarraDiscos({ discos, unit, onTocar, rotulo, marcado }) {
   const caja = useRef(null);
   const [ancho, setAncho] = useState(312);
   useLayoutEffect(() => {
@@ -36,11 +36,12 @@ export function BarraDiscos({ discos, unit, onTocar, rotulo }) {
         <button // toda la altura del dibujo, para que los chicos también se puedan tocar
           key={d.i} type="button" data-plate={d.weight} data-unit={d.unit} onClick={() => onTocar(d)}
           aria-label={`${rotulo} disco de ${coma(d.weight)} ${d.unit}${d.n > 1 ? `, ${d.n} iguales` : ''}`}
-          className="relative h-full shrink-0 mr-[3px] flex items-center"
+          className="relative h-full py-1.5 shrink-0 mr-[3px] flex items-center"
+          aria-pressed={marcado === undefined || marcado === null ? undefined : marcado === d.i}
           style={{ width: porDisco }}
         >
-          <span className={`w-full flex flex-col items-center justify-center rounded-md font-cond font-extrabold leading-none ${BG[plateColor(d.weight, d.unit)]}`} style={{ height: `${plateSize(d.weight, d.unit).h}%` }}>
-            <span className={porDisco < 24 ? '[writing-mode:vertical-rl] text-xs' : porDisco < 36 ? 'text-xs' : 'text-xl'}>{coma(d.weight)}</span>
+          <span className={`w-full flex flex-col items-center justify-center rounded-md font-cond font-extrabold leading-none ${BG[plateColor(d.weight, d.unit)]} ${marcado === d.i ? 'ring-[3px] ring-ic-text ring-offset-2 ring-offset-ic-bg' : ''}`} style={{ height: `${plateSize(d.weight, d.unit).h}%` }}>
+            <span className={porDisco < 24 ? '[writing-mode:vertical-rl] text-xs' : porDisco < 36 ? 'text-xs' : 'text-[22px]'}>{coma(d.weight)}</span>
             {d.unit !== unit && <span className="text-[10px]">{d.unit}</span>}
             {d.n > 1 && <span className="text-[11px]">×{d.n}</span>}
           </span>

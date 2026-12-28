@@ -2,11 +2,15 @@
 
 **Estado: aprobado por Ilan (27 diciembre 2026), sin implementar.** Mockups: `discos.png` y `fuerza.png` (datos inventados). Solo con «Diseño nuevo»; con el viejo, 0 diff.
 
+> **Los puntos 1 (Cargar) y 3 (Sumar) los reemplaza [`DISCOS.md`](DISCOS.md)** (aprobado el 28 diciembre 2026, mockup `discos.png`). El cálculo (punto 2) se mantiene.
+
 Lo que más se usa es armar la barra. Por eso la pantalla abre en los discos, con un solo nivel de pestañas: **Cargar · Sumar · Fuerza**. En la barra inferior pasa a llamarse «Calculadora», con ícono de calculadora.
 
 **Es una calculadora: no escribe historial, Equipo ni Ajustes.** Todo su estado vive en memoria. La pantalla no lleva encabezado ni engranaje. Las fórmulas de fuerza no cambian.
 
 ## 1. Cargar
+
+> Reemplazado por [`DISCOS.md`](DISCOS.md). Queda como historia.
 De arriba a abajo: el peso en grande, a su derecha **KG/LB** y **Barra N**; un lado de la barra con el número en cada disco; los discos de Equipo; los saltos; el teclado, siempre visible (7-8-9 arriba, como el de la sesión).
 
 - **Peso:** se arma mientras se escribe. Abre con el último peso usado mientras la app siga abierta; si no hay, 100.
@@ -33,6 +37,8 @@ De arriba a abajo: el peso en grande, a su derecha **KG/LB** y **Barra N**; un l
 - `platesPerSide` la usa, así que mejora también el dibujo y el teclado de la sesión: donde hoy no hay dibujo, puede haberlo. Es a propósito.
 
 ## 3. Sumar
+
+> Reemplazado por [`DISCOS.md`](DISCOS.md). Queda como historia.
 Se tocan los discos que se ven puestos **en un lado** y da el total.
 
 - Botones grandes por disco; tocar uno lo agrega. Tocar uno en la barra lo saca. «Vaciar» los saca todos.

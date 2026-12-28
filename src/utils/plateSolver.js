@@ -1,5 +1,5 @@
 // Combinaciones de discos con un inventario limitado (Zona 10, docs/design/zona10-calculadora/PLAN.md §2). Sumas en centésimas enteras.
-// Inventario como el de Equipo: { disco: cantidad total }; se usan pares. `calculatePlates` no cambia (la portada usa su resultado aproximado).
+// Inventario como el de Equipo: { disco: cantidad total }; se usan pares. `Infinity` = de sobra (la calculadora). `calculatePlates` no cambia (la portada usa su resultado aproximado).
 import { calculatePlates } from './plateMath';
 
 const cent = (v) => Math.round(Number(v) * 100);
@@ -12,18 +12,29 @@ const usables = (inventory) => Object.entries(inventory || {})
   .sort((a, b) => a.c - b.c);
 
 // Menos discos; a igualdad, la que tenga más del disco más grande. `meta` en unidades de `paso`.
+// Cada disco se recorre una sola vez (cola monótona por resto): el tiempo no depende de cuántos pares haya, ni siquiera si son infinitos.
 function menosDiscos(discos, meta, paso) {
   let mejor = new Array(meta + 1).fill(Infinity);
   mejor[0] = 0;
   const usados = [];
+  const cola = new Int32Array(meta + 1); // posiciones j de un mismo resto, con `mejor[r + j·w] − j` creciente
   for (const d of discos) { // de chico a grande: en empate gana el que usa más del último (el más grande)
     const w = d.c / paso;
     const next = mejor.slice();
-    const k = new Array(meta + 1).fill(0);
-    for (let s = w; s <= meta; s++) {
-      for (let n = 1; n <= d.pairs && n * w <= s; n++) {
-        const t = mejor[s - n * w] + n;
-        if (t <= next[s] && t < Infinity) { next[s] = t; k[s] = n; }
+    const k = new Int32Array(meta + 1);
+    for (let r = 0; r < w && r <= meta; r++) {
+      const valor = (j) => mejor[r + j * w] - j;
+      let ini = 0; let fin = 0;
+      for (let q = 0; r + q * w <= meta; q++) {
+        if (valor(q) < Infinity) {
+          while (fin > ini && valor(cola[fin - 1]) > valor(q)) fin--; // a igualdad queda la anterior: más discos de este
+          cola[fin++] = q;
+        }
+        if (fin > ini && q - cola[ini] > d.pairs) ini++;
+        if (fin === ini) continue;
+        const s = r + q * w;
+        next[s] = valor(cola[ini]) + q;
+        k[s] = q - cola[ini];
       }
     }
     mejor = next;

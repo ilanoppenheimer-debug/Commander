@@ -94,3 +94,59 @@ describe('dibujo de la sesión, lastre y landmine: donde había dibujo sale idé
     expect(con).toBeGreaterThan(100);
   });
 });
+
+// La calculadora supone de sobra cada disco que hay (Infinity); un límite de ese rato lo acota por lado.
+describe('discos de sobra, con y sin límites por lado, contra fuerza bruta (3000 casos)', () => {
+  const DE_SOBRA = [25, 20, 15, 10, 5, 2.5, 1.25, 45, 35];
+  const caso = () => {
+    const inv = {};
+    for (let i = 1 + azar(4); i > 0; i--) inv[DE_SOBRA[azar(DE_SOBRA.length)]] = azar(3) ? Infinity : azar(5) * 2;
+    return inv;
+  };
+  const combinaciones = (inv, max) => Object.entries(inv).map(([p, n]) => [Number(p), n / 2]).reduce((acc, [p, pares]) => acc.flatMap((l) => {
+    const out = [];
+    for (let k = 0; k <= pares && suma(l) + k * c(p) <= max; k++) out.push([...l, ...Array(k).fill(p)]);
+    return out;
+  }), [[]]);
+
+  it('solveSide: exacto si existe, menos discos, sin pasarse del límite', () => {
+    let exactos = 0; let nulos = 0;
+    for (let i = 0; i < 2000; i++) {
+      const inv = caso(); const bar = [0, 15, 20][azar(3)];
+      // la mitad de las veces, un peso que seguro se arma
+      const armado = Object.entries(inv).reduce((n, [p, max]) => n + Number(p) * Math.min(azar(4), max / 2), 0);
+      const w = azar(2) ? bar + 2 * armado : bar + azar(480) / 2;
+      const lado = c(w - bar) / 2;
+      const exactas = combinaciones(inv, lado).filter((l) => suma(l) === lado);
+      const r = solveSide(w, bar, inv);
+      if (!exactas.length) { nulos++; expect(r, JSON.stringify({ inv: String(Object.entries(inv)), bar, w })).toBeNull(); continue; }
+      exactos++;
+      expect(r).not.toBeNull();
+      expect(suma(r)).toBe(lado);
+      for (const p of r) expect(r.filter((x) => x === p).length).toBeLessThanOrEqual(inv[p] / 2);
+      if (!antes(w, bar, inv)) expect(r).toEqual(orden(exactas.sort(mejor)[0]));
+    }
+    expect(exactos).toBeGreaterThan(300); expect(nulos).toBeGreaterThan(300);
+  });
+  it('nearestLoads', () => {
+    for (let i = 0; i < 1000; i++) {
+      const inv = caso(); const bar = [0, 20][azar(2)]; const w = azar(600) / 4;
+      const totales = [...new Set(combinaciones(inv, c(Math.max(0, w - bar) / 2 + 45)).map((l) => bar + (2 * suma(l)) / 100))].sort((a, b) => a - b);
+      expect(nearestLoads(w, bar, inv)).toEqual({ abajo: totales.filter((t) => t < w).at(-1) ?? null, arriba: totales.find((t) => t > w) ?? null });
+    }
+  });
+  it('180 kg sin 25 ni 20 = 15 ×5 + 5 por lado', () => {
+    expect(solveSide(180, 20, { 15: Infinity, 10: Infinity, 5: Infinity, 2.5: Infinity, 1.25: Infinity })).toEqual([15, 15, 15, 15, 15, 5]);
+  });
+  it('peor caso: 9999,25 y uno que no calza, con los 12 discos, en menos de 16 ms cada uno', () => {
+    const doce = Object.fromEntries([25, 20, 15, 10, 5, 2.5, 2, 1.5, 1.25, 1, 0.5, 0.25].map((p) => [p, Infinity]));
+    const sinChicos = { 25: Infinity, 20: Infinity, 15: Infinity, 10: Infinity, 5: Infinity, 2.5: Infinity };
+    // con límites grandes puestos, que es el recorrido más largo
+    const limitados = { ...doce, 25: 396, 20: 396 };
+    const medir = (fn) => Math.min(...Array.from({ length: 5 }, () => { const t = performance.now(); fn(); return performance.now() - t; }));
+    for (const [w, inv] of [[9999.25, doce], [9999.5, doce], [9999.25, limitados], [9999.25, sinChicos], [9998, sinChicos]]) {
+      const ms = medir(() => { if (!solveSide(w, 20, inv)) nearestLoads(w, 20, inv); });
+      expect(ms, `${w}`).toBeLessThan(16);
+    }
+  });
+});

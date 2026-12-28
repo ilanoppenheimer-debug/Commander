@@ -574,6 +574,7 @@ function AppMain() {
             platesSubTab={platesSubTab} setPlatesSubTab={setPlatesSubTab}
             history={safeHistory} barUnit={barUnit} barWeight={barWeight} inventory={inventory}
             globalIncrementOverrides={globalIncrementOverrides}
+            setInventory={setInventory}
           />
         )}
       </main>

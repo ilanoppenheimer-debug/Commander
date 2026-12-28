@@ -1,9 +1,9 @@
 import { useRef } from 'react';
 import { Delete } from 'lucide-react';
 
-// Alto de tecla: 44 px en pantallas bajas (640) y hasta 54 en las altas.
-const ALTO = 'h-[clamp(44px,calc(44px+(100dvh-640px)*0.05),54px)]';
-const TECLA = `${ALTO} flex items-center justify-center rounded-[14px] bg-ic-surface font-cond font-extrabold text-[28px] text-ic-text active:scale-95 select-none`;
+// Sin cajas. Alto de tecla: 44 px en pantallas bajas y hasta 52 en las altas.
+const ALTO = 'h-[clamp(44px,calc(44px+(100dvh-680px)*0.08),52px)]';
+const TECLA = `${ALTO} flex items-center justify-center rounded-2xl font-cond font-extrabold text-[30px] text-ic-text active:bg-ic-surface select-none`;
 
 // Teclado de 3 columnas (7-8-9 arriba, como el de la sesión). Mantener «borrar» vacía el campo.
 export function Teclado({ onTecla, onBorrar, onVaciar }) {
@@ -12,7 +12,7 @@ export function Teclado({ onTecla, onBorrar, onVaciar }) {
   const baja = () => { vacio.current = false; largo.current = setTimeout(() => { vacio.current = true; onVaciar(); }, 600); };
   const suelta = () => { clearTimeout(largo.current); };
   return (
-    <div className="grid grid-cols-3 gap-1.5" data-testid="teclado-calculadora">
+    <div className="shrink-0 grid grid-cols-3 px-4" data-testid="teclado-calculadora">
       {['7', '8', '9', '4', '5', '6', '1', '2', '3', ',', '0'].map((t) => (
         <button key={t} type="button" className={TECLA} onClick={() => onTecla(t)}>{t}</button>
       ))}
