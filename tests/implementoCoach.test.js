@@ -91,13 +91,20 @@ describe('CONTEXTO (§5)', () => {
     const t = seccion(await generateCoachContext(), '## Series por ejercicio').join('\n');
     for (const e of ['barra', 'polea', 'sin definir']) expect(t).toContain(`  - Curl Inventado: [${e}] 7 días 1`);
   });
-  it('el 1RM de «sin definir» junto a otro implemento dice que es de todos', async () => {
-    const m = (d, eq) => sess(d, [una('Curl Inventado', eq, 20, { tag: 'main_lift' })]);
-    await db.history.bulkAdd([m(3, null), m(2, 'barbell'), m(1, 'dumbbell')]);
+  it.each([
+    ['barbell', 'barra', true], ['dumbbell', 'mancuerna', true], ['smith', 'smith', true], ['landmine', 'landmine', true],
+    ['cable', 'polea', false], ['machine', 'máquina', false], ['bodyweight', 'peso corporal', false], ['kettlebell', 'kettlebell', false],
+    ['band', 'banda elástica', false], ['other', 'otro', false], [null, 'sin definir', false],
+  ])('«Top sets»: 1RM con %s (%s) → %s; el top set sale igual', async (equipment, label, sale) => {
+    await db.history.add(sess(1, [una('Curl Inventado', equipment, 20, { tag: 'main_lift' })]));
     const top = seccion(await generateCoachContext(), '## Top sets');
-    const orm = (tagged) => top[top.findIndex((l) => l.includes(tagged)) + 1];
-    expect(orm('[barra]')).not.toContain('todos los implementos');
-    if (orm('[sin definir]')?.includes('1RM')) expect(orm('[sin definir]')).toContain('todos los implementos');
+    expect(top[1]).toBe(`  - Curl Inventado: [${label}] 20 kg × 10 @ RPE 8 (14-jun)`);
+    expect(top.slice(2).some((l) => l.startsWith('    1RM est.'))).toBe(sale);
+  });
+  it('«Top sets»: el último top sigue saliendo aunque no lleve 1RM', async () => {
+    await db.history.bulkAdd([sess(9, [una('Curl Inventado', 'cable', 30, { tag: 'main_lift' })]), sess(1, [una('Curl Inventado', 'cable', 20, { tag: 'main_lift' })])]);
+    const top = seccion(await generateCoachContext(), '## Top sets');
+    expect(top.slice(1)).toEqual(['  - Curl Inventado: [polea] mejor 30 kg × 10 @ RPE 8 (06-jun) · último 20 × 10 @ 8 (14-jun)']);
   });
 });
 

@@ -8,7 +8,8 @@ import { resolveExerciseTag } from '../blockReport';
 import { collectAppearances, formatLatestEntry, formatShortDate, extractPrefix, formatPlainSet } from '../exerciseHistoryLines';
 import { computeExercise1RM } from '../strengthMath';
 import { createVariantIndex, resolveHistoryEquipment } from '../exerciseVariant';
-import { implementTag, mixesImplements } from '../coachImplement';
+import { implementTag } from '../coachImplement';
+import { isComparable1RMEquipment } from '../../constants/gymConstants';
 import { confianza1RM } from '../sessionExport';
 import { bestSet, compareSets, isTimedExercise } from '../bestSet';
 
@@ -312,9 +313,9 @@ export const generateCoachContext = async () => {
             ? `  - ${canonicalExerciseName(s.name)}: ${s.tag}mejor ${best} · último ${formatPlainSet(last.set)} (${formatShortDate(last.iso)})`
             : `  - ${canonicalExerciseName(s.name)}: ${s.tag}${best}`);
           const orm = computeExercise1RM(s.name, allHistory, { weeksBack: 12, equipment: s.equipment });
-          if (orm.current1RM != null && orm.sampleSize >= 1) {
-            const all = mixesImplements(allHistory, s.name, s.equipment, s.equipment) ? ', todos los implementos' : '';
-            lines.push(`    1RM est. ${Math.round(orm.current1RM * 2) / 2} kg (confianza ${confianza1RM(orm.sampleSize)}, N=${orm.sampleSize}, ventana 12 semanas${all})`);
+          // Contrato §5: el 1RM se escribe solo con carga externa comparable, como en el reporte de sesión.
+          if (isComparable1RMEquipment(s.equipment) && orm.current1RM != null && orm.sampleSize >= 1) {
+            lines.push(`    1RM est. ${Math.round(orm.current1RM * 2) / 2} kg (confianza ${confianza1RM(orm.sampleSize)}, N=${orm.sampleSize}, ventana 12 semanas)`);
           }
         }
         lines.push('');

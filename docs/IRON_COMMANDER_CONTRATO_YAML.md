@@ -27,7 +27,7 @@
 >
 > **v1.8.9 (23-dic, misma fecha):** corrección del CONTEXTO (§5). Los ejercicios de **peso corporal sin lastre** ya aparecen en «Última sesión» y en «Top sets recientes»; antes se omitían como «sin datos», aunque se hubieran hecho. El **mejor set** usa solo series hechas. El reporte de sesión no cambia.
 >
-> **v1.8.10 (27-dic):** los textos para el Coach dicen **siempre con qué implemento se hizo** cada ejercicio, fuera del nombre: línea **`Implemento:`** en los reportes y **`[implemento]`** en el CONTEXTO (§5). Ya no sale «Nombre · implemento». Al importar, un implemento pegado al nombre se lee como `equipo` (§3). El dato que acompaña a una serie por tiempo (dificultad o pulsaciones) lo decide lo guardado en la serie (§5). **Los reportes anteriores ya pegados en el Coach siguen siendo válidos.**
+> **v1.8.10 (27-dic):** los textos para el Coach dicen **siempre con qué implemento se hizo** cada ejercicio, fuera del nombre: línea **`Implemento:`** en los reportes y **`[implemento]`** en el CONTEXTO (§5). Ya no sale «Nombre · implemento». Al importar, un implemento pegado al nombre se lee como `equipo` (§3). El dato que acompaña a una serie por tiempo (dificultad o pulsaciones) lo decide lo guardado en la serie (§5). En «Top sets recientes», el **1RM estimado** sale solo con barra, mancuerna, smith y landmine, como en el reporte de sesión (§5). **Los reportes anteriores ya pegados en el Coach siguen siendo válidos.**
 
 > Documento de referencia única para el formato de rutinas que el Coach entrega y la app importa.
 > Vive en dos lugares: el repo de la app (`docs/`) y el conocimiento del Project del Coach.
@@ -382,7 +382,7 @@ Secciones, en orden:
 | Sección | Qué trae |
 |---|---|
 | **Última sesión** | Todos los ejercicios de la última sesión con su mejor set: el de más peso (empate: más reps); sin lastre, el de más reps; por tiempo, el más largo. Warmup y drop solo si no hubo otros. «Sin datos» significa que de verdad no se registró nada. En CONTEXTOS anteriores a v1.8.9 podía ser un ejercicio de peso corporal que sí se hizo. |
-| **Top sets recientes (últimas 8 semanas)** | Solo main lifts. Por lift **e implemento**: **mejor** set (mismo criterio que «Última sesión», solo series hechas) y **último** top; los que van sin lastre o por tiempo salen al final; debajo, el **1RM estimado** con N, confianza y "ventana 12 semanas". |
+| **Top sets recientes (últimas 8 semanas)** | Solo main lifts. Por lift **e implemento**: **mejor** set (mismo criterio que «Última sesión», solo series hechas) y **último** top; los que van sin lastre o por tiempo salen al final; debajo, el **1RM estimado** con N, confianza y "ventana 12 semanas", **solo con barra, mancuerna, smith y landmine** (con polea, máquina, los demás implementos o `sin definir` no sale). |
 | **Últimos registros por ejercicio (últimas 8 semanas, sin main lifts)** | Una línea por ejercicio **e implemento** (los de tiempo nunca se separan) con su última aparición: sets de trabajo (máx. 4), fecha y tipo de sesión. Ejercicios de tiempo con su compañero. Si la última aparición de un ejercicio con lastre fue sin carga, se agrega la última con carga. |
 | **Bloques activos** | Bloque, tipo, params, sesiones, fase, tags de `aplica_a`. |
 | **Sesiones del bloque por tipo** | Conteo por tipo de sesión. Debajo, **«Fuera del bloque»**: sesiones desde el inicio del bloque que no quedaron asociadas a él porque no tienen ningún ejercicio con tag de `aplica_a` (hoy, las ACCESORIOS), con conteo y última fecha. Solo lectura. |
