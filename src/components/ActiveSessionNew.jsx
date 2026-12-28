@@ -3,6 +3,7 @@ import { CustomNumPadNew } from './session-new/CustomNumPadNew';
 import { getIncrementsFor } from './keypad/keypadConfig';
 import { computeExercise1RM } from '../utils/strengthMath';
 import { isComparable1RMEquipment } from '../constants/gymConstants';
+import { useRevisarLimites } from './calculadora/useRevisarLimites';
 import { useDiscsOffStore, offOf } from '../stores/discsOffStore';
 import SelectorEjercicios from './selector/SelectorEjercicios';
 import { SessionHeaderNew } from './session-new/SessionHeaderNew';
@@ -53,6 +54,7 @@ export default function ActiveSessionNew({
     [editedName, editedEquipment, history],
   );
   const [manualId, setManualId] = useState(null);
+  useRevisarLimites(false); // los límites de discos del dibujo y del teclado caducan a las 6 horas
   const discsOff = useDiscsOffStore((st) => offOf(st, session?.id, barUnit));
   const toggleDisc = useDiscsOffStore((st) => st.toggle);
   // Aviso del bloqueo (hold en curso): se escribe en la propia fila que se tocó, no en el toast de arriba (que tapa la cabecera).

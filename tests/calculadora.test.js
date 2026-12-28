@@ -97,12 +97,12 @@ describe('límite de ese rato', () => {
     elegir('1');
     expect(fila()).toBeNull();
     expect(barra()).toEqual([25, 20, 15, 1.25]);
-    expect(screen.getByTestId('punto-limites')).toBeTruthy();
+    expect(screen.getByTestId('flecha-discos')).toBeTruthy();
     abrirHoja();
     expect(disco('25').textContent).toBe('25×1');
-    tap('Quitar límites'); listo();
+    expect(screen.queryByText('Quitar límites')).toBeNull(); listo(); tap('Usar todos los discos');
     expect(barra()).toEqual([25, 25, 10, 1.25]);
-    expect(screen.queryByTestId('punto-limites')).toBeNull();
+    expect(screen.queryByTestId('flecha-discos')).toBeNull();
     expect(setInventory).not.toHaveBeenCalled();
   });
   it('con más de tres números, sin el texto: como máximo 0 y los cuatro más altos', () => {
@@ -124,7 +124,7 @@ describe('límite de ese rato', () => {
     mount(); escribe('142,5'); fireEvent.click(limitar('25')); elegir('1');
     abrirHoja(); fireEvent.click(disco('25')); fireEvent.click(disco('25')); listo();
     expect(barra()).toEqual([25, 25, 10, 1.25]);
-    expect(screen.queryByTestId('punto-limites')).toBeNull();
+    expect(screen.queryByTestId('flecha-discos')).toBeNull();
   });
 });
 
@@ -229,13 +229,13 @@ describe('memoria', () => {
     let v = mount(); fireEvent.click(limitar('25')); elegir('0');
     v.unmount(); vi.setSystemTime(Date.now() + SIN_USO_MS - 60000); // pasa la medianoche
     v = mount();
-    expect(screen.getByTestId('punto-limites')).toBeTruthy();
+    expect(screen.getByTestId('flecha-discos')).toBeTruthy();
     vi.setSystemTime(Date.now() + SIN_USO_MS);
     escribe('100'); // escribir no revisa
-    expect(screen.getByTestId('punto-limites')).toBeTruthy();
+    expect(screen.getByTestId('flecha-discos')).toBeTruthy();
     vi.setSystemTime(Date.now() + SIN_USO_MS);
     act(() => { document.dispatchEvent(new Event('visibilitychange')); });
-    expect(screen.queryByTestId('punto-limites')).toBeNull();
+    expect(screen.queryByTestId('flecha-discos')).toBeNull();
   });
 });
 

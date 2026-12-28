@@ -6,7 +6,7 @@ import { Anillos } from './Anillos';
 
 // «Discos que hay» (DISCOS.md §1): es lo ÚNICO de la calculadora que se guarda, y solo al tocar un disco aquí.
 // Apagar escribe 0; encender, la cantidad de fábrica. Los demás discos y la otra unidad no se tocan.
-export function HojaDiscos({ unit, inventory, setInventory, limites, onUnidad, onApagar, onQuitarLimites, onClose }) {
+export function HojaDiscos({ unit, inventory, setInventory, limites, onUnidad, onApagar, onClose }) {
   const stock = inventory?.[unit] ?? {};
   const alternar = (p) => {
     const hay = stock[p] > 0;
@@ -31,9 +31,6 @@ export function HojaDiscos({ unit, inventory, setInventory, limites, onUnidad, o
           return { apagado: !hay, extra: hay && max != null ? `×${max}` : null, 'aria-pressed': hay, 'aria-label': `Disco de ${coma(p)} ${unit}${hay && max != null ? `, máximo ${max} por lado` : ''}`, onClick: () => alternar(p) };
         }}
       />
-      {Object.keys(limites).length > 0 && (
-        <button type="button" onClick={onQuitarLimites} className="w-full h-11 mt-3 text-[15px] font-semibold text-ic-text">Quitar límites</button>
-      )}
       <button type="button" onClick={onClose} className="w-full h-14 mt-4 rounded-full bg-volt text-on-volt font-cond font-extrabold text-xl tracking-wider">LISTO</button>
     </Sheet>
   );
