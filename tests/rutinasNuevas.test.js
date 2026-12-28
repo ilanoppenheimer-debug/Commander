@@ -196,13 +196,13 @@ describe('barra inferior, diseño nuevo', () => {
   const nav = () => screen.getByRole('navigation', { name: 'Secciones' });
   const botones = () => within(nav()).getAllByRole('button');
 
-  it('sin sesión: cuatro íconos y el botón central en todas las pestañas, del mismo alto que en sesión; el encabezado de siempre solo en Bloques y Fuerza', async () => {
+  it('sin sesión: cuatro íconos y el botón central en todas las pestañas, del mismo alto que en sesión; el encabezado de siempre solo en Bloques', async () => {
     await montar({ menu: false });
-    for (const t of ['Historial', 'Bloques', 'Fuerza', 'Ahora']) {
+    for (const t of ['Historial', 'Bloques', 'Calculadora', 'Ahora']) {
       click(within(nav()).getByRole('button', { name: t }));
-      expect(botones().map((b) => b.getAttribute('aria-label'))).toEqual(['Ahora', 'Historial', 'Bloques', 'Fuerza', 'Iniciar entrenamiento']);
+      expect(botones().map((b) => b.getAttribute('aria-label'))).toEqual(['Ahora', 'Historial', 'Bloques', 'Calculadora', 'Iniciar entrenamiento']);
       for (const b of botones().slice(0, 4)) { expect(b.className).toContain('h-[52px]'); expect(b.textContent).toBe(''); }
-      expect(!!screen.queryByText('Iron Cmdr')).toBe(t === 'Bloques' || t === 'Fuerza'); // Historial trae el suyo (zona 6)
+      expect(!!screen.queryByText('Iron Cmdr')).toBe(t === 'Bloques'); // Historial y Calculadora van sin él (zonas 6 y 10)
     }
     click(boton('Iniciar entrenamiento')); click(boton('ENTRENAMIENTO LIBRE'));
     expect(nav().dataset.testid).toBe('bottom-nav-compact');

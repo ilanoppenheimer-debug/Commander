@@ -4,10 +4,19 @@ import ErrorFallback from '../ErrorFallback';
 import StrengthCalculator from '../StrengthCalculator';
 import TargetCalculator from '../TargetCalculator';
 import ReverseCalculator from '../ReverseCalculator';
+import CalculadoraNew from '../calculadora/CalculadoraNew';
+import { useNewDesign } from '../../hooks/useNewDesign';
 
 // Pestaña "Fuerza" de la app: sub-pestañas Fuerza (Mis 1RM / Calculadora) y Placas (Cargar / Sumar).
 // Sin estado propio: las sub-pestañas activas viven en App, así sobreviven al cambio de pestaña principal.
-export default function WorkTab({ workSubTab, setWorkSubTab, platesSubTab, setPlatesSubTab, history, barUnit, barWeight, inventory }) {
+export default function WorkTab({ workSubTab, setWorkSubTab, platesSubTab, setPlatesSubTab, history, barUnit, barWeight, inventory, setInventory, globalIncrementOverrides }) {
+  if (useNewDesign()) { // zona 10: otra pantalla; la de abajo queda como estaba
+    return (
+      <ErrorBoundary FallbackComponent={ErrorFallback}>
+        <CalculadoraNew history={history} barUnit={barUnit} barWeight={barWeight} inventory={inventory} setInventory={setInventory} globalIncrementOverrides={globalIncrementOverrides} />
+      </ErrorBoundary>
+    );
+  }
   return (
     <div className="animate-fade-in">
       {/* Fuerza / Placas sub-tabs */}

@@ -27,6 +27,7 @@ const INVENTARIO = {
   'components/blocks/BlockEditModal.jsx': [2, CONECTADO],
   'components/blocks/BlockReportModal.jsx': [3, CONECTADO],
   'components/blocks/TagPicker.jsx': [3, CONECTADO],
+  'components/calculadora/HojaDiscos.jsx': [1, HOJA],
   'components/coach/CoachImport.jsx': [1, CONECTADO],
   'components/history/CalculadoraSobre.jsx': [1, 'va dentro de Pantalla, que se registra'],
   'components/history/EditTimeKeypad.jsx': [4, CONECTADO],

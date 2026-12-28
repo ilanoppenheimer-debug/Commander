@@ -239,6 +239,7 @@ function AppMain() {
 
   const newRoutines = newDesign && activeTab === 'routines' && !sesionVisible; // zona 4: trae su encabezado y su fondo
   const newHistory = newDesign && activeTab === 'history'; // zona 6
+  const newCalc = newDesign && activeTab === 'work'; // zona 10
 
   // «Ver» (o una copia fallida) abre el modal con el texto ya generado; null = lo genera el modal.
   const coach = useCoachImport({ notify: showNotify, onActive: () => entrar() }); // diseño nuevo: pegar → nombres → revisión → iniciar (zona 5)
@@ -252,7 +253,7 @@ function AppMain() {
     newDesign ? { id: 'routines', label: 'Ahora', icon: Home } : { id: 'routines', label: 'Rutinas', icon: ClipboardList },
     { id: 'history',  label: 'Historial', icon: Clock },
     { id: 'blocks',   label: 'Bloques',   icon: Layers },
-    { id: 'work',     label: 'Fuerza',    icon: TrendingUp },
+    newDesign ? { id: 'work', label: 'Calculadora', icon: Calculator } : { id: 'work', label: 'Fuerza', icon: TrendingUp },
   ];
 
   // ── Actions ────────────────────────────────────────────────────────────────
@@ -377,7 +378,7 @@ function AppMain() {
 
       <AdvancedTimer />
 
-      {!fullBleedSession && !newRoutines && !newHistory && (
+      {!fullBleedSession && !newRoutines && !newHistory && !newCalc && (
         <AppHeader
           isTraining={isTraining}
           history={safeHistory}
@@ -388,7 +389,7 @@ function AppMain() {
 
       <main className={fullBleedSession
         ? 'flex-1 min-h-0 overflow-y-auto w-full bg-ic-bg pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))] relative'
-        : newRoutines || newHistory
+        : newRoutines || newHistory || newCalc
         ? 'flex-1 overflow-y-auto w-full bg-ic-bg text-ic-text pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))] relative'
         : `flex-1 overflow-y-auto max-w-md md:max-w-5xl lg:max-w-6xl xl:max-w-[88rem] mx-auto w-full p-4 md:px-6 lg:px-8 ${newDesign ? 'pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))]' : 'pb-[calc(6rem+env(safe-area-inset-bottom,0px))]'} relative`}>
 
@@ -572,6 +573,8 @@ function AppMain() {
             workSubTab={workSubTab} setWorkSubTab={setWorkSubTab}
             platesSubTab={platesSubTab} setPlatesSubTab={setPlatesSubTab}
             history={safeHistory} barUnit={barUnit} barWeight={barWeight} inventory={inventory}
+            globalIncrementOverrides={globalIncrementOverrides}
+            setInventory={setInventory}
           />
         )}
       </main>

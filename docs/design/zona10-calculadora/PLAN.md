@@ -2,23 +2,27 @@
 
 **Estado: aprobado por Ilan (27 diciembre 2026), sin implementar.** Mockups: `discos.png` y `fuerza.png` (datos inventados). Solo con «Diseño nuevo»; con el viejo, 0 diff.
 
+> **Los puntos 1 (Cargar) y 3 (Sumar) los reemplaza [`DISCOS.md`](DISCOS.md)** (aprobado el 28 diciembre 2026, mockup `discos.png`). El cálculo (punto 2) se mantiene.
+
 Lo que más se usa es armar la barra. Por eso la pantalla abre en los discos, con un solo nivel de pestañas: **Cargar · Sumar · Fuerza**. En la barra inferior pasa a llamarse «Calculadora», con ícono de calculadora.
 
-**Es una calculadora: no escribe historial, Equipo ni Ajustes.** Todo su estado vive en memoria. Las fórmulas de fuerza no cambian.
+**Es una calculadora: no escribe historial, Equipo ni Ajustes.** Todo su estado vive en memoria. La pantalla no lleva encabezado ni engranaje. Las fórmulas de fuerza no cambian.
 
 ## 1. Cargar
+
+> Reemplazado por [`DISCOS.md`](DISCOS.md). Queda como historia.
 De arriba a abajo: el peso en grande, a su derecha **KG/LB** y **Barra N**; un lado de la barra con el número en cada disco; los discos de Equipo; los saltos; el teclado, siempre visible (7-8-9 arriba, como el de la sesión).
 
 - **Peso:** se arma mientras se escribe. Abre con el último peso usado mientras la app siga abierta; si no hay, 100.
-- **Saltos:** los de barra configurados en Equipo.
-- **Barra:** parte con la de Equipo. Al tocarla, el teclado escribe ahí y los saltos pasan a 20 · 15 · 10 · 0. Admite cualquier peso (una máquina de 30). Vale solo aquí: no cambia Equipo.
+- **Saltos:** los de barra configurados en Ajustes → Teclado.
+- **Barra:** parte con la de Equipo. Al tocarla, el teclado escribe ahí y los saltos pasan a 20 · 15 · 10 · 0 (en lb, 45 · 35 · 15 · 0). Admite cualquier peso (una máquina de 30). Vale solo aquí: no cambia Equipo.
 - **KG/LB:** cambia el inventario y convierte la barra, como hoy. **Una unidad a la vez:** aquí no se mezcla.
 
 ### Pocos discos
 - **Tocar un disco de la barra** = «ese no lo tengo»: queda como máximo uno menos de ese por lado, y se completa con otros. Ej.: 142,5 con barra de 20, de `25 · 25 · 10 · 1,25` a `25 · 20 · 15 · 1,25`.
 - Su chip muestra el máximo **por lado** («25 ×1»). En 0, tachado y con borde punteado.
 - **Tocar un chip:** sin límite → 0; con límite o en 0 → sin límite.
-- El límite sigue al cambiar de peso. Se borra al cerrar la app **o al cambiar el día**, para que no quede puesto el de otro entrenamiento.
+- El límite sigue al cambiar de peso. Se borra al cerrar la app **o tras 6 horas sin usar la calculadora**, para que no quede puesto el de otro entrenamiento; se revisa al abrir la pantalla y al volver a la app, no en cada toque.
 
 ### Cuando no calza justo
 «No se arma con estos discos» y hasta dos botones: el peso más cercano por abajo y por arriba que **sí** se arma con esa barra y esos discos. Tocar uno lo escribe. Si solo existe uno, va uno. Bajo el peso de la barra, se ofrece la barra sola. Con el campo vacío, nada.
@@ -33,10 +37,12 @@ De arriba a abajo: el peso en grande, a su derecha **KG/LB** y **Barra N**; un l
 - `platesPerSide` la usa, así que mejora también el dibujo y el teclado de la sesión: donde hoy no hay dibujo, puede haberlo. Es a propósito.
 
 ## 3. Sumar
+
+> Reemplazado por [`DISCOS.md`](DISCOS.md). Queda como historia.
 Se tocan los discos que se ven puestos **en un lado** y da el total.
 
 - Botones grandes por disco; tocar uno lo agrega. Tocar uno en la barra lo saca. «Vaciar» los saca todos.
-- Todos los discos conocidos, no solo los de Equipo, como hoy.
+- Todos los discos conocidos (incluido el de 1,25 lb), no solo los de Equipo, como hoy.
 - El botón de unidad dice qué discos se ven (**Discos kg / Discos lb**) y **no borra los puestos**: aquí sí se mezcla. En la barra, los de la otra unidad llevan la suya.
 - Total grande en la unidad de Equipo; la otra, chica debajo.
 - «Barra N» es la misma de Cargar. Al tocarla, el teclado ocupa el lugar de los botones, con LISTO.
