@@ -13,6 +13,7 @@ import { ExerciseCardNew } from './session-new/ExerciseCardNew';
 import { SupersetCardNew } from './session-new/SupersetCardNew';
 import { EjerciciosScreen } from './session-new/EjerciciosScreen';
 import { hasUnitBelow, unitsOf } from '../utils/exerciseUnits';
+import { unitOf } from '../utils/autoClose';
 import { useActiveSession } from '../hooks/useActiveSession';
 import { RestRow } from './session-new/RestRow';
 import { currentExerciseId, progressCounts, groupMembers, firstPendingSetIndex, groupTurn, isExercisePending } from '../utils/sessionProgress';
@@ -78,6 +79,16 @@ export default function ActiveSessionNew({
     setStickyId(finished && restRunning && rest?.sourceName === x.name ? x.id : null);
   }, [currentId, session?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { keepOpenRef.current = false; }); // la marca del borrado vale para un solo render
+  // Se completó la última serie pendiente de la tarjeta abierta: se suelta la elección manual, aunque «el en curso» no cambie (se había abierto a mano, o al
+  // reordenar quedó algo pendiente arriba). El suelto queda retenido mientras corre su descanso y después va al en curso; el superset, de inmediato.
+  // Va DESPUÉS del efecto del en curso: en el mismo render, manda este.
+  const [completed, setCompleted] = useState(null); // { id }
+  useEffect(() => {
+    if (!completed) return;
+    const x = exercisesRef.current.find((e) => e?.id === completed.id);
+    setManualId(null);
+    setStickyId(x && !x.supersetId && restRunning && rest?.sourceName === x.name ? x.id : null);
+  }, [completed]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (stickyId && !restRunning) setStickyId(null); }, [restRunning, stickyId]);
   // Con un descanso corriendo, si cambia el orden, un grupo o un nombre, el «Sigue» se vuelve a calcular (useRestTimer; el tiempo no se toca).
   const shape = exercises.map((e) => `${e?.id}:${e?.supersetId ?? ''}:${e?.name ?? ''}`).join('|');
@@ -162,8 +173,21 @@ export default function ActiveSessionNew({
     return units.slice(i, i + 1 + extra).flatMap((u) => u.members.map((m) => m.id));
   };
 
+  // Marcar la última pendiente de la unidad abierta. Desmarcar, corregir un valor o borrar una serie no pasan por aquí.
+  const completing = (ex, i, run) => {
+    const unit = unitOf(exercises, ex.id);
+    const pending = unit.flatMap((m) => (Array.isArray(m.sets) ? m.sets : []).map((set, k) => (set && !set.completed ? `${m.id}:${k}` : null)).filter(Boolean));
+    const last = pending.length === 1 && pending[0] === `${ex.id}:${i}` && unit.some((m) => m.id === openId);
+    run();
+    if (last) setCompleted({ id: ex.id });
+  };
+
   const actions = {
     ...s,
+    completeSet: (ex, i) => completing(ex, i, () => s.completeSet(ex, i)),
+    completeTimedSet: (ex, i) => completing(ex, i, () => s.completeTimedSet(ex, i)),
+    // «+ Serie» sobre la retenida por el descanso: vuelve a tener pendientes y se queda abierta.
+    addSet: (id) => { if (id === stickyId) { setStickyId(null); setManualId(id); } s.addSet(id); },
     joinBelow: (id) => unless(unitIds(id, 1), () => s.joinBelow(id)),
     splitGroup: (id) => unless(unitIds(id), () => s.splitGroup(id)),
     deleteExercise: (ex) => unless([ex.id], () => s.deleteExercise(ex)),

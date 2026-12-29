@@ -177,3 +177,107 @@ describe('al cerrar «Ejercicios», la tarjeta abierta sigue abierta por lo mism
     await open(); await moveUp(D, 2); expect(list()).toBe('d a b'); await close(); expect(openName()).toBe(A);
   }, 60000);
 });
+
+describe('completar la última serie pendiente suelta la tarjeta, aunque «el en curso» no cambie', () => {
+  const short = () => routine([ex('a', A, { sets: [st('x')] }), ex('b', B, { sets: [st('y')] }), ex('d', D)]);
+  const start = async (l = short()) => boot({ routine: l, view: 'new', withRest: true });
+  const expire = async () => { a.tick(200); await a.settle(600); };
+  const skip = async () => { await a.act(async () => { window.dispatchEvent(new CustomEvent('iron-cmdr:cancel-rest-timer')); }); await a.settle(); };
+  const sheetOff = async (name) => a.click(screen.getByRole('dialog', { name: `Opciones de ${name}` }).parentElement);
+  const pick = async (name) => a.click(screen.getByRole('button', { name: new RegExp(name) }));
+  // a) se sube D por encima del en curso y se termina el que seguía abierto. b) se abre a mano B (no es el en curso) y se termina.
+  const cases = {
+    a: { prepare: async () => { await open(); await row(D); await a.clickRole('Subir'); await a.click(screen.getByRole('button', { name: 'Subir' })); await sheetOff(D); await close(); }, shown: A, next: D },
+    b: { prepare: async () => pick(B), shown: B, next: A },
+  };
+  for (const [key, c] of Object.entries(cases)) {
+    for (const [how, end] of [['termina solo', expire], ['se salta', skip]]) {
+      for (const list_ of [false, true]) {
+        it(`caso ${key}), el descanso ${how}${list_ ? ', pasando por «Ejercicios»' : ''}`, async () => {
+          a = await start(); await c.prepare(); expect(openName()).toBe(c.shown);
+          await a.clickRole(/^HECHA/); expect(openName()).toBe(c.shown); // retenida
+          if (list_) { await open(); await close(); expect(openName()).toBe(c.shown); }
+          await end(); expect(openName()).toBe(c.next);
+        }, 60000);
+      }
+    }
+  }
+
+  it('sin descanso (una serie por tiempo corriendo en otro lado) pasa de inmediato', async () => {
+    a = await start(); await pick(B); a.holdRunning();
+    await a.clickRole(/^HECHA/); expect(openName()).toBe(A);
+  }, 60000);
+
+  it('superset elegido a mano: al terminarlo va al en curso de inmediato, como cuando era el en curso', async () => {
+    a = await start(routine([ex('a', A), ex('b', B, { supersetId: 'g', sets: [st('y')] }), ex('c', C, { supersetId: 'g', sets: [st('z')] })]));
+    await pick(B); expect(openName()).toBe(B);
+    await a.clickRole(/^HECHA/); expect(openName()).toBe(C);
+    await a.clickRole(/^HECHA/); expect(openName()).toBe(A);
+  }, 60000);
+
+  it('abrir a mano uno ya terminado no lo cierra, ni corregirle un valor', async () => {
+    a = await start(); await a.clickRole(/^HECHA/); await skip(); expect(openName()).toBe(B);
+    await pick(A); expect(openName()).toBe(A);
+    const { useSessionStore } = await import('../src/stores/sessionStore.js');
+    await a.act(async () => { useSessionStore.getState().updateSet('a', 0, 'reps', '9'); }); await a.settle();
+    expect(openName()).toBe(A);
+  }, 60000);
+
+  it('«+ Serie» durante el descanso retenido lo deja abierto, también después del descanso', async () => {
+    a = await start(); await pick(B); await a.clickRole(/^HECHA/);
+    await a.clickRole('+ Serie'); expect(openName()).toBe(B);
+    await skip(); expect(openName()).toBe(B);
+  }, 60000);
+
+  it('con una serie pendiente todavía, marcar otra no suelta la elegida a mano', async () => {
+    a = await start(); await pick(D); await a.clickRole(/^HECHA/); await skip(); expect(openName()).toBe(D);
+  }, 60000);
+
+  it('una serie por tiempo, igual: al marcarla queda retenida y después pasa', async () => {
+    a = await boot({ routine: short(), view: 'new', withRest: true, before: async () => { const m = await import('../src/constants/exerciseMetadata.js'); m.setMeasurement(B, 'time'); } });
+    const { useSessionStore } = await import('../src/stores/sessionStore.js');
+    await a.act(async () => { useSessionStore.getState().updateSet('b', 0, 'seconds', '30'); });
+    await pick(B);
+    await a.clickRole(/^HECHA/);
+    expect(a.store().exercises[1].sets[0].completed).toBe(true); expect(openName()).toBe(B);
+    await skip(); expect(openName()).toBe(A);
+  }, 60000);
+});
+
+// Con la app entera y nada simulado del descanso: su intervalo, restBackground, la alarma y la alerta con su APAGAR (jsdom no reproduce audio; en Chromium
+// se probó aparte, con el sonido de verdad).
+describe('fin de descanso real, con la alerta a la vista', () => {
+  it('a) y b): al sonar la alarma ya está en el siguiente, y sigue ahí al apagarla', async () => {
+    const React = (await import('react')).default;
+    const { render, cleanup, fireEvent, waitFor } = await import('@testing-library/react');
+    const { db } = await import('../src/db/database.js');
+    const { setSetting } = await import('../src/db/repository.js');
+    const { useSessionStore } = await import('../src/stores/sessionStore.js');
+    const { useDesignStore } = await import('../src/stores/designStore.js');
+    const { default: App } = await import('../src/App.jsx');
+    for (const [shown, next, reorder] of [[A, D, true], [B, A, false]]) {
+      cleanup(); await Promise.all(db.tables.map((t) => t.clear())); localStorage.clear();
+      await setSetting('newDesign', true); await setSetting('activeTab', 'routines');
+      useDesignStore.setState({ newDesign: false }); useSessionStore.setState({ session: null, lastDeleted: null });
+      useSessionStore.getState().startSession(routine([ex('a', A, { sets: [st('x')] }), ex('b', B, { sets: [st('y')] }), ex('d', D)]));
+      render(React.createElement(App));
+      const tap = async (el) => { fireEvent.click(el); await new Promise((r) => setTimeout(r, 80)); };
+      await waitFor(() => expect(screen.queryByRole('progressbar')).toBeTruthy(), { timeout: 10000 });
+      if (reorder) {
+        await tap(screen.getByRole('button', { name: 'Ordenar y editar ejercicios' }));
+        await tap(within(screen.getByTestId('ejercicios')).getByRole('button', { name: new RegExp(`^${D}`) }));
+        await tap(screen.getByRole('button', { name: 'Subir' })); await tap(screen.getByRole('button', { name: 'Subir' }));
+        await tap(screen.getByRole('dialog', { name: `Opciones de ${D}` }).parentElement);
+        await tap(screen.getByRole('button', { name: 'LISTO' }));
+      } else await tap(screen.getByRole('button', { name: new RegExp(B) }));
+      expect(openName()).toBe(shown);
+      await tap(screen.getByRole('button', { name: /^HECHA/ })); expect(openName()).toBe(shown);
+      vi.setSystemTime(Date.now() + 200000);
+      await waitFor(() => expect(screen.queryByRole('alertdialog', { name: 'Descanso terminado' })).toBeTruthy(), { timeout: 5000 });
+      expect(openName()).toBe(next);
+      await tap(screen.getByRole('button', { name: 'APAGAR' }));
+      expect(screen.queryByRole('alertdialog')).toBeNull(); expect(openName()).toBe(next);
+    }
+    cleanup();
+  }, 90000);
+});

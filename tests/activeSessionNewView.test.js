@@ -33,12 +33,12 @@ describe('vista nueva · plegado y avance', () => {
     a.stop();
   }, 60000);
 
-  it('tocar una fila compacta la abre y pliega la anterior; HECHA en el abierto no cambia el en curso', async () => {
+  it('tocar una fila compacta la abre y pliega la anterior; al completar su última serie (sin descanso) vuelve al en curso', async () => {
     const a = await bootNew();
     await a.click(screen.getByRole('button', { name: /Remo/ }));
     expect(title('Remo')).toBeTruthy(); expect(title('Sentadilla')).toBeNull();
     await a.clickRole(/^HECHA/);
-    expect(progress()).toBe(1); expect(title('Remo')).toBeTruthy(); // el en curso sigue siendo Sentadilla: la elección manual se mantiene
+    expect(progress()).toBe(1); expect(title('Sentadilla')).toBeTruthy(); expect(title('Remo')).toBeNull(); // era su única serie: se suelta la elección manual
     a.stop();
   }, 60000);
 
