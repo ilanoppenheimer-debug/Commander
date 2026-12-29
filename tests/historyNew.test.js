@@ -144,14 +144,19 @@ describe('historial en pantalla', () => {
 
   it('vacío total: importar o iniciar', async () => {
     await montar({ history: [] });
-    expect(boton('Importar Strong')).toBeTruthy(); expect(boton('Iniciar')).toBeTruthy();
+    expect(boton('Restaurar un respaldo')).toBeTruthy(); expect(screen.queryByRole('button', { name: 'Importar Strong' })).toBeNull(); expect(boton('Iniciar')).toBeTruthy();
     expect(screen.queryByRole('searchbox')).toBeNull();
   });
 
-  it('«Descargar respaldo» está en Ajustes → Datos', async () => {
+  it('«Descargar al teléfono» está en Ajustes', async () => {
     await montar();
-    click(boton('Ahora')); click(await screen.findByRole('button', { name: 'Configuración' }));
-    click(await screen.findByRole('button', { name: 'Datos' }));
-    expect(await screen.findByRole('button', { name: /Descargar respaldo/ })).toBeTruthy();
+    click(boton('Ahora')); click(await screen.findByRole('button', { name: 'Ajustes' }));
+    expect(await screen.findByRole('button', { name: 'Descargar al teléfono' })).toBeTruthy();
+  });
+
+  it('«Restaurar un respaldo» del historial vacío abre Ajustes directo en Restaurar', async () => {
+    await montar({ history: [] });
+    click(boton('Restaurar un respaldo'));
+    expect(await screen.findByRole('dialog', { name: 'Restaurar' })).toBeTruthy();
   });
 });

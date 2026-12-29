@@ -42,7 +42,7 @@ Cada cambio se guarda al tocarlo.
 Lista con nombre, tipo y días que quedan. **Restaurar** a la vista; «Eliminar para siempre» al tocar la fila, con confirmación. **Vaciar** arriba, con confirmación.
 
 ## 5. Más
-Cuenta de Drive y Desconectar · Revisar datos · Exportar ejercicios · Registros (ver y exportar) · Diseño nuevo · Borrar todo (sigue pidiendo escribir BORRAR y descarga antes un respaldo) · conteo de datos y versión.
+Cuenta de Drive y Desconectar · Revisar datos · Exportar ejercicios · Diagnóstico (ver y exportar) · Diseño nuevo · Borrar todo (sigue pidiendo escribir BORRAR y descarga antes un respaldo) · conteo de datos y versión.
 
 ## 6. Lo que sale
 - **Color de acento** y **saltos del teclado.** Lo guardado no se toca. Los saltos se siguen cambiando con toque largo en el teclado de la sesión: verificarlo antes de sacarlos.

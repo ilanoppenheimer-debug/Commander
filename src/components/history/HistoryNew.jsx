@@ -132,9 +132,9 @@ export default function HistoryNew({ history, blocksById, activeBlockIds, mode, 
       {mode === 'stats' ? null : history.length === 0 ? (
         <div className="py-16 space-y-3 text-center">
           <p className="text-sm text-ic-muted">Sin sesiones registradas.</p>
-          <p className="text-xs text-ic-faint">Importa tu historial de Strong o inicia una sesión.</p>
+          <p className="text-xs text-ic-faint">Restaura un respaldo o inicia una sesión.</p>
           <div className="flex justify-center gap-3">
-            <button type="button" onClick={onOpenSettings} className="min-h-[44px] px-4 rounded-full border-[1.5px] border-ic-line text-sm font-semibold">Importar Strong</button>
+            <button type="button" onClick={onOpenSettings} className="min-h-[44px] px-4 rounded-full border-[1.5px] border-ic-line text-sm font-semibold">Restaurar un respaldo</button>
             <button type="button" onClick={onStartTraining} className="min-h-[44px] px-5 rounded-full bg-volt text-on-volt text-sm font-bold">Iniciar</button>
           </div>
         </div>

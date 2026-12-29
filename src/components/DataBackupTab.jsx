@@ -4,7 +4,6 @@ import {
   Cloud, CloudOff, Download, Upload, Trash2, RefreshCw, Database,
   AlertTriangle, Check, Loader2, Eye, EyeOff, X, HardDrive, FileInput
 } from 'lucide-react';
-import { buildFilename } from '../utils/downloadNaming';
 import StrongImportWizard from './import/StrongImportWizard';
 import DataReviewPanel from './dataReview/DataReviewPanel';
 import TrashPanel from './TrashPanel';
@@ -15,20 +14,18 @@ import Modal from './ui/Modal';
 import { useConfirm } from './ui/ConfirmDialog';
 import {
   signInToGoogle, signOutFromGoogle, isSignedIn, getDriveStatus, preloadGoogleAuth, recoverInterruptedSignIn,
-  listBackups, downloadBackupFromDrive, performDriveBackup, SIN_DATOS
+  listBackups, performDriveBackup, SIN_DATOS
 } from '../services/googleDriveService';
-import { DriveError, userMessage } from '../services/driveErrors';
+import { userMessage } from '../services/driveErrors';
 import {
-  createBackup, downloadBackupAsFile, parseBackupFile,
+  createBackup, downloadBackupAsFile,
   listAutoBackups, downloadAutoBackupAsFile,
 } from '../services/backupService';
-import { restaurar } from '../services/restore';
-import { db } from '../db/database';
 import { getDatabaseCounts, clearAllData } from '../db/repository';
 import { clearReady } from '../utils/routineImport/readyRoutine';
-import { getSetting, getCustomExercises, getAllHistory } from '../db/repository';
-import { getRecentLogs, exportLogsAsText } from '../services/logger';
-import { buildExerciseExport } from '../utils/exerciseExport';
+import { exportarRegistros, exportarEjercicios } from '../services/exportarArchivos';
+import { useRestaurar } from '../hooks/useRestaurar';
+import VisorRegistros from './data/VisorRegistros';
 import { fmtDateTime, fmtDate } from '../utils/dateFormat';
 import { useAtras } from '../utils/atras';
 
@@ -63,16 +60,14 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
   const [driveBackups, setDriveBackups]   = useState([]);
   const [showAllBackups, setShowAllBackups] = useState(false);
   const [counts, setCounts]               = useState(null);
-  // Qué se está restaurando (id de Drive, id del automático o 'archivo'): una a la vez.
-  const [restaurando, setRestaurando]     = useState(null);
-  const [escribiendo, setEscribiendo]     = useState(false); // ya confirmada: la pantalla queda bloqueada hasta recargar
   const [resetConfirm, setResetConfirm]   = useState('');
   const [showLogs, setShowLogs]           = useState(false);
-  const [logs, setLogs]                   = useState([]);
-  const [logFilter, setLogFilter]         = useState('all');
   const [autoBackups, setAutoBackups]     = useState([]);
   const fileInputRef = useRef(null);
   const [subiendo, setSubiendo] = useState(false);
+  const { restaurando, escribiendo, desdeDrive: handleRestoreFromDrive, desdeArchivo, desdeAutomatico: handleRestoreAutoBackup } = useRestaurar({
+    showNotify, alFallar: () => loadStatus(),
+  });
   const [borrando, setBorrando] = useState(false);
   // «Atrás» no hace nada mientras se guarda, se restaura o se borra (capa vacía sobre Ajustes).
   useAtras(() => {}, { capa: 200, activo: subiendo || !!restaurando || borrando });
@@ -175,97 +170,13 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
     setBorrando(false);
   };
 
-  // Los tres orígenes pasan por services/restore: validar → confirmar → copia → restaurar → recargar.
-  const restaurarDesde = async (origen, leer, { conservar } = {}) => {
-    if (restaurando) return;
-    setRestaurando(origen);
-    let recarga = false;
-    try {
-      const r = await restaurar({
-        leer,
-        conservar,
-        confirmar: (message) => confirm({ title: '¿Restaurar este respaldo?', message, confirmLabel: 'Restaurar', danger: true }),
-        alEscribir: () => setEscribiendo(true),
-      });
-      recarga = r.estado === 'restaurado';
-      if (!recarga) setEscribiendo(false);
-      if (r.estado === 'invalido') showNotify?.(`Ese respaldo no sirve: ${r.error}. No se cambió nada.`, 'error');
-      if (r.estado === 'fallo') showNotify?.('No se pudo restaurar. No se cambió nada.', 'error');
-      if (r.estado === 'sin-copia') await avisarSinCopia();
-      if (r.estado === 'a-medias') await avisarAMedias(r.copiaId);
-    } catch (e) {
-      showNotify?.('Error restaurando: ' + (e instanceof DriveError ? e.message : (e?.message ?? String(e))), 'error');
-    } finally {
-      if (!recarga) { setEscribiendo(false); setRestaurando(null); loadStatus().catch(() => {}); }
-    }
-  };
-
-  const avisarSinCopia = async () => {
-    const descargar = await confirm({
-      title: 'Respaldo sin restaurar',
-      message: 'No se pudo guardar la copia. No se cambió nada.',
-      confirmLabel: 'Descargar un respaldo',
-      cancelLabel: 'Cerrar',
-    });
-    if (descargar) await handleDownloadLocal();
-  };
-
-  const avisarAMedias = async (copiaId) => {
-    const descargar = await confirm({
-      title: 'Restauración incompleta',
-      message: 'No se pudo restaurar todo. La copia de antes de restaurar está en Respaldos automáticos.',
-      confirmLabel: 'Descargar la copia',
-      cancelLabel: 'Cerrar',
-    });
-    if (descargar) await downloadAutoBackupAsFile(await db.backups.get(copiaId));
-  };
-
-  const handleRestoreFromDrive = (fileId) => restaurarDesde(fileId, () => downloadBackupFromDrive(fileId));
-
   const handleRestoreFromFile = async (file) => {
     if (!file) return;
-    await restaurarDesde('archivo', () => parseBackupFile(file));
+    await desdeArchivo(file);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleRestoreAutoBackup = (backup) => restaurarDesde(backup.id, async () => {
-    const entry = await db.backups.get(backup.id);
-    if (!entry) throw new Error('Respaldo no encontrado');
-    return entry;
-  }, { conservar: backup.id });
-
-  const handleShowLogs = async () => {
-    const recent = await getRecentLogs(100);
-    setLogs(recent);
-    setShowLogs(true);
-  };
-
-  const handleExportLogs = async () => {
-    const text = await exportLogsAsText();
-    const blob = new Blob([text], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = buildFilename('logs', '', 'txt');
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  // Exercise list (families -> variants -> implements), same download pattern as the logs.
-  const handleExportExercises = async () => {
-    const [custom, history] = await Promise.all([getCustomExercises(), getAllHistory()]);
-    const { text } = buildExerciseExport({ customExercises: custom, history });
-    const blob = new Blob([text], { type: 'text/plain' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = buildFilename('ejercicios', '', 'txt');
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
   const visibleBackups = showAllBackups ? driveBackups : driveBackups.slice(0, 5);
-  const filteredLogs = logFilter === 'all' ? logs : logs.filter(l => l.level === logFilter);
 
   return (
     <div className="space-y-6">
@@ -437,15 +348,15 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
             {counts.history} {counts.history === 1 ? 'sesión' : 'sesiones'} · {counts.routines} {counts.routines === 1 ? 'rutina' : 'rutinas'} · {counts.customExercises} {counts.customExercises === 1 ? 'propio' : 'propios'}
           </p>
           <div className="flex gap-2">
-            <button onClick={handleShowLogs} className="flex-1 py-2 text-[10px] font-bold text-slate-400 bg-slate-900 rounded-lg border border-slate-700 hover:border-slate-500 flex items-center justify-center gap-1 transition">
+            <button onClick={() => setShowLogs(true)} className="flex-1 py-2 text-[10px] font-bold text-slate-400 bg-slate-900 rounded-lg border border-slate-700 hover:border-slate-500 flex items-center justify-center gap-1 transition">
               <Eye size={12} /> Ver logs ({counts.logs})
             </button>
-            <button onClick={handleExportLogs} className="flex-1 py-2 text-[10px] font-bold text-slate-400 bg-slate-900 rounded-lg border border-slate-700 hover:border-slate-500 flex items-center justify-center gap-1 transition">
+            <button onClick={exportarRegistros} className="flex-1 py-2 text-[10px] font-bold text-slate-400 bg-slate-900 rounded-lg border border-slate-700 hover:border-slate-500 flex items-center justify-center gap-1 transition">
               <Download size={12} /> Exportar logs
             </button>
           </div>
           <div className="mt-2">
-            <button onClick={handleExportExercises} data-testid="export-exercises" className="w-full py-2 text-[10px] font-bold text-slate-400 bg-slate-900 rounded-lg border border-slate-700 hover:border-slate-500 flex items-center justify-center gap-1 transition">
+            <button onClick={exportarEjercicios} data-testid="export-exercises" className="w-full py-2 text-[10px] font-bold text-slate-400 bg-slate-900 rounded-lg border border-slate-700 hover:border-slate-500 flex items-center justify-center gap-1 transition">
               <Download size={12} /> Exportar ejercicios
             </button>
           </div>
@@ -509,35 +420,7 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
         </Modal>
       )}
 
-      {/* Logs modal */}
-      {showLogs && (
-        <Modal isOpen onClose={() => setShowLogs(false)} atras={() => setShowLogs(false)} size="2xl">
-          <div className="bg-slate-900 w-full max-h-[85vh] rounded-t-2xl sm:rounded-2xl border border-slate-700 flex flex-col">
-            <div className="p-4 border-b border-slate-800 flex justify-between items-center shrink-0">
-              <h3 className="text-sm font-bold text-white">Logs del sistema</h3>
-              <button onClick={() => setShowLogs(false)} className="p-1 text-slate-400 hover:text-white"><X size={18} /></button>
-            </div>
-            <div className="flex gap-1 p-3 border-b border-slate-800 shrink-0">
-              {['all', 'error', 'warn', 'info', 'debug'].map(l => (
-                <button key={l} onClick={() => setLogFilter(l)} className={`px-2 py-1 rounded text-[10px] font-bold uppercase ${logFilter === l ? 'bg-slate-700 text-white' : 'text-slate-500 hover:text-white'}`}>{l}</button>
-              ))}
-            </div>
-            <div className="flex-1 overflow-y-auto p-3 font-mono text-[11px] space-y-1">
-              {filteredLogs.length === 0 ? (
-                <p className="text-slate-600 text-center py-8">Sin logs</p>
-              ) : (
-                filteredLogs.map((l, i) => (
-                  <div key={i} className={`px-2 py-1 rounded ${l.level === 'error' ? 'bg-red-950/30 text-red-300' : l.level === 'warn' ? 'bg-amber-950/30 text-amber-300' : 'text-slate-400'}`}>
-                    <span className="text-slate-600">[{l.timestamp?.slice(11,19)}]</span>{' '}
-                    <span className="font-bold uppercase">[{l.level}]</span>{' '}
-                    {l.message}
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-        </Modal>
-      )}
+      {showLogs && <VisorRegistros onClose={() => setShowLogs(false)} />}
     </div>
   );
 }

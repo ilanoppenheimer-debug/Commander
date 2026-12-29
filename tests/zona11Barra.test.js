@@ -70,9 +70,9 @@ describe('barra de la zona 11', () => {
     // El callback es el de App: se toma del panel de datos.
     await montar({ historyMode: 'stats' });
     await db.history.add({ historyId: 'x', name: 'VACÍA', completedAt: '2026-12-01T10:00:00Z', exercises: [] });
-    click(screen.getByRole('button', { name: 'Configuración' }));
-    click(await screen.findByRole('button', { name: /^Datos/ }));
-    click(await screen.findByRole('button', { name: /Mantenimiento/ }));
+    click(screen.getByRole('button', { name: 'Ajustes' }));
+    click(await screen.findByRole('button', { name: 'Más' }));
+    click(await screen.findByRole('button', { name: 'Revisar datos' }));
     click(await screen.findByRole('button', { name: /Revisar ahora/ }));
     await screen.findByTestId('review-summary');
     const grupo = within(screen.getByTestId("review-group-empty-sessions"));

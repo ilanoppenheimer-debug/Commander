@@ -9,7 +9,7 @@ import { useNewDesign } from '../../hooks/useNewDesign';
 //   const confirm = useConfirm();
 //   if (!(await confirm({ title: '¿Eliminar bloque?', message: '…', confirmLabel: 'Eliminar', danger: true }))) return;
 //
-// Opciones: title, message (acepta saltos de línea), items (lista de nombres, con scroll si es larga),
+// Opciones: title, message (acepta saltos de línea), contenido (solo «Diseño nuevo»: reemplaza al mensaje), items (lista de nombres, con scroll si es larga),
 // confirmLabel (default "Confirmar"), cancelLabel (default "Cancelar"), danger (acción destructiva: botón rojo y el
 // foco inicial queda en Cancelar, así un Enter suelto no destruye nada).
 //
@@ -48,7 +48,7 @@ export function ConfirmProvider({ children }) {
   };
 
   const {
-    title = '¿Confirmar?', message = '', items = null, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', danger = false, capa,
+    title = '¿Confirmar?', message = '', items = null, confirmLabel = 'Confirmar', cancelLabel = 'Cancelar', danger = false, capa, contenido = null,
   } = req || {};
   const Icon = danger ? AlertTriangle : HelpCircle;
   const btn = 'w-full min-h-[48px] px-4 py-3 rounded-xl font-bold text-sm transition active:scale-95';
@@ -70,7 +70,8 @@ export function ConfirmProvider({ children }) {
           >
             <div className="min-h-0 overflow-y-auto flex flex-col gap-3">
               <h3 className="shrink-0 font-cond font-extrabold text-[31px] leading-none uppercase break-words text-ic-text">{title}</h3>
-              {message ? <p className="shrink-0 text-[15px] leading-relaxed whitespace-pre-line break-words text-ic-muted" data-testid="confirm-message">{message}</p> : null}
+              {contenido ? <div className="shrink-0 text-[15px] leading-relaxed text-ic-muted" data-testid="confirm-message">{contenido}</div>
+                : message ? <p className="shrink-0 text-[15px] leading-relaxed whitespace-pre-line break-words text-ic-muted" data-testid="confirm-message">{message}</p> : null}
               {conLista && (
                 <ul className="shrink-0 max-h-40 overflow-y-auto space-y-1 rounded-xl bg-ic-bg px-3 py-2 text-[15px] text-ic-text" data-testid="confirm-items">
                   {items.map((it, i) => <li key={i} className="truncate">• {it}</li>)}

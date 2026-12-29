@@ -22,6 +22,7 @@ afterEach(() => { cleanup(); });
 
 const mount = async () => { render(React.createElement(App)); await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 }); };
 const openSettings = async () => { fireEvent.click(screen.getByTitle(/Configuraci/i)); await screen.findByText('Configuración'); };
+const openMas = async () => { fireEvent.click(await screen.findByRole('button', { name: 'Más' })); await screen.findByRole('switch', { name: 'Diseño nuevo' }); };
 const sw = () => screen.getByRole('switch', { name: 'Diseño nuevo' });
 const design = () => document.documentElement.dataset.design;
 
@@ -39,6 +40,7 @@ describe('interruptor «Diseño nuevo»', () => {
     fireEvent.click(sw());
     await waitFor(() => expect(design()).toBe('new'));
     await waitFor(async () => expect(await getSetting('newDesign')).toBe(true));
+    await openMas(); // encendido, Ajustes es la pantalla nueva: el interruptor está en «Más»
     expect(sw().getAttribute('aria-checked')).toBe('true');
     fireEvent.click(sw());
     await waitFor(() => expect(design()).toBeUndefined());
@@ -49,7 +51,7 @@ describe('interruptor «Diseño nuevo»', () => {
     await setSetting('newDesign', true);
     await mount();
     await waitFor(() => expect(design()).toBe('new'));
-    await openSettings();
+    fireEvent.click(screen.getByTitle('Ajustes')); await openMas();
     expect(sw().getAttribute('aria-checked')).toBe('true');
   });
 

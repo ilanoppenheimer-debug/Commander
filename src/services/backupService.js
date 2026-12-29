@@ -12,10 +12,10 @@ const APP_VERSION = '14.1';
 //  - 'restore': las copias de antes de restaurar, aparte: las migraciones que corren al recargar no las sacan
 //  - 'pre': todos los demás (antes de acciones, migraciones…)
 const MAX_AUTO_BACKUPS = 7;
-const GROUPS = { 'session-completed': 'session', 'pre-session-edit': 'edit', 'pre-restore': 'restore' };
+const GROUPS = { 'session-completed': 'session', 'pre-session-edit': 'edit', 'pre-restore': 'restore', 'pre-reset': 'reset' };
 export const autoBackupGroup = (trigger) => GROUPS[trigger] || 'pre';
 // Los de editar sesiones van aparte y son menos: corregir varias seguidas no empuja fuera a los demás, ni al revés.
-const MAX_BY_GROUP = { session: MAX_AUTO_BACKUPS, pre: MAX_AUTO_BACKUPS, edit: 3, restore: 3 };
+const MAX_BY_GROUP = { session: MAX_AUTO_BACKUPS, pre: MAX_AUTO_BACKUPS, edit: 3, restore: 3, reset: 3 };
 
 // localStorage preferences worth carrying across devices — small, user-set, and cheap
 // to snapshot as plain strings. Mirrors key names owned by their respective modules

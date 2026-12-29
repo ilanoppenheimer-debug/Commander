@@ -265,18 +265,18 @@ describe('en la app', () => {
     expect(screen.queryByRole('button', { name: 'Confirmar' })).toBeNull(); expect(screen.getByText('PIERNA')).toBeTruthy();
   });
 
-  const ajustes = async () => {
-    click(screen.getByTitle(/Configuraci/i)); await screen.findByText('Color de acento');
-    click(boton('Datos'));
-  };
-  const enAjustes = () => !!screen.queryByRole('button', { name: 'Datos' });
+  const ajustes = async () => { click(screen.getByTitle('Ajustes')); await screen.findByRole('dialog', { name: 'Ajustes' }); };
+  const enAjustes = () => !!screen.queryByRole('dialog', { name: 'Ajustes' });
 
   it('Ajustes: los registros primero, después Ajustes', async () => {
     await montar(); await ajustes();
-    click(boton(/Mantenimiento/));
-    click(await screen.findByRole('button', { name: /Ver logs/ }));
-    await screen.findByText('Logs del sistema');
-    await atras(); expect(screen.queryByText('Logs del sistema')).toBeNull(); expect(enAjustes()).toBe(true);
+    click(boton('Más')); click(await screen.findByRole('button', { name: 'Diagnóstico' }));
+    click(await screen.findByRole('button', { name: /^Ver/ }));
+    const visor = () => screen.queryByRole('button', { name: 'warn' });
+    await waitFor(() => expect(visor()).toBeTruthy());
+    await atras(); expect(visor()).toBeNull(); expect(screen.getByRole('dialog', { name: 'Diagnóstico' })).toBeTruthy();
+    await atras(); expect(screen.queryByRole('dialog', { name: 'Diagnóstico' })).toBeNull();
+    await atras(); expect(screen.queryByRole('dialog', { name: 'Más' })).toBeNull(); expect(enAjustes()).toBe(true);
     await atras(); await waitFor(() => expect(enAjustes()).toBe(false)); expect(enAhora()).toBe(true);
     expect(await watchers()).toBe(0);
   });
@@ -285,8 +285,8 @@ describe('en la app', () => {
     await db.backups.add({ createdAt: '2026-12-20T10:00:00-03:00', trigger: 'manual', version: 1, data: { history: [], routines: [] } });
     await montar(); await ajustes();
     vi.spyOn(backup, 'createAutoBackup').mockReturnValue(new Promise(() => {})); // después de arrancar: las migraciones también copian
-    click(await screen.findByRole('button', { name: /Automáticos/ }));
-    const restaurar = () => within(screen.getByTestId('auto-backups')).getAllByTitle('Restaurar')[0];
+    click(boton('Restaurar')); click(await screen.findByRole('radio', { name: 'Este teléfono' }));
+    const restaurar = () => within(screen.getByTestId('auto-backups')).getAllByRole('button', { name: /Manual/ })[0];
     await waitFor(() => expect(restaurar()).toBeTruthy());
     click(restaurar());
     await pregunta('¿Restaurar este respaldo?');

@@ -156,7 +156,7 @@ describe('portada', () => {
   it('sin historial: la línea, sin total ni barras; el encabezado y los bloques siguen', async () => {
     await montar({ history: [], blocks: [{ id: 'b1', name: 'Bloque 6A — Base', status: 'active', appliesTo: ['main_lift'], startedAt: '2026-11-01T00:00:00Z' }] });
     expect(screen.queryByTestId('total')).toBeNull(); expect(screen.queryByTestId('levantamiento')).toBeNull();
-    expect(boton('Configuración')).toBeTruthy(); expect(screen.getByTestId('bloque').textContent).toBe('6A · BaseSesión 0');
+    expect(boton('Ajustes')).toBeTruthy(); expect(screen.getByTestId('bloque').textContent).toBe('6A · BaseSesión 0');
   });
 
   it('un solo levantamiento: total «—», sin estimado y las otras barras vacías; 20 y 350 kg', async () => {

@@ -43,7 +43,7 @@ export default function Portada({ activeBlocks, history, cargando = false, barWe
     <div className="mx-auto max-w-[480px] px-[18px] pt-3">
       <header className="flex items-center justify-between min-h-[44px]">
         <h1 className="font-cond font-extrabold text-[23px] tracking-[1.5px]">IRON <span className="text-volt">CMDR</span></h1>
-        <button type="button" onClick={onOpenSettings} aria-label="Configuración" title="Configuración" className="h-11 w-11 -mr-2.5 flex items-center justify-center text-ic-muted"><Settings size={22} /></button>
+        <button type="button" onClick={onOpenSettings} aria-label="Ajustes" title="Ajustes" className="h-11 w-11 -mr-2.5 flex items-center justify-center text-ic-muted"><Settings size={22} /></button>
       </header>
 
       {activeBlocks.map((block) => {
