@@ -7,6 +7,9 @@ import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vite
 import { createElement as h } from 'react';
 import fs from 'fs';
 import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
+import { useDesignStore } from '../src/stores/designStore.js';
+
+beforeEach(() => { useDesignStore.setState({ newDesign: false }); }); // diseño anterior, encendido a propósito
 
 let SessionCard, SessionExportModal, db;
 beforeAll(async () => {

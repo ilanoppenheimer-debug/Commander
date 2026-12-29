@@ -5,6 +5,9 @@ import 'fake-indexeddb/auto';
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, act } from '@testing-library/react';
+import { useDesignStore } from '../src/stores/designStore.js';
+
+beforeEach(() => { useDesignStore.setState({ newDesign: false }); }); // diseño anterior, encendido a propósito
 
 vi.mock('../src/features/restBackground', async (orig) => ({ ...(await orig()), startBackground: async () => {}, stopBackground: () => {}, bgPreAlert: async () => false, bgComplete: () => {}, bgHandlesAlarm: () => false, bgAlarming: () => false }));
 vi.mock('../src/services/audioService.js', async (orig) => ({ ...(await orig()), playTacticalAlarm: () => {}, playPreAlert: () => {}, stopAlarm: () => {} }));

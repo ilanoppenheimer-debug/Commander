@@ -2,7 +2,7 @@
 // AGREGAR un ejercicio usa la misma regla que cambiarlo: si el "último implemento usado" no es uno de los que la variante ofrece
 // (Remo Mancuerna guardado como peso corporal por el cambio de ejercicio de antes), se usa el de la ficha.
 import 'fake-indexeddb/auto';
-import { describe, it, expect, afterEach, beforeAll } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
@@ -11,7 +11,7 @@ beforeAll(async () => { ({ default: App } = await import('../src/App.jsx')); });
 afterEach(async () => {
   cleanup();
   const { db } = await import('../src/db/database.js');
-  await Promise.all(db.tables.map((t) => t.clear()));
+  await Promise.all(db.tables.map((t) => t.clear())); await db.settings.put({ key: 'newDesign', value: false }); // diseño anterior, encendido a propósito
   const { cancelPendingSessionPersist, useSessionStore } = await import('../src/stores/sessionStore.js');
   cancelPendingSessionPersist(); useSessionStore.setState({ session: null });
 });
@@ -31,6 +31,8 @@ const agregarRemo = async (historia) => {
   await waitFor(() => expect(useSessionStore.getState().session.exercises.some((e) => e.name === 'Remo Mancuerna')).toBe(true));
   return useSessionStore.getState().session.exercises.find((e) => e.name === 'Remo Mancuerna');
 };
+
+beforeEach(async () => { const { db } = await import('../src/db/database.js'); await db.settings.put({ key: 'newDesign', value: false }); }); // diseño anterior, a propósito
 
 describe('agregar un ejercicio (selector → defaultImplement)', () => {
   it('el último Remo guardado como peso corporal NO manda: entra con Mancuerna (la ficha)', async () => {

@@ -7,6 +7,7 @@
 //   · la secuencia de escrituras (hooks de Dexie) y las llamadas a Drive,
 //   · si la sesión sigue abierta y qué rechazo no manejado salió, y el HTML del aviso y del banner.
 // Fecha fija (solo Date): ids derivados de Date.now() y updatedAt son deterministas.
+import { createHash } from 'node:crypto';
 import 'fake-indexeddb/auto';
 import { it, expect, vi, beforeAll, afterAll, afterEach } from 'vitest';
 import React from 'react';
@@ -64,11 +65,13 @@ const failer = (table, op, nth) => {
 const reset = async () => {
   cleanup(); hooks.splice(0).forEach((f) => f()); wlog.length = 0; L.drive.length = 0; L.signedIn = false; L.failBlocks = false;
   localStorage.clear(); const sm = await import('../src/stores/sessionStore.js'); sm.cancelPendingSessionPersist(); sm.useSessionStore.setState({ session: null, hydrated: false, lastDeleted: null });
-  await Promise.all(db.tables.map((t) => t.clear()));
+  await Promise.all(db.tables.map((t) => t.clear())); await db.settings.put({ key: 'newDesign', value: false }); // diseño anterior, encendido a propósito
 };
 const clean = (rows) => stable(rows.map(({ _id, ...r }) => ({ ...r, ...(r._id !== undefined ? { _id } : {}) })));
 // filas por tabla (history, routines, customExercises, blocks, trash) + sha256 del contenido: fija el estado que vio cada snapshot
-const snapshotCounts = (b) => ({ filas: [b.counts.history, b.counts.routines, b.counts.customExercises, b.counts.blocks, b.counts.trash], sha: b.checksum });
+const snapshotCounts = (b) => ({ filas: [b.counts.history, b.counts.routines, b.counts.customExercises, b.counts.blocks, b.counts.trash], sha: huella(b) });
+// El interruptor va guardado en apagado (explícito): la huella se calcula sin esa fila, como se capturó el golden.
+const huella = (b) => createHash('sha256').update(JSON.stringify({ ...b.data, settings: b.data.settings.filter((r) => r.key !== 'newDesign') })).digest('hex');
 const dump = async ({ baseBackups = new Set(), ...extra } = {}) => ({
   history: clean(await db.history.toArray()), routines: clean(await db.routines.toArray()),
   settings: stable((await db.settings.toArray()).filter((s) => s.key === 'activeSession' || s.key === 'routinesDedupeV1')),

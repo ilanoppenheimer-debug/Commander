@@ -2,7 +2,7 @@
 // Equivalencia del refactor E2: monta <App/> entero, lleva las piezas extraídas a estados reproducibles y compara su
 // HTML con el golden capturado ANTES de moverlas (tests/golden/appPieces.golden.js).
 import 'fake-indexeddb/auto';
-import { it, expect, beforeAll, vi } from 'vitest';
+import { it, expect, beforeAll, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { oldActiveSession } from './fixtures/oldActiveSession.js';
@@ -14,7 +14,9 @@ const out = {};
 const grab = (k, el) => { out[k] = el ? el.outerHTML.replace(/ value="[^"]*"/g, '') : '(no está)'; }; // el atributo value de un input controlado depende del timing de React: se compara la propiedad aparte
 const q = (sel) => document.querySelector(sel);
 const mount = async () => { render(React.createElement(App)); await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 }); };
-const reset = async () => { cleanup(); const { db } = await import('../src/db/database.js'); await Promise.all(db.tables.map((t) => t.clear())); };
+const reset = async () => { cleanup(); const { db } = await import('../src/db/database.js'); await Promise.all(db.tables.map((t) => t.clear())); await db.settings.put({ key: 'newDesign', value: false }); };
+
+beforeEach(async () => { const { db } = await import('../src/db/database.js'); await db.settings.put({ key: 'newDesign', value: false }); }); // diseño anterior, a propósito
 
 it('el HTML de header, nav, toast, banner y alarma de duración es idéntico al de antes de extraerlos', async () => {
   vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-29T12:00:00Z'));

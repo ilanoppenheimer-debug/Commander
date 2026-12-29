@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 // E5: cableado App → HistoryTab. La pestaña solo se monta cuando Historial es la activa, y los filtros viven en App.
 import 'fake-indexeddb/auto';
-import { it, expect, beforeAll, afterEach } from 'vitest';
+import { beforeEach, it, expect, beforeAll, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 
 let App;
 beforeAll(async () => { ({ default: App } = await import('../src/App.jsx')); });
+beforeEach(async () => { await (await import('../src/db/database.js')).db.settings.put({ key: 'newDesign', value: false }); }); // diseño anterior, a propósito
 afterEach(async () => { cleanup(); const { db } = await import('../src/db/database.js'); await Promise.all(db.tables.map((t) => t.clear())); });
 const mount = async () => { render(React.createElement(App)); await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 }); };
 

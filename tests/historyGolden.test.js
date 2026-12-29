@@ -3,7 +3,7 @@
 // compartir, editar, borrar, backup) y compara el HTML con el golden capturado ANTES de extraerla
 // (tests/golden/history.golden.js, huellas sha256 del HTML).
 import 'fake-indexeddb/auto';
-import { it, expect, beforeAll, vi } from 'vitest';
+import { it, expect, beforeAll, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { createHash } from 'crypto';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
@@ -19,7 +19,7 @@ const portal = () => document.querySelector('body > div.fixed');
 const goHist = () => fireEvent.click(screen.getByRole('button', { name: /^Historial$/i }));
 const goTab = (n) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${n}$`, 'i') }));
 const mode = (n) => fireEvent.click(within(main()).getByRole('button', { name: n }));
-const reset = async () => { cleanup(); localStorage.clear(); const { db } = await import('../src/db/database.js'); await Promise.all(db.tables.map((t) => t.clear())); };
+const reset = async () => { cleanup(); localStorage.clear(); const { db } = await import('../src/db/database.js'); await Promise.all(db.tables.map((t) => t.clear())); await db.settings.put({ key: 'newDesign', value: false }); };
 const st = (w, r, rpe = '8', type = 'normal') => ({ id: `s${w}${r}`, type, weight: w, reps: r, rpe, completed: true });
 const hist = () => [
   { historyId: 'h1', name: 'LEGS', completedAt: '2026-11-27T10:00:00Z', durationSec: 3600, exercises: [
@@ -36,6 +36,8 @@ const hist = () => [
     { id: 'e6', name: 'Curl de Bíceps', equipment: 'dumbbell', tag: 'isolation', sets: [st(20, 10)] }] },
 ];
 const sel = (i) => main().querySelectorAll('select')[i];
+
+beforeEach(async () => { const { db } = await import('../src/db/database.js'); await db.settings.put({ key: 'newDesign', value: false }); }); // diseño anterior, a propósito
 
 it('el HTML de la pestaña Historial (sesiones, filtros, tendencias, detalle, editar, borrar, exportar) es idéntico al de antes de extraerla', async () => {
   vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-29T12:00:00Z'));

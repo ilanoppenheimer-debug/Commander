@@ -4,7 +4,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from 'vitest';
 import React from 'react';
-import { render, screen, fireEvent, waitFor, cleanup, act } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, cleanup, act, within } from '@testing-library/react';
 
 let App; let db; let getSetting; let setSetting; let createBackup; let restoreFromBackup; let useDesignStore;
 beforeAll(async () => {
@@ -22,27 +22,28 @@ afterEach(() => { cleanup(); });
 
 const mount = async () => { render(React.createElement(App)); await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 }); };
 const openSettings = async () => { fireEvent.click(screen.getByTitle(/Configuraci/i)); await screen.findByText('Configuración'); };
-const openMas = async () => { fireEvent.click(await screen.findByRole('button', { name: 'Más' })); await screen.findByRole('switch', { name: 'Diseño nuevo' }); };
+const fila = () => screen.getByRole('button', { name: 'Volver al diseño anterior' });
+const openMas = async () => { fireEvent.click(await screen.findByRole('button', { name: 'Más' })); await screen.findByRole('button', { name: 'Volver al diseño anterior' }); };
 const sw = () => screen.getByRole('switch', { name: 'Diseño nuevo' });
 const design = () => document.documentElement.dataset.design;
 
 describe('interruptor «Diseño nuevo»', () => {
-  it('apagado por defecto: sin data-design y con el texto corto en Ajustes → Apariencia', async () => {
-    await mount(); await openSettings();
+  it('guardado en apagado: sin data-design y con el texto corto en Ajustes → Apariencia', async () => {
+    await setSetting('newDesign', false); await mount(); await openSettings();
     expect(screen.getByText('Diseño nuevo · en prueba')).toBeTruthy();
     expect(screen.getByText('Puedes volver al actual cuando quieras.')).toBeTruthy();
     expect(sw().getAttribute('aria-checked')).toBe('false');
     expect(design()).toBeUndefined();
   });
 
-  it('encender guarda en Dexie y pone data-design="new"; apagar lo quita y guarda false', async () => {
-    await mount(); await openSettings();
+  it('encender guarda en Dexie y pone data-design="new"; volver al anterior lo quita y guarda false', async () => {
+    await setSetting('newDesign', false); await mount(); await openSettings();
     fireEvent.click(sw());
     await waitFor(() => expect(design()).toBe('new'));
     await waitFor(async () => expect(await getSetting('newDesign')).toBe(true));
     await openMas(); // encendido, Ajustes es la pantalla nueva: el interruptor está en «Más»
-    expect(sw().getAttribute('aria-checked')).toBe('true');
-    fireEvent.click(sw());
+    expect(screen.queryByRole('switch', { name: 'Diseño nuevo' })).toBeNull();
+    fireEvent.click(fila()); fireEvent.click(within(await screen.findByTestId('confirm-dialog')).getByRole('button', { name: 'Volver' }));
     await waitFor(() => expect(design()).toBeUndefined());
     await waitFor(async () => expect(await getSetting('newDesign')).toBe(false));
   });
@@ -52,10 +53,10 @@ describe('interruptor «Diseño nuevo»', () => {
     await mount();
     await waitFor(() => expect(design()).toBe('new'));
     fireEvent.click(screen.getByTitle('Ajustes')); await openMas();
-    expect(sw().getAttribute('aria-checked')).toBe('true');
+    expect(fila()).toBeTruthy();
   });
 
-  it('viaja en el respaldo y se restaura desde él (y un respaldo sin la clave lo deja apagado)', async () => {
+  it('viaja en el respaldo y se restaura desde él (y un respaldo sin la clave deja el nuevo)', async () => {
     await setSetting('newDesign', true);
     const conClave = await createBackup();
     expect(conClave.data.settings.find((r) => r.key === 'newDesign')?.value).toBe(true);
@@ -69,8 +70,9 @@ describe('interruptor «Diseño nuevo»', () => {
     await setSetting('newDesign', true);
     await restoreFromBackup(sinClave);
     expect(await getSetting('newDesign')).toBeUndefined();
-    await mount();
-    expect(design()).toBeUndefined();
+    cleanup(); useDesignStore.setState({ newDesign: false }); await mount(); // como tras la recarga
+    await waitFor(() => expect(design()).toBe('new'));
+    expect(await getSetting('newDesign')).toBeUndefined();
   });
 
   it('useNewDesign lo lee cualquier componente sin props', async () => {

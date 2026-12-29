@@ -18,6 +18,7 @@ export const routine = (id, name, exercises, over = {}) => ({ routineId: id, id,
 
 // Diseño actual (FinishMissionModal + DurationAlarmModal).
 export const UI_ACTUAL = {
+  async seedUi(setSetting) { await setSetting('newDesign', false); }, // diseño anterior, encendido a propósito
   async abrir() { fireEvent.click(await screen.findByRole('button', { name: /Finalizar sesión/i })); await screen.findByText('Sesión completada'); },
   sesionAbierta: () => !!screen.queryByRole('button', { name: /Finalizar sesión/i }),
   guardar() { fireEvent.click(screen.getByRole('button', { name: /Guardar en Historial/ })); },

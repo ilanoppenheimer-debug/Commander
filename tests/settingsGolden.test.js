@@ -2,7 +2,7 @@
 // Equivalencia del refactor E3: monta <App/> entero, abre Ajustes, recorre sus 4 pestañas e interacciones y compara el
 // HTML con el golden capturado ANTES de extraer el modal (tests/golden/settings.golden.js, huellas sha256 del HTML).
 import 'fake-indexeddb/auto';
-import { it, expect, beforeAll, vi } from 'vitest';
+import { it, expect, beforeAll, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { createHash } from 'crypto';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
@@ -16,6 +16,8 @@ const mount = async () => { render(React.createElement(App)); await waitFor(() =
 const modal = () => screen.getByText('Configuración').closest('div.fixed');
 const tabBtn = (n) => screen.getByRole('button', { name: n });
 const openSettings = async () => { fireEvent.click(screen.getByTitle(/Configuraci/i)); await screen.findByText('Configuración'); };
+
+beforeEach(async () => { const { db } = await import('../src/db/database.js'); await db.settings.put({ key: 'newDesign', value: false }); }); // diseño anterior, a propósito
 
 it('el HTML del modal de Ajustes (4 pestañas e interacciones) es idéntico al de antes de extraerlo', async () => {
   vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-29T12:00:00Z'));
@@ -63,7 +65,7 @@ it('el HTML del modal de Ajustes (4 pestañas e interacciones) es idéntico al d
   fireEvent.keyDown(document, { key: 'Escape' }); await waitFor(() => expect(screen.queryByText('Configuración')).toBeNull());
   out.cerrar_escape = 'ok';
   // Datos con una sesión y una plantilla; ir a Historial desde Datos si hay botón
-  cleanup(); await Promise.all(db.tables.map((t) => t.clear()));
+  cleanup(); await Promise.all(db.tables.map((t) => t.clear())); await db.settings.put({ key: 'newDesign', value: false }); // diseño anterior, encendido a propósito
   await db.history.bulkAdd([{ historyId: 'a', name: 'A', completedAt: '2026-11-20T10:00:00Z', exercises: [] }]);
   await db.routines.bulkAdd([{ routineId: 'r', id: 'r', name: 'R', exercises: [{ id: 'e1', name: 'Sentadilla', sets: [] }] }]);
   await mount(); await openSettings(); fireEvent.click(tabBtn('Datos')); await screen.findByText('Respaldos'); fireEvent.click(await screen.findByRole('button', { name: /Automáticos/ })); await screen.findAllByText('Antes de una migración');

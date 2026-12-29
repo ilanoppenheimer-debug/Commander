@@ -5,7 +5,7 @@
 // de la ficha (Mancuerna, aunque el historial tenga el Remo mal guardado como peso corporal), placeholders del último Remo y, al guardar,
 // ninguna serie a medias en el reporte.
 import 'fake-indexeddb/auto';
-import { describe, it, expect, afterEach, beforeAll } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { parseRoutineMarkdown } from '../src/utils/routineImport/parser.js';
@@ -18,7 +18,7 @@ beforeAll(async () => { ({ default: App } = await import('../src/App.jsx')); });
 afterEach(async () => {
   cleanup();
   const { db } = await import('../src/db/database.js');
-  await Promise.all(db.tables.map((t) => t.clear()));
+  await Promise.all(db.tables.map((t) => t.clear())); await db.settings.put({ key: 'newDesign', value: false }); // diseño anterior, encendido a propósito
   const { cancelPendingSessionPersist, useSessionStore } = await import('../src/stores/sessionStore.js');
   cancelPendingSessionPersist(); useSessionStore.setState({ session: null });
 });
@@ -64,6 +64,8 @@ const cambiar = async (de, a) => {
 };
 const implemento = () => { const sel = document.querySelectorAll('select')[0]; return sel.options[sel.selectedIndex]?.textContent; };
 const sesion = async () => (await import('../src/stores/sessionStore.js')).useSessionStore.getState().session;
+
+beforeEach(async () => { const { db } = await import('../src/db/database.js'); await db.settings.put({ key: 'newDesign', value: false }); }); // diseño anterior, a propósito
 
 describe('Dominadas → Remo Mancuerna con la UI real y una plantilla importada', () => {
   it('antes: los 12.5 × 5 @7 son VALORES en las 3 series (blancos) y están el chip Coach y el implemento Peso Corporal', async () => {
