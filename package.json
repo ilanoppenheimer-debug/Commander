@@ -6,11 +6,18 @@
   "scripts": {
     "dev": "vite",
     "build": "npx vite build",
+    "build:apk": "vite build --mode apk",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/local-notifications": "9.0.1",
+    "@capacitor/share": "9.0.3",
     "dexie": "^4.4.2",
     "dexie-react-hooks": "^4.4.0",
     "lucide-react": "^0.575.0",
@@ -21,6 +28,7 @@
     "zustand": "^5.0.12"
   },
   "devDependencies": {
+    "@capacitor/cli": "9.2.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@vitejs/plugin-react": "^4.0.0",

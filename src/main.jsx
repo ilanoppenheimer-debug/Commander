@@ -8,3 +8,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <App />
   </React.StrictMode>
 )
+
+// Solo en el APK de prueba (`vite build --mode apk`). En la web, __APK__ es false y esto no entra en el paquete.
+if (__APK__) import('../apk/montar.jsx')

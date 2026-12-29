@@ -1,0 +1,7 @@
+{
+  "appId": "cl.ironcommander.prueba",
+  "appName": "Cmdr prueba",
+  "webDir": "dist",
+  "server": { "hostname": "localhost", "androidScheme": "https" },
+  "plugins": { "LocalNotifications": { "smallIcon": "ic_stat" } }
+}

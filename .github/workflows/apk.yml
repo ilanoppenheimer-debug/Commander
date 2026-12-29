@@ -1,0 +1,82 @@
+# APK de prueba (etapa 0A de Capacitor). Solo en la rama del spike, que no se mergea. Sin secrets: firma de depuración
+# generada en el propio runner.
+name: APK de prueba
+
+on:
+  push:
+    branches: [spike/capacitor-etapa0]
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm test
+        env:
+          TZ: America/Santiago
+      - run: npm run build:apk
+      - name: El paquete no trae Drive
+        run: |
+          if grep -rE "accounts\.google\.com|googleapis\.com/drive|apps\.googleusercontent" dist; then exit 1; fi
+      - run: npx cap sync android
+      - run: ./gradlew assembleDebug --no-daemon
+        working-directory: android
+      - name: Verificar firma, permisos y allowBackup
+        run: |
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          "$BT/apksigner" verify --print-certs "$APK"
+          "$BT/aapt2" dump badging "$APK" | grep -E "^package|sdkVersion|targetSdk|uses-permission"
+          "$BT/aapt2" dump xmltree --file AndroidManifest.xml "$APK" | grep -i allowBackup | grep -q "=false"
+          cp "$APK" cmdr-prueba-0a.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cmdr-prueba-0a
+          path: cmdr-prueba-0a.apk
+          retention-days: 30
+
+  emulador:
+    needs: apk
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: cmdr-prueba-0a
+      - name: Arrancar un emulador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          SDK="$ANDROID_HOME"
+          IMG="system-images;android-36;google_apis;x86_64"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "$IMG" emulator platform-tools > /dev/null
+          echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n prueba -k "$IMG" -d pixel_6
+          nohup "$SDK/emulator/emulator" -avd prueba -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulador.log 2>&1 &
+          "$SDK/platform-tools/adb" wait-for-device
+          timeout 420 sh -c 'until [ "$('"$SDK"'/platform-tools/adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]; do sleep 5; done'
+          sleep 30
+      - name: Probar el APK
+        run: PATH="$ANDROID_HOME/platform-tools:$PATH" node apk/emulador.mjs cmdr-prueba-0a.apk
+        timeout-minutes: 20
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas-emulador
+          path: capturas/
+          retention-days: 14

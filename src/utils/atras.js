@@ -31,6 +31,14 @@ const crear = () => {
   } catch { roto = true; }
 };
 
+/** Para el evento «atrás» nativo (APK): cierra la capa de más arriba. false si no había ninguna. */
+export const cerrarArriba = () => {
+  const a = arriba();
+  if (!a) return false;
+  a.cerrar.current();
+  return true;
+};
+
 /** true cuando Escape llega por el watcher: los `keydown` de las capas conectadas se quedan quietos, para no cerrar dos veces. */
 export const atrasManda = () => soportado() && useDesignStore.getState().newDesign;
 

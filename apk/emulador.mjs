@@ -1,0 +1,152 @@
+// Prueba de humo en un emulador: instala el APK, maneja la pantalla «Diagnóstico» por el protocolo de depuración del
+// WebView y las teclas del sistema por adb. No reemplaza al teléfono: dice si la app arranca y si cada variante suena.
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+
+const APP = 'cl.ironcommander.prueba';
+const adb = (...a) => execFileSync('adb', a, { encoding: 'utf8', maxBuffer: 64e6 }).trim();
+const sh = (c) => adb('shell', c);
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+mkdirSync('capturas', { recursive: true });
+const foto = (n) => writeFileSync(`capturas/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6 }));
+
+adb('install', '-r', process.argv[2]);
+sh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`);
+sh(`appops set ${APP} SCHEDULE_EXACT_ALARM allow`);
+sh('settings put secure lock_screen_show_notifications 1');
+sh('settings put secure lock_screen_allow_private_notifications 1');
+sh('settings put system screen_off_timeout 600000');
+
+let ws;
+let n = 0;
+const espera = new Map();
+const conectar = async () => {
+  sh(`am start -n ${APP}/.MainActivity`);
+  await dormir(6000);
+  const pid = sh(`pidof ${APP}`);
+  adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`);
+  const paginas = await (await fetch('http://127.0.0.1:9222/json')).json();
+  ws = new WebSocket(paginas.find((p) => p.type === 'page').webSocketDebuggerUrl);
+  await new Promise((r, x) => { ws.onopen = r; ws.onerror = x; });
+  ws.onmessage = (e) => { const m = JSON.parse(e.data); espera.get(m.id)?.(m); };
+};
+const js = (expression) => new Promise((resolve, reject) => {
+  const id = ++n;
+  const t = setTimeout(() => reject(new Error(`sin respuesta: ${expression.slice(0, 80)}`)), 20000);
+  espera.set(id, (m) => {
+    clearTimeout(t);
+    if (m.result?.exceptionDetails) reject(new Error(m.result.exceptionDetails.exception?.description ?? 'error'));
+    else resolve(m.result?.result?.value);
+  });
+  ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true, userGesture: true } }));
+});
+
+const tocar = async (texto) => {
+  const t = JSON.stringify(texto);
+  const ok = await js(`(() => { const bs = [...document.querySelectorAll('button')].reverse(); const b = bs.find((e) => e.textContent.trim() === ${t}) ?? bs.find((e) => e.textContent.trim().startsWith(${t})); b?.click(); return !!b; })()`);
+  if (!ok) throw new Error(`no está el botón «${texto}»`);
+  await dormir(700);
+};
+const resultados = () => js(`(JSON.parse(localStorage.getItem('diag:resultados')) || []).map((r) => r.prueba + ': ' + r.detalle)`);
+const lineas = () => js(`[...document.querySelectorAll('p')].map((p) => p.textContent).filter((t) => /^[ABC] #/.test(t))`);
+
+/** Busca un texto en la pantalla del sistema (bloqueo, bandeja) y devuelve su centro. */
+const enPantalla = (texto) => {
+  sh('uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true');
+  const xml = sh('cat /sdcard/u.xml 2>/dev/null || true');
+  const nodo = xml.split('<node').find((x) => new RegExp(`(text|content-desc)="${texto.replace(/[+«»()]/g, '\\$&')}`, 'i').test(x));
+  const m = nodo && /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(nodo);
+  return m ? [(+m[1] + +m[3]) >> 1, (+m[2] + +m[4]) >> 1] : null;
+};
+
+await conectar();
+foto('00-inicio');
+await tocar('Diagnóstico');
+await tocar('Cargar datos inventados');
+await dormir(5000);
+await tocar('Diagnóstico');
+foto('01-diagnostico');
+console.log('Teléfono:', await js(`Capacitor.Plugins.Diag.info().then((i) => JSON.stringify(i))`));
+console.log('WebView:', await js('navigator.userAgent'));
+console.log('Sesiones inventadas:', await js(`new Promise((r) => { const q = indexedDB.open('IronCommanderDB'); q.onsuccess = () => { try { const c = q.result.transaction('history').objectStore('history').count(); c.onsuccess = () => r(c.result); } catch (e) { r(String(e)); } }; q.onerror = () => r('sin base'); })`));
+
+let fallas = 0;
+for (const v of ['A', 'B', 'C']) {
+  console.log(`\n=== Variante ${v} ===`);
+  try {
+    await tocar(v);
+    await tocar('30 s');
+    await tocar('Iniciar descanso');
+    await dormir(1500);
+    sh('input keyevent 223'); // apagar pantalla
+    await dormir(2000);
+    sh('input keyevent 224'); // encender: queda en el bloqueo
+    await dormir(3000);
+    foto(`${v}-1-bloqueada-contando`);
+    console.log('Bloqueo · «Sigue»:', !!enPantalla('Sigue: Press'), '· Saltar:', !!enPantalla('Saltar'), '· +15:', !!enPantalla('\\+15'));
+    console.log(sh(`dumpsys notification --noredact | grep -E "android.title|android.text=|android.showChronometer|android.chronometerCountDown" | head -12 || true`));
+    sh('input keyevent 223');
+    await dormir(30000);
+    sh('input keyevent 224');
+    await dormir(3000);
+    foto(`${v}-2-bloqueada-al-sonar`);
+    console.log('Al sonar · Apagar visible:', !!enPantalla('Apagar'));
+    sh('wm dismiss-keyguard');
+    await dormir(1500);
+    sh(`am start -n ${APP}/.MainActivity`);
+    await dormir(2500);
+    await tocar('Actualizar horas');
+    const fila = (await lineas()).filter((l) => l.startsWith(`${v} #`)).at(-1);
+    console.log('Registro:', fila);
+    if (!fila || fila.includes('sin hora real')) fallas++;
+    await tocar('Cancelar');
+  } catch (e) {
+    fallas++;
+    console.log(`FALLA ${v}: ${e.message}`);
+    foto(`${v}-falla`);
+  }
+}
+
+console.log('\n=== Atrás ===');
+for (const modo of ['Apagado', 'Encendido']) {
+  await tocar(modo);
+  await tocar('Abrir capas');
+  await tocar('Abrir otra capa');
+  const capas = () => js(`[...document.querySelectorAll('p')].filter((p) => /^Capa \\d$/.test(p.textContent)).length`);
+  const antes = await capas();
+  sh('input keyevent 4');
+  await dormir(1500);
+  const una = await capas();
+  sh('input keyevent 4');
+  await dormir(1500);
+  console.log(`${modo}: capas ${antes} → ${una} → ${await capas()} · app al frente: ${sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" || true').includes(APP)}`);
+  sh(`am start -n ${APP}/.MainActivity`);
+  await dormir(2000);
+  // Si «atrás» no hizo nada, se cierran a mano para la pasada siguiente.
+  await js(`(() => { for (let i = 0; i < 3; i++) [...document.querySelectorAll('button')].reverse().find((b) => b.textContent === 'Cerrar' && b.closest('[style*="z-index: 100"]'))?.click(); return true; })()`);
+  await dormir(500);
+  if (!(await js(`document.body.textContent.includes('Gesto «atrás»')`))) await tocar('Diagnóstico');
+}
+
+console.log('\n=== Funciones ===');
+for (const b of ['Descargar (web)', 'Compartir (web)', 'Pantalla encendida', 'Vibrar', 'Copiar', 'Pegar', 'Pitido']) {
+  await tocar(b);
+  await dormir(1000);
+}
+console.log('Descargas en el teléfono:', sh('ls /sdcard/Download 2>/dev/null || true') || '(vacío)');
+await tocar('Guardar (plugins)');
+await dormir(2500);
+foto('F-guardar-plugins');
+sh('input keyevent 4');
+await dormir(1500);
+await tocar('Compartir (plugin)');
+await dormir(2500);
+foto('F-compartir-plugin');
+sh('input keyevent 4');
+await dormir(1500);
+await tocar('Copiar resultados');
+foto('02-resultados');
+console.log((await resultados()).join('\n'));
+console.log('\nErrores del sistema:', sh(`logcat -d -s AndroidRuntime:E | grep -c "${APP}" || true`));
+ws.close();
+process.exit(fallas ? 1 : 0);

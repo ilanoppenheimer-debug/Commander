@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cmdr prueba</string>
+    <string name="title_activity_main">Cmdr prueba</string>
+    <string name="package_name">cl.ironcommander.prueba</string>
+    <string name="custom_url_scheme">cl.ironcommander.prueba</string>
+</resources>
