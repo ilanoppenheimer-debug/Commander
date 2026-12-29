@@ -2,7 +2,7 @@
 // Cierre de una sesión donde se cambió un ejercicio: con "Actualizar plantilla" activado el reemplazo ocupa el lugar del original en la
 // plantilla (el diff dice "Dominadas → Remo Mancuerna (reemplaza)"); con el interruptor apagado, la plantilla no cambia.
 import 'fake-indexeddb/auto';
-import { describe, it, expect, afterEach, beforeAll } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
 import { swapExercise } from '../src/utils/exerciseSwap.js';
@@ -12,7 +12,7 @@ beforeAll(async () => { ({ default: App } = await import('../src/App.jsx')); });
 afterEach(async () => {
   cleanup();
   const { db } = await import('../src/db/database.js');
-  await Promise.all(db.tables.map((t) => t.clear()));
+  await Promise.all(db.tables.map((t) => t.clear())); await db.settings.put({ key: 'newDesign', value: false }); // diseño anterior, encendido a propósito
   const { cancelPendingSessionPersist, useSessionStore } = await import('../src/stores/sessionStore.js');
   cancelPendingSessionPersist(); useSessionStore.setState({ session: null });
 });
@@ -43,6 +43,8 @@ const abrirCierre = async () => {
   fireEvent.click(await screen.findByRole('button', { name: /Finalizar sesión/i }));
   await waitFor(() => expect(screen.getByTestId('finish-origin')).toBeTruthy());
 };
+
+beforeEach(async () => { const { db } = await import('../src/db/database.js'); await db.settings.put({ key: 'newDesign', value: false }); }); // diseño anterior, a propósito
 
 describe('cierre con un ejercicio reemplazado', () => {
   it('el diff dice "Dominadas → Remo Mancuerna (reemplaza)"', async () => {

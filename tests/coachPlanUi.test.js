@@ -2,7 +2,7 @@
 // «Objetivo ▸» (sesión activa) lee el plan del EJERCICIO: sigue mostrándose aunque las series reales ya no traigan `planned`
 // (borradas y recreadas en el gym). Mismo camino que el teléfono: plantilla importada, "Iniciar" desde la UI.
 import 'fake-indexeddb/auto';
-import { describe, it, expect, afterEach, beforeAll } from 'vitest';
+import { describe, it, expect, afterEach, beforeAll, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import { parseRoutineMarkdown } from '../src/utils/routineImport/parser.js';
@@ -14,10 +14,12 @@ beforeAll(async () => { ({ default: App } = await import('../src/App.jsx')); });
 afterEach(async () => {
   cleanup();
   const { db } = await import('../src/db/database.js');
-  await Promise.all(db.tables.map((t) => t.clear()));
+  await Promise.all(db.tables.map((t) => t.clear())); await db.settings.put({ key: 'newDesign', value: false }); // diseño anterior, encendido a propósito
   const { cancelPendingSessionPersist, useSessionStore } = await import('../src/stores/sessionStore.js');
   cancelPendingSessionPersist(); useSessionStore.setState({ session: null });
 });
+
+beforeEach(async () => { const { db } = await import('../src/db/database.js'); await db.settings.put({ key: 'newDesign', value: false }); }); // diseño anterior, a propósito
 
 it('«Objetivo ▸» muestra el plan del Coach aunque las series ya no traigan `planned`', async () => {
   const { db } = await import('../src/db/database.js');

@@ -71,6 +71,7 @@ export default function Modal({
     // Focus first focusable element — but don't steal focus if something inside the
     // modal already has it (e.g. an input with autoFocus that grabbed it on mount).
     const t = setTimeout(() => {
+      if (typeof document === 'undefined') return; // los tests cierran el entorno sin desmontar
       const root = contentRef.current;
       if (root && root.contains(document.activeElement)) return;
       const el = root?.querySelector(

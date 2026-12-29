@@ -73,6 +73,7 @@ export const boot = async ({ routine, history = [], blocks = [], dbRoutines = []
   const { ConfirmProvider } = await import('../../src/components/ui/ConfirmDialog.jsx');
   cleanup(); cancelPendingSessionPersist();
   await Promise.all(db.tables.map((t) => t.clear()));
+  if (view === 'old') (await import('../../src/stores/designStore.js')).useDesignStore.setState({ newDesign: false }); // diseño anterior, a propósito
   localStorage.clear();
   vi.setSystemTime(T0);
   await db.blocks.bulkAdd(blocks); await db.routines.bulkAdd(dbRoutines);

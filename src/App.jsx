@@ -34,6 +34,7 @@ import DurationAlarmModal from "./components/modals/DurationAlarmModal";
 import { ConfirmProvider, useConfirm } from "./components/ui/ConfirmDialog";
 import { trashRoutine } from "./db/trash";
 import SettingsModal from "./components/settings/SettingsModal";
+import { useDisenoAlAbrir } from './hooks/useDisenoAlAbrir';
 import AjustesNew from "./components/ajustes/AjustesNew";
 import Modal from "./components/ui/Modal";
 import HistoryTab from "./components/history/HistoryTab";
@@ -149,7 +150,8 @@ function AppMain() {
   useAccentCssVar(accent);
   const newDesign = useNewDesign();
   const setNewDesign = useDesignStore(s => s.setNewDesign);
-  useDesignCssVar(newDesign);
+  const disenoLeido = useDisenoAlAbrir();
+  useDesignCssVar(disenoLeido && newDesign, disenoLeido && !newDesign);
   const ActiveSessionView = newDesign ? ActiveSessionNew : ActiveSession; // «Diseño nuevo»: otra vista sobre el mismo hook (la vieja no se toca)
 
   // ── Migration + initial Dexie load ────────────────────────────────────────
@@ -360,10 +362,21 @@ function AppMain() {
   };
 
   if (isMigrating) {
+    const aviso = 'Iniciando base de datos...';
+    // Hasta saber qué diseño va, nada a la vista.
+    if (!disenoLeido) return <div className="invisible"><p>{aviso}</p></div>;
+    if (newDesign) {
+      return (
+        <div className="min-h-screen bg-ic-bg flex flex-col items-center justify-center gap-4">
+          <Loader2 size={48} className="text-volt animate-spin" />
+          <p className="text-ic-muted text-sm">{aviso}</p>
+        </div>
+      );
+    }
     return (
       <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center gap-4">
         <Loader2 size={48} className="text-accent-500 animate-spin" />
-        <p className="text-slate-400 font-mono text-sm animate-pulse">Iniciando base de datos...</p>
+        <p className="text-slate-400 font-mono text-sm animate-pulse">{aviso}</p>
       </div>
     );
   }

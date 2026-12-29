@@ -50,7 +50,7 @@ afterEach(cleanup);
 const traces = {};
 const clearAll = async () => {
   cleanup(); localStorage.clear();
-  const { db } = await import('../src/db/database.js'); await Promise.all(db.tables.map((t) => t.clear()));
+  const { db } = await import('../src/db/database.js'); await Promise.all(db.tables.map((t) => t.clear())); await db.settings.put({ key: 'newDesign', value: false }); // diseño anterior, encendido a propósito
   const sm = await import('../src/stores/sessionStore.js'); sm.cancelPendingSessionPersist(); sm.useSessionStore.setState({ session: null, hydrated: false, lastDeleted: null });
 };
 // rawSet está envuelto por el mock: se descarta lo que registre al sembrar

@@ -3,7 +3,7 @@
 // compartir, editar, borrar, backup) y compara el HTML con el golden capturado ANTES de extraerla
 // (tests/golden/history.golden.js, huellas sha256 del HTML).
 import 'fake-indexeddb/auto';
-import { it, expect, beforeAll, vi } from 'vitest';
+import { it, expect, beforeAll, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { createHash } from 'crypto';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
@@ -12,14 +12,16 @@ import golden from './golden/history.golden.js';
 let App;
 beforeAll(async () => { ({ default: App } = await import('../src/App.jsx')); });
 const out = {};
-const grab = (k, el) => { out[k] = el ? el.outerHTML.replace(/ value="[^"]*"/g, '').replace(/, \d{1,2}:\d{2}:\d{2}[^<]*/g, ', <hora>').replace(/>\d+(<\/div><div class="text-\[10px\][^>]*>Logs)/g, '>N$1') : '(no está)'; }; // el atributo value de un input controlado depende del timing de React: se compara la propiedad aparte; la hora y el contador de Logs se normalizan igual que al capturar
+// Textos del interruptor cambiados a propósito al hacerse oficial el nuevo: se devuelven antes de comparar con lo capturado.
+const textosCapturados = (html) => html.replace('>Diseño nuevo<', '>Diseño nuevo · en prueba<').replace('volver al anterior cuando', 'volver al actual cuando');
+const grab = (k, el) => { out[k] = el ? textosCapturados(el.outerHTML).replace(/ value="[^"]*"/g, '').replace(/, \d{1,2}:\d{2}:\d{2}[^<]*/g, ', <hora>').replace(/>\d+(<\/div><div class="text-\[10px\][^>]*>Logs)/g, '>N$1') : '(no está)'; }; // el atributo value de un input controlado depende del timing de React: se compara la propiedad aparte; la hora y el contador de Logs se normalizan igual que al capturar
 const mount = async () => { render(React.createElement(App)); await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 }); };
 const main = () => document.querySelector('main');
 const portal = () => document.querySelector('body > div.fixed');
 const goHist = () => fireEvent.click(screen.getByRole('button', { name: /^Historial$/i }));
 const goTab = (n) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${n}$`, 'i') }));
 const mode = (n) => fireEvent.click(within(main()).getByRole('button', { name: n }));
-const reset = async () => { cleanup(); localStorage.clear(); const { db } = await import('../src/db/database.js'); await Promise.all(db.tables.map((t) => t.clear())); };
+const reset = async () => { cleanup(); localStorage.clear(); const { db } = await import('../src/db/database.js'); await Promise.all(db.tables.map((t) => t.clear())); await db.settings.put({ key: 'newDesign', value: false }); };
 const st = (w, r, rpe = '8', type = 'normal') => ({ id: `s${w}${r}`, type, weight: w, reps: r, rpe, completed: true });
 const hist = () => [
   { historyId: 'h1', name: 'LEGS', completedAt: '2026-11-27T10:00:00Z', durationSec: 3600, exercises: [
@@ -36,6 +38,8 @@ const hist = () => [
     { id: 'e6', name: 'Curl de Bíceps', equipment: 'dumbbell', tag: 'isolation', sets: [st(20, 10)] }] },
 ];
 const sel = (i) => main().querySelectorAll('select')[i];
+
+beforeEach(async () => { const { db } = await import('../src/db/database.js'); await db.settings.put({ key: 'newDesign', value: false }); }); // diseño anterior, a propósito
 
 it('el HTML de la pestaña Historial (sesiones, filtros, tendencias, detalle, editar, borrar, exportar) es idéntico al de antes de extraerla', async () => {
   vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-29T12:00:00Z'));

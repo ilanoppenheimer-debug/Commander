@@ -9,6 +9,7 @@ import { borrarTodo } from '../../services/borrarTodo';
 import { useSessionStore } from '../../stores/sessionStore';
 import { useDesignStore } from '../../stores/designStore';
 import { useAtras } from '../../utils/atras';
+import { useConfirm } from '../ui/ConfirmDialog';
 import { APP_VERSION } from '../../constants/appVersion';
 import { plural } from '../../utils/plural.js';
 import { Titulo, Fila } from './piezas';
@@ -49,8 +50,11 @@ export default function MasPantalla({ drive, showNotify, onGoToHistory, globalIn
   const [sub, setSub] = useState(null); // revisar | diagnostico | saltos | borrar
   const [registros, setRegistros] = useState(false);
   const [counts, setCounts] = useState(null);
-  const nuevo = useDesignStore((s) => s.newDesign);
   const setNuevo = useDesignStore((s) => s.setNewDesign);
+  const confirm = useConfirm();
+  const volverAlAnterior = async () => {
+    if (await confirm({ title: '¿Volver al diseño anterior?', message: 'El nuevo se activa en Ajustes → Apariencia.', confirmLabel: 'Volver' })) setNuevo(false);
+  };
   useEffect(() => { getDatabaseCounts().then(setCounts).catch(() => {}); }, [sub]);
   const volver = () => setSub(null);
   const cuenta = drive.estado && drive.estado.state !== 'disconnected';
@@ -71,10 +75,7 @@ export default function MasPantalla({ drive, showNotify, onGoToHistory, globalIn
         <Fila onClick={exportarEjercicios} flecha={false}>Exportar ejercicios</Fila>
         <Fila onClick={() => setSub('diagnostico')}>Diagnóstico</Fila>
         <Fila onClick={() => setSub('saltos')}>Saltos del teclado</Fila>
-        <button type="button" role="switch" aria-checked={nuevo} onClick={() => setNuevo(!nuevo)} className="flex min-h-[52px] w-full items-center gap-3 border-b border-ic-line text-left text-[17px] font-semibold">
-          <span className="flex-1">Diseño nuevo</span>
-          <span aria-hidden="true" className={`flex h-7 w-12 shrink-0 rounded-full p-0.5 ${nuevo ? 'justify-end bg-volt' : 'justify-start bg-ic-line'}`}><span className="h-6 w-6 rounded-full bg-white" /></span>
-        </button>
+        <Fila onClick={volverAlAnterior} flecha={false}>Volver al diseño anterior</Fila>
         <Fila onClick={() => setSub('borrar')} peligro>Borrar todo</Fila>
       </div>
       <p className="pt-6 pb-4 text-center text-[13px] text-ic-faint">

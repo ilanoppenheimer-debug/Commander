@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { DEFAULT_INVENTORY_STATE } from '../constants/gymConstants';
 import { useSessionStore } from '../stores/sessionStore';
 import { getSetting } from '../db/repository';
+import { disenoGuardado } from '../stores/designStore';
 import { purgeExpiredTrash } from '../db/trash';
 import { migrateFromLocalStorageIfNeeded, fixHardcodedRoutineIds, sanitizeInvalidSetValues } from '../db/migrations';
 import { migrateLegacyModes } from '../db/migrations/migrateLegacyModes';
@@ -48,7 +49,8 @@ export function useStartupLoad({
       if (s.barUnit   !== undefined) setBarUnit(s.barUnit);
       if (s.accent    !== undefined) setAccent(s.accent);
       if (s.activeModeId !== undefined) setActiveModeId(s.activeModeId);
-      if (s.activeTab !== undefined) setActiveTab(s.activeTab);
+      // Sin diseño guardado y con la pestaña Bloques del anterior: se muestra «Ahora» sin escribir nada al abrir.
+      if (s.activeTab !== undefined) setActiveTab(s.newDesign == null && s.activeTab === 'blocks' ? 'routines' : s.activeTab);
       if (s.historyMode !== undefined) setHistoryMode(s.historyMode);
       if (s.modes !== undefined && Array.isArray(s.modes) && s.modes.length > 0) setModes(s.modes);
       if (s.inventory !== undefined) {
@@ -57,7 +59,7 @@ export function useStartupLoad({
           kg: { ...DEFAULT_INVENTORY_STATE.kg, ...(s.inventory?.kg || {}) },
           lb: { ...DEFAULT_INVENTORY_STATE.lb, ...(s.inventory?.lb || {}) },
         };
-        if (s.newDesign) inventarioSinGuardar.add(completo); // diseño nuevo: abrir la app no reescribe el inventario (TECLADO.md §4)
+        if (disenoGuardado(s.newDesign)) inventarioSinGuardar.add(completo); // diseño nuevo: abrir la app no reescribe el inventario (TECLADO.md §4)
         setInventory(completo);
       }
 
@@ -66,7 +68,7 @@ export function useStartupLoad({
       setRestBgMode(normalizeBackgroundMode(s.restBackgroundMode));
       if (s.globalIncrementOverrides !== undefined && s.globalIncrementOverrides !== null) setGlobalIncrementOverrides(s.globalIncrementOverrides);
 
-      if (s.newDesign !== undefined && s.newDesign !== null) setNewDesign(s.newDesign === true);
+      setNewDesign(disenoGuardado(s.newDesign));
 
       // Hydrate active session from Dexie
       await useSessionStore.getState().hydrateFromDb();

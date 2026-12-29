@@ -8,6 +8,9 @@ import TrashPanel from '../src/components/TrashPanel.jsx';
 import SessionDetailModal from '../src/components/history/SessionDetailModal.jsx';
 import { ConfirmProvider } from '../src/components/ui/ConfirmDialog.jsx';
 import { trashSession, trashRoutine } from '../src/db/trash.js';
+import { useDesignStore } from '../src/stores/designStore.js';
+
+beforeEach(() => { useDesignStore.setState({ newDesign: false }); }); // diseño anterior, encendido a propósito
 
 // Papelera: panel de Ajustes › Datos y borrado de sesiones. Datos sintéticos.
 const ex = [{ id: 'e', name: 'Sentadilla', sets: [{ id: 's', type: 'normal', weight: '100', reps: '5', completed: true }] }];

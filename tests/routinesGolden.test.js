@@ -3,7 +3,7 @@
 // archivar, borrar, iniciar) y compara el HTML con el golden capturado ANTES de extraerla
 // (tests/golden/routines.golden.js, huellas sha256 del HTML).
 import 'fake-indexeddb/auto';
-import { it, expect, beforeAll, vi } from 'vitest';
+import { it, expect, beforeAll, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { createHash } from 'crypto';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
@@ -17,7 +17,7 @@ const mount = async () => { render(React.createElement(App)); await waitFor(() =
 const main = () => document.querySelector('main');
 const portal = () => document.querySelector('body > div.fixed');
 const toast = () => document.querySelector('div.fixed.top-4');
-const reset = async () => { cleanup(); localStorage.clear(); const sm = await import('../src/stores/sessionStore.js'); sm.cancelPendingSessionPersist(); sm.useSessionStore.setState({ session: null, hydrated: false, lastDeleted: null }); const { db } = await import('../src/db/database.js'); await Promise.all(db.tables.map((t) => t.clear())); };
+const reset = async () => { cleanup(); localStorage.clear(); const sm = await import('../src/stores/sessionStore.js'); sm.cancelPendingSessionPersist(); sm.useSessionStore.setState({ session: null, hydrated: false, lastDeleted: null }); const { db } = await import('../src/db/database.js'); await Promise.all(db.tables.map((t) => t.clear())); await db.settings.put({ key: 'newDesign', value: false }); };
 const st = (w, r, type = 'normal') => ({ id: `s${w}${r}`, type, weight: w, reps: r, rpe: '8', completed: true });
 const ex = (id, name, equipment, sets) => ({ id, name, equipment, tag: 'main_lift', sets });
 const rt = (id, name, extra = {}) => ({ routineId: id, id, name, exercises: [ex('x1', 'Sentadilla', 'barbell', [{ id: 'a', type: 'top', weight: 100, reps: 5, rpe: '8', completed: false }]), ex('x2', 'Press Banca', 'barbell', [{ id: 'b', type: 'normal', weight: 80, reps: 8, rpe: '', completed: false }])], archived: false, lastPerformed: null, ...extra });
@@ -37,6 +37,8 @@ const row = (name) => { const r = rows().find((x) => (x.querySelector('.truncate
 const menuOf = (name) => row(name).querySelector('button.w-9');
 const openMenu = (name) => fireEvent.click(menuOf(name));
 const waitToast = async (txt) => { await screen.findByText(txt); };
+
+beforeEach(async () => { const { db } = await import('../src/db/database.js'); await db.settings.put({ key: 'newDesign', value: false }); }); // diseño anterior, a propósito
 
 it('el HTML de la pestaña Rutinas (plantillas, menú, editar, clonar, archivar, borrar, iniciar) es idéntico al de antes de extraerla', async () => {
   vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-29T12:00:00Z'));

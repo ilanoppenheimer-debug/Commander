@@ -12,6 +12,8 @@ import DataBackupTab from '../src/components/DataBackupTab.jsx';
 import { db } from '../src/db/database.js';
 import { useDesignStore } from '../src/stores/designStore.js';
 
+beforeEach(() => { useDesignStore.setState({ newDesign: false }); }); // diseño anterior, encendido a propósito
+
 // Diálogo de confirmación propio (reemplaza window.confirm / alert). Datos sintéticos.
 let nativeConfirm;
 beforeEach(() => { nativeConfirm = vi.spyOn(window, 'confirm').mockImplementation(() => { throw new Error('window.confirm nativo'); }); });

@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 // E4: la pestaña Fuerza (WorkTab) se prueba suelta, sin montar App. El estado de las sub-pestañas vive en App.
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { createElement as h } from 'react';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import WorkTab from '../src/components/work/WorkTab.jsx';
+import { useDesignStore } from '../src/stores/designStore.js';
+
+beforeEach(() => { useDesignStore.setState({ newDesign: false }); }); // diseño anterior, encendido a propósito
 
 const boom = vi.hoisted(() => ({ on: false }));
 vi.mock('../src/components/StrengthCalculator', async (orig) => {

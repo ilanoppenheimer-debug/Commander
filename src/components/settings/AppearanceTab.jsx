@@ -72,8 +72,8 @@ export default function AppearanceTab({ accent, setAccent, showPreSessionPreview
         <div className="bg-slate-800 p-4 rounded-xl border border-slate-700 mt-4">
           <div className="flex items-center justify-between">
             <div>
-              <div className="text-sm font-bold text-white">Diseño nuevo · en prueba</div>
-              <div className="text-[10px] text-slate-500 mt-0.5">Puedes volver al actual cuando quieras.</div>
+              <div className="text-sm font-bold text-white">Diseño nuevo</div>
+              <div className="text-[10px] text-slate-500 mt-0.5">Puedes volver al anterior cuando quieras.</div>
             </div>
             <button
               type="button"

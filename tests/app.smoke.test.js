@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import 'fake-indexeddb/auto';
-import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterEach, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
 import { oldActiveSession } from './fixtures/oldActiveSession.js';
@@ -16,7 +16,7 @@ beforeAll(async () => {
 afterEach(async () => {
   cleanup();
   const { db } = await import('../src/db/database.js');
-  await Promise.all(db.tables.map((t) => t.clear()));
+  await Promise.all(db.tables.map((t) => t.clear())); await db.settings.put({ key: 'newDesign', value: false }); // diseño anterior, encendido a propósito
 });
 
 const tab = (name) => screen.getByRole('button', { name: new RegExp(`^${name}$`, 'i') });
@@ -24,6 +24,8 @@ const mount = async () => {
   render(React.createElement(App));
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
 };
+
+beforeEach(async () => { const { db } = await import('../src/db/database.js'); await db.settings.put({ key: 'newDesign', value: false }); }); // diseño anterior, a propósito
 
 describe('App monta y navega', () => {
   it('arranca en Rutinas, sin sesión activa', async () => {

@@ -2,7 +2,7 @@
 // Equivalencia del refactor E4: monta <App/> entero, recorre la pestaña Fuerza (Mis 1RM, Calculadora, Placas) y compara
 // el HTML con el golden capturado ANTES de extraerla (tests/golden/strength.golden.js, huellas sha256 del HTML).
 import 'fake-indexeddb/auto';
-import { it, expect, beforeAll, vi } from 'vitest';
+import { it, expect, beforeAll, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { createHash } from 'crypto';
 import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
@@ -17,7 +17,7 @@ const q = (sel) => document.querySelector(sel);
 const main = () => document.querySelector('main');
 const goFuerza = () => fireEvent.click(screen.getByRole('button', { name: /^Fuerza$/i, hidden: false }));
 const sub = (n) => fireEvent.click(within(main()).getByRole('button', { name: n }));
-const reset = async () => { cleanup(); localStorage.clear(); const { db } = await import('../src/db/database.js'); await Promise.all(db.tables.map((t) => t.clear())); };
+const reset = async () => { cleanup(); localStorage.clear(); const { db } = await import('../src/db/database.js'); await Promise.all(db.tables.map((t) => t.clear())); await db.settings.put({ key: 'newDesign', value: false }); };
 const sets = (...rows) => rows.map(([w, r, rpe], i) => ({ id: `s${i}`, type: i === 0 ? 'top' : 'normal', weight: w, reps: r, rpe: String(rpe), completed: true }));
 const hist = () => [
   { historyId: 'h1', name: 'LEGS', completedAt: '2026-11-24T10:00:00Z', exercises: [
@@ -30,6 +30,8 @@ const hist = () => [
     { id: 'e2', name: 'Press Banca', equipment: 'barbell', tag: 'main_lift', sets: sets([97.5, 5, 8], [90, 8, 8]) },
     { id: 'e4', name: 'Jalón al Pecho', equipment: 'cable', tag: 'secondary', sets: sets([60, 10, 8]) }] },
 ];
+
+beforeEach(async () => { const { db } = await import('../src/db/database.js'); await db.settings.put({ key: 'newDesign', value: false }); }); // diseño anterior, a propósito
 
 it('el HTML de la pestaña Fuerza (Mis 1RM, Calculadora y Placas) es idéntico al de antes de extraerla', async () => {
   vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-11-29T12:00:00Z'));

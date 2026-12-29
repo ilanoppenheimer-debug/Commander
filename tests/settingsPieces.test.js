@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // E3: las piezas de Ajustes (SettingsModal y sus pestañas) se prueban sueltas, sin montar App.
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { createElement as h } from 'react';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import AppearanceTab from '../src/components/settings/AppearanceTab.jsx';
@@ -10,6 +10,9 @@ import SettingsModal from '../src/components/settings/SettingsModal.jsx';
 import { ACCENT_PRESETS } from '../src/constants/gymConstants';
 import { REST_BG_MODES } from '../src/features/restBackground';
 import { DEFAULT_INCREMENTS_BY_EQUIPMENT } from '../src/components/keypad/keypadConfig';
+import { useDesignStore } from '../src/stores/designStore.js';
+
+beforeEach(() => { useDesignStore.setState({ newDesign: false }); }); // diseño anterior, encendido a propósito
 
 const dataBackupProps = vi.hoisted(() => ({ last: null }));
 vi.mock('../src/components/DataBackupTab', () => ({ default: (props) => { dataBackupProps.last = props; return null; } }));

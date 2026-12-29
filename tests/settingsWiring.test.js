@@ -13,6 +13,7 @@ afterEach(() => { cleanup(); captured.props = null; });
 let App;
 beforeAll(async () => { ({ default: App } = await import('../src/App.jsx')); });
 const open = async () => {
+  await (await import('../src/db/database.js')).db.settings.put({ key: 'newDesign', value: false }); // diseño anterior, a propósito
   render(React.createElement(App));
   await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 });
   fireEvent.click(screen.getByTitle(/Configuraci/i));

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, vi } from 'vitest';
+import { describe, it, expect, afterEach, vi, beforeEach } from 'vitest';
 import { createElement as h } from 'react';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import Toast from '../src/components/ui/Toast.jsx';
@@ -7,6 +7,9 @@ import AppHeader from '../src/components/layout/AppHeader.jsx';
 import BottomNav from '../src/components/layout/BottomNav.jsx';
 import PostSessionBanner from '../src/components/PostSessionBanner.jsx';
 import DurationAlarmModal from '../src/components/modals/DurationAlarmModal.jsx';
+import { useDesignStore } from '../src/stores/designStore.js';
+
+beforeEach(() => { useDesignStore.setState({ newDesign: false }); }); // diseño anterior, encendido a propósito
 
 // Piezas sin estado extraídas de App.jsx (E2 del refactor). Su HTML completo dentro de App está fijado en
 // appPiecesGolden.test.js; acá se prueba cada una sola, con props, y sus callbacks.
