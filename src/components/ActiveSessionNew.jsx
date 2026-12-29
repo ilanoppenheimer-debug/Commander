@@ -13,7 +13,7 @@ import { ExerciseCardNew } from './session-new/ExerciseCardNew';
 import { SupersetCardNew } from './session-new/SupersetCardNew';
 import { AvisoAgregado } from './session-new/AvisoAgregado';
 import { EjerciciosScreen } from './session-new/EjerciciosScreen';
-import { hasUnitBelow, unitsOf } from '../utils/exerciseUnits';
+import { hasUnitBelow, unitsOf, unitIndexOf } from '../utils/exerciseUnits';
 import { unitOf } from '../utils/autoClose';
 import { useActiveSession } from '../hooks/useActiveSession';
 import { RestRow } from './session-new/RestRow';
@@ -123,6 +123,14 @@ export default function ActiveSessionNew({
   const addFrom = (from, afterId = null) => { setAdding({ from, afterId }); exerciseSelector.openToAdd(); };
   // Abrir el recién agregado cuenta como elegirlo a mano: al terminarlo se suelta, como cualquiera.
   const startNew = (id) => { setStickyId(null); setManualId(id); setGoTick((t) => t + 1); };
+  // INICIAR AHORA además lo mueve: justo después de la unidad abierta en ese momento.
+  const moveAfterOpen = (id) => {
+    if (openId == null) return;
+    const units = unitsOf(exercises);
+    const open = unitIndexOf(units, openId);
+    const from = unitIndexOf(units, id);
+    if (open >= 0 && from >= 0 && from !== open) s.moveUnit(id, from > open ? open + 1 : open);
+  };
   const selectExercise = (name, equipment) => {
     if (!adding) { exerciseSelector.select(name, equipment); return; }
     const { from, afterId } = adding;
@@ -282,7 +290,7 @@ export default function ActiveSessionNew({
         return (
           <AvisoAgregado
             key={fresh.id} name={fresh.name} resting={restRunning}
-            onStart={holding ? null : () => { setAdded(null); if (exercises.some((e) => e?.id && timedHoldOfExercise(e.id))) showNotify?.('Tiempo en curso', 'info'); else startNew(fresh.id); }}
+            onStart={holding ? null : () => { setAdded(null); if (exercises.some((e) => e?.id && timedHoldOfExercise(e.id))) showNotify?.('Tiempo en curso', 'info'); else { moveAfterOpen(fresh.id); startNew(fresh.id); } }}
             onOrder={openOrder} onClose={() => setAdded(null)}
           />
         );

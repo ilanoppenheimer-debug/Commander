@@ -20,34 +20,38 @@ Hoy todo existe, pero repartido: Ordenar está escondido en el ⋯ de la cabecer
 - **LISTO**, «volver» y el gesto atrás cierran. No hay nada que confirmar. Vuelve a la sesión con el mismo ejercicio abierto.
 
 ## 3. Tocar uno
-**Ejercicio suelto:** Subir · Bajar · Reemplazar · Implemento, descanso y tipo · Agregar uno debajo · Unir con el de abajo · Nota · Borrar.
+**Ejercicio suelto:** Subir · Bajar · Reemplazar · Implemento, descanso y tipo · Agregar ejercicio · Unir con el de abajo · Nota · Borrar.
 - Subir y Bajar son la alternativa a arrastrar. Saltan un superset entero, y se apagan en los extremos.
 - «Unir con el de abajo» solo si abajo hay algo con que unir.
 - Borrar funciona igual que hoy, con su «Deshacer».
 
-**Miembro de un superset:** lo mismo, pero Subir y Bajar lo mueven **dentro del grupo**, sin «Unir». «Agregar uno debajo» lo pone después del grupo, suelto.
+**Miembro de un superset:** lo mismo, pero Subir y Bajar lo mueven **dentro del grupo**, sin «Unir». «Agregar ejercicio» lo pone después del grupo, suelto.
 
 **Encabezado DUETO / TRÍO:** Subir · Bajar (el grupo entero) · Unir el siguiente · Separar.
 
-El ⋯ de la tarjeta abierta sigue donde está y suma «Agregar uno debajo».
+El ⋯ de la tarjeta abierta sigue donde está y suma «Agregar ejercicio».
+
+«Agregar ejercicio», en el ⋯ y en la hoja, pone el nuevo **justo después** de ese ejercicio (de su superset, si está en uno).
 
 ## 4. Al agregar
 | Desde | Dónde queda | Después |
 |---|---|---|
 | «+ Ejercicio» de la sesión | Al final | Aviso: **INICIAR AHORA** / **ORDENAR** |
-| «Agregar uno debajo», desde la tarjeta | Justo después | Se abre y la pantalla baja hasta él |
-| «Agregar uno debajo», desde la lista | Justo después | Sigue en la lista |
+| …y se toca INICIAR AHORA | Justo después de lo que está abierto | Se abre y la pantalla baja hasta él |
+| «Agregar ejercicio», desde la tarjeta | Justo después | Se abre y la pantalla baja hasta él |
+| «Agregar ejercicio», desde la lista | Justo después | Sigue en la lista |
 | «+ Ejercicio» de la lista | Al final | Sigue en la lista |
 
 **El aviso:** abajo, sobre la barra, sin bloquear nada. «FACE PULL agregado al final».
-- INICIAR AHORA lo abre y baja hasta él. ORDENAR abre la pantalla «Ejercicios».
+- INICIAR AHORA lo mueve justo después de la unidad abierta en ese momento (después del grupo y suelto, si es un superset), lo abre y baja hasta él. Vale la que se ve al tocar el botón: el en curso, una elegida a mano o la retenida por el descanso. Si ya estaba justo debajo, solo se abre. Queda abierto aunque haya subido por encima de otro pendiente, cuenta como elegido a mano y «Sigue» se recalcula sin tocar el tiempo.
+- ORDENAR abre la pantalla «Ejercicios». Con ORDENAR, o ignorando el aviso, queda al final.
 - Se va solo a los 8 segundos, o antes si se toca otro ejercicio, se abre el teclado o se agrega otro (queda el aviso del último). Ignorarlo deja el ejercicio al final, cerrado.
 - Si el nuevo ya quedó abierto por ser el único pendiente, no hay aviso.
 - No tapa «Deshacer» ni el descanso.
 
 **Lo que estaba a medias no se toca.** Al terminar el nuevo, el ejercicio en curso vuelve a ser el que diga la regla de hoy.
 
-**Con una serie por tiempo corriendo,** nada le quita la tarjeta: el aviso solo ofrece ORDENAR, y «Agregar uno debajo» agrega sin abrir. Abrir la pantalla «Ejercicios» no puede cortar el cronómetro ni soltar el bloqueo de pantalla: la tarjeta sigue montada debajo.
+**Con una serie por tiempo corriendo,** nada le quita la tarjeta: el aviso solo ofrece ORDENAR, y «Agregar ejercicio» agrega sin abrir. Abrir la pantalla «Ejercicios» no puede cortar el cronómetro ni soltar el bloqueo de pantalla: la tarjeta sigue montada debajo.
 
 ## 5. Reglas de datos
 - `moveExercise` y `addExercise` del diseño viejo quedan iguales. Mover por unidades e insertar en una posición van en acciones o parámetros aparte.

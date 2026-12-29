@@ -36,7 +36,7 @@ export function EjercicioSheet({ exercises, exId, group, held, actions, onClose,
           <SheetRow icon={<SlidersHorizontal size={22} />} onClick={run(onSettings)} {...off(mine)}>Implemento, descanso y tipo</SheetRow>
         </>
       )}
-      {!group && <SheetRow icon={<Plus size={22} />} onClick={run(() => actions.addBelowFromList(exId))}>Agregar uno debajo</SheetRow>}
+      {!group && <SheetRow icon={<Plus size={22} />} onClick={run(() => actions.addBelowFromList(exId))}>Agregar ejercicio</SheetRow>}
       {!inGroup && i < units.length - 1 && (
         <SheetRow icon={<LinkIcon size={22} />} onClick={run(() => actions.joinBelow(exId))} {...off(joinBusy)}>{group ? 'Unir el siguiente' : 'Unir con el de abajo'}</SheetRow>
       )}

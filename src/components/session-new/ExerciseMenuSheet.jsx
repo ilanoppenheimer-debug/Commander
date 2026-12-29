@@ -10,7 +10,7 @@ export function ExerciseMenuSheet({ exercise, onClose, onNote, onReplace, onSett
       <SheetRow icon={<StickyNote size={22} />} onClick={run(onNote)}>Nota del ejercicio</SheetRow>
       <SheetRow icon={<ArrowLeftRight size={22} />} onClick={run(onReplace)}>Reemplazar ejercicio</SheetRow>
       <SheetRow icon={<SlidersHorizontal size={22} />} onClick={run(onSettings)}>Implemento, descanso y tipo</SheetRow>
-      <SheetRow icon={<Plus size={22} />} onClick={run(onAddBelow)}>Agregar uno debajo</SheetRow>
+      <SheetRow icon={<Plus size={22} />} onClick={run(onAddBelow)}>Agregar ejercicio</SheetRow>
       {onJoinNext && <SheetRow icon={<LinkIcon size={22} />} onClick={run(onJoinNext)}>Unir el siguiente</SheetRow>}
       <SheetRow icon={<Trash2 size={22} />} onClick={run(onDelete)} danger>Borrar ejercicio</SheetRow>
     </Sheet>
