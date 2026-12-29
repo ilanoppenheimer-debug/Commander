@@ -23,6 +23,7 @@ export const fmtShortDay = (v) => {
   const d = toDate(v);
   return d.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) }).replace(/[.-]/g, ' ').replace(/ +/g, ' ').trim();
 };
+export const fmtHora = (v) => toDate(v).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 export const fmtShortDayTime = (v) => `${fmtShortDay(v)} ${toDate(v).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })}`;
 export const fmtNumber = (n) => Number(n).toLocaleString(LOCALE);
 

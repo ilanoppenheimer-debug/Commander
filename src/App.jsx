@@ -34,6 +34,7 @@ import DurationAlarmModal from "./components/modals/DurationAlarmModal";
 import { ConfirmProvider, useConfirm } from "./components/ui/ConfirmDialog";
 import { trashRoutine } from "./db/trash";
 import SettingsModal from "./components/settings/SettingsModal";
+import AjustesNew from "./components/ajustes/AjustesNew";
 import Modal from "./components/ui/Modal";
 import HistoryTab from "./components/history/HistoryTab";
 import HistoryNew from "./components/history/HistoryNew";
@@ -456,7 +457,7 @@ function AppMain() {
             filtros={historyFiltros} setFiltros={setHistoryFiltros}
             onOpenSession={setDetailSession}
             progreso={progreso} setProgreso={setProgreso} onAviso={showNotify} barUnit={barUnit}
-            onOpenSettings={() => setShowSettings(true)}
+            onOpenSettings={() => setShowSettings('restaurar')}
             onStartTraining={() => { if (isTraining) entrar(); else { irA('routines'); setIniciar(true); } }}
           />
         )}
@@ -603,7 +604,20 @@ function AppMain() {
         />
       )}
 
-      {showSettings && (
+      {showSettings && newDesign && (
+        <AjustesNew
+          inventory={inventory} setInventory={setInventory}
+          barWeight={barWeight} setBarWeight={setBarWeight}
+          barUnit={barUnit} setBarUnit={setBarUnit}
+          restBgMode={restBgMode} setRestBgMode={setRestBgMode}
+          globalIncrementOverrides={globalIncrementOverrides} setGlobalIncrementOverrides={setGlobalIncrementOverrides}
+          showNotify={showNotify}
+          vistaInicial={showSettings === 'restaurar' ? 'restaurar' : null}
+          onClose={() => setShowSettings(false)}
+          onGoToHistory={() => { barra.irHistorial(); setShowSettings(false); }}
+        />
+      )}
+      {showSettings && !newDesign && (
         <SettingsModal
           inventory={inventory} setInventory={setInventory}
           barWeight={barWeight} setBarWeight={setBarWeight}

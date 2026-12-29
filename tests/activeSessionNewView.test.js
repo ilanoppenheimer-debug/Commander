@@ -560,7 +560,7 @@ describe('corte en App por el interruptor', () => {
     expect(main().parentElement.className).toContain('h-[100dvh]'); expect(main().className).toContain('min-h-0'); // <main> es el que se desplaza: la cabecera sticky se queda pegada
     expect(screen.getByRole('button', { name: /Ahora/ })).toBeTruthy(); // barra inferior
     expect([...document.querySelectorAll('[data-plate]')].map((n) => Number(n.getAttribute('data-plate')))).toEqual([20]); // App pasa el inventario y la barra: 60 = 20 + 2×20
-    fireEvent.click(screen.getByRole('button', { name: 'Ahora' })); fireEvent.click(await screen.findByRole('button', { name: 'Configuración' })); await screen.findByText('Configuración', { selector: 'h2' }); // Ajustes se abre desde «Ahora» con la sesión en curso
+    fireEvent.click(screen.getByRole('button', { name: 'Ahora' })); fireEvent.click(await screen.findByRole('button', { name: 'Ajustes' })); await screen.findByRole('dialog', { name: 'Ajustes' }); // Ajustes se abre desde «Ahora» con la sesión en curso
     cleanup(); await mount(true);
     await waitFor(() => expect(screen.queryByRole('progressbar')).toBeTruthy(), { timeout: 5000 });
     await mount(true, 'history'); // con el diseño nuevo se entra directo a la sesión, aunque la app se haya cerrado en otra pestaña

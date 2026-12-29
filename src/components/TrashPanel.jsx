@@ -1,10 +1,8 @@
-import { plural } from '../utils/plural.js';
 import React from 'react';
 import { Trash2, RotateCcw, Clock, FileText, ClipboardList, Layers } from 'lucide-react';
 import { useTrash } from '../db/hooks';
-import { restoreTrashItem, deleteTrashItem, emptyTrash } from '../db/trash';
-import { daysLeft, restoredArchivedMessage, TRASH_DAYS } from '../utils/trash';
-import { useConfirm } from './ui/ConfirmDialog';
+import { daysLeft, TRASH_DAYS } from '../utils/trash';
+import { useAccionesPapelera } from '../hooks/useAccionesPapelera';
 import { fmtDate } from '../utils/dateFormat';
 
 // Papelera (Ajustes → Datos): sesiones y plantillas borradas, restaurables durante 30 días. Mientras están acá no
@@ -13,40 +11,9 @@ const KIND_LABEL = { routine: 'Plantilla', block: 'Bloque', session: 'Sesión' }
 const btn = 'min-h-[44px] px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition active:scale-95';
 
 export default function TrashPanel({ showNotify }) {
-  const confirm = useConfirm();
   const items = useTrash();
   const list = Array.isArray(items) ? items : [];
-
-  const restore = async (it) => {
-    const r = await restoreTrashItem(it.id);
-    if (!r.ok) { showNotify?.('No se pudo restaurar', 'error'); return; }
-    if (r.archivedReason) showNotify?.(restoredArchivedMessage(r.archivedReason), 'info');
-    else if (r.kind === 'block') showNotify?.(r.idChanged ? 'Bloque restaurado como borrador (con id nuevo)' : 'Bloque restaurado como borrador', 'success');
-    else showNotify?.(r.kind === 'routine' ? 'Plantilla restaurada' : 'Sesión restaurada', 'success');
-  };
-
-  const remove = async (it) => {
-    const ok = await confirm({
-      title: '¿Eliminar para siempre?',
-      message: `"${it.name || 'Sin nombre'}" se elimina para siempre.`,
-      confirmLabel: 'Eliminar para siempre', danger: true,
-    });
-    if (!ok) return;
-    await deleteTrashItem(it.id);
-    showNotify?.('Eliminado para siempre', 'success');
-  };
-
-  const empty = async () => {
-    const ok = await confirm({
-      title: '¿Vaciar la papelera?',
-      message: `Se eliminan ${plural(list.length, 'elemento')} para siempre.`,
-      items: list.map((it) => it.name || 'Sin nombre'),
-      confirmLabel: 'Vaciar papelera', danger: true,
-    });
-    if (!ok) return;
-    const n = await emptyTrash();
-    showNotify?.(`Papelera vaciada (${n})`, 'success');
-  };
+  const { restore, remove, empty } = useAccionesPapelera(showNotify, list);
 
   return (
     <section data-testid="trash-panel" className="bg-slate-900/50 border border-slate-800 rounded-xl p-4 space-y-3">

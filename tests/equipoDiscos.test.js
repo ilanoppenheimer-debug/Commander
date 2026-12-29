@@ -45,11 +45,10 @@ describe('el inventario guardado', () => {
     await act(async () => { useSessionStore.setState({ session: null }); });
     await toca(tab('Ahora'));
     await dormir(400);
-    await toca(boton('Configuración'));
-    await toca(boton('Equipo'));
+    await toca(boton('Ajustes'));
     expect(screen.queryByText('Inventario de discos')).toBeNull();
     expect(screen.queryByText(/discos configurados/)).toBeNull();
-    await toca(boton('Discos que hay'));
+    await toca(boton(/^Discos que hay/));
     expect(screen.getByRole('dialog', { name: 'Discos que hay' })).toBeTruthy();
     expect(await guardado()).toBe(antes);
 
@@ -62,7 +61,7 @@ describe('el inventario guardado', () => {
     expect(despues.lb[45]).toBe(0);
     await toca(boton('LISTO'));
     expect(screen.queryByRole('dialog', { name: 'Discos que hay' })).toBeNull();
-    expect(boton('Discos que hay')).toBeTruthy(); // Ajustes sigue abierto
+    expect(boton(/^Discos que hay/)).toBeTruthy(); // Ajustes sigue abierto
     expect(useCalculatorStore.getState().limites.kg).toEqual({});
   }, 30000);
 });

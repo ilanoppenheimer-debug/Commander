@@ -2,6 +2,7 @@
 const EXACT = {
   'session-completed': 'Al terminar una sesión',
   'pre-restore': 'Antes de restaurar',
+  'pre-reset': 'Antes de borrar todo',
   'pre-routine-dedupe': 'Antes de ordenar plantillas',
   'pre-taxonomia-v1': 'Antes de limpiar nombres',
   'pre-trash-purge': 'Antes de vaciar la Papelera',

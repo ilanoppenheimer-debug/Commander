@@ -20,32 +20,45 @@ const ultima = (history) => history.reduce((max, h) => (h?.completedAt && (!max 
 const sesiones = (n) => `${n} ${n === 1 ? 'sesión' : 'sesiones'}`;
 const linea = (titulo, n, fecha) => `${titulo}: ${sesiones(n)}${fecha ? ` · última ${fmtShortDay(fecha)}` : ''}`;
 
-/** El texto de la confirmación: Ahora contra Respaldo, y qué pasa con la sesión en curso. */
-export const resumenDeRestauracion = async (backup) => {
+/** Lo que se compara antes de restaurar. El diseño viejo lo muestra como texto; el nuevo, en dos columnas. */
+export const datosDeRestauracion = async (backup) => {
   const actual = await db.history.toArray();
   const { history, settings } = backup.data;
   const cuando = backup.createdAt || backup.timestamp;
-  const lineas = [
-    'Reemplaza tus datos por este respaldo. Antes se guarda una copia de lo de ahora.',
-    '',
-    linea('Ahora', actual.length, ultima(actual)),
-    linea(cuando ? `Respaldo del ${fmtShortDayTime(cuando)}` : 'Respaldo sin fecha', history.length, ultima(history)),
-  ];
   const menos = actual.length - history.length;
-  if (menos > 0) lineas.push(`${sesiones(menos)} menos que ahora`);
+  const avisos = [];
   // Sin `settings` en el respaldo, la sesión en curso del teléfono se queda como está.
   if (Array.isArray(settings)) {
-    const avisos = [];
     if (useSessionStore.getState().session) avisos.push('Tu sesión en curso se reemplaza.');
     if (settings.some((r) => r?.key === 'activeSession' && r.value)) avisos.push('El respaldo trae una sesión en curso: la app entra en ella.');
-    if (avisos.length) lineas.push('', ...avisos);
   }
+  return {
+    intro: 'Reemplaza tus datos por este respaldo. Antes se guarda una copia de lo de ahora.',
+    ahora: { sesiones: actual.length, ultima: ultima(actual) },
+    respaldo: { cuando: cuando || null, sesiones: history.length, ultima: ultima(history) },
+    menos: menos > 0 ? `${sesiones(menos)} menos que ahora` : null,
+    avisos,
+  };
+};
+
+const texto = ({ intro, ahora, respaldo, menos, avisos }) => {
+  const lineas = [
+    intro,
+    '',
+    linea('Ahora', ahora.sesiones, ahora.ultima),
+    linea(respaldo.cuando ? `Respaldo del ${fmtShortDayTime(respaldo.cuando)}` : 'Respaldo sin fecha', respaldo.sesiones, respaldo.ultima),
+  ];
+  if (menos) lineas.push(menos);
+  if (avisos.length) lineas.push('', ...avisos);
   return lineas.join('\n');
 };
 
+/** El texto de la confirmación: Ahora contra Respaldo, y qué pasa con la sesión en curso. */
+export const resumenDeRestauracion = async (backup) => texto(await datosDeRestauracion(backup));
+
 /**
  * @param {() => Promise<object>} leer  trae el respaldo (Drive, archivo o automático); sus errores salen tal cual.
- * @param {(mensaje: string) => Promise<boolean>} confirmar
+ * @param {(mensaje: string, datos: object) => Promise<boolean>} confirmar
  * @param {number} [conservar]  id del respaldo automático que se restaura: la rotación no lo puede borrar.
  * @param {() => void} [alEscribir]  se llama al confirmar, justo antes de tocar nada.
  * @returns {Promise<{ estado: 'restaurado'|'cancelado'|'ocupado'|'invalido'|'sin-copia'|'fallo'|'a-medias', error?: string, copiaId?: number }>}
@@ -58,7 +71,8 @@ export const restaurar = async ({ leer, confirmar, conservar, alEscribir }) => {
     const backup = await leer();
     const v = await validateBackup(backup);
     if (!v.valid) return { estado: 'invalido', error: v.error };
-    if (!(await confirmar(await resumenDeRestauracion(backup)))) return { estado: 'cancelado' };
+    const datos = await datosDeRestauracion(backup);
+    if (!(await confirmar(texto(datos), datos))) return { estado: 'cancelado' };
     alEscribir?.();
 
     await guardarSesionPendiente(); // lo que esperaba los 500 ms entra en la copia

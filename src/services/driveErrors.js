@@ -1,5 +1,7 @@
 // Errores de Google Drive / Google Identity Services con código estable y mensaje listo para mostrar (español de Chile).
 // El código técnico va entre paréntesis solo cuando el mensaje es genérico, para poder diagnosticar sin consola.
+import { useDesignStore } from '../stores/designStore';
+
 export class DriveError extends Error {
   constructor(code, message, { status = null, detail = null } = {}) {
     super(message);
@@ -20,7 +22,8 @@ export const DRIVE_MESSAGES = {
   no_response: 'Google no respondió. Inténtalo de nuevo.',
   save_failed: 'Google te conectó, pero no se pudo guardar la sesión. Inténtalo de nuevo.',
   no_client_id: 'Falta configurar el acceso a Google Drive en esta versión de la app.',
-  not_connected: 'Drive no está conectado. Conéctalo en Ajustes → Datos.',
+  // «Diseño nuevo» no tiene la pestaña «Datos».
+  get not_connected() { return useDesignStore.getState().newDesign ? 'Drive no está conectado. Conéctalo en Ajustes.' : 'Drive no está conectado. Conéctalo en Ajustes → Datos.'; },
   auth_expired: 'Tu sesión de Drive venció. Toca Reconectar.',
   forbidden: 'Drive rechazó el permiso para esta acción.',
   quota: 'Tu Drive no tiene espacio disponible.',

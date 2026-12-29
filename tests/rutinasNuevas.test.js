@@ -94,7 +94,7 @@ describe('portada y menú, diseño nuevo', () => {
     click(boton('Opciones del bloque')); click(boton('Ver reporte'));
     expect(screen.getByRole('textbox').value).toContain('## Sesiones por tipo');
     cleanup();
-    await montar({ menu: false }); click(boton('Configuración')); await screen.findByText('Descanso fuera de la app');
+    await montar({ menu: false }); click(boton('Ajustes')); await screen.findByText('Descanso fuera de la app');
     expect(screen.queryByText('Editor antes de iniciar')).toBeNull(); expect(screen.getByText('Descanso fuera de la app')).toBeTruthy();
   });
 
