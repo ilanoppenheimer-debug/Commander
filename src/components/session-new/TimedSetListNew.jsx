@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Heart } from 'lucide-react';
 import { SetRowNew } from './SetListNew';
-import { SecondsNumPad } from '../keypad/SecondsNumPad';
+import { SecondsSheet } from './SecondsSheet';
 import { clock, hasValue } from './format';
 import { companionKind } from '../../utils/companion';
 
@@ -50,7 +50,7 @@ export function TimedSetListNew({ exercise, currentIndex, companion, actions }) 
         />
       ) : null))}
       {padIndex != null && sets[padIndex] && (
-        <SecondsNumPad open onClose={() => setPadIndex(null)} initialValue={sets[padIndex].seconds} setIndex={padIndex + 1} onSave={(val) => actions.updateSet(exercise.id, padIndex, 'seconds', val)} />
+        <SecondsSheet nombre={exercise.name} onClose={() => setPadIndex(null)} initialValue={sets[padIndex].seconds} setIndex={padIndex + 1} onSave={(val) => actions.updateSet(exercise.id, padIndex, 'seconds', val)} />
       )}
     </div>
   );

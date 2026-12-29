@@ -281,7 +281,8 @@ describe('Gimnasio, descanso y Más', () => {
     await sesion('s1'); await conectado(); await montar(); click(b('Más'));
     await waitFor(() => expect(screen.getByTestId('data-counts').textContent).toBe('1 sesión · 0 plantillas · 0 propios'));
     expect(screen.getByText('atleta@ejemplo.cl')).toBeTruthy();
-    for (const n of ['Revisar datos', 'Exportar ejercicios', 'Diagnóstico', 'Saltos del teclado', 'Borrar todo']) expect(b(n)).toBeTruthy();
+    for (const n of ['Revisar datos', 'Exportar ejercicios', 'Diagnóstico', 'Borrar todo']) expect(b(n)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Saltos/ })).toBeNull();
     expect(screen.queryByText(/Color de acento|Strong/)).toBeNull();
     click(b('Desconectar'));
     await waitFor(() => expect(screen.queryByText('atleta@ejemplo.cl')).toBeNull());

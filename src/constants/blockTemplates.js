@@ -72,7 +72,7 @@ export const BLOCK_TEMPLATES = {
     params: { setsRange: [3,5], repsRange: [10,20], rpeRange: [7,9], intensityRange: [50,70], weightProgression: 'linear', weeklyMod: 1.01, cnsLoad: 'medium', suggestedFrequency: 2, notes: '', backoffPctOfTop: 0.90, backoffRepsAdjust: 0 },
   },
   custom: {
-    label: 'Personalizado', description: 'Vacío, definís todo manualmente',
+    label: 'Personalizado', description: 'Vacío, defines todo a mano',
     defaultName: 'Bloque personalizado', defaultColor: '#475569',
     suggestedTags: [], sessionsTarget: 12,
     params: { setsRange: [3,4], repsRange: [5,8], rpeRange: [7,8], intensityRange: [70,80], weightProgression: 'rpe_based', weeklyMod: 1.0, cnsLoad: 'medium', suggestedFrequency: 2, notes: '', backoffPctOfTop: 0.90, backoffRepsAdjust: 0 },

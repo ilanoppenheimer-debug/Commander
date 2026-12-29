@@ -1,36 +1,13 @@
-import { useState, useEffect } from 'react';
 import { X, Save } from 'lucide-react';
 import { useAtras } from '../../utils/atras';
-import { useConfirm } from '../ui/ConfirmDialog';
-
-const QUICK_TEMPLATES = [
-  { label: 'Molestia',        text: 'Molestia leve, monitorear' },
-  { label: 'Cambio variante', text: 'Cambié variante por equipo no disponible' },
-  { label: 'Máquina ocupada', text: 'Máquina ocupada, usé alternativa' },
-  { label: 'PR personal',     text: 'PR personal en este set' },
-  { label: 'Set fácil',       text: 'Se sintió muy fácil, RPE menor al anotado' },
-  { label: 'Casi falla',      text: 'Casi falla en la última rep' },
-];
+import { useNota, QUICK_TEMPLATES } from './useNota';
 
 export const NoteModal = ({ open, onClose, initialText, onSave, title = 'Nota' }) => {
-  const [text, setText] = useState(initialText || '');
-
-  const confirm = useConfirm();
+  const { text, escribir, agregar, guardar: handleSave, cerrarPreguntando } = useNota({ open, initialText, onClose, onSave });
   // «Atrás»: como la ✕, pero si la nota cambió pregunta antes de perderla.
-  useAtras(async () => {
-    if (text.trim() !== (initialText || '').trim() && !(await confirm({ title: '¿Descartar los cambios?', message: 'La nota queda como estaba.', confirmLabel: 'Descartar', danger: true }))) return;
-    onClose();
-  }, { capa: 200, activo: !!open });
-  useEffect(() => {
-    if (open) setText(initialText || '');
-  }, [open, initialText]);
+  useAtras(cerrarPreguntando, { capa: 200, activo: !!open });
 
   if (!open) return null;
-
-  const handleSave = () => {
-    onSave(text.trim());
-    onClose();
-  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center">
@@ -56,7 +33,7 @@ export const NoteModal = ({ open, onClose, initialText, onSave, title = 'Nota' }
               {QUICK_TEMPLATES.map(tpl => (
                 <button
                   key={tpl.label}
-                  onClick={() => setText(prev => prev ? `${prev}\n${tpl.text}` : tpl.text)}
+                  onClick={() => agregar(tpl.text)}
                   className="px-2 py-1 text-[11px] bg-slate-800 text-slate-300 rounded-md hover:bg-slate-700"
                 >
                   + {tpl.label}
@@ -71,7 +48,7 @@ export const NoteModal = ({ open, onClose, initialText, onSave, title = 'Nota' }
             </div>
             <textarea
               value={text}
-              onChange={e => setText(e.target.value.slice(0, 500))}
+              onChange={e => escribir(e.target.value)}
               placeholder="Notas, observaciones, sensaciones..."
               className="w-full h-32 px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-sm text-slate-100 placeholder:text-slate-600 resize-none"
               autoFocus

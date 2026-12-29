@@ -4,7 +4,7 @@ import { useSessionActions } from '../../hooks/useSessionActions';
 import { Hoja, opcion } from './Hoja';
 import { typeBadge } from '../session-new/format';
 import { SessionExportModal } from './SessionExportModal';
-import { UpdateRoutineModal } from '../routineUpdate/UpdateRoutineModal';
+import { UpdateRoutineSheet } from '../routineUpdate/UpdateRoutineSheet';
 import { useConfirm } from '../ui/ConfirmDialog';
 import { shortBlockName } from '../routines/rutinasText';
 import { cuando, lineaDeSerie, agruparSuperseries } from '../../utils/sessionView';
@@ -145,7 +145,7 @@ export default function SessionDetailNew({ session, blocksById, barUnit = 'kg', 
       )}
       {reporte && <SessionExportModal open onClose={() => setReporte(false)} session={session} />}
       {actualizar && originRoutine && (
-        <UpdateRoutineModal open onClose={() => setActualizar(false)} routine={originRoutine} session={session} onUpdated={() => setActualizar(false)} barUnit={barUnit} />
+        <UpdateRoutineSheet onClose={() => setActualizar(false)} routine={originRoutine} session={session} onUpdated={() => setActualizar(false)} barUnit={barUnit} />
       )}
     </div>
   );

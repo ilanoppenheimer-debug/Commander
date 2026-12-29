@@ -40,7 +40,7 @@ const meta = (mode = 'timer', comp = true) => () => {
 const bootV = (view, { mode = 'timer', rt, comp = true } = {}) => boot({ routine: rt ? rt() : routine(), before: meta(mode, comp), view });
 const goals = (name) => window.__a.store().exercises.find((e) => e.name === name).sets.map((x) => x.goalSeconds ?? null);
 const padKeys = async (a, t) => { for (const d of t) await a.click(screen.getByRole('button', { name: d })); };
-const ok = (a) => a.click(screen.getByRole('button', { name: '✓' }));
+const ok = (a) => a.click(screen.getByRole('button', { name: /^(✓|Listo)$/ }));
 const at = async (a, s) => { a.tick(s); await a.wait(330); };
 const storeSets = (name) => window.__a.store().exercises.find((e) => e.name === name).sets.map((s) => ({ seconds: s.seconds || '', companionValue: s.companionValue || '', completed: !!s.completed }));
 const holdKeys = () => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter((k) => k?.startsWith('ironcmdr_timedset_timer_')).sort();
@@ -280,7 +280,7 @@ describe('lo propio de la tarjeta nueva', () => {
     expect(clockState()).toBe('repeat'); expect(bigText()).toBe('0:50');
     await a.click(screen.getByLabelText('Tiempo de la serie'));
     for (const d of '1') await a.click(screen.getByRole('button', { name: d })); // el teclado parte del valor actual (50) como en la vista actual
-    await a.click(screen.getByRole('button', { name: '✓' }));
+    await ok(a);
     expect(storeSets(PL)[0].seconds).toBe('501'); expect(holdKeys()).toEqual([]);
     a.stop();
   }, 60000);

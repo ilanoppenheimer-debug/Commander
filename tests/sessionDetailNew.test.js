@@ -136,7 +136,7 @@ describe('detalle en pantalla', () => {
     await abrir(); click(boton('Opciones de la sesión'));
     await waitFor(() => expect(opciones()).toContain('Actualizar plantilla'));
     click(boton('Actualizar plantilla')); click(boton('OTRA'));
-    expect(screen.getByRole('heading', { name: 'Actualizar plantilla' })).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Actualizar plantilla' })).toBeTruthy();
     expect(screen.getByText('OTRA')).toBeTruthy();
   });
 

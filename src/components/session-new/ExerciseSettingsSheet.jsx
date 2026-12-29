@@ -6,7 +6,7 @@ import { EQUIPMENT_TYPES } from '../../constants/gymConstants';
 import { getExerciseMeta, getMeasurement, getCompanion } from '../../constants/exerciseMetadata';
 import { offeredImplements } from '../../utils/exerciseVariant';
 import { clock } from './format';
-import { SecondsNumPad } from '../keypad/SecondsNumPad';
+import { SecondsSheet } from './SecondsSheet';
 
 // «Implemento, descanso y tipo»: implemento, descanso, tipo, medición (reps/tiempo) y, con medición = tiempo, el compañero. Implemento, tipo, medición y
 // compañero son CHIPS de un toque (sin selectores ni hojas aparte). Toda escritura pasa por el hook (updateExercise / setExerciseTag / Measurement / Companion).
@@ -46,7 +46,7 @@ export function ExerciseSettingsSheet({ exercise, history, actions, onClose }) {
         <ChipRow title="Compañero" options={COMPANION_CHIPS} value={getCompanion(exercise.name) || 'difficulty'} onPick={(c) => actions.setExerciseCompanion(exercise.name, c)} />
       )}
 
-      <SecondsNumPad open={restPad} onClose={() => setRestPad(false)} initialValue={rest} heading="DESCANSO" title="Tiempo de descanso" onSave={(v) => setRest(parseInt(v, 10))} />
+      <SecondsSheet nombre={exercise.name} open={restPad} onClose={() => setRestPad(false)} initialValue={rest} heading="DESCANSO" onSave={(v) => setRest(parseInt(v, 10))} />
 
     </Sheet>
   );

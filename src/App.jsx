@@ -623,7 +623,6 @@ function AppMain() {
           barWeight={barWeight} setBarWeight={setBarWeight}
           barUnit={barUnit} setBarUnit={setBarUnit}
           restBgMode={restBgMode} setRestBgMode={setRestBgMode}
-          globalIncrementOverrides={globalIncrementOverrides} setGlobalIncrementOverrides={setGlobalIncrementOverrides}
           showNotify={showNotify}
           vistaInicial={showSettings === 'restaurar' ? 'restaurar' : null}
           onClose={() => setShowSettings(false)}

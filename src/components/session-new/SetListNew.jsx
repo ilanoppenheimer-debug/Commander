@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, StickyNote, Trash2 } from 'lucide-react';
-import { NoteModal } from '../session/NoteModal';
+import { NoteSheet } from './NoteSheet';
 import { setLine, typeBadge } from './format';
 
 const Badge = ({ type, index, onClick }) => {
@@ -37,7 +37,7 @@ export function SetRowNew({ set, index, isCurrent, line, equipment, onEdit, onTo
         <Trash2 size={16} />
       </button>
       {noteOpen && (
-        <NoteModal open onClose={() => setNoteOpen(false)} initialText={set.notes || ''} title={`Nota — Serie ${index}`} onSave={(text) => onSaveNote(text)} />
+        <NoteSheet onClose={() => setNoteOpen(false)} initialText={set.notes || ''} sobre={`Serie ${index}`} onSave={(text) => onSaveNote(text)} />
       )}
     </div>
   );

@@ -3,7 +3,7 @@ import { FileText, Trash2 } from 'lucide-react';
 import { CustomNumPadNew } from '../session-new/CustomNumPadNew';
 import { EditTimeKeypad } from './EditTimeKeypad';
 import { Hoja, opcion } from './Hoja';
-import { NoteModal } from '../session/NoteModal';
+import { NoteSheet } from '../session-new/NoteSheet';
 import SelectorEjercicios from '../selector/SelectorEjercicios';
 import { useConfirm } from '../ui/ConfirmDialog';
 import { typeBadge } from '../session-new/format';
@@ -253,8 +253,8 @@ export default function SessionEditorNew({ session, history, customExercises, ad
         </Hoja>
       )}
       {enNota && (
-        <NoteModal
-          open title={nota.sk ? 'Nota de la serie' : 'Nota del ejercicio'} initialText={textoNota || ''} onClose={() => setNota(null)}
+        <NoteSheet
+          sobre={nota.sk ? `Serie ${enNota.series.findIndex((s) => s.k === nota.sk) + 1}` : enNota.data?.name} initialText={textoNota || ''} onClose={() => setNota(null)}
           onSave={(texto) => cambiar((b) => (nota.sk ? edit.cambiarSerie(b, nota.ek, nota.sk, 'notes', texto) : edit.cambiarEjercicio(b, nota.ek, 'exerciseNotes', texto)))}
         />
       )}

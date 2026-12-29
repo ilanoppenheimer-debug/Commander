@@ -7,7 +7,7 @@ import { MemberSetsSheet } from './MemberSetsSheet';
 import { TimedBlock } from './TimedBlock';
 import { RestRow } from './RestRow';
 import { timedTime } from './TimedSetListNew';
-import { SecondsNumPad } from '../keypad/SecondsNumPad';
+import { SecondsSheet } from './SecondsSheet';
 import { getMeasurement } from '../../constants/exerciseMetadata';
 import { shownValue, shownWeight, clock } from './format';
 import { firstPendingSetIndex, groupTurn, groupRoundInfo, turnAfterCompleting } from '../../utils/sessionProgress';
@@ -128,7 +128,7 @@ export function SupersetCardNew({ members, history, actions, barUnit, inventory,
       )}
 
       {timePad && timePad.member.sets[timePad.i] && (
-        <SecondsNumPad open onClose={() => setTimePad(null)} initialValue={timePad.member.sets[timePad.i].seconds} setIndex={timePad.i + 1} onSave={(val) => actions.updateSet(timePad.member.id, timePad.i, 'seconds', val)} />
+        <SecondsSheet nombre={timePad.member.name} onClose={() => setTimePad(null)} initialValue={timePad.member.sets[timePad.i].seconds} setIndex={timePad.i + 1} onSave={(val) => actions.updateSet(timePad.member.id, timePad.i, 'seconds', val)} />
       )}
       {sheetId && members.find((m) => m.id === sheetId) && (
         <MemberSetsSheet member={members.find((m) => m.id === sheetId)} actions={actions} onClose={() => setSheetId(null)} />

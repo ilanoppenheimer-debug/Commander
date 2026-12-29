@@ -82,7 +82,7 @@ describe('editor en pantalla', () => {
     expect(enTeclado(/Tipo de serie/).getAttribute('aria-label')).not.toContain('Normal');
     click(enTeclado('Nota de la serie'));
     fireEvent.change(screen.getByPlaceholderText(/Notas, observaciones/), { target: { value: 'ojo' } });
-    click(boton('Guardar'));
+    click(within(screen.getByRole('dialog', { name: 'Nota' })).getByRole('button', { name: 'GUARDAR' }));
     click(boton('Editar serie 1 de Press Banca')); click(enTeclado('Borrar serie'));
     await guardar(cb);
     const sets = (await guardada()).exercises[0].sets;
@@ -165,7 +165,7 @@ describe('editor en pantalla', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Nombre de la sesión' }), { target: { value: 'TORSO B' } });
     click(boton('Opciones de Press Banca')); click(boton('Implemento')); click(boton('Smith'));
     click(boton('Opciones de Press Banca')); click(boton('Nota'));
-    fireEvent.change(screen.getByPlaceholderText(/Notas, observaciones/), { target: { value: 'pausa' } }); click(boton('Guardar'));
+    fireEvent.change(screen.getByPlaceholderText(/Notas, observaciones/), { target: { value: 'pausa' } }); click(within(screen.getByRole('dialog', { name: 'Nota' })).getByRole('button', { name: 'GUARDAR' }));
     click(boton('Opciones de Bicicleta')); click(boton('Quitar ejercicio'));
     await guardar(cb);
     const fila = await guardada();

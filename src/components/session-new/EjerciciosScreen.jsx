@@ -4,7 +4,7 @@ import { Check, Equal } from 'lucide-react';
 import { Pantalla } from '../history/Pantalla';
 import { EjercicioSheet } from './EjercicioSheet';
 import { ExerciseSettingsSheet } from './ExerciseSettingsSheet';
-import { NoteModal } from '../session/NoteModal';
+import { NoteSheet } from './NoteSheet';
 import { groupName } from './SupersetCardNew';
 import { unitsOf } from '../../utils/exerciseUnits';
 
@@ -149,7 +149,7 @@ export function EjerciciosScreen({ exercises, history, actions, held, onClose })
         />
       )}
       {settings && <ExerciseSettingsSheet exercise={settings} history={history} actions={actions} onClose={() => setSettingsId(null)} />}
-      {note && <NoteModal open onClose={() => setNoteId(null)} initialText={note.exerciseNotes || ''} title={`Nota — ${note.name}`} onSave={(text) => actions.updateExercise(note.id, { exerciseNotes: text })} />}
+      {note && <NoteSheet onClose={() => setNoteId(null)} initialText={note.exerciseNotes || ''} sobre={note.name} onSave={(text) => actions.updateExercise(note.id, { exerciseNotes: text })} />}
     </>,
     document.body,
   );

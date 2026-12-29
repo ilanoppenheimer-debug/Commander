@@ -5,7 +5,7 @@ import { useAtras, atrasManda } from '../../utils/atras';
 // Hoja que sube desde abajo (diseño nuevo): fondo oscuro, asa, título en font-cond. Escape o tocar fuera la cierra.
 // z-47: por debajo de los modales compartidos (SecondsNumPad 48-49, TagPicker 58-59, NoteModal…), que se abren encima.
 // `capa`: para abrirla desde Ajustes, que es un modal (z-200).
-export function Sheet({ title, onClose, children, label, capa = 'z-[47]' }) {
+export function Sheet({ title, onClose, children, label, capa = 'z-[47]', abajo = 0 }) {
   useAtras(() => onClose?.(), { capa: Number(capa.match(/\d+/)[0]) });
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape' && !atrasManda()) onClose?.(); };
@@ -14,10 +14,10 @@ export function Sheet({ title, onClose, children, label, capa = 'z-[47]' }) {
     return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = prev; };
   }, [onClose]);
   return createPortal(
-    <div className={`fixed inset-0 ${capa} bg-black/60 flex items-end justify-center`} onClick={onClose}>
+    <div className={`fixed inset-0 ${capa} bg-black/60 flex items-end justify-center`} onClick={onClose} style={abajo ? { paddingBottom: abajo } : undefined}>
       <div
         role="dialog" aria-label={label || title}
-        className="w-full max-w-[480px] max-h-[85vh] overflow-y-auto rounded-t-3xl bg-ic-surface text-ic-text px-5 pt-3"
+        className={`w-full max-w-[480px] ${abajo ? 'max-h-full' : 'max-h-[85vh]'} overflow-y-auto rounded-t-3xl bg-ic-surface text-ic-text px-5 pt-3`}
         style={{ paddingBottom: 'calc(1.25rem + env(safe-area-inset-bottom, 0px))' }}
         onClick={(e) => e.stopPropagation()}
       >
