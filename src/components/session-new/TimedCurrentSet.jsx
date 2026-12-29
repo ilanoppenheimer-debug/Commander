@@ -100,7 +100,7 @@ export function TimedCurrentSet({ exercise, set, index, actions, companion, comp
         </div>
         <div className="flex-1 min-w-0 flex flex-col items-center">
           <button type="button" onClick={tapNumber} aria-label="Tiempo de la serie" className="border-b-2 border-dashed border-ic-faint pb-0.5">
-            <span className={`block font-cond font-extrabold ${big.length > 4 ? 'text-[60px]' : 'text-[84px]'} leading-[0.9] tabular-nums ${bigTone}`}>{big}</span>
+            <span className={`block font-cond font-extrabold ${big.length > 5 ? 'text-[44px]' : big.length > 4 ? 'text-[60px]' : 'text-[84px]'} leading-[0.9] tabular-nums ${bigTone}`}>{big}</span>
           </button>
           {adjustable && (
             <div className="mt-3 flex gap-2">
