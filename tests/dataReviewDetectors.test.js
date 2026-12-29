@@ -85,11 +85,13 @@ describe('8. valores fuera de rango', () => {
     expect(only([ex('Mi hold', null, [st(0, 100)])], { metadata: { 'Mi hold': { measurement: 'time' } } })).toEqual([]); // la ficha propia manda
     expect(only([ex('Remo con Barra', 'barbell', [st(40, 50)])])).toEqual([]); // 50 todavía es plausible
   });
-  it('RPE fuera de 0–10 (vacío y 0 no cuentan); segundos > 1 h', () => {
+  it('RPE fuera de 0–10 (vacío y 0 no cuentan); segundos > 3 h', () => {
     expect(only([ex('Sentadilla', 'barbell', [st(100, 5, { rpe: '11' })])])[0].evidence.valores).toEqual(['RPE 11 en Sentadilla']);
     expect(only([ex('Sentadilla', 'barbell', [st(100, 5, { rpe: '-1' })])])).toHaveLength(1);
     expect(only([ex('Sentadilla', 'barbell', [st(100, 5, { rpe: '' }), st(100, 5, { rpe: 0 }), st(100, 5, { rpe: '10' }), st(100, 5, { rpe: '7.5' })])])).toEqual([]);
-    expect(only([ex('Plancha', 'bodyweight', [{ type: 'normal', seconds: 4000, completed: true }])][0] && [ex('Plancha', 'bodyweight', [{ type: 'normal', seconds: 4000, completed: true }])])[0].evidence.valores).toEqual(['4000 s en Plancha']);
+    const hold = (seconds) => only([ex('Plancha', 'bodyweight', [{ type: 'normal', seconds, completed: true }])]);
+    expect(hold(10800)).toEqual([]);
+    expect(hold(10801)[0].evidence.valores).toEqual(['10801 s en Plancha']);
   });
   it('peso 0 o menor en una serie hecha: SÍ en barra/mancuerna/máquina; NO en peso corporal (con o sin lastre), banda ni tiempo', () => {
     expect(only([ex('Sentadilla', 'barbell', [st(0, 5)])])[0].evidence.valores).toEqual(['peso 0 en Sentadilla']);

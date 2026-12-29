@@ -14,6 +14,11 @@ import { NoteSheet } from '../src/components/session-new/NoteSheet.jsx';
 import { UpdateRoutineSheet } from '../src/components/routineUpdate/UpdateRoutineSheet.jsx';
 import { BLOCK_TEMPLATES } from '../src/constants/blockTemplates.js';
 import * as routineUpdate from '../src/utils/routineUpdate.js';
+import { formatSetSummary } from '../src/utils/formatters.js';
+import { generateSessionReport } from '../src/utils/sessionExport.js';
+import { clock } from '../src/components/session-new/format.js';
+import { lineaDeSerie } from '../src/utils/sessionView.js';
+import { implausibleValues } from '../src/utils/dataReview/sessions.js';
 
 const UNIDAD = 'ironcmdr_seconds_pad_unit';
 let cw;
@@ -54,8 +59,10 @@ const correr = async (cual, { inicial, recordada, pasos }) => {
 describe('teclado de segundos: la hoja nueva hace lo mismo que el anterior', () => {
   const CASOS = [
     ['escribir y confirmar', { pasos: ['4', '5', 'ok'] }],
-    ['tope de segundos (3599)', { pasos: ['3', '5', '9', '9', '9', 'ok'] }],
-    ['tope de minutos (59)', { pasos: ['min', '6', '0', 'ok'] }],
+    ['tope de segundos (10800)', { pasos: ['1', '0', '8', '0', '0', 'ok'] }],
+    ['un segundo sobre el tope no entra', { pasos: ['1', '0', '8', '0', '1', 'ok'] }],
+    ['tope de minutos (180)', { pasos: ['min', '1', '8', '0', 'ok'] }],
+    ['un minuto sobre el tope no entra', { pasos: ['min', '1', '8', '1', 'ok'] }],
     ['minutos se guardan en segundos y se recuerda la unidad', { pasos: ['min', '2', 'ok'] }],
     ['unidad recordada al abrir', { recordada: 'min', pasos: ['3', 'ok'] }],
     ['con valor inicial parte en segundos', { inicial: 90, recordada: 'min', pasos: ['ok'] }],
@@ -66,7 +73,7 @@ describe('teclado de segundos: la hoja nueva hace lo mismo que el anterior', () 
   ];
   // Lo que se guarda y la unidad que queda (los números fijos: los dos teclados comparten la lógica).
   const ESPERADO = [
-    ['45', 's'], ['3599', 's'], ['360', 'min'], ['120', 'min'], ['180', 'min'], ['90', 's'], [null, null], ['4', 's'], ['30', 's'], [null, 's'],
+    ['45', 's'], ['10800', 's'], ['1080', 's'], ['10800', 'min'], ['1080', 'min'], ['120', 'min'], ['180', 'min'], ['90', 's'], [null, null], ['4', 's'], ['30', 's'], [null, 's'],
   ];
   CASOS.forEach(([nombre, caso], i) => {
     it(nombre, async () => {
@@ -212,4 +219,23 @@ describe('actualizar plantilla: hoja nueva', () => {
 
 describe('texto de la plantilla de bloque', () => {
   it('sin voseo', () => { expect(BLOCK_TEMPLATES.custom.description).toBe('Vacío, defines todo a mano'); });
+});
+
+describe('series largas (cardio): 75 min y el tope de 3 h', () => {
+  const serie = { seconds: '4500', completed: true };
+  it('los textos que se comparten y van al Coach dicen «75 min»', () => {
+    expect(formatSetSummary(serie)).toBe('75 min');
+    expect(formatSetSummary({ seconds: '10800' })).toBe('180 min');
+    const texto = generateSessionReport({ name: 'CARDIO', completedAt: '2026-12-01T12:00:00-03:00', exercises: [{ name: 'Bicicleta', equipment: 'machine', sets: [serie] }] });
+    expect(texto).toContain('75 min');
+  });
+  it('la sesión y el Historial dicen 75:00', () => {
+    expect(clock(4500)).toBe('75:00');
+    expect(lineaDeSerie(serie, { equipment: 'machine', measurement: 'time' }).texto).toBe('75:00');
+  });
+  it('«Revisar datos» no marca lo permitido; sí lo que pasa de 3 h', () => {
+    const revisar = (seconds) => JSON.stringify(implausibleValues.run({ history: [{ historyId: 'h', name: 'CARDIO', completedAt: '2026-12-01T12:00:00-03:00', durationSec: 3 * 3600, exercises: [{ name: 'Bicicleta', sets: [{ seconds, completed: true }] }] }], metadata: {} }));
+    expect(revisar('10800')).not.toContain('10800 s');
+    expect(revisar('10801')).toContain('10801 s');
+  });
 });

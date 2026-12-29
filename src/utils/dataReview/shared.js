@@ -7,7 +7,7 @@ import { getFamilyEntry } from '../../constants/exerciseFamilies';
 // Umbrales de los detectores (todo lo que sale de aquí es "Revisar", nunca "error"). Aprobados con el atleta.
 export const THRESHOLDS = Object.freeze({
   maxReps: 50,                      // en ejercicios que no son de tiempo
-  maxSeconds: 3600,                 // una serie de más de 1 h
+  maxSeconds: 10800,                // una serie de más de 3 h (el tope del teclado de segundos)
   minRpe: 0, maxRpe: 10,
   shortSessionSec: 5 * 60,          // menos de 5 min ...
   shortSessionMinSets: 3,           // ... con 3 o más series con datos

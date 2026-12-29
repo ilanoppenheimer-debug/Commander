@@ -248,6 +248,15 @@ describe('lo propio de la tarjeta nueva', () => {
     a.stop();
   }, 60000);
 
+  it('con 6 caracteres («180:00») el número se achica para caber a 320 px', async () => {
+    for (const [secs, letra] of [['599', 'text-[84px]'], ['4500', 'text-[60px]'], ['10800', 'text-[44px]']]) {
+      const a = await bootV('new');
+      await a.act(async () => { const { useSessionStore } = await import('../src/stores/sessionStore.js'); useSessionStore.getState().updateSet('e-pl', 0, 'seconds', secs); });
+      await a.settle();
+      expect(screen.getByLabelText('Tiempo de la serie').firstChild.className).toContain(letra);
+      cleanup();
+    }
+  });
   it('en reposo el número es el OBJETIVO de esa serie (teclado de segundos → goalSeconds en las que faltan); con un tiempo hecho, el RESULTADO', async () => {
     const a = await bootV('new'); window.__a = a;
     await a.click(screen.getByLabelText('Tiempo de la serie'));

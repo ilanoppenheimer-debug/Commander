@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 
 // Lo que hace el teclado de segundos, en los dos diseños: borrador, unidad, topes, vibración y lo que se guarda.
-export const MAX_MINUTES = 59; // ~59:59 total — sane ceiling against a runaway digit mash, same idea as CustomNumPad's per-field MAX
-export const MAX_SECONDS = 3599;
+export const MAX_MINUTES = 180; // 3 h: el cardio pasa de 1 h; el tope solo frena un dedo de más
+export const MAX_SECONDS = MAX_MINUTES * 60;
 
 const UNIT_PREF_KEY = 'ironcmdr_seconds_pad_unit';
 const getRememberedUnit = () => {
