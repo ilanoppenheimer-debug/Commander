@@ -1,29 +1,11 @@
-import { useState, useEffect } from 'react';
 import { X, Save, AlertTriangle } from 'lucide-react';
-import { diffRoutineVsSession, updateRoutineFromSession } from '../../utils/routineUpdate';
+import { useActualizarPlantilla } from './useActualizarPlantilla';
 import { formatWeight, formatReps } from '../../utils/formatters';
 import { useAtras } from '../../utils/atras';
 
 export const UpdateRoutineModal = ({ open, onClose, routine, session, onUpdated, barUnit = 'kg' }) => {
-  const [changes, setChanges] = useState([]);
-  const [updating, setUpdating] = useState(false);
-
+  const { changes, updating, aplicar: handleConfirm } = useActualizarPlantilla({ open, onClose, routine, session, onUpdated });
   useAtras(() => { if (!updating) onClose(); }, { capa: 200, activo: !!open }); // guardando: nada
-  useEffect(() => {
-    if (open && routine && session) {
-      setChanges(diffRoutineVsSession(routine, session));
-    }
-  }, [open, routine, session]);
-
-  const handleConfirm = async () => {
-    setUpdating(true);
-    const result = await updateRoutineFromSession(routine.id, session);
-    setUpdating(false);
-    if (result.ok) {
-      onUpdated?.(result.routine);
-      onClose();
-    }
-  };
 
   if (!open) return null;
 

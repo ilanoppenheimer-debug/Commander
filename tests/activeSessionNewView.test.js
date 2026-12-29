@@ -181,7 +181,7 @@ describe('vista nueva · Z1-B', () => {
     ['Nota del ejercicio', 'Reemplazar ejercicio', 'Implemento, descanso y tipo', 'Borrar ejercicio'].forEach((t) => expect(screen.getByText(t)).toBeTruthy());
     await a.click(screen.getByText('Nota del ejercicio'));
     fireEvent.change(document.querySelector('textarea'), { target: { value: 'Muñeca molesta' } }); await a.settle();
-    await a.clickText('Guardar');
+    await a.clickText('GUARDAR');
     expect((await store()).getState().session.exercises[0].exerciseNotes).toBe('Muñeca molesta');
     await a.click(screen.getByRole('button', { name: 'Más opciones' })); await a.click(screen.getByText('Reemplazar ejercicio'));
     expect(screen.getAllByText(/Buscar|Cancelar|Crear/i).length).toBeGreaterThan(0); // el selector compartido se abrió
@@ -252,8 +252,8 @@ describe('vista nueva · stepper del descanso', () => {
     const a = await boot({ routine: r(90), view: 'new' }); await open(a);
     const typeRest = async (t) => {
       await a.click(screen.getByRole('button', { name: /^Descanso \d+:\d\d$/ }));
-      const bs = screen.getByText('⌫'); fireEvent.pointerDown(bs); await a.wait(700); fireEvent.pointerUp(bs); await a.settle(); // pulsación larga: vacía lo que trae (90)
-      await digits(a, t); await a.click(screen.getByRole('button', { name: '✓' }));
+      const bs = screen.getByRole('button', { name: 'Borrar' }); fireEvent.pointerDown(bs); await a.wait(700); fireEvent.pointerUp(bs); await a.settle(); // pulsación larga: vacía lo que trae (90)
+      await digits(a, t); await a.click(screen.getByRole('button', { name: 'Listo' }));
     };
     await typeRest('75'); expect(await rest()).toBe(75);
     expect(screen.getByRole('button', { name: 'Descanso 1:15' })).toBeTruthy();

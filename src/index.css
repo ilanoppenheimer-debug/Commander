@@ -93,3 +93,20 @@
   --aire: min(var(--sobra), 44px);
   --mas-disco: calc((var(--sobra) - var(--aire)) / 3);
 }
+
+/* Retoques: «Revisar datos» y «Diagnóstico» se comparten con el diseño anterior; dentro de Ajustes nuevo solo cambian los colores,
+   se esconde el título repetido y lo que se toca mide 44 px. Fuera de `.ic-colores` no aplica nada. */
+.ic-colores { --accent-300: 200 240 49; --accent-400: 200 240 49; }
+.ic-colores.bg-slate-900, .ic-colores .bg-slate-900 { background-color: #1A1D22; }
+.ic-colores .bg-slate-800 { background-color: #1A1D22; }
+.ic-colores .bg-slate-900 .bg-slate-900 { background-color: #101215; }
+.ic-colores .bg-slate-700, .ic-colores .hover\:bg-slate-600:hover { background-color: #2C3036; }
+.ic-colores .border-slate-700, .ic-colores .border-slate-800, .ic-colores.border-slate-700, .ic-colores .border-slate-700\/70 { border-color: #2C3036; }
+.ic-colores .text-white, .ic-colores .text-slate-200, .ic-colores .text-slate-300 { color: #EDEFF2; }
+.ic-colores .text-slate-400, .ic-colores .text-slate-500 { color: #9AA0A8; }
+.ic-colores .text-slate-600 { color: #646A72; }
+.ic-colores .text-accent-400, .ic-colores .hover\:text-accent-300:hover { color: #C8F031; }
+.ic-colores button { min-height: 44px; min-width: 44px; }
+.ic-sin-titulo-panel section > h3 { display: none; }
+.ic-sin-titulo-visor h3 { visibility: hidden; }
+.ic-sin-titulo-visor > div:first-child { padding: 4px 8px; border-bottom: 0; }

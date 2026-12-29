@@ -4,14 +4,14 @@ import Modal from '../ui/Modal';
 import { getRecentLogs } from '../../services/logger';
 
 // Los últimos 100 registros del sistema, con filtro por nivel.
-export default function VisorRegistros({ onClose, titulo = 'Logs del sistema' }) {
+export default function VisorRegistros({ onClose, titulo = 'Logs del sistema', className = '', fondo }) {
   const [logs, setLogs] = useState([]);
   const [logFilter, setLogFilter] = useState('all');
   useEffect(() => { getRecentLogs(100).then(setLogs); }, []);
   const filteredLogs = logFilter === 'all' ? logs : logs.filter(l => l.level === logFilter);
   return (
-    <Modal isOpen onClose={onClose} atras={onClose} size="2xl">
-      <div className="bg-slate-900 w-full max-h-[85vh] rounded-t-2xl sm:rounded-2xl border border-slate-700 flex flex-col">
+    <Modal isOpen onClose={onClose} atras={onClose} size="2xl" fondo={fondo}>
+      <div className={`bg-slate-900 w-full max-h-[85vh] rounded-t-2xl sm:rounded-2xl border border-slate-700 flex flex-col${className ? ` ${className}` : ''}`}>
         <div className="p-4 border-b border-slate-800 flex justify-between items-center shrink-0">
           <h3 className="text-sm font-bold text-white">{titulo}</h3>
           <button onClick={onClose} className="p-1 text-slate-400 hover:text-white"><X size={18} /></button>

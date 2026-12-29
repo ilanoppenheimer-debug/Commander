@@ -11,8 +11,8 @@ export const Fila = ({ children, valor, onClick, flecha = true, peligro = false 
   </button>
 );
 
-export const Segmentos = ({ label, opciones, valor, onCambiar }) => (
-  <div role="radiogroup" aria-label={label} className="flex rounded-full bg-ic-surface p-1">
+export const Segmentos = ({ label, opciones, valor, onCambiar, fondo = 'bg-ic-surface' }) => (
+  <div role="radiogroup" aria-label={label} className={`flex rounded-full ${fondo} p-1`}>
     {opciones.map((o) => (
       <button key={o.id} type="button" role="radio" aria-checked={valor === o.id} onClick={() => onCambiar(o.id)}
         className={`min-h-[44px] flex-1 rounded-full px-1 text-[13px] font-semibold ${valor === o.id ? 'bg-ic-text text-ic-bg' : 'text-ic-muted'}`}>{o.label}</button>

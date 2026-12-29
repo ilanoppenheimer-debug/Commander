@@ -2,7 +2,7 @@ import { HR_MIN, HR_MAX, isValidHr } from '../../utils/companion';
 import { useState } from 'react';
 import { Heart } from 'lucide-react';
 import { useTimedSetHold, hasRealValue } from '../../hooks/useTimedSetHold';
-import { SecondsNumPad } from '../keypad/SecondsNumPad';
+import { SecondsSheet } from './SecondsSheet';
 import { StopwatchClock } from './StopwatchClock';
 import { clock } from './format';
 
@@ -130,13 +130,13 @@ export function TimedCurrentSet({ exercise, set, index, actions, companion, comp
       </button>
 
       {hold.padOpen && (
-        <SecondsNumPad open onClose={hold.closePad} initialValue={set?.seconds} setIndex={index} onSave={(val) => actions.updateSet(exercise.id, index - 1, 'seconds', val)} />
+        <SecondsSheet nombre={exercise.name} onClose={hold.closePad} initialValue={set?.seconds} setIndex={index} onSave={(val) => actions.updateSet(exercise.id, index - 1, 'seconds', val)} />
       )}
       {goalPad && (
-        <SecondsNumPad open onClose={() => setGoalPad(false)} initialValue={hasGoal ? target : ''} heading="OBJETIVO" title="Objetivo de la serie" setIndex={index} onSave={(val) => { const n = parseInt(val, 10); if (n > 0) onSetGoal?.(n); }} />
+        <SecondsSheet nombre={exercise.name} onClose={() => setGoalPad(false)} initialValue={hasGoal ? target : ''} heading="OBJETIVO" setIndex={index} onSave={(val) => { const n = parseInt(val, 10); if (n > 0) onSetGoal?.(n); }} />
       )}
       {pendingPad && (
-        <SecondsNumPad open onClose={() => setPendingPad(false)} initialValue={hold.pendingSeconds} setIndex={index} onSave={(val) => hold.commitSeconds(val)} />
+        <SecondsSheet nombre={exercise.name} onClose={() => setPendingPad(false)} initialValue={hold.pendingSeconds} setIndex={index} onSave={(val) => hold.commitSeconds(val)} />
       )}
     </div>
   );

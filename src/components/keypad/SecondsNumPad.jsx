@@ -3,17 +3,7 @@ import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { KeypadGrid } from './KeypadGrid';
 import { useAtras } from '../../utils/atras';
-
-const MAX_MINUTES = 59; // ~59:59 total — sane ceiling against a runaway digit mash, same idea as CustomNumPad's per-field MAX
-const MAX_SECONDS = 3599;
-
-const UNIT_PREF_KEY = 'ironcmdr_seconds_pad_unit';
-const getRememberedUnit = () => {
-  try { return localStorage.getItem(UNIT_PREF_KEY) === 'min' ? 'min' : 's'; } catch { return 's'; }
-};
-const rememberUnit = (unit) => {
-  try { localStorage.setItem(UNIT_PREF_KEY, unit); } catch {}
-};
+import { useSecondsPad } from './useSecondsPad';
 
 /**
  * Single-field counterpart of CustomNumPad, for entering a hold's duration by hand
@@ -39,16 +29,12 @@ const rememberUnit = (unit) => {
 export const SecondsNumPad = ({ open, onClose, initialValue, setIndex, onSave, heading, title }) => {
   const [shouldRender, setShouldRender] = useState(false);
   const [animateIn,    setAnimateIn]    = useState(false);
-  const [draft,        setDraft]        = useState('');
-  const [unit,         setUnit]         = useState('s');
+  const { draft, unit, handleDigit, handleBackspace, handleClearField, handleSwitchUnit, handleSave } = useSecondsPad({ open, onClose, initialValue, onSave });
 
   useAtras(onClose, { capa: 48, activo: !!open });
   useEffect(() => {
     let timer;
     if (open) {
-      const hasInitial = initialValue != null && initialValue !== '';
-      setUnit(hasInitial ? 's' : getRememberedUnit());
-      setDraft(hasInitial ? String(initialValue) : '');
       setShouldRender(true);
       timer = setTimeout(() => setAnimateIn(true), 10);
     } else {
@@ -65,39 +51,6 @@ export const SecondsNumPad = ({ open, onClose, initialValue, setIndex, onSave, h
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = prev; };
   }, [shouldRender]);
-
-  const maxForUnit = unit === 'min' ? MAX_MINUTES : MAX_SECONDS;
-
-  const handleDigit = (d) => {
-    const next = draft + d;
-    const num = parseInt(next, 10);
-    if (!isNaN(num) && num > maxForUnit) return;
-    setDraft(next);
-    if (navigator.vibrate) navigator.vibrate(12);
-  };
-
-  const handleBackspace = () => {
-    setDraft(draft.slice(0, -1));
-    if (navigator.vibrate) navigator.vibrate(12);
-  };
-
-  const handleClearField = () => setDraft('');
-
-  const handleSwitchUnit = (next) => {
-    if (next === unit) return;
-    setUnit(next);
-    setDraft('');
-  };
-
-  const handleSave = () => {
-    const n = parseInt(draft, 10);
-    if (!isNaN(n) && n > 0) {
-      const totalSeconds = unit === 'min' ? n * 60 : n;
-      onSave(String(totalSeconds));
-      rememberUnit(unit);
-    }
-    onClose();
-  };
 
   if (!shouldRender) return null;
 

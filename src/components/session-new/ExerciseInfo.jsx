@@ -7,7 +7,7 @@ import { hasPlannedSets, summarizePlannedSets } from '../../utils/plannedSets';
 import { planAsSets } from '../../utils/coachPlan';
 import { ExerciseMenuSheet } from './ExerciseMenuSheet';
 import { ExerciseSettingsSheet } from './ExerciseSettingsSheet';
-import { NoteModal } from '../session/NoteModal';
+import { NoteSheet } from './NoteSheet';
 
 const Chip = ({ children, open, onClick, label }) => (
   <button type="button" onClick={onClick} aria-expanded={open} aria-label={label} className="h-8 px-3 rounded-2xl border-[1.5px] border-ic-line text-ic-muted text-[13px] font-semibold">
@@ -67,7 +67,7 @@ export function ExerciseSheets({ exercise, history, actions, menu, setMenu, sett
       )}
       {settings && <ExerciseSettingsSheet exercise={exercise} history={history} actions={actions} onClose={() => setSettings(false)} />}
       {noteOpen && (
-        <NoteModal open onClose={() => setNoteOpen(false)} initialText={exercise.exerciseNotes || ''} title={`Nota — ${exercise.name}`} onSave={(text) => actions.updateExercise(exercise.id, { exerciseNotes: text })} />
+        <NoteSheet onClose={() => setNoteOpen(false)} initialText={exercise.exerciseNotes || ''} sobre={exercise.name} onSave={(text) => actions.updateExercise(exercise.id, { exerciseNotes: text })} />
       )}
     </>
   );

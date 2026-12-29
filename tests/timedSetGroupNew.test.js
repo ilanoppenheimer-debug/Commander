@@ -113,7 +113,7 @@ describe('tarjeta de grupo con un miembro de tiempo', () => {
     expect(within(row(PL)).getByLabelText(`Editar ${PL} serie 1`).textContent).toBe('0:45');
     await a.click(within(row(PL)).getByLabelText(`Editar ${PL} serie 2`));
     for (const d of '30') await a.click(screen.getByRole('button', { name: d }));
-    await a.click(screen.getByRole('button', { name: '✓' }));
+    await a.click(screen.getByRole('button', { name: 'Listo' }));
     expect(members(a)[1][1].seconds).toBe('30'); expect(within(row(PL)).getByLabelText(`Editar ${PL} serie 2`).textContent).toBe('0:30');
     a.stop();
   }, 60000);

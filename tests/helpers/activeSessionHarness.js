@@ -158,7 +158,7 @@ export const boot = async ({ routine, history = [], blocks = [], dbRoutines = []
     next: async () => { fireEvent.keyDown(window, { key: 'Tab' }); await settle(); },
     switchTo: async (label) => { fireEvent.click(within(document.body).getAllByText(label, { selector: 'div' }).find((e) => e.closest('button'))?.closest('button')); await settle(); },
     // vaciar el campo con la pulsación larga del ⌫ (600 ms)
-    clearField: async () => { const bs = screen.getByText('⌫'); fireEvent.pointerDown(bs); await wait(700); fireEvent.pointerUp(bs); await settle(); },
+    clearField: async () => { const bs = screen.queryByText('⌫') ?? screen.getByRole('button', { name: 'Borrar' }); /* diseño anterior / hoja nueva */ fireEvent.pointerDown(bs); await wait(700); fireEvent.pointerUp(bs); await settle(); },
     closeKeypad: async () => { fireEvent.keyDown(window, { key: 'Escape' }); await settle(320); },
     // modales
     text: (t, opts) => screen.getByText(t, opts),

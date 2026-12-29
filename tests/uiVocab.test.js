@@ -7,7 +7,7 @@ import { walk, scanFiles, textsOf, noComments as noCommentsLine } from './helper
 import { TAG_LABELS } from '../src/constants/blockTemplates.js';
 
 // Exportados (0 diff), dato guardado (chips de nota) y catálogos de ejercicios / tipos de serie.
-const EXCLUIDOS = /exerciseDictionary|taxonomy|exerciseFamilies|exerciseMatching|sessionExport|blockReport|contextGenerator|exerciseExport|exerciseTimeReport|exerciseHistoryLines|NoteModal|SessionExportModal|gymConstants|migrations?[\\/]|[\\/]services[\\/]strongImporter[\\/]/;
+const EXCLUIDOS = /exerciseDictionary|taxonomy|exerciseFamilies|exerciseMatching|sessionExport|blockReport|contextGenerator|exerciseExport|exerciseTimeReport|exerciseHistoryLines|NoteModal|useNota|SessionExportModal|gymConstants|migrations?[\\/]|[\\/]services[\\/]strongImporter[\\/]/;
 const FILES = walk('src').filter((f) => !EXCLUIDOS.test(f));
 
 const W = (s) => `(?<![\\wÁ-úñ-])(?:${s})(?![\\wÁ-úñ-])`;

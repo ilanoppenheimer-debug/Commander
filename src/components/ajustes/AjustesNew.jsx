@@ -70,8 +70,7 @@ function HojaBarra({ barWeight, setBarWeight, barUnit, setBarUnit, onClose }) {
 
 // Ajustes de «Diseño nuevo» (docs/design/zona12-ajustes/PLAN.md). `vistaInicial`: abrir directo en Restaurar (Historial vacío).
 export default function AjustesNew({
-  inventory, setInventory, barWeight, setBarWeight, barUnit, setBarUnit, restBgMode, setRestBgMode,
-  globalIncrementOverrides, setGlobalIncrementOverrides, showNotify, onClose, onGoToHistory, vistaInicial = null,
+  inventory, setInventory, barWeight, setBarWeight, barUnit, setBarUnit, restBgMode, setRestBgMode,  showNotify, onClose, onGoToHistory, vistaInicial = null,
 }) {
   const [vista, setVista] = useState(vistaInicial); // restaurar | papelera | mas
   const [barra, setBarra] = useState(false);
@@ -110,8 +109,7 @@ export default function AjustesNew({
       {vista === 'restaurar' && <RestaurarPantalla drive={drive} showNotify={showNotify} onClose={volver} />}
       {vista === 'papelera' && <PapeleraPantalla showNotify={showNotify} onClose={volver} />}
       {vista === 'mas' && (
-        <MasPantalla drive={drive} showNotify={showNotify} onGoToHistory={onGoToHistory}
-          globalIncrementOverrides={globalIncrementOverrides} setGlobalIncrementOverrides={setGlobalIncrementOverrides} onClose={volver} />
+        <MasPantalla drive={drive} showNotify={showNotify} onGoToHistory={onGoToHistory} onClose={volver} />
       )}
     </Pantalla>
   );

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Pantalla } from '../history/Pantalla';
 import DataReviewPanel from '../dataReview/DataReviewPanel';
-import KeypadTab from '../settings/KeypadTab';
 import VisorRegistros from '../data/VisorRegistros';
 import { getDatabaseCounts } from '../../db/repository';
 import { exportarRegistros, exportarEjercicios } from '../../services/exportarArchivos';
@@ -46,8 +45,8 @@ function BorrarTodo({ showNotify, onClose }) {
   );
 }
 
-export default function MasPantalla({ drive, showNotify, onGoToHistory, globalIncrementOverrides, setGlobalIncrementOverrides, onClose }) {
-  const [sub, setSub] = useState(null); // revisar | diagnostico | saltos | borrar
+export default function MasPantalla({ drive, showNotify, onGoToHistory, onClose }) {
+  const [sub, setSub] = useState(null); // revisar | diagnostico | borrar
   const [registros, setRegistros] = useState(false);
   const [counts, setCounts] = useState(null);
   const setNuevo = useDesignStore((s) => s.setNewDesign);
@@ -74,7 +73,6 @@ export default function MasPantalla({ drive, showNotify, onGoToHistory, globalIn
         <Fila onClick={() => setSub('revisar')}>Revisar datos</Fila>
         <Fila onClick={exportarEjercicios} flecha={false}>Exportar ejercicios</Fila>
         <Fila onClick={() => setSub('diagnostico')}>Diagnóstico</Fila>
-        <Fila onClick={() => setSub('saltos')}>Saltos del teclado</Fila>
         <Fila onClick={volverAlAnterior} flecha={false}>Volver al diseño anterior</Fila>
         <Fila onClick={() => setSub('borrar')} peligro>Borrar todo</Fila>
       </div>
@@ -85,7 +83,7 @@ export default function MasPantalla({ drive, showNotify, onGoToHistory, globalIn
 
       {sub === 'revisar' && (
         <Pantalla label="Revisar datos" titulo="Revisar datos" capa="z-[82]" testid="revisar" onClose={volver}>
-          <div className="pt-3 pb-4"><DataReviewPanel showNotify={showNotify} onGoToHistory={onGoToHistory} /></div>
+          <div className="ic-colores ic-sin-titulo-panel pt-3 pb-4"><DataReviewPanel showNotify={showNotify} onGoToHistory={onGoToHistory} /></div>
         </Pantalla>
       )}
       {sub === 'diagnostico' && (
@@ -94,12 +92,7 @@ export default function MasPantalla({ drive, showNotify, onGoToHistory, globalIn
             <Fila onClick={() => setRegistros(true)} valor={counts?.logs}>Ver</Fila>
             <Fila onClick={exportarRegistros} flecha={false}>Exportar</Fila>
           </div>
-          {registros && <VisorRegistros titulo="Diagnóstico" onClose={() => setRegistros(false)} />}
-        </Pantalla>
-      )}
-      {sub === 'saltos' && (
-        <Pantalla label="Saltos del teclado" titulo="Saltos" capa="z-[82]" testid="saltos" onClose={volver}>
-          <div className="pt-3 pb-4"><KeypadTab globalIncrementOverrides={globalIncrementOverrides} setGlobalIncrementOverrides={setGlobalIncrementOverrides} /></div>
+          {registros && <VisorRegistros titulo="Diagnóstico" className="ic-colores ic-sin-titulo-visor" fondo="bg-black/60" onClose={() => setRegistros(false)} />}
         </Pantalla>
       )}
       {sub === 'borrar' && <BorrarTodo showNotify={showNotify} onClose={volver} />}
