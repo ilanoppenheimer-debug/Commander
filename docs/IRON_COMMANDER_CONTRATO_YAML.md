@@ -1,5 +1,5 @@
 # Iron Commander — Contrato YAML app ↔ Coach
-**v1.8.10 · 27 diciembre 2026** *(v1.3: 4 oct, una fase = un bloque. v1.4: 5 oct, header y notas de `backoff_pct` / `aplica_a`. v1.5: `backoff_pct` por ejercicio; back-off que sigue al top; identidad de nombres sin mayúsculas ni tildes; "Tiempo" es por ejercicio; 1RM por ventana móvil. v1.6: secciones del CONTEXTO PARA COACH y "Enviar al Coach". v1.7: formato único; dónde se ve cada texto del Coach; rangos de RPE y plan por set; Top sets con último top y 1RM; sufijo "plan". v1.7.1: ejercicios por tiempo. v1.7.2: tipo de set y variantes de `máx s`; unilaterales por tiempo.)*
+**v1.8.11 · 29 diciembre 2026** *(v1.3: 4 oct, una fase = un bloque. v1.4: 5 oct, header y notas de `backoff_pct` / `aplica_a`. v1.5: `backoff_pct` por ejercicio; back-off que sigue al top; identidad de nombres sin mayúsculas ni tildes; "Tiempo" es por ejercicio; 1RM por ventana móvil. v1.6: secciones del CONTEXTO PARA COACH y "Enviar al Coach". v1.7: formato único; dónde se ve cada texto del Coach; rangos de RPE y plan por set; Top sets con último top y 1RM; sufijo "plan". v1.7.1: ejercicios por tiempo. v1.7.2: tipo de set y variantes de `máx s`; unilaterales por tiempo.)*
 
 > **Qué cambió en v1.8 (taxonomía de ejercicios):**
 > - El nombre es la **variante sin implemento**; el implemento va en `equipo` y **separa los números** (§3, Catálogo 8.1). Nombres nuevos: Catálogo 8.4.
@@ -28,6 +28,8 @@
 > **v1.8.9 (23-dic, misma fecha):** corrección del CONTEXTO (§5). Los ejercicios de **peso corporal sin lastre** ya aparecen en «Última sesión» y en «Top sets recientes»; antes se omitían como «sin datos», aunque se hubieran hecho. El **mejor set** usa solo series hechas. El reporte de sesión no cambia.
 >
 > **v1.8.10 (27-dic):** los textos para el Coach dicen **siempre con qué implemento se hizo** cada ejercicio, fuera del nombre: línea **`Implemento:`** en los reportes y **`[implemento]`** en el CONTEXTO (§5). Ya no sale «Nombre · implemento». Al importar, un implemento pegado al nombre se lee como `equipo` (§3). El dato que acompaña a una serie por tiempo (dificultad o pulsaciones) lo decide lo guardado en la serie (§5). En «Top sets recientes», el **1RM estimado** sale solo con barra, mancuerna, smith y landmine, como en el reporte de sesión (§5). **Los reportes anteriores ya pegados en el Coach siguen siendo válidos.**
+>
+> **v1.8.11 (29-dic):** solo cambia dónde está **Exportar ejercicios** en la app: ahora es Ajustes → Más (§5). El formato del YAML y los textos para el Coach no cambian.
 
 > Documento de referencia única para el formato de rutinas que el Coach entrega y la app importa.
 > Vive en dos lugares: el repo de la app (`docs/`) y el conocimiento del Project del Coach.
@@ -395,7 +397,7 @@ Secciones, en orden:
 
 ### Exportar ejercicios — nuevo en v1.8
 
-En Ajustes → Datos. Es la **lista viva** de ejercicios: Familia → variante → implementos, grupo muscular de la familia, unilateral, cuáles tienen historial (●) y cuántas sesiones, más los ejercicios propios del atleta. Úsenlo cuando el Coach necesite confirmar un nombre o un implemento, o al planificar una fase nueva.
+En Ajustes → Más (en el diseño anterior de la app, Ajustes → Datos). Es la **lista viva** de ejercicios: Familia → variante → implementos, grupo muscular de la familia, unilateral, cuáles tienen historial (●) y cuántas sesiones, más los ejercicios propios del atleta. Úsenlo cuando el Coach necesite confirmar un nombre o un implemento, o al planificar una fase nueva.
 
 ---
 
@@ -418,4 +420,4 @@ No puede detectar bugs de interfaz ni de persistencia. Pero las incoherencias en
 
 ---
 
-**Fin del contrato v1.8.10**
+**Fin del contrato v1.8.11**

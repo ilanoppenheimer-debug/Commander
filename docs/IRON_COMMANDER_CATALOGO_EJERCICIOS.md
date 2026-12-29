@@ -1,9 +1,10 @@
 # Iron Commander — Catálogo de ejercicios y lógica de nombres
-**v2.1 · 23 diciembre 2026 · Sección 8 del Contrato YAML app ↔ Coach (v1.8.8)**
+**v2.1.1 · 29 diciembre 2026 · Sección 8 del Contrato YAML app ↔ Coach (v1.8.11)**
 
 > Se agrega al documento "Iron Commander — Contrato YAML app ↔ Coach".
 > El Coach se mueve por este catálogo. Si necesita un movimiento que no está, lo declara explícitamente y lo manda con `familia:` (8.5).
-> **v2.0 (taxonomía):** el catálogo se reorganiza en **familia → variante → implemento**. Los nombres ya no llevan el implemento (va en `equipo`). La app separa los números por nombre **e** implemento. Muchos nombres cambiaron: ver la tabla de equivalencias (8.4). La lista viva está en la app (Ajustes → Datos → **Exportar ejercicios**); este documento fija las reglas.
+> **v2.0 (taxonomía):** el catálogo se reorganiza en **familia → variante → implemento**. Los nombres ya no llevan el implemento (va en `equipo`). La app separa los números por nombre **e** implemento. Muchos nombres cambiaron: ver la tabla de equivalencias (8.4). La lista viva está en la app (Ajustes → Más → **Exportar ejercicios**); este documento fija las reglas.
+> **v2.1.1 (29-dic):** al día con el Contrato v1.8.11: cómo muestra la app el implemento (8.1) y dónde está Exportar ejercicios. No cambian nombres, familias ni implementos.
 > **v2.1 (23-dic):** variantes nuevas **Fondos** y **Dominadas Supinas**; «multipower» pasa a llamarse «smith» en la app; 8.8 al día con la línea `Plan:` del Contrato v1.8.7.
 > **v2.0.2 (23-nov):** fila "Front Lever" en 8.4.
 > **v2.0.1 (17-nov):** el wizard reconduce nombres viejos y nombres de familia (8.1, 8.4); Pájaros, muñeca, rotaciones y encogimientos con su implemento real.
@@ -24,7 +25,7 @@ Tres niveles:
 - **Comparación de nombres:** sin mayúsculas, sin tildes y sin espacios repetidos. Cualquier otra diferencia ("con", plural, palabras de más) es otro ejercicio. El wizard intenta reconducirlo ("probable", equivalencias de 8.4, variantes de una familia), pero solo si el atleta confirma o deja la preselección: no hay garantía, así que el Coach usa siempre el nombre de 8.3.
 - **Excepciones al implemento:** en **peso corporal** y en **ejercicios por tiempo** el implemento no separa números. En peso corporal la carga es el lastre (columna Peso).
 - **Historial viejo sin implemento** cuenta para cualquier implemento de esa variante.
-- En los reportes, cuando una variante tiene más de un implemento, la app lo muestra como **"Curl de Bíceps · barra"**.
+- **En los textos para el Coach el nombre va solo.** El implemento sale aparte: línea **`Implemento: barra`** bajo el ejercicio en los reportes, y **`[barra]`** antes de los números en el CONTEXTO. Los ejercicios por tiempo no lo llevan (Contrato §5). El formato "Curl de Bíceps · barra" se usó hasta v1.8.9: puede aparecer en reportes viejos.
 
 ---
 
@@ -275,7 +276,7 @@ El historial ya se renombró en la app (10-nov). **Hacia adelante solo se usan l
 5. **Nombre en inglés** permitido si es el nombre real (front lever, muscle-up, handstand, hammer curl, push-ups). Lo que no se permite es la misma cosa escrita de dos formas.
 6. **Tiempo** en la columna Reps (`"25s"`, `"10min"`, `máx s`). Ver 8.8 y Contrato §4b.
 7. **La plantilla de fase también sigue el catálogo.** Un nombre que entra a la plantilla termina en un YAML.
-8. **Ante la duda, pedir al atleta el export** (Ajustes → Datos → Exportar ejercicios): es la lista viva, con implementos, unilateral y qué tiene historial.
+8. **Ante la duda, pedir al atleta el export** (Ajustes → Más → Exportar ejercicios): es la lista viva, con implementos, unilateral y qué tiene historial.
 
 ---
 
