@@ -40,6 +40,7 @@ describe('«+ Ejercicio» de la sesión', () => {
     await start(); await addSession();
     expect(names().at(-1)).toBe(NEW); expect(openName()).toBe(A);
     expect(aviso().textContent).toContain(NEW); expect(aviso().textContent).toContain('agregado al final');
+    expect(aviso().parentElement).toBe(document.body); // dentro de la columna animada, «fixed» no sería respecto de la pantalla
   }, 60000);
 
   it('INICIAR AHORA lo abre como elegido a mano: al terminarlo vuelve al en curso', async () => {
@@ -53,6 +54,7 @@ describe('«+ Ejercicio» de la sesión', () => {
   it('ORDENAR abre «Ejercicios»', async () => {
     await start(); await addSession(); await a.clickRole('ORDENAR');
     expect(listEl()).toBeTruthy(); expect(aviso()).toBeNull();
+    await a.clickRole('LISTO'); expect(aviso()).toBeNull();
   }, 60000);
 
   it('si es el único pendiente queda abierto y no hay aviso', async () => {
@@ -138,6 +140,11 @@ describe('con un reloj corriendo', () => {
     const card = document.querySelector('[data-open-card]');
     await a.clickRole('Más opciones'); await a.clickText('Agregar uno debajo'); await pick();
     expect(names()[1]).toBe(NEW); expect(document.querySelector('[data-open-card]')).toBe(card);
+    // al detener el reloj sigue en la misma: no quedó una elección pendiente
+    const { timerKey } = await import('../src/utils/timedSetTimerStorage.js'); localStorage.removeItem(timerKey('a', 1));
+    const { useSessionStore } = await import('../src/stores/sessionStore.js');
+    await a.act(async () => { useSessionStore.getState().updateSet('a', 0, 'reps', '9'); }); await a.settle();
+    expect(openName()).toBe(A);
   }, 60000);
 });
 

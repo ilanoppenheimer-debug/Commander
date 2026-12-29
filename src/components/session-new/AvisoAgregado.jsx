@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 export const AVISO_MS = 8000;
 const AIRE = 8;
@@ -16,7 +17,7 @@ export function AvisoAgregado({ name, resting, onStart, onOrder, onClose }) {
   useEffect(() => {
     if (!resting || !height) return;
     const row = document.querySelector('[data-rest-bar]')?.closest('button');
-    const scroller = box.current?.closest('main');
+    const scroller = row?.closest('main');
     if (!row || !scroller) return;
     const r = row.getBoundingClientRect(); const b = box.current.getBoundingClientRect();
     if (r.bottom > b.top - AIRE && r.top < b.bottom) scroller.scrollBy?.(0, r.bottom - b.top + AIRE);
@@ -24,7 +25,8 @@ export function AvisoAgregado({ name, resting, onStart, onOrder, onClose }) {
   return (
     <>
       <div aria-hidden="true" style={{ height: height ? height + AIRE : 0 }} />
-      <div ref={box} role="status" data-testid="aviso-agregado" className="fixed left-3 right-3 z-[41] mx-auto max-w-[456px] rounded-2xl bg-ic-line text-ic-text px-4 pt-3 pb-3 shadow-xl" style={{ bottom: 'calc(7.25rem + env(safe-area-inset-bottom, 0px))' }}>
+      {/* Fuera de la columna: su animación deja un `transform` y «fixed» quedaría relativo a ella. */}
+      {createPortal(<div ref={box} role="status" data-testid="aviso-agregado" className="fixed left-3 right-3 z-[41] mx-auto max-w-[456px] rounded-2xl bg-ic-line text-ic-text px-4 pt-3 pb-3 shadow-xl" style={{ bottom: 'calc(7.25rem + env(safe-area-inset-bottom, 0px))' }}>
         <p className="flex items-baseline gap-2 min-w-0">
           <span className="min-w-0 truncate font-cond font-extrabold text-xl uppercase">{name}</span>
           <span className="shrink-0 text-[13px] text-ic-muted">agregado al final</span>
@@ -33,7 +35,7 @@ export function AvisoAgregado({ name, resting, onStart, onOrder, onClose }) {
           {onStart && <button type="button" onClick={onStart} className="h-11 flex-[1.6] rounded-full bg-volt text-on-volt font-cond font-extrabold text-lg tracking-[0.06em] whitespace-nowrap">INICIAR AHORA</button>}
           <button type="button" onClick={onOrder} className="h-11 flex-1 rounded-full border-[1.5px] border-ic-faint text-ic-text font-cond font-extrabold text-lg tracking-[0.06em]">ORDENAR</button>
         </div>
-      </div>
+      </div>, document.body)}
     </>
   );
 }
