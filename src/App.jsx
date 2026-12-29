@@ -151,7 +151,7 @@ function AppMain() {
   const newDesign = useNewDesign();
   const setNewDesign = useDesignStore(s => s.setNewDesign);
   const disenoLeido = useDisenoAlAbrir();
-  useDesignCssVar(disenoLeido && newDesign);
+  useDesignCssVar(disenoLeido && newDesign, disenoLeido && !newDesign);
   const ActiveSessionView = newDesign ? ActiveSessionNew : ActiveSession; // «Diseño nuevo»: otra vista sobre el mismo hook (la vieja no se toca)
 
   // ── Migration + initial Dexie load ────────────────────────────────────────

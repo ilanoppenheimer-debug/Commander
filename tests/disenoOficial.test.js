@@ -3,7 +3,8 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest';
 import { createElement as h } from 'react';
-import { render, screen, fireEvent, waitFor, cleanup, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import { render, screen, fireEvent, waitFor, cleanup, within, act } from '@testing-library/react';
 
 const L = vi.hoisted(() => ({ espera: null }));
 vi.mock('../src/db/migrations.js', async (io) => {
@@ -95,5 +96,36 @@ describe('volver al diseño anterior', () => {
     expect(design()).toBeUndefined();
     fireEvent.click(await screen.findByRole('switch', { name: 'Diseño nuevo' }));
     await waitFor(async () => expect((await ajustes()).newDesign).toBe(true));
+  });
+});
+
+describe('fondo y tema del teléfono', () => {
+  let meta;
+  const fondo = () => [meta.content, document.body.style.backgroundColor, document.documentElement.style.backgroundColor];
+  const NUEVO = ['#101215', 'rgb(16, 18, 21)', 'rgb(16, 18, 21)'];
+  const ANTERIOR = ['#020617', 'rgb(2, 6, 23)', ''];
+  beforeEach(() => {
+    const html = readFileSync('index.html', 'utf8'); // lo que hay antes de que cargue React
+    meta = document.createElement('meta'); meta.name = 'theme-color'; meta.content = html.match(/name="theme-color" content="([^"]+)"/)[1];
+    document.head.appendChild(meta);
+    document.body.style.backgroundColor = html.match(/<body style="[^"]*background:(#[0-9a-f]+)/)[1];
+  });
+  afterEach(() => { meta.remove(); document.body.removeAttribute('style'); document.documentElement.removeAttribute('style'); });
+
+  it('index.html ya trae el color del diseño oficial', () => {
+    expect(meta.content).toBe('#101215'); expect(document.body.style.backgroundColor).toBe('rgb(16, 18, 21)');
+  });
+
+  it('con el anterior guardado quedan los suyos, y los conserva tras ir al nuevo y volver', async () => {
+    await sembrar({ newDesign: false }); await abrir();
+    expect(fondo()).toEqual(ANTERIOR);
+    act(() => useDesignStore.getState().setNewDesign(true)); await waitFor(() => expect(fondo()).toEqual(NUEVO));
+    act(() => useDesignStore.getState().setNewDesign(false)); await waitFor(() => expect(fondo()).toEqual(ANTERIOR));
+  });
+
+  it('abriendo en el nuevo y volviendo al anterior, también', async () => {
+    await abrir(); expect(fondo()).toEqual(NUEVO);
+    act(() => useDesignStore.getState().setNewDesign(false)); await waitFor(() => expect(fondo()).toEqual(ANTERIOR));
+    act(() => useDesignStore.getState().setNewDesign(true)); await waitFor(() => expect(fondo()).toEqual(NUEVO));
   });
 });
