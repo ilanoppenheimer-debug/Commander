@@ -4,6 +4,7 @@ import { Trash2, X } from 'lucide-react';
 import { KeypadGrid } from '../keypad/KeypadGrid';
 import { companionKind, isValidHr, HR_MIN, HR_MAX } from '../../utils/companion';
 import { useAtras } from '../../utils/atras';
+import { MAX_SECONDS } from '../keypad/useSecondsPad';
 
 // Teclado de una serie de tiempo en el editor del historial (zona 6, H4): TIEMPO y, debajo, Dificultad | FC. Solo escribe en esta
 // serie: no toca la configuración del ejercicio. La primera tecla de cada campo reemplaza lo que había.
@@ -33,14 +34,22 @@ export function EditTimeKeypad({ set, original = '', configured, encabezado, nom
     if (d === '') onCompanion(companionKind(original, configured) === 'hr' ? '' : original); else onCompanion(isValidHr(d) ? d : original);
   };
   const digito = (d) => {
-    if (campo === 'seconds') { const sig = `${escrito.seconds ?? ''}${d}`.replace(/^0+/, ''); if (sig.length <= 4) escribirTiempo(sig || '0'); return; }
+    if (campo === 'seconds') { const sig = `${escrito.seconds ?? ''}${d}`.replace(/^0+/, ''); if (sig.length <= 5 && deDigitos(sig || '0') <= MAX_SECONDS) escribirTiempo(sig || '0'); return; }
     const sig = `${escrito.bpm ?? ''}${d}`.replace(/^0+/, ''); if (sig.length <= 3) escribirBpm(sig);
   };
-  const borrar = () => (campo === 'seconds' ? escribirTiempo((escrito.seconds ?? aDigitos(secs)).slice(0, -1)) : escribirBpm(bpm.slice(0, -1)));
+  // Borrar sobre algo guardado por encima del tope no puede dejar otro valor por encima: sigue quitando cifras.
+  const borrarTiempo = () => {
+    let d = (escrito.seconds ?? aDigitos(secs)).slice(0, -1);
+    while (d && deDigitos(d) > MAX_SECONDS) d = d.slice(0, -1);
+    escribirTiempo(d);
+  };
+  const borrar = () => (campo === 'seconds' ? borrarTiempo() : escribirBpm(bpm.slice(0, -1)));
   const limpiar = () => (campo === 'seconds' ? escribirTiempo('') : escribirBpm(''));
   const sumar = (n) => {
     if (campo === 'seconds') {
-      const v = Math.max(0, (escrito.seconds !== undefined ? (escrito.seconds === '' ? 0 : deDigitos(escrito.seconds)) : secs) + n);
+      const base = escrito.seconds !== undefined ? (escrito.seconds === '' ? 0 : deDigitos(escrito.seconds)) : secs;
+      // Sumar no pasa el tope; si lo guardado ya lo supera, sumar lo deja como está (no lo recorta).
+      const v = n > 0 ? Math.max(base, Math.min(MAX_SECONDS, base + n)) : Math.max(0, base + n);
       setEscrito((e) => ({ ...e, seconds: undefined })); onSeconds(v > 0 ? String(v) : ''); return;
     }
     const v = Math.min(HR_MAX, Math.max(HR_MIN, (parseInt(bpm, 10) || HR_MIN) + n));

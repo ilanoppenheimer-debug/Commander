@@ -43,8 +43,8 @@ const filas = () => screen.getAllByTestId('serie').map((e) => e.textContent);
 const guardada = () => db.history.toCollection().first();
 const guardarBtn = () => boton('GUARDAR');
 
-const abrir = async () => {
-  const _id = await db.history.add(SESION());
+const abrir = async (sesion = SESION()) => {
+  const _id = await db.history.add(sesion);
   const fila = await db.history.get(_id);
   const cb = { onSaved: vi.fn(), onCancel: vi.fn() };
   render(h(ConfirmProvider, null, h(SessionEditorNew, { session: fila, history: [fila], customExercises: [], addCustomExercise: vi.fn(), removeCustomExercise: vi.fn(), ...cb })));
@@ -129,6 +129,52 @@ describe('editor en pantalla', () => {
     listo();
     await guardar(cb);
     expect((await guardada()).exercises[1].sets[1]).toEqual({ id: 'e2', seconds: '105', completed: true });
+  });
+
+  const bici = () => screen.getByRole('button', { name: 'Editar serie 2 de Bicicleta' });
+  const borrar = () => { fireEvent.pointerDown(enTeclado('Borrar')); fireEvent.pointerUp(enTeclado('Borrar')); };
+  const caja = () => teclado().querySelector('[data-field=seconds] [data-value]').textContent;
+
+  it('tiempo: hasta 180:00; la cifra que pasa el tope se ignora y +5/+15 no lo pasan', async () => {
+    const { cb } = await abrir();
+    click(bici());
+    teclear('18001'); expect(caja()).toBe('18:00'); // 180:01 no entra
+    borrar(); borrar(); borrar(); borrar();
+    teclear('17959'); expect(caja()).toBe('179:59');
+    click(enTeclado('+15')); expect(caja()).toBe('180:00');
+    click(enTeclado('+5')); expect(caja()).toBe('180:00');
+    borrar(); expect(caja()).toBe('18:00');
+    teclear('0'); expect(caja()).toBe('180:00');
+    teclear('0'); expect(caja()).toBe('180:00'); // sexta cifra
+    listo(); await guardar(cb);
+    expect((await guardada()).exercises[1].sets[1].seconds).toBe('10800');
+  });
+
+  for (const [cifras, segundos] of [['130', '90'], ['90', '90'], ['199', '159'], ['9959', '5999'], ['9999', '6039']]) {
+    it(`tiempo: hasta 99:59 se guarda como antes (${cifras} → ${segundos} s)`, async () => {
+      const { cb } = await abrir();
+      click(bici()); teclear(cifras); listo(); await guardar(cb);
+      expect((await guardada()).exercises[1].sets[1].seconds).toBe(segundos);
+    });
+  }
+
+  it('tiempo: borrar sobre algo muy pasado del tope no deja otro valor pasado', async () => {
+    const vieja = SESION(); vieja.exercises[1].sets[1].seconds = '120000'; // 2000:00
+    await abrir(vieja);
+    click(bici()); expect(caja()).toBe('2000:00');
+    borrar(); expect(caja()).toBe('20:00'); // «20000» = 200:00 todavía pasa: cae otra cifra
+  });
+
+  it('tiempo: lo guardado sobre el tope se muestra tal cual y abrirlo no lo cambia', async () => {
+    const vieja = SESION(); vieja.exercises[1].sets[1].seconds = '12000';
+    const { cb } = await abrir(vieja);
+    click(bici()); expect(caja()).toBe('200:00');
+    listo(); expect(guardarBtn().disabled).toBe(true);
+    click(bici()); click(enTeclado('+5')); click(enTeclado('+15')); expect(caja()).toBe('200:00'); // sumar no lo recorta ni lo sube
+    click(enTeclado('−15')); expect(caja()).toBe('199:45');
+    borrar(); expect(caja()).toBe('20:34'); // quita una cifra, como siempre: «1994» = 19:94
+    listo(); await guardar(cb);
+    expect((await guardada()).exercises[1].sets[1].seconds).toBe('1234');
   });
 
   it('tiempo: FC vacía la quita; escribirla y borrarla sobre una dificultad la conserva', async () => {
