@@ -11,7 +11,9 @@ import golden from './golden/settings.golden.js';
 let App;
 beforeAll(async () => { ({ default: App } = await import('../src/App.jsx')); });
 const out = {};
-const grab = (k, el) => { out[k] = el ? el.outerHTML.replace(/ value="[^"]*"/g, '').replace(/, \d{1,2}:\d{2}:\d{2}[^<]*/g, ', <hora>').replace(/>\d+(<\/div><div class="text-\[10px\][^>]*>Logs)/g, '>N$1') : '(no está)'; }; // value (timing de React: se compara la propiedad aparte), hora de los backups (zona horaria) y contador de logs (timing) se normalizan
+// Textos del interruptor cambiados a propósito al hacerse oficial el nuevo: se devuelven antes de comparar con lo capturado.
+const textosCapturados = (html) => html.replace('>Diseño nuevo<', '>Diseño nuevo · en prueba<').replace('volver al anterior cuando', 'volver al actual cuando');
+const grab = (k, el) => { out[k] = el ? textosCapturados(el.outerHTML).replace(/ value="[^"]*"/g, '').replace(/, \d{1,2}:\d{2}:\d{2}[^<]*/g, ', <hora>').replace(/>\d+(<\/div><div class="text-\[10px\][^>]*>Logs)/g, '>N$1') : '(no está)'; }; // value (timing de React: se compara la propiedad aparte), hora de los backups (zona horaria) y contador de logs (timing) se normalizan
 const mount = async () => { render(React.createElement(App)); await waitFor(() => expect(screen.queryByText(/Iniciando base de datos/)).toBeNull(), { timeout: 10000 }); };
 const modal = () => screen.getByText('Configuración').closest('div.fixed');
 const tabBtn = (n) => screen.getByRole('button', { name: n });

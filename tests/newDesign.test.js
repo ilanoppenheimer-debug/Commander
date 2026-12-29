@@ -30,8 +30,8 @@ const design = () => document.documentElement.dataset.design;
 describe('interruptor «Diseño nuevo»', () => {
   it('guardado en apagado: sin data-design y con el texto corto en Ajustes → Apariencia', async () => {
     await setSetting('newDesign', false); await mount(); await openSettings();
-    expect(screen.getByText('Diseño nuevo · en prueba')).toBeTruthy();
-    expect(screen.getByText('Puedes volver al actual cuando quieras.')).toBeTruthy();
+    expect(screen.getByText('Diseño nuevo', { selector: 'div' })).toBeTruthy();
+    expect(screen.getByText('Puedes volver al anterior cuando quieras.')).toBeTruthy();
     expect(sw().getAttribute('aria-checked')).toBe('false');
     expect(design()).toBeUndefined();
   });
