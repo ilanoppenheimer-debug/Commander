@@ -185,8 +185,8 @@ describe('importar un implemento pegado al nombre (§3)', () => {
 });
 
 describe('el Contrato dice lo que la app hace', () => {
-  it('v1.8.10 y sus reglas', async () => {
+  it('v1.8.11 y sus reglas', async () => {
     const c = (await import('fs')).readFileSync('docs/IRON_COMMANDER_CONTRATO_YAML.md', 'utf8');
-    for (const s of ['**v1.8.10', 'El implemento nunca se escribe en el nombre del YAML: va en `equipo`', 'lo que se hizo, no lo recetado', 'No es un duplicado', 'siguen siendo válidos', 'Fin del contrato v1.8.10']) expect(c).toContain(s);
+    for (const s of ['**v1.8.11', 'El implemento nunca se escribe en el nombre del YAML: va en `equipo`', 'lo que se hizo, no lo recetado', 'No es un duplicado', 'siguen siendo válidos', 'Fin del contrato v1.8.11']) expect(c).toContain(s);
   });
 });
