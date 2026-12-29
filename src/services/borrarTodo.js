@@ -21,11 +21,18 @@ export const borrarTodo = async () => {
     const copia = await createAutoBackup('pre-reset');
     if (!copia.success) return { estado: 'sin-copia', error: copia.error };
     try { await downloadBackupAsFile(); } catch (e) { return { estado: 'sin-descarga', error: String(e) }; }
-    await clearAllData(); // una sola transacción: o se borra todo o nada
-    await db.settings.put({ key: 'newDesign', value: true }); // se sigue en el diseño en que se estaba
+    // Una sola transacción: o queda todo borrado y en «Diseño nuevo», o no cambia nada.
+    await db.transaction('rw', db.history, db.routines, db.customExercises, db.settings, db.logs, db.trash, db.blocks, async () => {
+      await clearAllData();
+      await db.blocks.clear(); // el borrado del diseño viejo (clearAllData) los conserva
+      await db.settings.put({ key: 'newDesign', value: true }); // se sigue en el diseño en que se estaba
+    });
     listo = true;
-    clearReady(); // la rutina lista vive fuera de la base
-    clearRestTimerStorage(); clearAllTimedSetTimers();
+    // Ya está borrado: un fallo acá no puede decir «No se borró nada», y se recarga igual.
+    try {
+      clearReady(); // la rutina lista vive fuera de la base
+      clearRestTimerStorage(); clearAllTimedSetTimers();
+    } catch (e) { logger.warn('Borrar todo: quedaron datos temporales', { error: String(e) }); }
     recargarApp();
     return { estado: 'borrado' };
   } catch (e) {

@@ -231,6 +231,31 @@ describe('Borrar todo', () => {
     expect(copia?.data.history).toHaveLength(1);
   });
 
+  it('borra también los bloques, y restaurar «Antes de borrar todo» los devuelve', async () => {
+    await db.blocks.add({ id: 'b1', name: '6A · Base', status: 'active', startedAt: enHoras(48) });
+    await preparar(); escribir('BORRAR'); click(b('BORRAR TODO'));
+    await waitFor(() => expect(L.recargas).toBe(1));
+    expect(await db.blocks.count()).toBe(0);
+    esc.desbloquearEscrituras(); // como después de recargar
+    const { restaurar } = await import('../src/services/restore.js');
+    const copia = (await db.backups.toArray()).find((x) => x.trigger === 'pre-reset');
+    const r = await restaurar({ leer: async () => copia, confirmar: async () => true, conservar: copia.id });
+    expect(r.estado).toBe('restaurado');
+    expect((await db.blocks.toArray()).map((x) => x.name)).toEqual(['6A · Base']);
+    expect(await db.history.count()).toBe(1);
+  });
+
+  it('si falla al guardar «Diseño nuevo», no se borra nada (misma transacción)', async () => {
+    await db.blocks.add({ id: 'b1', name: '6A · Base', status: 'active', startedAt: enHoras(48) });
+    const { p } = await preparar();
+    const falla = vi.spyOn(db.settings, 'put').mockImplementation((r) => (r?.key === 'newDesign' ? Promise.reject(new Error('lleno')) : db.settings.bulkPut([r])));
+    escribir('BORRAR'); click(b('BORRAR TODO'));
+    await waitFor(() => expect(p.showNotify).toHaveBeenCalledWith('No se pudo borrar. No se borró nada.', 'error'));
+    falla.mockRestore();
+    expect(await db.history.count()).toBe(1); expect(await db.blocks.count()).toBe(1);
+    expect(await repo.getSetting('activeSession')).toBeTruthy(); expect(L.recargas).toBe(0);
+  });
+
   it.each([['la copia', 'failCopia', 'No se pudo guardar la copia. No se borró nada.'], ['la descarga', 'failDescarga', 'No se pudo descargar el respaldo. No se borró nada.']])('si falla %s, no se borra nada', async (_n, flag, mensaje) => {
     const { clave, p } = await preparar(); L[flag] = true;
     escribir('BORRAR'); click(b('BORRAR TODO'));
