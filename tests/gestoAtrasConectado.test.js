@@ -68,6 +68,7 @@ const INVENTARIO = {
   'components/session-new/CloseSheet.jsx': [3, CONECTADO],
   'components/session-new/CustomNumPadNew.jsx': [6, CONECTADO],
   'components/session-new/EjercicioSheet.jsx': [1, HOJA],
+  'components/session-new/AvisoAgregado.jsx': [1, 'createPortal de un aviso que no bloquea y se va solo: no es una ventana'],
   'components/session-new/EjerciciosScreen.jsx': [1, 'createPortal de una Pantalla, que se registra'],
   'components/session-new/MemberSetsSheet.jsx': [1, HOJA],
   'components/session-new/ExerciseMenuSheet.jsx': [1, HOJA],

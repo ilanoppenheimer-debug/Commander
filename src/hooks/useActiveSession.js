@@ -52,6 +52,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
   const storeFinishGroup       = useSessionStore(s => s.finishSupersetGroup);
   const storeToggleSS    = useSessionStore(s => s.toggleSuperset);
 
+  const storeInsertEx    = useSessionStore(s => s.insertExercise);
   const storeMoveUnit    = useSessionStore(s => s.moveUnit);
   const storeMoveInGroup = useSessionStore(s => s.moveInGroup);
   const storeJoinBelow   = useSessionStore(s => s.joinBelow);
@@ -250,6 +251,14 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     setEditingExId(null);
   };
 
+  // Solo vista nueva: agrega (desde el selector) en una posición y devuelve el id.
+  const insertExercise = (exName, equipment, afterId = null) => {
+    if (exercises.some(e => sameExercise(e.name, exName))) showNotify?.(`"${exName}" ya está en la sesión — agregando igualmente`, 'info');
+    const id = storeInsertEx(exName, equipment, afterId);
+    setShowExSelector(false);
+    return id;
+  };
+
   const handleAddSet = (exId) => {
     const ex = exercises.find(e => e.id === exId);
     const safeSets = Array.isArray(ex?.sets) ? ex.sets : [];
@@ -372,6 +381,7 @@ export function useActiveSession({ onFinishMission, onDiscardSession, history, s
     moveExercise,
     toggleSuperset,
     // Solo la vista nueva: por unidades
+    insertExercise,
     moveUnit: storeMoveUnit,
     moveInGroup: storeMoveInGroup,
     joinBelow: storeJoinBelow,

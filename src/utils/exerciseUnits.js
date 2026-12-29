@@ -98,3 +98,12 @@ export const restoreRemoved = (exercises, removed, { index, mates = [], before =
   list.splice(at, 0, removed);
   return list;
 };
+
+// Inserta `added` (suelto) justo después de la unidad de `afterId`: debajo de un superset queda después del grupo. Sin `afterId`, al final.
+export const insertAfterUnit = (exercises, afterId, added) => {
+  const units = unitsOf(exercises);
+  const i = afterId == null ? -1 : unitIndexOf(units, afterId);
+  if (i < 0) return [...exercises, added];
+  units.splice(i + 1, 0, { supersetId: null, members: [added] });
+  return flatten(units);
+};

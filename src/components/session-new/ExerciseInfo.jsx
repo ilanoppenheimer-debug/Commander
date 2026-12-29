@@ -62,7 +62,7 @@ export function ExerciseSheets({ exercise, history, actions, menu, setMenu, sett
           exercise={exercise} onClose={() => setMenu(false)}
           onNote={() => setNoteOpen(true)} onReplace={() => actions.replaceExercise(exercise.id)}
           onSettings={() => setSettings(true)} onDelete={() => actions.deleteExercise(exercise)}
-          onJoinNext={onJoinNext}
+          onJoinNext={onJoinNext} onAddBelow={() => actions.addBelow(exercise.id)}
         />
       )}
       {settings && <ExerciseSettingsSheet exercise={exercise} history={history} actions={actions} onClose={() => setSettings(false)} />}
