@@ -362,7 +362,13 @@ export const applyRotationPolicy = async (files) => {
 };
 
 // ── High-level backup entrypoint ─────────────────────────────────────────────
+export const SIN_DATOS = 'No hay datos que respaldar';
+// La rotación deja solo el más nuevo de cada día: un respaldo vacío borraría el bueno. Vacío = sin sesiones ni plantillas.
+const sinDatos = (b) => Array.isArray(b?.data?.history) && Array.isArray(b?.data?.routines) && !b.data.history.length && !b.data.routines.length;
+
+/** Sube y rota. Con un respaldo vacío no toca nada (ni Drive ni la fecha del último respaldo) y devuelve null. */
 export const performDriveBackup = async (backupObj) => {
+  if (sinDatos(backupObj)) { logger.info('Drive: respaldo vacío, no se sube'); return null; }
   const json = JSON.stringify(backupObj);
   const date = new Date().toISOString().slice(0, 16).replace('T', '-').replace(':', '');
   const filename = `iron-cmdr-backup-${date}.json`;

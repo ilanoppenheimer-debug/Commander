@@ -11,7 +11,7 @@ vi.mock('../src/services/googleDriveService', async (io) => ({
   preloadGoogleAuth: () => {},
   isSignedIn: async () => { L.drive.push('isSignedIn'); if (L.signedIn) await L.signedIn; return false; },
   signInToGoogle: async () => { L.drive.push('signInToGoogle'); },
-  performDriveBackup: async () => { L.drive.push('performDriveBackup'); if (L.subida) await L.subida; },
+  performDriveBackup: async () => { L.drive.push('performDriveBackup'); if (L.subida) await L.subida; return { id: 'f1' }; },
 }));
 vi.mock('../src/services/logger', () => ({ logger: { debug() {}, info() {}, warn() {}, error() {} } }));
 
