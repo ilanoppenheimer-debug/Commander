@@ -11,6 +11,7 @@ import { ExerciseCompactRow } from './session-new/ExerciseCompactRow';
 import { SupersetFoldedCard } from './session-new/SupersetFoldedCard';
 import { ExerciseCardNew } from './session-new/ExerciseCardNew';
 import { SupersetCardNew } from './session-new/SupersetCardNew';
+import { AvisoAgregado } from './session-new/AvisoAgregado';
 import { EjerciciosScreen } from './session-new/EjerciciosScreen';
 import { hasUnitBelow, unitsOf } from '../utils/exerciseUnits';
 import { unitOf } from '../utils/autoClose';
@@ -115,7 +116,23 @@ export default function ActiveSessionNew({
   useEffect(() => { if (goTick > 0) document.querySelector('[data-open-card]')?.scrollIntoView?.({ block: 'start', behavior: 'auto' }); }, [goTick]);
   const stickyOpen = stickyId && exercises.some((e) => e?.id === stickyId) ? stickyId : null;
   const openId = heldId || stickyOpen || (manualId && exercises.some((e) => e?.id === manualId) ? manualId : currentId);
-  const openOrder = () => setOrder({ keep: openId, why: stickyOpen && openId === stickyOpen ? 'rest' : openId === manualId ? 'manual' : 'current', current: currentId });
+  // Agregar (PLAN «ordenar», sección 4). `adding`: desde dónde se abrió el selector. `added`: el aviso del último agregado desde la sesión.
+  const [adding, setAdding] = useState(null); // { from: 'session' | 'card' | 'list', afterId }
+  const [added, setAdded] = useState(null); // { id }
+  useEffect(() => { if (keypad.open) setAdded(null); }, [keypad.open]);
+  const addFrom = (from, afterId = null) => { setAdding({ from, afterId }); exerciseSelector.openToAdd(); };
+  // Abrir el recién agregado cuenta como elegirlo a mano: al terminarlo se suelta, como cualquiera.
+  const startNew = (id) => { setStickyId(null); setManualId(id); setGoTick((t) => t + 1); };
+  const selectExercise = (name, equipment) => {
+    if (!adding) { exerciseSelector.select(name, equipment); return; }
+    const { from, afterId } = adding;
+    setAdding(null);
+    const id = s.insertExercise(name, equipment, afterId);
+    if (id == null) return;
+    setAdded(from === 'session' ? { id } : null);
+    if (from === 'card' && !exercises.some((e) => e?.id && timedHoldOfExercise(e.id))) startNew(id);
+  };
+  const openOrder = () => { setAdded(null); setOrder({ keep: openId, why: stickyOpen && openId === stickyOpen ? 'rest' : openId === manualId ? 'manual' : 'current', current: currentId }); };
   // Al cerrar se vuelve a esa tarjeta sin cambiar POR QUÉ estaba abierta: la retenida por el descanso sigue retenida (y si el descanso ya terminó, va al
   // en curso); la que era «el en curso» queda sin fijar, salvo que al reordenar haya dejado de serlo.
   const closeOrder = () => {
@@ -127,7 +144,7 @@ export default function ActiveSessionNew({
   const openFolded = (ex) => {
     const held = exercises.find((e) => e?.id && timedHoldOfExercise(e.id));
     if (held && held.id !== ex.id) { setLockedNote(ex.id); clearTimeout(lockTimer.current); lockTimer.current = setTimeout(() => setLockedNote(null), 2200); return; }
-    setStickyId(null); setManualId(ex.id);
+    setStickyId(null); setManualId(ex.id); setAdded(null);
   };
 
   // ¿La tarjeta abierta lleva la fila del descanso? La de un ejercicio suelto, siempre (bajo HECHA, o arriba de su lista si ya no tiene serie pendiente); la de un grupo, cuando le toca un miembro.
@@ -192,6 +209,8 @@ export default function ActiveSessionNew({
     splitGroup: (id) => unless(unitIds(id), () => s.splitGroup(id)),
     deleteExercise: (ex) => unless([ex.id], () => s.deleteExercise(ex)),
     canJoinBelow: (id) => hasUnitBelow(exercises, id),
+    addBelow: (id) => addFrom('card', id),
+    addBelowFromList: (afterId) => addFrom('list', afterId),
     editSet: (ex, i, set, field = 'weight') => keypad.openFor(ex.id, i, field, set),
     finishExercise: (id) => finishUnit(exercises.filter((e) => e?.id === id), () => s.finishExercise(id), null, 'Ejercicio finalizado'),
     finishGroup: (supersetId) => finishUnit(groupMembers(exercises, supersetId), () => s.finishGroup(supersetId), supersetId, 'Superset finalizado'),
@@ -205,8 +224,8 @@ export default function ActiveSessionNew({
      <div className="mx-auto w-full max-w-[480px] px-5 pb-6">
       {exerciseSelector.open && (
         <SelectorEjercicios
-          onClose={exerciseSelector.close}
-          onSelect={exerciseSelector.select}
+          onClose={() => { setAdding(null); exerciseSelector.close(); }}
+          onSelect={selectExercise}
           customExercises={customExercises}
           addCustomExercise={addCustomExercise}
           removeCustomExercise={removeCustomExercise}
@@ -249,12 +268,26 @@ export default function ActiveSessionNew({
 
       {!openHasHecha && !allClosed && <RestRow standalone />}
       <div className="mt-3 grid grid-cols-1">
-        <button type="button" onClick={exerciseSelector.openToAdd} className="h-12 rounded-[14px] border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Ejercicio</button>
+        <button type="button" onClick={() => addFrom('session')} className="h-12 rounded-[14px] border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Ejercicio</button>
       </div>
       {allClosed && !openHasHecha && <RestRow standalone />}
       {allClosed && (
         <button type="button" onClick={requestFinish} className="mt-4 h-14 w-full rounded-[28px] bg-volt text-on-volt font-cond font-extrabold text-2xl tracking-[0.08em]">FINALIZAR SESIÓN</button>
       )}
+      {(() => {
+        // Sin aviso si ya quedó abierto (era el único pendiente), si se borró o con la lista abierta.
+        const fresh = added && !order && added.id !== openId ? exercises.find((e) => e?.id === added.id) : null;
+        if (!fresh) return null;
+        const holding = exercises.some((e) => e?.id && timedHoldOfExercise(e.id));
+        return (
+          <AvisoAgregado
+            key={fresh.id} name={fresh.name} resting={restRunning}
+            onStart={holding ? null : () => { setAdded(null); if (exercises.some((e) => e?.id && timedHoldOfExercise(e.id))) showNotify?.('Tiempo en curso', 'info'); else startNew(fresh.id); }}
+            onOrder={openOrder} onClose={() => setAdded(null)}
+          />
+        );
+      })()}
+
       {order && (
         <EjerciciosScreen
           exercises={exercises} history={history} actions={actions}

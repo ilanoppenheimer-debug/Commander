@@ -140,6 +140,7 @@ export function EjerciciosScreen({ exercises, history, actions, held, onClose })
             );
           })}
         </ul>
+        <button type="button" onClick={() => actions.addBelowFromList(null)} className="mb-4 h-12 w-full rounded-[14px] border-[1.5px] border-dashed border-ic-line text-ic-muted text-sm font-semibold">+ Ejercicio</button>
       </Pantalla>
       {sheet && byId(sheet.id) && (
         <EjercicioSheet

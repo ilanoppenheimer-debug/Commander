@@ -12,11 +12,12 @@ import { stopBackground } from '../features/restBackground';
 import { releaseAllWakeLocks } from '../utils/wakeLock';
 import { clearAllTimedSetTimers, clearTimedSetTimersForExercise, shiftTimedSetTimersAfterInsertion, shiftTimedSetTimersAfterRemoval } from '../utils/timedSetTimerStorage';
 import { withCoachPlan } from '../utils/coachPlan';
-import { joinBelow, moveInGroup, moveUnit, restoreRemoved, splitGroup } from '../utils/exerciseUnits';
+import { insertAfterUnit, joinBelow, moveInGroup, moveUnit, restoreRemoved, splitGroup } from '../utils/exerciseUnits';
 import { afterRegroup, afterToggle, closesOf, remember, reopen, restoreCloses, settle } from '../utils/autoClose';
 
 let _debounceTimer = null;
 let _deleteToken = 0;
+let _lastExId = 0; // «Diseño nuevo»: dos ejercicios agregados en el mismo milisegundo no repiten id
 let _groupToken = 0; // dos uniones en el mismo milisegundo no pueden repetir id (mezclaría los grupos)
 
 const writeToDb = async (session) => {
@@ -70,6 +71,20 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 // Solo para tests: descarta la escritura diferida (500 ms) pendiente. Sin esto, la que dejó el test anterior (p. ej. el
 // borrado de finishSession) cae sobre la sesión activa que el test siguiente acaba de guardar. En la app no se usa.
 export const cancelPendingSessionPersist = clearPending;
+
+// El ejercicio que se agrega en la sesión: implemento, descanso por implemento y una serie vacía.
+const buildExercise = (newId, name, equipment) => {
+  // Explicit equipment (e.g. from a Coach import) wins. Otherwise fall back to
+  // whatever the user last configured for this exercise — metadata is a default,
+  // not an imposition. No metadata either: null ("sin definir"), never a guessed barbell.
+  // The selector passes the implement already resolved (defaultImplement: last used -> first offered ->
+  // none), and an explicit null means "sin definir" on purpose (e.g. Tibial Anterior offers none), so
+  // the metadata is only consulted when nothing was passed at all (undefined).
+  const resolvedEquipment = equipment !== undefined ? (equipment || null) : (getExerciseMeta(name)?.equipment || null);
+  const restDefaults = { barbell: 180, smith: 180, dumbbell: 120, kettlebell: 120, landmine: 120, machine: 90, cable: 90, bodyweight: 60, band: 60 };
+  const newEx = { id: newId, name, equipment: resolvedEquipment, restSeconds: restDefaults[resolvedEquipment] ?? 90, sets: [{ weight: 0, reps: 0, rpe: 0, type: 'normal', completed: false }] };
+  return newEx;
+};
 
 export const useSessionStore = create((set, get) => ({
   session: null,
@@ -144,15 +159,7 @@ export const useSessionStore = create((set, get) => ({
     const s = get().session;
     if (!s) return;
     const newId = Date.now();
-    // Explicit equipment (e.g. from a Coach import) wins. Otherwise fall back to
-    // whatever the user last configured for this exercise — metadata is a default,
-    // not an imposition. No metadata either: null ("sin definir"), never a guessed barbell.
-    // The selector passes the implement already resolved (defaultImplement: last used -> first offered ->
-    // none), and an explicit null means "sin definir" on purpose (e.g. Tibial Anterior offers none), so
-    // the metadata is only consulted when nothing was passed at all (undefined).
-    const resolvedEquipment = equipment !== undefined ? (equipment || null) : (getExerciseMeta(name)?.equipment || null);
-    const restDefaults = { barbell: 180, smith: 180, dumbbell: 120, kettlebell: 120, landmine: 120, machine: 90, cable: 90, bodyweight: 60, band: 60 };
-    const newEx = { id: newId, name, equipment: resolvedEquipment, restSeconds: restDefaults[resolvedEquipment] ?? 90, sets: [{ weight: 0, reps: 0, rpe: 0, type: 'normal', completed: false }] };
+    const newEx = buildExercise(newId, name, equipment);
     const next = {
       ...s,
       exercises: [...s.exercises, newEx],
@@ -160,6 +167,23 @@ export const useSessionStore = create((set, get) => ({
     };
     set({ session: next });
     persistToDb(next);
+  },
+
+  // «Diseño nuevo»: agregar en una posición (después de la unidad de `afterId`; sin él, al final). Devuelve el id.
+  insertExercise: (name, equipment, afterId = null) => {
+    const s = get().session;
+    if (!s) return null;
+    let newId = Math.max(Date.now(), _lastExId + 1);
+    while (s.exercises.some(e => e.id === newId)) newId += 1;
+    _lastExId = newId;
+    const next = {
+      ...s,
+      exercises: insertAfterUnit(s.exercises, afterId, buildExercise(newId, name, equipment)),
+      phaseEnabledExIds: [...s.phaseEnabledExIds, newId],
+    };
+    set({ session: next });
+    persistToDb(next);
+    return newId;
   },
 
   updateExercise: (exId, changes) => {

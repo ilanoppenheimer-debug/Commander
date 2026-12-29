@@ -34,13 +34,13 @@ El ⋯ de la tarjeta abierta sigue donde está y suma «Agregar uno debajo».
 ## 4. Al agregar
 | Desde | Dónde queda | Después |
 |---|---|---|
-| «+ Ejercicio» de la sesión | Al final | Aviso: **EMPEZAR AHORA** / **ORDENAR** |
+| «+ Ejercicio» de la sesión | Al final | Aviso: **INICIAR AHORA** / **ORDENAR** |
 | «Agregar uno debajo», desde la tarjeta | Justo después | Se abre y la pantalla baja hasta él |
 | «Agregar uno debajo», desde la lista | Justo después | Sigue en la lista |
 | «+ Ejercicio» de la lista | Al final | Sigue en la lista |
 
 **El aviso:** abajo, sobre la barra, sin bloquear nada. «FACE PULL agregado al final».
-- EMPEZAR AHORA lo abre y baja hasta él. ORDENAR abre la pantalla «Ejercicios».
+- INICIAR AHORA lo abre y baja hasta él. ORDENAR abre la pantalla «Ejercicios».
 - Se va solo a los 8 segundos, o antes si se toca otro ejercicio, se abre el teclado o se agrega otro (queda el aviso del último). Ignorarlo deja el ejercicio al final, cerrado.
 - Si el nuevo ya quedó abierto por ser el único pendiente, no hay aviso.
 - No tapa «Deshacer» ni el descanso.
