@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createBackup } from '../services/backupService';
-import { signInToGoogle, performDriveBackup, preloadGoogleAuth } from '../services/googleDriveService';
+import { signInToGoogle, performDriveBackup, preloadGoogleAuth, SIN_DATOS } from '../services/googleDriveService';
 import { userMessage } from '../services/driveErrors';
 
 // «Respaldar en Drive» cuando la sesión de Google venció al cerrar la sesión. El estado lo comparten la tarjeta (PostSessionBanner) y la
@@ -22,8 +22,8 @@ export function useDriveRetry(active) {
     setPhase('saving');
     try {
       await signInToGoogle(); // primero: el popup necesita el gesto del toque
-      await performDriveBackup(await createBackup());
-      setPhase('done');
+      if (await performDriveBackup(await createBackup())) setPhase('done');
+      else { setError(SIN_DATOS); setPhase('error'); }
     } catch (e) {
       setError(userMessage(e));
       setPhase('error');

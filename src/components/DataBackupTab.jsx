@@ -15,7 +15,7 @@ import Modal from './ui/Modal';
 import { useConfirm } from './ui/ConfirmDialog';
 import {
   signInToGoogle, signOutFromGoogle, isSignedIn, getDriveStatus, preloadGoogleAuth, recoverInterruptedSignIn,
-  listBackups, downloadBackupFromDrive, performDriveBackup
+  listBackups, downloadBackupFromDrive, performDriveBackup, SIN_DATOS
 } from '../services/googleDriveService';
 import { DriveError, userMessage } from '../services/driveErrors';
 import {
@@ -139,9 +139,9 @@ export default function DataBackupTab({ showNotify, onGoToHistory }) {
       // Con la sesión de Drive vencida, este toque (un gesto del usuario) abre el popup de Google y sigue con la subida.
       if (driveStatus?.state === 'expired') await signInToGoogle();
       const backup = await createBackup();
-      await performDriveBackup(backup);
+      const subido = await performDriveBackup(backup);
       await loadStatus();
-      showNotify?.('Respaldo subido a Drive', 'success');
+      showNotify?.(subido ? 'Respaldo subido a Drive' : SIN_DATOS, subido ? 'success' : 'info');
     } catch (e) {
       showNotify?.(userMessage(e), 'error');
       loadStatus().catch(() => {});

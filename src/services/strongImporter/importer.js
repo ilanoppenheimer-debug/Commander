@@ -37,9 +37,11 @@ export async function importToDexie(normalizedSessions, selectedRoutines, option
       const backup = await createBackup();
       const timestamp = new Date().toISOString().slice(0, 16).replace('T', '-').replace(':', '');
       const filename = `pre-import-strong-${timestamp}.json`;
-      await performDriveBackup(backup);
-      backupFilename = filename;
-      logger.info('Pre-import Drive backup created', { filename });
+      // Sin datos que proteger no se sube nada (y no hay archivo que nombrar).
+      if (await performDriveBackup(backup)) {
+        backupFilename = filename;
+        logger.info('Pre-import Drive backup created', { filename });
+      }
     } else {
       // Fallback: local download backup
       backupFilename = await downloadBackupAsFile();

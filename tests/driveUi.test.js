@@ -39,6 +39,7 @@ beforeEach(async () => {
   cleanup(); delete window.google; L.download = 0;
   document.head.querySelectorAll('script').forEach((x) => { x.onerror?.(); x.remove(); }); // una precarga pendiente de otra prueba se da por fallida (el servicio guarda la carga en curso)
   await Promise.all(db.tables.map((t) => t.clear()));
+  await db.routines.put({ routineId: 'r-base', id: 'r-base', name: 'LEGS', exercises: [] }); // con la base vacía no se sube nada (respaldoVacio.test.js)
   globalThis.fetch = vi.fn(async () => res(200, { files: [] }));
 });
 afterEach(async () => { vi.useRealTimers(); await new Promise((r) => setTimeout(r, 80)); });   // deja terminar las escrituras que el servicio no espera (la marca del intento, el error): no caen sobre la prueba siguiente

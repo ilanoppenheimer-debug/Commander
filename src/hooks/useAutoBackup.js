@@ -16,8 +16,7 @@ export function useAutoBackup(isMigrating) {
         const needsBackup = !lastBackup || (Date.now() - new Date(lastBackup).getTime() > oneDayMs);
         if (needsBackup && await isSignedIn()) {
           const backup = await createBackup();
-          await performDriveBackup(backup);
-          logger.info('Auto-backup completed on app open');
+          if (await performDriveBackup(backup)) logger.info('Auto-backup completed on app open');
         }
       } catch (e) {
         // No bloquea la app y sin aviso emergente: el servicio ya dejó el error en la línea de estado de Ajustes → Datos y en Logs.
