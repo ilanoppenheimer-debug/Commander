@@ -12,10 +12,12 @@ import { stopBackground } from '../features/restBackground';
 import { releaseAllWakeLocks } from '../utils/wakeLock';
 import { clearAllTimedSetTimers, clearTimedSetTimersForExercise, shiftTimedSetTimersAfterInsertion, shiftTimedSetTimersAfterRemoval } from '../utils/timedSetTimerStorage';
 import { withCoachPlan } from '../utils/coachPlan';
+import { joinBelow, moveInGroup, moveUnit, restoreRemoved, splitGroup } from '../utils/exerciseUnits';
 import { afterRegroup, afterToggle, closesOf, remember, reopen, restoreCloses, settle } from '../utils/autoClose';
 
 let _debounceTimer = null;
 let _deleteToken = 0;
+let _groupToken = 0; // dos uniones en el mismo milisegundo no pueden repetir id (mezclaría los grupos)
 
 const writeToDb = async (session) => {
   try {
@@ -199,6 +201,12 @@ export const useSessionStore = create((set, get) => ({
       exercise: s.exercises[index],
       phaseEnabled: s.phaseEnabledExIds.includes(exId),
     };
+    // «Diseño nuevo» (autoClose): se anota con quiénes hacía grupo, para que «Deshacer» lo devuelva con ellos aunque se haya reordenado.
+    if (autoClose) {
+      const ss = s.exercises[index].supersetId;
+      const group = ss ? s.exercises.filter(e => e.supersetId === ss) : [];
+      record.place = { index, mates: group.filter(e => e.id !== exId).map(e => e.id), before: Math.max(0, group.findIndex(e => e.id === exId)) };
+    }
     clearTimedSetTimersForExercise(exId);
     const next = {
       ...s,
@@ -243,6 +251,27 @@ export const useSessionStore = create((set, get) => ({
     set({ session: next });
     persistToDb(next);
   },
+
+  // ── Orden y grupos por UNIDAD (solo «Diseño nuevo», ver utils/exerciseUnits) ──
+  // Mover no cambia nada más que el orden y nunca cierra ni reabre. Unir y separar siguen las reglas de cierre de siempre (afterRegroup).
+  arrangeExercises: (change, { regroup = false } = {}) => {
+    const s = get().session;
+    if (!s) return;
+    const exercises = change(s.exercises);
+    if (exercises === s.exercises) return;
+    const next = { ...s, exercises };
+    if (regroup) {
+      const r = afterRegroup(s.exercises, exercises, { memory: get().closeMemory, now: new Date().toISOString() });
+      next.exercises = r.exercises;
+      set({ closeMemory: r.memory });
+    }
+    set({ session: next });
+    persistToDb(next);
+  },
+  moveUnit: (exId, to) => get().arrangeExercises((l) => moveUnit(l, exId, to)),
+  moveInGroup: (exId, direction) => get().arrangeExercises((l) => moveInGroup(l, exId, direction)),
+  joinBelow: (exId) => get().arrangeExercises((l) => joinBelow(l, exId, `ss-${Date.now()}-${++_groupToken}`), { regroup: true }),
+  splitGroup: (exId) => get().arrangeExercises((l) => splitGroup(l, exId), { regroup: true }),
 
   // `autoClose` (addSet, removeSet, toggleSetCompleted): cierre automático del ejercicio; solo lo pide la vista nueva. Sin él, todo queda como siempre.
   addSet: (exId, setData, { autoClose = false } = {}) => {
@@ -320,8 +349,9 @@ export const useSessionStore = create((set, get) => ({
       next = { ...s };
     } else if (rec.kind === 'exercise') {
       if (s.exercises.some(e => e.id === rec.exercise.id)) return null;
-      const exercises = [...s.exercises];
-      exercises.splice(Math.min(rec.index, exercises.length), 0, rec.exercise);
+      let exercises = [...s.exercises];
+      if (rec.place) exercises = restoreRemoved(exercises, rec.exercise, rec.place);
+      else exercises.splice(Math.min(rec.index, exercises.length), 0, rec.exercise);
       next = {
         ...s,
         exercises,

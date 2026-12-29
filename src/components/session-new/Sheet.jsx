@@ -30,8 +30,8 @@ export function Sheet({ title, onClose, children, label, capa = 'z-[47]' }) {
   );
 }
 
-export const SheetRow = ({ icon, children, onClick, danger = false, value }) => (
-  <button type="button" onClick={onClick} className={`w-full min-h-[52px] flex items-center gap-4 border-b border-ic-line text-left text-[17px] ${danger ? 'text-[#F87171]' : 'text-ic-text'}`}>
+export const SheetRow = ({ icon, children, onClick, danger = false, value, disabled = false }) => (
+  <button type="button" onClick={onClick} disabled={disabled} className={`w-full min-h-[52px] flex items-center gap-4 border-b border-ic-line text-left text-[17px] disabled:opacity-40 ${danger ? 'text-[#F87171]' : 'text-ic-text'}`}>
     {icon && <span className={danger ? '' : 'text-ic-muted'}>{icon}</span>}
     <span className="flex-1">{children}</span>
     {value && <span className="text-sm text-ic-muted">{value}</span>}

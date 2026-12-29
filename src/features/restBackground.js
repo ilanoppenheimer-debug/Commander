@@ -466,3 +466,6 @@ export const bgComplete = () => {
   }
   note(viaAudio ? 'fin del descanso: alarma por <audio> (tope 30 s)' : `fin del descanso: alarma de clips cortos (${st.mode === 'pip' ? 'modo PiP' : 'el audio de fondo lo perdió otra app'})`);
 };
+
+// El «Sigue» cambió (se reordenó la sesión): si la alarma ya suena, la notificación de la pantalla bloqueada se vuelve a escribir.
+export const bgRefresh = () => { if (state?.alarming && state.mode === 'media') setMetadata(state.getSnapshot(), true); };

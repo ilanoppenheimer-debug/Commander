@@ -4,7 +4,8 @@ import { useSessionStore } from '../stores/sessionStore';
 import { useDesignStore } from '../stores/designStore';
 import { REST_TIMER_KEY, clearRestTimerStorage } from '../utils/restTimerStorage';
 import { acquireWakeLock, releaseWakeLock as releaseWakeLockOwner } from '../utils/wakeLock';
-import { startBackground, bgComplete, bgPreAlert, stopBackground, bgHandlesAlarm, bgAlarming } from '../features/restBackground';
+import { startBackground, bgComplete, bgPreAlert, stopBackground, bgHandlesAlarm, bgAlarming, bgRefresh } from '../features/restBackground';
+import { describeNextSet } from '../utils/sessionFlow';
 
 const REST_LOCK_OWNER = 'rest-timer';
 const TIMER_STORAGE_KEY = REST_TIMER_KEY;
@@ -43,6 +44,7 @@ export function useRestTimer(options = {}) {
   const completedRef      = useRef(false);
   const preAlertFiredRef  = useRef(false);
   const nextRef            = useRef(null);  // "what's next" label sent with the rest-timer event
+  const originRef          = useRef(null);  // { exId, setIdx } of that set; only the new design sends it (to recompute "next" after a reorder)
   const sourceRef          = useRef(null);  // exercise whose set started the running rest
   const [sourceName, setSourceName] = useState(null);
   const prevHasSessionRef  = useRef(hasActiveSession);
@@ -195,6 +197,7 @@ export function useRestTimer(options = {}) {
           adjustSecsRef.current    = stored.adjustSecs || 0;
           nextRef.current          = stored.next || null;
           sourceRef.current        = stored.exerciseName || null;
+          originRef.current        = stored.origin || null;
           setSourceName(stored.exerciseName || null);
           completedRef.current     = false;
           preAlertFiredRef.current = false;
@@ -239,6 +242,7 @@ export function useRestTimer(options = {}) {
         adjustSecs:   adjustSecsRef.current,
         exerciseName: sourceRef.current,
         next:         nextRef.current,
+        ...(originRef.current ? { origin: originRef.current } : {}),
       });
     }
   };
@@ -264,6 +268,7 @@ export function useRestTimer(options = {}) {
     setIsActive(false);
     setAlertInfo(null);
     sourceRef.current = null;
+    originRef.current = null;
     setSourceName(null);
     setTick(t => t + 1);
     persistTimerState(null);
@@ -303,6 +308,7 @@ export function useRestTimer(options = {}) {
         adjustSecs:   adjustSecsRef.current,
         exerciseName: sourceRef.current,
         next:         nextRef.current,
+        ...(originRef.current ? { origin: originRef.current } : {}),
       });
     }
   };
@@ -314,6 +320,7 @@ export function useRestTimer(options = {}) {
     setAlertInfo(null);
     nextRef.current = next;
     sourceRef.current = name;
+    originRef.current = null;
     setSourceName(name);
     requestWakeLock();
     startedAtRef.current     = Date.now();
@@ -355,9 +362,38 @@ export function useRestTimer(options = {}) {
     // already finished with its alarm/alert up — silently (no alarm, no end-of-rest overlay).
     // resetTimer also releases the rest wake lock and the background audio/PiP.
     const cancelHandler = () => { cb.current.onEventCancel?.(); resetTimer(); };
+    const patchStored = (changes) => {
+      try {
+        const stored = JSON.parse(localStorage.getItem(TIMER_STORAGE_KEY) || 'null');
+        if (stored) persistTimerState({ ...stored, ...changes });
+      } catch { /* non-blocking */ }
+    };
+    // New design only: which set the running rest came from (sent right after the start event).
+    const originHandler = (e) => {
+      originRef.current = e.detail || null;
+      patchStored({ origin: originRef.current });
+    };
+    // New design: the order or the groups changed with a rest up → "Sigue" is worked out again (or dropped: better nothing than the
+    // wrong exercise). The time left is not touched.
+    const structureHandler = (e) => {
+      const list = e.detail?.exercises;
+      const origin = originRef.current;
+      const ex = origin ? list?.find((x) => x?.id === origin.exId) : null;
+      const next = ex ? describeNextSet(ex, origin.setIdx, list) : null;
+      if (next === nextRef.current) return;
+      nextRef.current = next;
+      patchStored({ next });
+      setAlertInfo((a) => (a ? { ...a, next } : a));
+      bgRefresh();
+      setTick((t) => t + 1);
+    };
+    window.addEventListener('iron-cmdr:rest-origin', originHandler);
+    window.addEventListener('iron-cmdr:rest-structure-changed', structureHandler);
     window.addEventListener('iron-cmdr:start-rest-timer', handler);
     window.addEventListener('iron-cmdr:cancel-rest-timer', cancelHandler);
     return () => {
+      window.removeEventListener('iron-cmdr:rest-origin', originHandler);
+      window.removeEventListener('iron-cmdr:rest-structure-changed', structureHandler);
       window.removeEventListener('iron-cmdr:start-rest-timer', handler);
       window.removeEventListener('iron-cmdr:cancel-rest-timer', cancelHandler);
     };

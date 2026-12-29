@@ -47,7 +47,7 @@ const drivers = {
     memberAdd: async function (name) { await this.memberOpen(name); await a.clickRole('+ Serie'); },
     joinNext: async (last, group) => { await a.click(screen.getByRole('button', { name: new RegExp(group) })); await a.clickRole('Más opciones'); await a.clickText('Unir el siguiente'); }, // abre el grupo y lo une con el de abajo
     delEx: async () => { await a.clickRole('Más opciones'); await a.clickText('Borrar ejercicio'); }, // el ejercicio abierto (el primero, en curso)
-    move: async (name, dir) => { await a.clickRole('Opciones de la sesión'); await a.clickText('Ordenar ejercicios'); await a.clickRole(`${dir < 0 ? 'Subir' : 'Bajar'} ${name}`); },
+    move: async (name, dir) => { await a.clickRole('Ordenar y editar ejercicios'); await a.click(within(screen.getByTestId('ejercicios')).getByRole('button', { name: new RegExp(`^${name}`) })); await a.clickRole(dir < 0 ? 'Subir' : 'Bajar'); await a.act(async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); }); await a.clickRole('LISTO'); },
     openFinish: () => a.clickRole('Finalizar'),
     save: () => a.clickRole('GUARDAR'),
     discard: async () => { await a.clickRole('Descartar'); const d2 = a.screen.queryByRole('alertdialog'); if (d2) await a.click(a.within(d2).getByRole('button', { name: 'Descartar' })); },
