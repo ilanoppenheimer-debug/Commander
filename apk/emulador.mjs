@@ -20,6 +20,7 @@ sh(`appops set ${APP} SCHEDULE_EXACT_ALARM allow`);
 sh('settings put secure lock_screen_show_notifications 1');
 sh('settings put secure lock_screen_allow_private_notifications 1');
 sh('settings put system screen_off_timeout 600000');
+sh('settings put secure lock_screen_lock_after_timeout 0'); // bloquea apenas se apaga la pantalla
 
 let ws;
 let n = 0;
@@ -230,8 +231,11 @@ await caso('C · tanda con el servicio cerrado a mitad', async () => {
 await caso('Respuestas Sí/No atadas al descanso', async () => {
   await abrir();
   await empezar('B');
-  await tocar('Sí');
-  const marcadas = () => js(`[...document.querySelectorAll('button')].filter((b) => /^(Sí|No)$/.test(b.textContent) && b.style.background.includes('200, 240, 49')).length`);
+  // La fila de la primera pregunta del descanso, no las de «atrás» o funciones, que no se borran.
+  const fila = `[...document.querySelectorAll('span')].find((e) => e.textContent === '¿Cuenta regresiva en vivo?').parentElement`;
+  await js(`[...${fila}.querySelectorAll('button')].find((b) => b.textContent === 'Sí').click()`);
+  await dormir(700);
+  const marcadas = () => js(`[...${fila}.querySelectorAll('button')].filter((b) => b.style.background.includes('200, 240, 49')).length`);
   esperar('marcada en este descanso', await marcadas(), 1);
   await empezar('B');
   esperar('en blanco al iniciar otro', await marcadas(), 0);
@@ -242,7 +246,7 @@ await caso('Respuestas Sí/No atadas al descanso', async () => {
 sh('cmd notification set_dnd off');
 await abrir();
 await tocar('Copiar resultados');
-console.log('\n' + await js(`document.querySelector('textarea').value.split('\n').slice(0, 30).join('\n')`));
+console.log('\n' + await js(`document.querySelector('textarea').value.split('\\n').slice(0, 30).join('\\n')`));
 console.log('\nErrores del sistema:', sh(`logcat -d -s AndroidRuntime:E | grep -c "${APP}" || true`));
 ws.close();
 process.exit(fallas ? 1 : 0);
