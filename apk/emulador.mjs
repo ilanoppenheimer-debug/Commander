@@ -20,6 +20,7 @@ sh('settings put system screen_off_timeout 600000');
 let ws;
 let n = 0;
 const espera = new Map();
+const errores = [];
 const conectar = async () => {
   sh(`am start -n ${APP}/.MainActivity`);
   await dormir(6000);
@@ -28,7 +29,13 @@ const conectar = async () => {
   const paginas = await (await fetch('http://127.0.0.1:9222/json')).json();
   ws = new WebSocket(paginas.find((p) => p.type === 'page').webSocketDebuggerUrl);
   await new Promise((r, x) => { ws.onopen = r; ws.onerror = x; });
-  ws.onmessage = (e) => { const m = JSON.parse(e.data); espera.get(m.id)?.(m); };
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.method === 'Runtime.exceptionThrown') errores.push(m.params.exceptionDetails.exception?.description);
+    if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') errores.push(m.params.args.map((a) => a.value ?? a.description).join(' '));
+    espera.get(m.id)?.(m);
+  };
+  ws.send(JSON.stringify({ id: ++n, method: 'Runtime.enable' }));
 };
 const js = (expression) => new Promise((resolve, reject) => {
   const id = ++n;
@@ -41,11 +48,18 @@ const js = (expression) => new Promise((resolve, reject) => {
   ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true, userGesture: true } }));
 });
 
+// El emulador es lento (sin GPU): cada botón se espera hasta 60 s. Si no aparece, se escribe lo que hay en pantalla.
 const tocar = async (texto) => {
   const t = JSON.stringify(texto);
-  const ok = await js(`(() => { const bs = [...document.querySelectorAll('button')].reverse(); const b = bs.find((e) => e.textContent.trim() === ${t}) ?? bs.find((e) => e.textContent.trim().startsWith(${t})); b?.click(); return !!b; })()`);
-  if (!ok) throw new Error(`no está el botón «${texto}»`);
-  await dormir(700);
+  for (let i = 0; i < 60; i++) {
+    const ok = await js(`(() => { const bs = [...document.querySelectorAll('button')].reverse(); const b = bs.find((e) => e.textContent.trim() === ${t}) ?? bs.find((e) => e.textContent.trim().startsWith(${t})); b?.click(); return !!b; })()`).catch(() => false);
+    if (ok) return dormir(700);
+    await dormir(1000);
+  }
+  console.log('En pantalla:', await js(`document.readyState + ' | ' + location.href + ' | ' + document.body.innerText.slice(0, 600)`));
+  console.log('Errores web:', errores.slice(0, 10).join('\n'));
+  console.log('Logcat:', sh('logcat -d -t 200 -s Capacitor Capacitor/Console chromium AndroidRuntime | tail -40 || true'));
+  throw new Error(`no está el botón «${texto}»`);
 };
 const resultados = () => js(`(JSON.parse(localStorage.getItem('diag:resultados')) || []).map((r) => r.prueba + ': ' + r.detalle)`);
 const lineas = () => js(`[...document.querySelectorAll('p')].map((p) => p.textContent).filter((t) => /^[ABC] #/.test(t))`);
