@@ -23,10 +23,17 @@ const espera = new Map();
 const errores = [];
 const conectar = async () => {
   sh(`am start -n ${APP}/.MainActivity`);
-  await dormir(6000);
-  const pid = sh(`pidof ${APP}`);
-  adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${pid}`);
-  const paginas = await (await fetch('http://127.0.0.1:9222/json')).json();
+  let paginas;
+  for (let i = 0; !paginas; i++) {
+    await dormir(3000);
+    try {
+      adb('forward', 'tcp:9222', `localabstract:webview_devtools_remote_${sh(`pidof ${APP}`)}`);
+      const lista = await (await fetch('http://127.0.0.1:9222/json')).json();
+      if (lista.some((p) => p.type === 'page')) paginas = lista;
+    } catch (e) {
+      if (i >= 30) throw e; // el emulador es lento: el WebView puede tardar en abrir su puerto
+    }
+  }
   ws = new WebSocket(paginas.find((p) => p.type === 'page').webSocketDebuggerUrl);
   await new Promise((r, x) => { ws.onopen = r; ws.onerror = x; });
   ws.onmessage = (e) => {
