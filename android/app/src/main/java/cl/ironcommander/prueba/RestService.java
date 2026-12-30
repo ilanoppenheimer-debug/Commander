@@ -27,6 +27,7 @@ import androidx.core.content.ContextCompat;
  * El fin del descanso: servicio en primer plano con temporizador propio y sonido hasta «Apagar» (tope 30 s).
  * Con audífonos suena solo por ellos (multimedia, bajando la música); sin ellos, por el parlante con volumen de alarma.
  * Cada descanso lleva además un setAlarmClock de respaldo que arranca este mismo servicio si Android lo cerró.
+ * Ese respaldo, en Android 17, solo puede sonar como alarma.
  * Todo corre en el hilo principal, así que «sigue pendiente en el plan» decide sin carreras: nunca suenan dos.
  */
 public class RestService extends Service {
@@ -269,7 +270,7 @@ public class RestService extends Service {
         AudioAttributes attrs = attributes(headphones);
         boolean granted = requestFocus(attrs);
         if (!granted && headphones) {
-            // Android 17 no deja sonar como multimedia a un servicio iniciado en segundo plano; como alarma sí.
+            // Android 17 no deja sonar como multimedia a un servicio que arrancó una alarma (el respaldo); como alarma sí.
             Runs.event(this, ringing, "Android negó multimedia: sonó como alarma");
             headphones = false;
             attrs = attributes(false);

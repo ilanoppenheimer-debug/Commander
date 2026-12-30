@@ -90,8 +90,6 @@ jobs:
           done
           echo "No terminó de arrancar"; tail -80 emulador.log; exit 1
       - name: Probar el APK
-        env:
-          SOLO: actúa el respaldo con
         run: PATH="$ANDROID_HOME/platform-tools:$PATH" node apk/emulador.mjs cmdr-prueba-0a.apk
         timeout-minutes: 40
       - uses: actions/upload-artifact@v4

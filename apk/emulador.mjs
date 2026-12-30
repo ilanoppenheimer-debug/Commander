@@ -123,7 +123,6 @@ const esperar = (que, real, esperado) => {
   console.log(`${ok ? 'ok   ' : 'FALLA'} ${que}: ${real}${ok ? '' : ` (se esperaba ${esperado})`}`);
 };
 const caso = async (nombre, fn) => {
-  if (process.env.SOLO && !nombre.includes(process.env.SOLO)) return;
   console.log(`\n=== ${nombre} ===`);
   try { await fn(); } catch (e) { fallas++; console.log(`FALLA ${nombre}: ${e.message}`); await desbloquear(); }
 };
@@ -224,11 +223,10 @@ for (const con of [false, true]) {
     matar();
     await dormir(3000);
     console.log('proceso tras matarlo:', sh(`pidof ${APP} || echo ninguno`));
-    sh('logcat -c');
     await hasta(fin + 7000);
-    esperar('suena uno solo', sonando(), con ? '0/1' : '1/0');
+    // Android 17 no deja sonar como multimedia a un servicio que arrancó una alarma: con audífonos también es alarma.
+    esperar('suena uno solo', sonando(), '1/0');
     esperar('hay aviso de término', avisos(), 1);
-    console.log(sh('logcat -d | grep -iE "AudioHardening|Background started FGS|ActivityManager.*RestService" | cut -c20-420 || true'));
     accion('apagar', 201);
     await dormir(2500);
     esperar('tras «Apagar», calla', sonando(), '0/0');
