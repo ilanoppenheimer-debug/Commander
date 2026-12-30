@@ -14,8 +14,8 @@ import androidx.core.app.NotificationCompat;
 final class Notif {
 
     static final String COUNT = "cuenta";
-    static final String END_NOTIF = "fin_notificaciones";
-    static final String END_ALARM = "fin_alarma";
+    static final String END_NOTIF = "fin2_notificaciones";
+    static final String END_ALARM = "fin2_alarma";
     static final String END_SILENT = "fin_sin_sonido"; // C reproduce el sonido por su cuenta
 
     private Notif() {}

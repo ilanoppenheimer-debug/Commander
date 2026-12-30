@@ -15,7 +15,11 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 
-/** Variante C: servicio en primer plano con temporizador propio, foco de audio y sonido hasta «Apagar» (tope 30 s). */
+/**
+ * Variante C: servicio en primer plano con temporizador propio, foco de audio y sonido hasta «Apagar» (tope 30 s).
+ * Cada descanso lleva además un setAlarmClock de respaldo (RestReceiver). Todo corre en el hilo principal, así que
+ * «sigue pendiente en el plan» decide sin carreras quién hace sonar: nunca los dos.
+ */
 public class RestService extends Service {
 
     static final String KEY = "planC";
@@ -25,12 +29,16 @@ public class RestService extends Service {
     static final String MORE = "mas15";
     static final String STOP = "apagar";
 
+    static RestService active; // el servicio vivo en este proceso, o null
+
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable fire = this::onFire;
+    private final Runnable fireTimer = () -> fire("servicio");
     private final Runnable silence = () -> {
+        if (ringing != 0) Runs.event(this, ringing, "tope 30 s");
         stopSound();
         finishIfIdle();
     };
+    private int ringing;
     private Plan plan = new Plan();
     private PowerManager.WakeLock wake;
     private MediaPlayer player;
@@ -56,16 +64,23 @@ public class RestService extends Service {
                     wake.setReferenceCounted(false);
                 }
                 wake.acquire(30 * 60 * 1000L);
+                active = this;
+                for (int i = 0; i < plan.items.length(); i++) {
+                    org.json.JSONObject item = plan.items.optJSONObject(i);
+                    RestReceiver.backup(this, item.optInt("id"), item.optLong("fin"));
+                }
                 arm();
                 break;
             case SKIP:
                 Runs.event(this, id, "saltar");
+                RestReceiver.cancel(this, RestReceiver.BACKUP, id);
                 plan.remove(id);
                 arm();
                 break;
             case MORE:
                 if (!plan.empty()) {
                     plan.delayFirst(15000);
+                    RestReceiver.backup(this, plan.firstId(), plan.firstEnd());
                     Runs.set(this, id, "plan", plan.firstEnd());
                     Runs.event(this, id, "+15");
                     arm();
@@ -86,7 +101,7 @@ public class RestService extends Service {
 
     /** Arma el primer descanso pendiente, o cierra el servicio si no queda ninguno. */
     private void arm() {
-        handler.removeCallbacks(fire);
+        handler.removeCallbacks(fireTimer);
         plan.save(this, KEY);
         if (plan.empty()) {
             if (player == null) {
@@ -97,20 +112,21 @@ public class RestService extends Service {
         }
         foreground(ONGOING_ID, Notif.countdown(this, "C", plan.firstEnd(), plan.next,
                 pi(SKIP, plan.firstId()), pi(MORE, plan.firstId())));
-        handler.postDelayed(fire, Math.max(0, plan.firstEnd() - System.currentTimeMillis()));
+        handler.postDelayed(fireTimer, Math.max(0, plan.firstEnd() - System.currentTimeMillis()));
     }
 
-    private void onFire() {
+    void fire(String via) {
         if (plan.empty()) return;
         int id = plan.firstId();
-        Runs.fired(this, id);
+        RestReceiver.cancel(this, RestReceiver.BACKUP, id);
+        Runs.fired(this, id, via);
         play(id);
         android.app.Notification done = Notif.finished(this, "C", Notif.END_SILENT, plan.next, pi(STOP, id));
         plan.remove(id);
+        plan.save(this, KEY);
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (plan.empty()) {
             // El último: el aviso de término pasa a ser el del servicio, que sigue en primer plano mientras suena.
-            plan.save(this, KEY);
             foreground(id, done);
             nm.cancel(ONGOING_ID);
         } else {
@@ -143,10 +159,12 @@ public class RestService extends Service {
         if (player == null) return;
         player.setLooping(true);
         player.start();
+        ringing = id;
         handler.postDelayed(silence, 30000);
     }
 
     private void stopSound() {
+        ringing = 0;
         handler.removeCallbacks(silence);
         if (player != null) {
             player.release();
@@ -166,6 +184,7 @@ public class RestService extends Service {
 
     @Override
     public void onDestroy() {
+        active = null;
         handler.removeCallbacksAndMessages(null);
         stopSound();
         if (wake != null && wake.isHeld()) wake.release();

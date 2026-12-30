@@ -7,7 +7,7 @@ import { Share } from '@capacitor/share';
 import { useAtras } from '../src/utils/atras';
 import { atras } from './estadoAtras';
 import { Diag, borrarDescansos, cancelarTodo, descansos, iniciar } from './descanso';
-import { anotar, borrar, informe, leer, lineaDescanso } from './registro';
+import { anotar, borrar, grupoActual, informe, leer, lineaDescanso, responder, respuestas } from './registro';
 import { cargarDatos } from './datos';
 
 const s = {
@@ -21,12 +21,14 @@ const s = {
 
 const B = ({ activo, ...props }) => <button type="button" style={{ ...s.boton, ...(activo ? s.activo : null) }} {...props} />;
 
-const SiNo = ({ pregunta, alResponder }) => {
-  const [r, setR] = useState(null);
+// Con `valor`, la respuesta la guarda quien la usa (las de un descanso); sin él, la recuerda el propio control.
+const SiNo = ({ pregunta, alResponder, valor, disabled }) => {
+  const [propia, setPropia] = useState(null);
+  const r = valor === undefined ? propia : valor;
   return (
     <div style={{ ...s.fila, alignItems: 'center', margin: '4px 0' }}>
       <span style={{ flex: 1, minWidth: 180 }}>{pregunta}</span>
-      {['Sí', 'No'].map((v) => <B key={v} activo={r === v} onClick={() => { setR(v); alResponder(pregunta, v); }}>{v}</B>)}
+      {['Sí', 'No'].map((v) => <B key={v} activo={r === v} disabled={disabled} onClick={() => { setPropia(v); alResponder(pregunta, v); }}>{v}</B>)}
     </div>
   );
 };
@@ -128,9 +130,11 @@ const PruebaFunciones = ({ resultado }) => {
 const Panel = ({ onCerrar }) => {
   useAtras(onCerrar, { capa: 900 });
   const [telefono, setTelefono] = useState({});
-  const [variante, setVariante] = useState('A');
+  const [variante, setVariante] = useState('B');
   const [segundos, setSegundos] = useState(30);
-  const [volumen, setVolumen] = useState('notificacion');
+  const [volumen, setVolumen] = useState('alarma');
+  const [grupo, setGrupo] = useState(grupoActual);
+  const [contestado, setContestado] = useState(respuestas);
   const [filas, setFilas] = useState([]);
   const [resultados, setResultados] = useState(leer);
   const [aviso, setAviso] = useState('');
@@ -153,7 +157,7 @@ const Panel = ({ onCerrar }) => {
 
   const empezar = (cuantos) => async () => {
     try {
-      await iniciar({ variante, segundos, volumen, cuantos });
+      setGrupo(await iniciar({ variante, segundos, volumen, cuantos }));
       setAviso(cuantos > 1 ? `Tanda ${variante} en marcha: bloquea y guarda el teléfono (~${Math.round((cuantos * (segundos + 60)) / 60)} min).` : `Descanso ${variante} de ${segundos} s en marcha. Bloquea ahora.`);
     } catch (e) {
       setAviso(`No se pudo: ${e.message}`);
@@ -183,25 +187,24 @@ const Panel = ({ onCerrar }) => {
 
       <p style={s.titulo}>2. Fin del descanso</p>
       <div style={s.fila}>
-        {['A', 'B', 'C'].map((v) => <B key={v} activo={variante === v} onClick={() => setVariante(v)}>{v}</B>)}
+        {['B', 'C'].map((v) => <B key={v} activo={variante === v} onClick={() => setVariante(v)}>{v}</B>)}
       </div>
-      <p style={s.nota}>A: plugin de notificaciones. B: notificación propia con cronómetro. C: servicio en primer plano.</p>
+      <p style={s.nota}>B: notificación propia con cronómetro. C: servicio en primer plano, con alarma de respaldo.</p>
       <div style={s.fila}>
         {[30, 90, 180].map((v) => <B key={v} activo={segundos === v} onClick={() => setSegundos(v)}>{v} s</B>)}
       </div>
       <div style={s.fila}>
-        <B activo={volumen === 'notificacion'} onClick={() => setVolumen('notificacion')}>Volumen de avisos</B>
         <B activo={volumen === 'alarma'} onClick={() => setVolumen('alarma')}>Volumen de alarma</B>
+        <B activo={volumen === 'notificacion'} onClick={() => setVolumen('notificacion')}>Volumen de avisos</B>
       </div>
-      <p style={s.nota}>El volumen se elige para B y C. A usa siempre el de avisos.</p>
       <div style={s.fila}>
         <B onClick={empezar(1)}>Iniciar descanso</B>
         <B onClick={empezar(5)}>Iniciar tanda de 5</B>
         <B onClick={async () => { await cancelarTodo(); setAviso('Cancelado'); }}>Cancelar</B>
       </div>
 
-      <p style={s.nota}>Después de probar {variante}, responde:</p>
-      {PREGUNTAS.map((p) => <SiNo key={`${variante}-${p}`} pregunta={p} alResponder={(q, v) => resultado(`${variante} ${segundos} s ${volumen}`, `${q} ${v}`)} />)}
+      <p style={s.nota}>{grupo ? `Responde sobre el descanso ${grupo}. Al iniciar otro, empiezan en blanco.` : 'Inicia un descanso para responder.'}</p>
+      {PREGUNTAS.map((p) => <SiNo key={p} pregunta={p} valor={contestado[grupo]?.[p] ?? null} disabled={!grupo} alResponder={(q, v) => setContestado(responder(grupo, q, v))} />)}
 
       <div style={s.fila}>
         <B onClick={refrescar}>Actualizar horas</B>
@@ -215,7 +218,7 @@ const Panel = ({ onCerrar }) => {
       <div style={s.fila}>
         <B onClick={copiar}>Copiar resultados</B>
         <B onClick={() => Share.share({ text: informe(telefono, filas, leer()) }).catch(() => {})}>Compartir resultados</B>
-        <B onClick={async () => { borrar(); await borrarDescansos(); setResultados([]); setFilas([]); setTexto(''); }}>Borrar resultados</B>
+        <B onClick={async () => { borrar(); await borrarDescansos(); setResultados([]); setFilas([]); setTexto(''); setGrupo(0); setContestado({}); }}>Borrar resultados</B>
       </div>
       <p style={s.nota}>{resultados.length} anotaciones guardadas.</p>
       {texto && <textarea readOnly value={texto} style={{ ...s.texto, minHeight: 220 }} />}

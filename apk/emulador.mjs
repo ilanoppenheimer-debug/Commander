@@ -1,5 +1,6 @@
-// Prueba de humo en un emulador: instala el APK, maneja la pantalla «Diagnóstico» por el protocolo de depuración del
-// WebView y las teclas del sistema por adb. No reemplaza al teléfono: dice si la app arranca y si cada variante suena.
+// Prueba en un emulador del aviso de fin de descanso (B y C) con silencio y No molestar. Maneja la pantalla «Diagnóstico»
+// por el protocolo de depuración del WebView y el sistema por adb. El emulador no tiene parlante: «suena» significa que
+// Android tiene un reproductor de volumen de alarma andando. No reemplaza al teléfono.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -11,6 +12,9 @@ mkdirSync('capturas', { recursive: true });
 const foto = (n) => writeFileSync(`capturas/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6 }));
 
 adb('install', '-r', process.argv[2]);
+adb('root');
+await dormir(4000);
+adb('wait-for-device');
 sh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`);
 sh(`appops set ${APP} SCHEDULE_EXACT_ALARM allow`);
 sh('settings put secure lock_screen_show_notifications 1');
@@ -71,208 +75,174 @@ const tocar = async (texto) => {
 const resultados = () => js(`(JSON.parse(localStorage.getItem('diag:resultados')) || []).map((r) => r.prueba + ': ' + r.detalle)`);
 const lineas = () => js(`[...document.querySelectorAll('p')].map((p) => p.textContent).filter((t) => /^[ABC] #/.test(t))`);
 
-/** Textos de la pantalla del sistema. Con un cronómetro andando, uiautomator a veces no logra volcarla: se reintenta. */
-const sistema = () => {
-  let xml = '';
-  for (let i = 0; i < 4 && !xml.includes('<node'); i++) {
-    sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true');
-    xml = sh('cat /sdcard/u.xml 2>/dev/null || true');
-  }
-  const textos = [...xml.matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]);
-  const bloqueado = sh('dumpsys window | grep -m1 -E "isKeyguardShowing|mDreamingLockscreen" || true').trim();
-  return `${bloqueado || 'bloqueo: ?'} · ${xml.includes('<node') ? textos.join(' | ').slice(0, 700) : 'no se pudo leer la pantalla'}`;
+/** Reproductores de volumen de alarma andando: 0 = silencio, 1 = suena, 2 = suenan dos a la vez. */
+const sonando = () => sh('dumpsys audio | grep "AudioPlaybackConfiguration" | grep "state:started" | grep -c "USAGE_ALARM" || true').trim();
+const avisos = (v) => sh(`dumpsys notification --noredact | grep -c "android.title=String (Descanso terminado (${v}))" || true`).trim();
+const ahora = () => Number(sh('date +%s%3N'));
+const hasta = async (t) => { const falta = t - ahora(); if (falta > 0) await dormir(falta); };
+const bloquear = async () => { sh('input keyevent 223'); await dormir(1500); };
+const desbloquear = async () => {
+  sh('input keyevent 224; wm dismiss-keyguard'); await dormir(1000);
+  sh('input text 1234; input keyevent 66'); await dormir(1500);
 };
-const alFrente = () => sh('dumpsys activity activities | grep -m1 -E "topResumedActivity=|mResumedActivity" || true').includes(APP);
-const volver = async () => {
-  sh(`am start -n ${APP}/.MainActivity`);
-  await dormir(2500);
-  if (await js('1').then(() => false, () => true)) await conectar();
-};
-const panelAbierto = async () => {
+const bloqueado = () => sh('dumpsys window | grep -m1 -oE "mDreamingLockscreen=(true|false)" || true').trim();
+const accion = (v, a, id) => sh(v === 'B' || !sh(`pidof ${APP} || true`)
+  ? `am broadcast -n ${APP}/.RestReceiver -a ${a} --ei id ${id}`
+  : `am startservice -n ${APP}/.RestService -a ${a} --ei id ${id}`);
+const abrir = async () => {
+  adb('forward', '--remove-all');
+  await conectar();
   if (!(await js(`document.body.innerText.includes('Fin del descanso')`))) await tocar('Diagnóstico');
+};
+const registro = async (cuantos = 1) => (await lineas()).filter((l) => /^[BC] #/.test(l)).slice(-cuantos).join('\n');
+const actualizar = async () => { await tocar('Actualizar horas'); await dormir(1500); };
+/** Inicia un descanso de 30 s y devuelve su hora de término. */
+const empezar = async (v) => {
+  await tocar(v);
+  await tocar('30 s');
+  await tocar('Iniciar descanso');
+  await dormir(1200);
+  return js(`Capacitor.Plugins.Diag.runs().then((r) => JSON.parse(r.json).at(-1).plan)`);
+};
+let fallas = 0;
+const esperar = (que, real, esperado) => {
+  const ok = String(real) === String(esperado);
+  if (!ok) fallas++;
+  console.log(`${ok ? 'ok   ' : 'FALLA'} ${que}: ${real}${ok ? '' : ` (se esperaba ${esperado})`}`);
+};
+const caso = async (nombre, fn) => {
+  console.log(`\n=== ${nombre} ===`);
+  try { await fn(); } catch (e) { fallas++; console.log(`FALLA ${nombre}: ${e.message}`); await desbloquear(); }
 };
 
 await conectar();
-foto('00-inicio');
 await tocar('Diagnóstico');
 await tocar('Cargar datos inventados');
 await dormir(5000);
 await tocar('Diagnóstico');
-foto('01-diagnostico');
 console.log('Teléfono:', await js(`Capacitor.Plugins.Diag.info().then((i) => JSON.stringify(i))`));
-console.log('WebView:', await js('navigator.userAgent'));
-console.log('Sesiones inventadas:', await js(`new Promise((r) => { const q = indexedDB.open('IronCommanderDB'); q.onsuccess = () => { try { const c = q.result.transaction('history').objectStore('history').count(); c.onsuccess = () => r(c.result); } catch (e) { r(String(e)); } }; q.onerror = () => r('sin base'); })`));
 
-let fallas = 0;
-for (const v of ['A', 'B', 'C']) {
-  console.log(`\n=== Variante ${v} ===`);
-  try {
-    await tocar(v);
-    await tocar('30 s');
-    await tocar('Iniciar descanso');
-    await dormir(1500);
-    sh('input keyevent 223'); // apagar pantalla
-    await dormir(2000);
-    sh('input keyevent 224'); // encender: queda en el bloqueo
-    await dormir(3000);
-    foto(`${v}-1-bloqueada-contando`);
-    console.log('Bloqueada contando:', sistema());
-    console.log(sh(`dumpsys notification --noredact | grep -E "android.title|android.text=|android.showChronometer|android.chronometerCountDown" | head -12 || true`));
-    sh('input keyevent 223');
-    await dormir(30000);
-    sh('input keyevent 224');
-    await dormir(3000);
-    foto(`${v}-2-bloqueada-al-sonar`);
-    console.log('Bloqueada al sonar:', sistema());
-    sh('wm dismiss-keyguard');
-    await dormir(1500);
-    sh(`am start -n ${APP}/.MainActivity`);
-    await dormir(2500);
-    await tocar('Actualizar horas');
-    const fila = (await lineas()).filter((l) => l.startsWith(`${v} #`)).at(-1);
-    console.log('Registro:', fila);
-    if (!fila || fila.includes('sin hora real')) fallas++;
-    await tocar('Cancelar');
-  } catch (e) {
-    fallas++;
-    console.log(`FALLA ${v}: ${e.message}`);
-    foto(`${v}-falla`);
-  }
-}
-
-console.log('\n=== Atrás ===');
-const capas = () => js(`[...document.querySelectorAll('p')].filter((p) => /^Capa \\d$/.test(p.textContent)).length`);
-for (const modo of ['Apagado', 'Encendido']) {
-  try {
-    await volver();
-    await panelAbierto();
-    await tocar(modo);
-    await tocar('Abrir capas');
-    await tocar('Abrir otra capa');
-    for (let k = 1; k <= 3; k++) {
-      sh('input keyevent 4');
-      await dormir(2000);
-      const frente = alFrente();
-      await volver();
-      console.log(`${modo} · atrás ${k}: la app siguió al frente: ${frente} · capas abiertas: ${await capas()} · panel abierto: ${await js(`document.body.innerText.includes('Fin del descanso')`)}`);
-    }
-  } catch (e) {
-    console.log(`FALLA atrás ${modo}: ${e.message}`);
-  }
-}
-await volver();
-await panelAbierto();
-
-console.log('\n=== Funciones ===');
-for (const b of ['Descargar (web)', 'Compartir (web)', 'Pantalla encendida', 'Vibrar', 'Copiar', 'Pegar', 'Pitido']) {
-  await tocar(b);
-  await dormir(1000);
-}
-console.log('Descargas en el teléfono:', sh('ls /sdcard/Download 2>/dev/null || true') || '(vacío)');
-await tocar('Guardar (plugins)');
-await dormir(2500);
-foto('F-guardar-plugins');
-sh('input keyevent 4');
-await dormir(1500);
-await tocar('Compartir (plugin)');
-await dormir(2500);
-foto('F-compartir-plugin');
-sh('input keyevent 4');
-await dormir(1500);
-await tocar('Copiar resultados');
-foto('02-resultados');
-console.log((await resultados()).join('\n'));
-console.log('\n=== Tanda de 5 con Doze forzado (30 s, cada 90 s) ===');
-for (const v of process.env.TANDAS ? ['A', 'B', 'C'] : []) {
-  try {
-    await volver();
-    await panelAbierto();
-    await tocar(v);
-    await tocar('30 s');
-    await tocar('Iniciar tanda de 5');
-    await dormir(1500);
-    sh('dumpsys battery unplug; input keyevent 223');
-    await dormir(1000);
-    console.log(`${v} · ${sh('dumpsys deviceidle force-idle || true')}`);
-    await dormir(400000);
-    console.log(`${v} · estado al final: ${sh('dumpsys deviceidle get deep || true')}`);
-    sh('dumpsys deviceidle unforce; dumpsys battery reset; input keyevent 224; wm dismiss-keyguard');
-    await dormir(5000);
-    await volver();
-    await panelAbierto();
-    await tocar('Actualizar horas');
-    await dormir(1500);
-    console.log((await lineas()).filter((l) => l.startsWith(`${v} #`)).slice(-5).join('\n'));
-    await tocar('Cancelar');
-  } catch (e) {
-    console.log(`FALLA tanda ${v}: ${e.message}`);
-    sh('dumpsys deviceidle unforce; dumpsys battery reset');
-  }
-}
-
-console.log('\n=== Botones con el teléfono bloqueado (PIN) ===');
-/** Toca un texto de la pantalla del sistema. Devuelve false si no lo encuentra. */
-const tocarSistema = (texto) => {
-  sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true');
-  const nodo = sh('cat /sdcard/u.xml 2>/dev/null || true').split('<node').find((x) => x.includes(`text="${texto}"`) || x.includes(`content-desc="${texto}"`));
-  const m = nodo && /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(nodo);
-  if (m) sh(`input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`);
-  return !!m;
-};
-adb('root');
-await dormir(4000);
-adb('wait-for-device');
-/** Toca el botón en la pantalla de bloqueo; si no está a la vista, manda el mismo aviso que mandaría el botón. */
-const boton = async (v, texto, accion, id) => {
-  const tocado = tocarSistema(texto);
-  if (!tocado) {
-    const destino = v === 'B' ? `broadcast -n ${APP}/.RestReceiver` : `startservice -n ${APP}/.RestService`;
-    sh(`am ${destino} -a ${accion} --ei id ${id}`);
-  }
-  console.log(`${v} · «${texto}»: ${tocado ? 'tocado en la pantalla de bloqueo' : 'no estaba a la vista; se mandó la acción por adb'}`);
-  await dormir(2500);
-};
+sh('cmd notification set_dnd priority');
+sh('cmd audio set-ringer-mode SILENT || true');
 sh('locksettings set-disabled false; locksettings set-pin 1234');
-for (const [v, id] of [['B', 101], ['C', 201]]) {
-  try {
-    adb('forward', '--remove-all');
-    await conectar();
-    await panelAbierto();
-    await tocar(v);
-    await tocar('30 s');
-    await tocar('Iniciar descanso');
-    await dormir(1500);
-    sh('input keyevent 223'); await dormir(1500); sh('input keyevent 224'); await dormir(3000);
-    foto(`${v}-pin-1-contando`);
-    console.log(`${v} · contando:`, sistema());
-    await boton(v, '+15', 'mas15', id);
-    await dormir(45000);
-    sh('input keyevent 224'); await dormir(2000);
-    foto(`${v}-pin-2-al-sonar`);
-    console.log(`${v} · al sonar:`, sistema());
-    await boton(v, 'Apagar', 'apagar', id);
-    sh('wm dismiss-keyguard'); await dormir(1000); sh('input text 1234; input keyevent 66'); await dormir(2000);
-    await volver();
-    await panelAbierto();
-    await tocar('Iniciar descanso');
-    await dormir(1500);
-    sh('input keyevent 223'); await dormir(1500); sh('input keyevent 224'); await dormir(3000);
-    await boton(v, 'Saltar', 'saltar', id);
-    await dormir(35000);
-    console.log(`${v} · tras saltar, avisos de término: ${sh(`dumpsys notification --noredact | grep -c "Descanso terminado (${v})" || true`)}`);
-    sh('input keyevent 224; wm dismiss-keyguard'); await dormir(1000); sh('input text 1234; input keyevent 66'); await dormir(2000);
-    await volver();
-    await panelAbierto();
-    await tocar('Actualizar horas');
-    await dormir(1500);
-    console.log((await lineas()).filter((l) => l.startsWith(`${v} #`)).slice(-2).join('\n'));
-    await tocar('Cancelar');
-  } catch (e) {
-    console.log(`FALLA botones ${v}: ${e.message}`);
-    sh('input keyevent 224; wm dismiss-keyguard; input text 1234; input keyevent 66');
-  }
+
+for (const v of ['B', 'C']) {
+  const id = v === 'B' ? 101 : 201;
+
+  await caso(`${v} · silencio y No molestar, bloqueado, hasta el tope`, async () => {
+    await abrir();
+    const fin = await empezar(v);
+    await bloquear();
+    sh('input keyevent 224');
+    esperar('teléfono bloqueado', bloqueado(), 'mDreamingLockscreen=true');
+    esperar('antes de la hora', sonando(), 0);
+    await hasta(fin + 5000);
+    esperar('5 s después de la hora, suena uno solo', sonando(), 1);
+    await hasta(fin + 22000);
+    esperar('22 s después sigue sonando', sonando(), 1);
+    await hasta(fin + 36000);
+    esperar('36 s después ya calló', sonando(), 0);
+    esperar('el aviso sigue en la bandeja', avisos(v), 1);
+    await desbloquear();
+    await actualizar();
+    console.log(await registro());
+  });
+
+  await caso(`${v} · silencio y No molestar, desbloqueado, con «Apagar»`, async () => {
+    await abrir();
+    const fin = await empezar(v);
+    esperar('teléfono desbloqueado', bloqueado(), 'mDreamingLockscreen=false');
+    await hasta(fin + 5000);
+    esperar('suena uno solo', sonando(), 1);
+    accion(v, 'apagar', id);
+    await dormir(2500);
+    esperar('tras «Apagar», calla', sonando(), 0);
+    await actualizar();
+    console.log(await registro());
+  });
+
+  await caso(`${v} · +15 bloqueado y después Saltar`, async () => {
+    await abrir();
+    const fin = await empezar(v);
+    await bloquear();
+    accion(v, 'mas15', id);
+    await hasta(fin + 6000);
+    esperar('a la hora original no suena', sonando(), 0);
+    await hasta(fin + 15000 + 5000);
+    esperar('a la hora nueva suena uno solo', sonando(), 1);
+    accion(v, 'apagar', id);
+    await dormir(2000);
+    await desbloquear();
+    await actualizar();
+    console.log(await registro());
+    await abrir();
+    const otro = await empezar(v);
+    await bloquear();
+    accion(v, 'saltar', id);
+    await hasta(otro + 6000);
+    esperar('saltado: no suena nada', sonando(), 0);
+    esperar('saltado: no hay aviso de término', avisos(v), 0);
+    await desbloquear();
+  });
 }
 
+await caso('C · Android cierra el servicio: actúa el respaldo', async () => {
+  await abrir();
+  const fin = await empezar('C');
+  await bloquear();
+  sh(`kill -9 $(pidof ${APP})`);
+  await dormir(3000);
+  console.log('proceso tras matarlo:', sh(`pidof ${APP} || echo ninguno`));
+  await hasta(fin + 7000);
+  esperar('suena uno solo', sonando(), 1);
+  accion('B', 'apagar', 201); // el servicio ya no existe: «Apagar» lo atiende el receptor
+  await dormir(2500);
+  esperar('tras «Apagar», calla', sonando(), 0);
+  await desbloquear();
+  await abrir();
+  await actualizar();
+  console.log(await registro());
+});
+
+await caso('C · tanda con el servicio cerrado a mitad', async () => {
+  await abrir();
+  await tocar('C');
+  await tocar('30 s');
+  await tocar('Iniciar tanda de 5');
+  await dormir(1200);
+  const planes = await js(`Capacitor.Plugins.Diag.runs().then((r) => JSON.parse(r.json).slice(-5).map((x) => x.plan))`);
+  await bloquear();
+  await hasta(planes[0] + 5000);
+  esperar('primero, con servicio: suena uno solo', sonando(), 1);
+  accion('C', 'apagar', 201);
+  await dormir(2000);
+  sh(`kill -9 $(pidof ${APP})`);
+  await hasta(planes[1] + 7000);
+  esperar('segundo, sin servicio: suena uno solo', sonando(), 1);
+  accion('B', 'apagar', 202);
+  await desbloquear();
+  await abrir();
+  await actualizar();
+  console.log(await registro(5));
+  await tocar('Cancelar');
+});
+
+await caso('Respuestas Sí/No atadas al descanso', async () => {
+  await abrir();
+  await empezar('B');
+  await tocar('Sí');
+  const marcadas = () => js(`[...document.querySelectorAll('button')].filter((b) => /^(Sí|No)$/.test(b.textContent) && b.style.background.includes('200, 240, 49')).length`);
+  esperar('marcada en este descanso', await marcadas(), 1);
+  await empezar('B');
+  esperar('en blanco al iniciar otro', await marcadas(), 0);
+  console.log('guardadas:', await js(`localStorage.getItem('diag:respuestas')`));
+  await tocar('Cancelar');
+});
+
+sh('cmd notification set_dnd off');
+await abrir();
+await tocar('Copiar resultados');
+console.log('\n' + await js(`document.querySelector('textarea').value.split('\n').slice(0, 30).join('\n')`));
 console.log('\nErrores del sistema:', sh(`logcat -d -s AndroidRuntime:E | grep -c "${APP}" || true`));
 ws.close();
 process.exit(fallas ? 1 : 0);
