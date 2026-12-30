@@ -93,7 +93,14 @@ const sonando = () => {
 const avisos = () => sh('dumpsys notification --noredact | grep -c "android.title=String (Descanso terminado)" || true').trim();
 const ahora = () => Number(sh('date +%s%3N'));
 const hasta = async (t) => { const falta = t - ahora(); if (falta > 0) await dormir(falta); };
-const bloquear = async () => { sh('input keyevent 223'); await dormir(1500); };
+// La primera vez tras poner el PIN, el emulador a veces no marca el bloqueo: se enciende y se vuelve a apagar.
+const bloquear = async () => {
+  for (let i = 0; i < 4; i++) {
+    sh('input keyevent 223'); await dormir(1500);
+    if (bloqueado().includes('true')) return;
+    sh('input keyevent 224'); await dormir(1500);
+  }
+};
 const desbloquear = async () => {
   sh('input keyevent 224; wm dismiss-keyguard'); await dormir(1000);
   sh('input text 1234; input keyevent 66'); await dormir(1500);
@@ -296,6 +303,23 @@ sh('cmd notification set_dnd off');
 await abrir();
 await tocar('Copiar resultados');
 console.log('\n' + await js(`document.querySelector('textarea').value.split('\\n').slice(0, 24).join('\\n')`));
+// Drive: en el emulador no hay cuenta, así que solo se mira que la app no se caiga y que anote lo que pasó.
+await caso('Entrar a Google sin cuenta en el emulador', async () => {
+  await js(`localStorage.setItem('diag:correo', 'prueba@example.com')`);
+  await tocar('Cerrar');
+  await tocar('Diagnóstico');
+  await tocar('Entrar y listar');
+  await dormir(15000);
+  console.log('Al frente:', sh('dumpsys activity activities | grep -m1 -E "ResumedActivity" || true'));
+  if (!sh('dumpsys activity activities | grep -m1 -E "ResumedActivity" || true').includes(APP)) {
+    sh('input keyevent 4'); await dormir(3000);
+    sh('input keyevent 4'); await dormir(3000);
+  }
+  await abrir();
+  console.log('Lecturas:', await js(`localStorage.getItem('diag:drive')`));
+  esperar('la app no se cayó', sh(`logcat -d -s AndroidRuntime:E | grep -c "${APP}" || true`), 0);
+});
+
 console.log('\nBloqueos de audio de Android:', sh(`logcat -d | grep -i "AudioHardening" | grep -c "${APP}" || true`));
 console.log('Errores del sistema:', sh(`logcat -d -s AndroidRuntime:E | grep -c "${APP}" || true`));
 ws.close();

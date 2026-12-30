@@ -4,7 +4,11 @@
 
 Marcas: **[V]** verificado en documentación oficial o en npm. **[S]** fuente secundaria o solo lo visto por el buscador. **[?]** sin confirmar.
 
-**La pregunta que decide:** con `drive.file`, ¿la app Android ve los respaldos que subió la web?
+**Dos preguntas, que se responden por separado:**
+- **(a)** ¿Android entra a Google y renueva el acceso sin preguntar? Se prueba con una lectura pasada 1 hora y otra al día siguiente, con la app cerrada entremedio. El informe dice si apareció alguna ventana de Google.
+- **(b)** ¿Ve los archivos que subió la web?
+
+Si (a) pasa y (b) no, la 0B sirve igual: los datos se pasan con el `.json`.
 
 ## 1. Entrada y lectura, solo con cuenta de prueba
 
@@ -42,17 +46,9 @@ Después de la 0B puedes borrar este cliente. La app definitiva tendrá otro, co
 
 ## 3. Clave de prueba estable
 
-**La creas tú, en tu computador** (necesita un JDK). Las contraseñas se escriben cuando las pide:
+**La creas tú, en tu computador.** Los pasos para Windows, uno por uno, están en `CLAVE-WINDOWS.md`.
 
-```
-keytool -genkeypair -v -storetype PKCS12 -keystore cmdr-prueba.p12 -alias prueba -keyalg RSA -keysize 4096 -validity 10000
-keytool -list -v -keystore cmdr-prueba.p12 -alias prueba      # muestra la SHA-1
-base64 -w0 cmdr-prueba.p12 > cmdr-prueba.b64                  # macOS: base64 -i cmdr-prueba.p12 -o cmdr-prueba.b64
-```
-
-PowerShell, para el último paso: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("cmdr-prueba.p12")) > cmdr-prueba.b64`
-
-**En GitHub:** *Settings → Environments → New environment* `apk-prueba`; en *Deployment branches* deja solo `spike/capacitor-etapa0`. Dentro, crea los secretos `ANDROID_TEST_KEYSTORE_BASE64` y `ANDROID_TEST_KEYSTORE_PASSWORD`. Borra el `.b64` y guarda el `.p12` fuera del repo. Nunca pegues la clave ni la contraseña en el chat.
+**En GitHub:** *Settings → Environments → New environment* `apk-prueba`; en *Deployment branches* deja solo `spike/capacitor-etapa0`. Dentro, crea los secretos `ANDROID_TEST_KEYSTORE_BASE64` y `ANDROID_TEST_KEYSTORE_PASSWORD`. Guarda el `.p12` fuera del repo. Nunca pegues la clave ni la contraseña en el chat.
 
 **En el workflow**
 - El trabajo que compila no ve los secretos. Sube el APK como hoy.
@@ -64,7 +60,7 @@ La primera vez hay que desinstalar la app actual; desde ahí se actualiza encima
 
 ## 4. ¿La app ve lo que subió la web?
 
-**Lo que sé:** no pude abrir `developers.google.com` desde aquí, incluida la página de CrossClientAuth. Foros y blogs sugieren que `drive.file` no comparte archivos entre clientes [S], y no encontré una frase oficial en un sentido ni en el otro [?]. Lo decide la prueba.
+**Lo que sé:** no pude abrir `developers.google.com` desde aquí, incluida la página de CrossClientAuth. Foros y blogs sugieren que `drive.file` no comparte archivos entre clientes [S], y no encontré una frase oficial en un sentido ni en el otro [?]. A favor: la documentación de Portal (docs.portalhq.io/resources/backup-options/gdrive) exige un mismo proyecto de Google Cloud para recuperar entre web y Android con `drive.file` [S: dato tuyo; no pude abrir la página]. Lo decide la prueba.
 
 **Prueba**
 1. Incógnito en el computador: web de producción, cuenta de prueba. Restaura un archivo de datos inventados (te lo entrego con la compilación) y sube un respaldo.

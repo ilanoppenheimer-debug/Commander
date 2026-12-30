@@ -51,9 +51,11 @@ const bloques = (descansos, contestado) => [...new Set(descansos.map((r) => r.gr
   ];
 });
 
-export const informe = (telefono, descansos, resultados, contestado = respuestas()) => [
-  'DIAGNÓSTICO APK 0A (tercera)',
+export const informe = (telefono, descansos, resultados, contestado = respuestas(), drive = []) => [
+  'DIAGNÓSTICO APK 0B',
   ...Object.entries(telefono).map(([k, v]) => `${k}: ${v}`),
+  '',
+  ...drive,
   '',
   'Descansos',
   ...(descansos.length ? bloques(descansos, contestado) : ['(ninguno)']),

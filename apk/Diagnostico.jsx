@@ -1,4 +1,4 @@
-// Pantalla «Diagnóstico» del APK de prueba (etapa 0A). No existe en la web.
+// Pantalla «Diagnóstico» del APK de prueba (etapa 0). No existe en la web.
 import React, { useEffect, useState } from 'react';
 import { App } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -9,6 +9,7 @@ import { atras } from './estadoAtras';
 import { Diag, borrarDescansos, cancelarTodo, descansos, iniciar } from './descanso';
 import { anotar, borrar, grupoActual, informe, leer, lineaDescanso, responder, respuestas } from './registro';
 import { cargarDatos } from './datos';
+import { borrarLecturas, informeDrive, leerCorreo, leerDrive, lecturas } from './drive';
 
 const s = {
   boton: { minHeight: 44, padding: '8px 12px', border: '1px solid #2C3036', borderRadius: 8, background: '#1A1D22', color: '#EDEFF2', fontSize: 15 },
@@ -117,12 +118,47 @@ const PruebaFunciones = ({ resultado }) => {
           await ctx.resume(); o.start(); o.stop(ctx.currentTime + 0.4); setTimeout(() => ctx.close(), 800);
         })}>Pitido (con música)</B>
       </div>
+      <p style={s.nota}>Pantalla encendida: deja el apagado automático en 30 s, toca el botón y no toques nada por 1 minuto.</p>
       <SiNo pregunta="¿La pantalla quedó encendida más que de costumbre?" alResponder={resultado} />
       <SiNo pregunta="¿Vibró?" alResponder={resultado} />
       <SiNo pregunta="¿Se oyó el pitido y la música siguió?" alResponder={resultado} />
 
       <input style={s.texto} placeholder="Escribe aquí (prueba del teclado)" />
       <SiNo pregunta="¿El campo quedó a la vista sobre el teclado?" alResponder={resultado} />
+    </>
+  );
+};
+
+const PruebaDrive = () => {
+  const [correo, setCorreo] = useState(leerCorreo);
+  const [todas, setTodas] = useState(lecturas);
+  const [leyendo, setLeyendo] = useState(false);
+  const [aviso, setAviso] = useState('');
+  const leerAhora = async () => {
+    setLeyendo(true); setAviso('');
+    try {
+      const r = await leerDrive(correo.trim());
+      if (r.error) setAviso(r.error); else if (r.coincide === false) setAviso('Entraste con otra cuenta: no se listó nada.');
+    } catch (e) {
+      setAviso(e.message);
+    }
+    setTodas(lecturas()); setLeyendo(false);
+  };
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(informeDrive().join('\n')); setAviso('Informe de Drive copiado.'); } catch { setAviso('No se pudo copiar: usa «Copiar resultados», al final.'); }
+  };
+  return (
+    <>
+      <p style={s.titulo}>Google y Drive (solo lectura)</p>
+      <p style={s.nota}>Solo con la cuenta de prueba, agregada antes al teléfono. Con otra cuenta no se lista nada. No sube ni borra.</p>
+      <input style={s.texto} type="email" autoCapitalize="none" autoCorrect="off" placeholder="Correo de la cuenta de prueba" value={correo} onChange={(e) => setCorreo(e.target.value)} />
+      <div style={s.fila}>
+        <B disabled={leyendo || !correo.trim()} onClick={leerAhora}>{leyendo ? 'Leyendo…' : todas.length ? 'Leer otra vez' : 'Entrar y listar'}</B>
+        <B disabled={!todas.length} onClick={copiar}>Copiar informe de Drive</B>
+        <B disabled={!todas.length} onClick={() => { borrarLecturas(); setTodas([]); setAviso(''); }}>Borrar lecturas</B>
+      </div>
+      {aviso && <p style={{ color: '#C8F031' }} role="status">{aviso}</p>}
+      {todas.length > 0 && <pre style={{ ...s.nota, whiteSpace: 'pre-wrap' }} data-prueba="drive">{informeDrive(todas).join('\n')}</pre>}
     </>
   );
 };
@@ -163,7 +199,7 @@ const Panel = ({ onCerrar }) => {
     }
   };
   const copiar = async () => {
-    const t = informe(telefono, await descansos(), leer());
+    const t = informe(telefono, await descansos(), leer(), undefined, informeDrive());
     setTexto(t);
     try { await navigator.clipboard.writeText(t); setAviso('Copiado. Si no pega, copia el texto de abajo a mano.'); } catch { setAviso('No se pudo copiar solo: mantén apretado el texto de abajo.'); }
   };
@@ -182,6 +218,8 @@ const Panel = ({ onCerrar }) => {
         <B onClick={async () => { await LocalNotifications.changeExactNotificationSetting(); refrescar(); }}>Alarma exacta: {telefono.alarmaExacta ? 'sí' : 'dar'}</B>
         <B onClick={async () => resultado('datos', await cargarDatos().then((r) => { if (r === 'ok') location.reload(); return r; }))}>Cargar datos inventados</B>
       </div>
+
+      <PruebaDrive />
 
       <p style={s.titulo}>2. Fin del descanso</p>
       <p style={s.nota}>Con audífonos suena solo por ellos, como multimedia. Sin audífonos, por el parlante con volumen de alarma.</p>
