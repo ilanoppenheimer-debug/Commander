@@ -31,6 +31,7 @@ public class RestService extends Service {
 
     static RestService active; // el servicio vivo en este proceso, o null
 
+    private int ringing; // id del descanso que está sonando, o 0
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable fireTimer = () -> fire("servicio");
     private final Runnable silence = () -> {
@@ -38,7 +39,6 @@ public class RestService extends Service {
         stopSound();
         finishIfIdle();
     };
-    private int ringing;
     private Plan plan = new Plan();
     private PowerManager.WakeLock wake;
     private MediaPlayer player;
