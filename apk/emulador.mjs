@@ -1,6 +1,6 @@
-// Prueba en un emulador del aviso de fin de descanso (B y C) con silencio y No molestar. Maneja la pantalla «Diagnóstico»
-// por el protocolo de depuración del WebView y el sistema por adb. El emulador no tiene parlante: «suena» significa que
-// Android tiene un reproductor de volumen de alarma andando. No reemplaza al teléfono.
+// Prueba en un emulador del aviso de fin de descanso con silencio y No molestar. Maneja la pantalla «Diagnóstico» por el
+// protocolo de depuración del WebView y el sistema por adb. El emulador no tiene parlante ni audífonos: «suena» significa
+// que Android tiene un reproductor andando, y los audífonos se fingen. No reemplaza al teléfono.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
@@ -74,11 +74,14 @@ const tocar = async (texto) => {
   throw new Error(`no está el botón «${texto}»`);
 };
 const resultados = () => js(`(JSON.parse(localStorage.getItem('diag:resultados')) || []).map((r) => r.prueba + ': ' + r.detalle)`);
-const lineas = () => js(`[...document.querySelectorAll('p')].map((p) => p.textContent).filter((t) => /^[ABC] #/.test(t))`);
+const lineas = () => js(`[...document.querySelectorAll('p')].map((p) => p.textContent).filter((t) => /^#\d/.test(t))`);
 
-/** Reproductores de volumen de alarma andando: 0 = silencio, 1 = suena, 2 = suenan dos a la vez. */
-const sonando = () => sh('dumpsys audio | grep "AudioPlaybackConfiguration" | grep "state:started" | grep -c "USAGE_ALARM" || true').trim();
-const avisos = (v) => sh(`dumpsys notification --noredact | grep -c "android.title=String (Descanso terminado (${v}))" || true`).trim();
+/** Reproductores andando, «alarma/multimedia»: 0/0 = silencio; 1/1 sería que suenan dos a la vez. */
+const sonando = () => {
+  const activos = sh('dumpsys audio | grep "AudioPlaybackConfiguration" | grep "state:started" || true').split('\n');
+  return `${activos.filter((l) => l.includes('USAGE_ALARM')).length}/${activos.filter((l) => l.includes('USAGE_MEDIA')).length}`;
+};
+const avisos = () => sh('dumpsys notification --noredact | grep -c "android.title=String (Descanso terminado)" || true').trim();
 const ahora = () => Number(sh('date +%s%3N'));
 const hasta = async (t) => { const falta = t - ahora(); if (falta > 0) await dormir(falta); };
 const bloquear = async () => { sh('input keyevent 223'); await dormir(1500); };
@@ -87,19 +90,18 @@ const desbloquear = async () => {
   sh('input text 1234; input keyevent 66'); await dormir(1500);
 };
 const bloqueado = () => sh('dumpsys window | grep -m1 -oE "mDreamingLockscreen=(true|false)" || true').trim();
-const accion = (v, a, id) => sh(v === 'B' || !sh(`pidof ${APP} || true`)
-  ? `am broadcast -n ${APP}/.RestReceiver -a ${a} --ei id ${id}`
-  : `am startservice -n ${APP}/.RestService -a ${a} --ei id ${id}`);
+const accion = (a, id) => sh(`am startservice -n ${APP}/.RestService -a ${a} --ei id ${id}`);
+const audifonos = (si) => sh(`run-as ${APP} sh -c '${si ? 'mkdir -p files && touch' : 'rm -f'} files/fingir-audifonos'`);
+const matar = () => sh(`kill -9 $(pidof ${APP})`);
 const abrir = async () => {
   adb('forward', '--remove-all');
   await conectar();
   if (!(await js(`document.body.innerText.includes('Fin del descanso')`))) await tocar('Diagnóstico');
 };
-const registro = async (cuantos = 1) => (await lineas()).filter((l) => /^[BC] #/.test(l)).slice(-cuantos).join('\n');
+const registro = async (cuantos = 1) => (await lineas()).filter((l) => /^#\d/.test(l)).slice(-cuantos).join('\n');
 const actualizar = async () => { await tocar('Actualizar horas'); await dormir(1500); };
 /** Inicia un descanso de 30 s y devuelve su hora de término. */
-const empezar = async (v) => {
-  await tocar(v);
+const empezar = async () => {
   await tocar('30 s');
   await tocar('Iniciar descanso');
   await dormir(1200);
@@ -127,100 +129,120 @@ sh('cmd notification set_dnd priority');
 sh('cmd audio set-ringer-mode SILENT || true');
 sh('locksettings set-disabled false; locksettings set-pin 1234');
 
-for (const v of ['B', 'C']) {
-  const id = v === 'B' ? 101 : 201;
-
-  await caso(`${v} · silencio y No molestar, bloqueado, hasta el tope`, async () => {
-    await abrir();
-    const fin = await empezar(v);
-    await bloquear();
-    sh('input keyevent 224');
-    esperar('teléfono bloqueado', bloqueado(), 'mDreamingLockscreen=true');
-    esperar('antes de la hora', sonando(), 0);
-    await hasta(fin + 5000);
-    esperar('5 s después de la hora, suena uno solo', sonando(), 1);
-    await hasta(fin + 22000);
-    esperar('22 s después sigue sonando', sonando(), 1);
-    await hasta(fin + 36000);
-    esperar('36 s después ya calló', sonando(), 0);
-    esperar('el aviso sigue en la bandeja', avisos(v), 1);
-    await desbloquear();
-    await actualizar();
-    console.log(await registro());
-  });
-
-  await caso(`${v} · silencio y No molestar, desbloqueado, con «Apagar»`, async () => {
-    await abrir();
-    const fin = await empezar(v);
-    esperar('teléfono desbloqueado', bloqueado(), 'mDreamingLockscreen=false');
-    await hasta(fin + 5000);
-    esperar('suena uno solo', sonando(), 1);
-    accion(v, 'apagar', id);
-    await dormir(2500);
-    esperar('tras «Apagar», calla', sonando(), 0);
-    await actualizar();
-    console.log(await registro());
-  });
-
-  await caso(`${v} · +15 bloqueado y después Saltar`, async () => {
-    await abrir();
-    const fin = await empezar(v);
-    await bloquear();
-    accion(v, 'mas15', id);
-    await hasta(fin + 6000);
-    esperar('a la hora original no suena', sonando(), 0);
-    await hasta(fin + 15000 + 5000);
-    esperar('a la hora nueva suena uno solo', sonando(), 1);
-    accion(v, 'apagar', id);
-    await dormir(2000);
-    await desbloquear();
-    await actualizar();
-    console.log(await registro());
-    await abrir();
-    const otro = await empezar(v);
-    await bloquear();
-    accion(v, 'saltar', id);
-    await hasta(otro + 6000);
-    esperar('saltado: no suena nada', sonando(), 0);
-    esperar('saltado: no hay aviso de término', avisos(v), 0);
-    await desbloquear();
-  });
-}
-
-await caso('C · Android cierra el servicio: actúa el respaldo', async () => {
+await caso('Sin audífonos, bloqueado, hasta el tope', async () => {
   await abrir();
-  const fin = await empezar('C');
+  const fin = await empezar();
   await bloquear();
-  sh(`kill -9 $(pidof ${APP})`);
-  await dormir(3000);
-  console.log('proceso tras matarlo:', sh(`pidof ${APP} || echo ninguno`));
-  await hasta(fin + 7000);
-  esperar('suena uno solo', sonando(), 1);
-  accion('B', 'apagar', 201); // el servicio ya no existe: «Apagar» lo atiende el receptor
+  sh('input keyevent 224');
+  esperar('teléfono bloqueado', bloqueado(), 'mDreamingLockscreen=true');
+  esperar('antes de la hora', sonando(), '0/0');
+  await hasta(fin + 5000);
+  esperar('5 s después, suena uno solo, como alarma', sonando(), '1/0');
+  await hasta(fin + 22000);
+  esperar('22 s después sigue sonando', sonando(), '1/0');
+  await hasta(fin + 36000);
+  esperar('36 s después ya calló (tampoco sonó el respaldo)', sonando(), '0/0');
+  esperar('el aviso sigue en la bandeja', avisos(), 1);
+  await desbloquear();
+  await actualizar();
+  console.log(await registro());
+});
+
+await caso('Sin audífonos, desbloqueado, con «Apagar»', async () => {
+  await abrir();
+  const fin = await empezar();
+  esperar('teléfono desbloqueado', bloqueado(), 'mDreamingLockscreen=false');
+  await hasta(fin + 5000);
+  esperar('suena uno solo', sonando(), '1/0');
+  accion('apagar', 201);
   await dormir(2500);
-  esperar('tras «Apagar», calla', sonando(), 0);
+  esperar('tras «Apagar», calla', sonando(), '0/0');
+  await actualizar();
+  console.log(await registro());
+});
+
+await caso('+15 bloqueado y después Saltar', async () => {
+  await abrir();
+  const fin = await empezar();
+  await bloquear();
+  accion('mas15', 201);
+  await hasta(fin + 6000);
+  esperar('a la hora original no suena', sonando(), '0/0');
+  await hasta(fin + 15000 + 5000);
+  esperar('a la hora nueva suena uno solo', sonando(), '1/0');
+  accion('apagar', 201);
+  await dormir(2000);
+  await desbloquear();
+  await actualizar();
+  console.log(await registro());
+  await abrir();
+  const otro = await empezar();
+  await bloquear();
+  accion('saltar', 201);
+  await hasta(otro + 6000);
+  esperar('saltado: no suena nada', sonando(), '0/0');
+  esperar('saltado: no hay aviso de término', avisos(), 0);
+  await desbloquear();
+});
+
+await caso('Con audífonos (fingidos), bloqueado; se desconectan mientras suena', async () => {
+  await abrir();
+  audifonos(true);
+  const fin = await empezar();
+  await bloquear();
+  await hasta(fin + 5000);
+  esperar('suena uno solo, como multimedia', sonando(), '0/1');
+  audifonos(false);
+  sh('am broadcast -a android.media.AUDIO_BECOMING_NOISY');
+  await dormir(3000);
+  esperar('desconectados: sigue uno solo, ahora como alarma', sonando(), '1/0');
+  accion('apagar', 201);
+  await dormir(2500);
+  esperar('tras «Apagar», calla', sonando(), '0/0');
   await desbloquear();
   await abrir();
   await actualizar();
   console.log(await registro());
 });
 
-await caso('C · tanda con el servicio cerrado a mitad', async () => {
+for (const con of [false, true]) {
+  await caso(`Android cierra el servicio: actúa el respaldo ${con ? 'con' : 'sin'} audífonos`, async () => {
+    await abrir();
+    if (con) audifonos(true);
+    const fin = await empezar();
+    await bloquear();
+    matar();
+    await dormir(3000);
+    console.log('proceso tras matarlo:', sh(`pidof ${APP} || echo ninguno`));
+    await hasta(fin + 7000);
+    esperar('suena uno solo', sonando(), con ? '0/1' : '1/0');
+    esperar('hay aviso de término', avisos(), 1);
+    accion('apagar', 201);
+    await dormir(2500);
+    esperar('tras «Apagar», calla', sonando(), '0/0');
+    audifonos(false);
+    await desbloquear();
+    await abrir();
+    await actualizar();
+    console.log(await registro());
+  });
+}
+
+await caso('Tanda con el servicio cerrado a mitad', async () => {
   await abrir();
-  await tocar('C');
   await tocar('30 s');
   await tocar('Iniciar tanda de 5');
   await dormir(1200);
   const planes = await js(`Capacitor.Plugins.Diag.runs().then((r) => JSON.parse(r.json).slice(-5).map((x) => x.plan))`);
   await bloquear();
   await hasta(planes[0] + 5000);
-  esperar('primero, con servicio: suena uno solo', sonando(), 1);
-  accion('C', 'apagar', 201);
+  esperar('primero, con servicio: suena uno solo', sonando(), '1/0');
+  accion('apagar', 201);
   await dormir(2000);
-  sh(`kill -9 $(pidof ${APP})`);
+  matar();
   await hasta(planes[1] + 7000);
-  esperar('segundo, sin servicio: suena uno solo', sonando(), 1);
-  accion('B', 'apagar', 202);
+  esperar('segundo, sin servicio: suena uno solo', sonando(), '1/0');
+  accion('apagar', 202);
   await desbloquear();
   await abrir();
   await actualizar();
@@ -228,25 +250,43 @@ await caso('C · tanda con el servicio cerrado a mitad', async () => {
   await tocar('Cancelar');
 });
 
+await caso('Sin permiso de alarma exacta', async () => {
+  sh(`appops set ${APP} SCHEDULE_EXACT_ALARM deny`);
+  await dormir(3000);
+  await abrir();
+  console.log('alarmaExacta:', await js(`Capacitor.Plugins.Diag.info().then((i) => i.alarmaExacta)`));
+  const fin = await empezar();
+  await bloquear();
+  await hasta(fin + 5000);
+  esperar('igual suena, uno solo', sonando(), '1/0');
+  esperar('el servicio no se cayó', sh(`logcat -d -s AndroidRuntime:E | grep -c "${APP}" || true`), 0);
+  accion('apagar', 201);
+  await dormir(2000);
+  await desbloquear();
+  await actualizar();
+  console.log(await registro());
+  sh(`appops set ${APP} SCHEDULE_EXACT_ALARM allow`);
+});
+
 await caso('Respuestas Sí/No atadas al descanso', async () => {
   await abrir();
-  await empezar('B');
+  await empezar();
   // La fila de la primera pregunta del descanso, no las de «atrás» o funciones, que no se borran.
   const fila = `[...document.querySelectorAll('span')].find((e) => e.textContent === '¿Cuenta regresiva en vivo?').parentElement`;
   await js(`[...${fila}.querySelectorAll('button')].find((b) => b.textContent === 'Sí').click()`);
   await dormir(700);
   const marcadas = () => js(`[...${fila}.querySelectorAll('button')].filter((b) => b.style.background.includes('200, 240, 49')).length`);
   esperar('marcada en este descanso', await marcadas(), 1);
-  await empezar('B');
+  await empezar();
   esperar('en blanco al iniciar otro', await marcadas(), 0);
-  console.log('guardadas:', await js(`localStorage.getItem('diag:respuestas')`));
   await tocar('Cancelar');
 });
 
 sh('cmd notification set_dnd off');
 await abrir();
 await tocar('Copiar resultados');
-console.log('\n' + await js(`document.querySelector('textarea').value.split('\\n').slice(0, 30).join('\\n')`));
-console.log('\nErrores del sistema:', sh(`logcat -d -s AndroidRuntime:E | grep -c "${APP}" || true`));
+console.log('\n' + await js(`document.querySelector('textarea').value.split('\\n').slice(0, 24).join('\\n')`));
+console.log('\nBloqueos de audio de Android:', sh(`logcat -d | grep -i "AudioHardening" | grep -c "${APP}" || true`));
+console.log('Errores del sistema:', sh(`logcat -d -s AndroidRuntime:E | grep -c "${APP}" || true`));
 ws.close();
 process.exit(fallas ? 1 : 0);

@@ -24,8 +24,6 @@
 
         </activity>
 
-        <receiver android:name=".RestReceiver" android:exported="false" />
-
         <service
             android:name=".RestService"
             android:exported="false"

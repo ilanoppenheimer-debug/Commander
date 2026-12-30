@@ -73,7 +73,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           SDK="$ANDROID_HOME"
-          IMG="system-images;android-36;google_apis;x86_64"
+          # La imagen de Android 17 (la del teléfono de prueba) si existe; si no, la de 16.
+          IMG=$("$SDK/cmdline-tools/latest/bin/sdkmanager" --list 2>/dev/null | grep -oE "system-images;android-37(\.[0-9]+)?;google_apis(_ps16k)?;x86_64" | sort -u | head -1 || true)
+          IMG="${IMG:-system-images;android-36;google_apis;x86_64}"
+          echo "Imagen: $IMG"
           mkdir -p "$ANDROID_AVD_HOME"
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" "$IMG" emulator platform-tools > /dev/null || true
           echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd --force -n prueba -k "$IMG" -d pixel_6

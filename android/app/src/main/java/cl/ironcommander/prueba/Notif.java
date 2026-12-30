@@ -6,23 +6,15 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.media.AudioAttributes;
-import android.net.Uri;
 import androidx.core.app.NotificationCompat;
 
-/** Notificaciones propias de B y C. */
+/** Notificaciones del descanso. */
 final class Notif {
 
     static final String COUNT = "cuenta";
-    static final String END_NOTIF = "fin2_notificaciones";
-    static final String END_ALARM = "fin2_alarma";
-    static final String END_SILENT = "fin_sin_sonido"; // C reproduce el sonido por su cuenta
+    static final String END = "fin_sin_sonido";
 
     private Notif() {}
-
-    static Uri sound(Context c) {
-        return Uri.parse("android.resource://" + c.getPackageName() + "/" + R.raw.fin);
-    }
 
     static void channels(Context c) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
@@ -31,21 +23,11 @@ final class Notif {
         count.enableVibration(false);
         count.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         nm.createNotificationChannel(count);
-        nm.createNotificationChannel(end(c, END_NOTIF, "Fin (volumen de notificaciones)", AudioAttributes.USAGE_NOTIFICATION));
-        nm.createNotificationChannel(end(c, END_ALARM, "Fin (volumen de alarma)", AudioAttributes.USAGE_ALARM));
-        NotificationChannel silent = new NotificationChannel(END_SILENT, "Fin (servicio)", NotificationManager.IMPORTANCE_HIGH);
-        silent.setSound(null, null);
-        silent.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        nm.createNotificationChannel(silent);
-    }
-
-    private static NotificationChannel end(Context c, String id, String name, int usage) {
-        NotificationChannel ch = new NotificationChannel(id, name, NotificationManager.IMPORTANCE_HIGH);
-        ch.setSound(sound(c), new AudioAttributes.Builder()
-                .setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
-        ch.enableVibration(true);
-        ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-        return ch;
+        // El sonido lo pone el servicio; el aviso de término es mudo.
+        NotificationChannel end = new NotificationChannel(END, "Fin del descanso", NotificationManager.IMPORTANCE_HIGH);
+        end.setSound(null, null);
+        end.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        nm.createNotificationChannel(end);
     }
 
     static PendingIntent open(Context c) {
@@ -62,8 +44,8 @@ final class Notif {
                 .setContentIntent(open(c));
     }
 
-    static Notification countdown(Context c, String variant, long end, String next, PendingIntent skip, PendingIntent more) {
-        return base(c, COUNT, "Descanso (" + variant + ")", next)
+    static Notification countdown(Context c, long end, String next, PendingIntent skip, PendingIntent more) {
+        return base(c, COUNT, "Descanso", next)
                 .setUsesChronometer(true)
                 .setChronometerCountDown(true)
                 .setWhen(end)
@@ -76,8 +58,8 @@ final class Notif {
                 .build();
     }
 
-    static Notification finished(Context c, String variant, String channel, String next, PendingIntent stop) {
-        return base(c, channel, "Descanso terminado (" + variant + ")", next)
+    static Notification finished(Context c, String next, PendingIntent stop) {
+        return base(c, END, "Descanso terminado", next)
                 .setCategory(NotificationCompat.CATEGORY_ALARM)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .addAction(0, "Apagar", stop)

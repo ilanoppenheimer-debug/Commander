@@ -31,30 +31,22 @@ public class DiagPlugin extends Plugin {
         call.resolve(o);
     }
 
-    /** B o C. `finales`: horas de término en ms; `ids`: uno por cada una; `grupo`: número del descanso. */
+    /** `finales`: horas de término en ms; `ids`: uno por cada una; `grupo`: número del descanso. */
     @PluginMethod
     public void start(PluginCall call) {
-        String variant = call.getString("variante", "B");
         JSArray ends = call.getArray("finales");
         JSArray ids = call.getArray("ids");
         int grupo = call.getInt("grupo", 0);
         Plan p = new Plan();
         p.next = call.getString("sigue", "");
-        p.stream = call.getString("volumen", "alarma");
         try {
             Notif.channels(getContext());
             stop();
             for (int i = 0; i < ends.length(); i++) p.add(ids.getInt(i), ends.getLong(i));
-            for (int i = 0; i < ends.length(); i++) Runs.planned(getContext(), variant, ids.getInt(i), ends.getLong(i), grupo, p.stream);
-            if (variant.equals("B")) {
-                p.save(getContext(), RestReceiver.KEY);
-                for (int i = 0; i < ends.length(); i++) RestReceiver.schedule(getContext(), ids.getInt(i), ends.getLong(i));
-                RestReceiver.showCountdown(getContext(), p, "B");
-            } else {
-                p.save(getContext(), RestService.KEY);
-                ContextCompat.startForegroundService(getContext(),
-                        new Intent(getContext(), RestService.class).setAction(RestService.START));
-            }
+            for (int i = 0; i < ends.length(); i++) Runs.planned(getContext(), ids.getInt(i), ends.getLong(i), grupo);
+            p.save(getContext(), RestService.KEY);
+            ContextCompat.startForegroundService(getContext(),
+                    new Intent(getContext(), RestService.class).setAction(RestService.START));
             call.resolve();
         } catch (JSONException | RuntimeException e) {
             call.reject(e.getClass().getSimpleName() + ": " + e.getMessage());
@@ -62,7 +54,7 @@ public class DiagPlugin extends Plugin {
     }
 
     private void stop() {
-        RestReceiver.cancelAll(getContext());
+        RestService.cancelBackups(getContext());
         getContext().stopService(new Intent(getContext(), RestService.class));
     }
 

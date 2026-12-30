@@ -130,9 +130,7 @@ const PruebaFunciones = ({ resultado }) => {
 const Panel = ({ onCerrar }) => {
   useAtras(onCerrar, { capa: 900 });
   const [telefono, setTelefono] = useState({});
-  const [variante, setVariante] = useState('B');
   const [segundos, setSegundos] = useState(30);
-  const [volumen, setVolumen] = useState('alarma');
   const [grupo, setGrupo] = useState(grupoActual);
   const [contestado, setContestado] = useState(respuestas);
   const [filas, setFilas] = useState([]);
@@ -157,11 +155,11 @@ const Panel = ({ onCerrar }) => {
 
   const empezar = (cuantos) => async () => {
     try {
-      setGrupo(await iniciar({ variante, segundos, volumen, cuantos }));
-      setAviso(cuantos > 1 ? `Tanda ${variante} en marcha: bloquea y guarda el teléfono (~${Math.round((cuantos * (segundos + 60)) / 60)} min).` : `Descanso ${variante} de ${segundos} s en marcha. Bloquea ahora.`);
+      setGrupo(await iniciar({ segundos, cuantos }));
+      setAviso(cuantos > 1 ? `Tanda en marcha: bloquea y guarda el teléfono (~${Math.round((cuantos * (segundos + 60)) / 60)} min).` : `Descanso de ${segundos} s en marcha. Bloquea ahora.`);
     } catch (e) {
       setAviso(`No se pudo: ${e.message}`);
-      resultado(`descanso ${variante}`, `FALLA al iniciar: ${e.message}`);
+      resultado('descanso', `FALLA al iniciar: ${e.message}`);
     }
   };
   const copiar = async () => {
@@ -186,16 +184,9 @@ const Panel = ({ onCerrar }) => {
       </div>
 
       <p style={s.titulo}>2. Fin del descanso</p>
-      <div style={s.fila}>
-        {['B', 'C'].map((v) => <B key={v} activo={variante === v} onClick={() => setVariante(v)}>{v}</B>)}
-      </div>
-      <p style={s.nota}>B: notificación propia con cronómetro. C: servicio en primer plano, con alarma de respaldo.</p>
+      <p style={s.nota}>Con audífonos suena solo por ellos, como multimedia. Sin audífonos, por el parlante con volumen de alarma.</p>
       <div style={s.fila}>
         {[30, 90, 180].map((v) => <B key={v} activo={segundos === v} onClick={() => setSegundos(v)}>{v} s</B>)}
-      </div>
-      <div style={s.fila}>
-        <B activo={volumen === 'alarma'} onClick={() => setVolumen('alarma')}>Volumen de alarma</B>
-        <B activo={volumen === 'notificacion'} onClick={() => setVolumen('notificacion')}>Volumen de avisos</B>
       </div>
       <div style={s.fila}>
         <B onClick={empezar(1)}>Iniciar descanso</B>

@@ -26,15 +26,17 @@ export const borrar = () => [CLAVE, GRUPO, RESPUESTAS].forEach((k) => localStora
 const dos = (n) => String(n).padStart(2, '0');
 export const hora = (ms) => { const d = new Date(ms); return `${dos(d.getHours())}:${dos(d.getMinutes())}:${dos(d.getSeconds())}`; };
 
-/** Una fila por descanso: atraso entre la hora programada y la real, y cómo estaba el teléfono al sonar. */
+/** Una fila por descanso: atraso entre la hora programada y la real, cómo estaba el teléfono y por dónde sonó. */
 export const lineaDescanso = (r) => {
-  const partes = [`${r.variante} #${r.id}`, `plan ${hora(r.plan)}`];
+  const partes = [`#${r.id}`, `plan ${hora(r.plan)}`];
   partes.push(r.real ? `real ${hora(r.real)} (${((r.real - r.plan) / 1000).toFixed(1)} s)` : 'sin hora real');
-  partes.push(`volumen de ${r.volumen === 'alarma' ? 'alarma' : 'avisos'}`);
   if (r.real) {
-    partes.push(`sonó por ${r.via}`, r.bloqueado ? 'bloqueado' : 'desbloqueado', `timbre ${r.timbre}`, `No molestar ${r.noMolestar}`, `audífonos ${r.audifonos}`, `nivel de alarma ${r.nivelAlarma}`);
+    partes.push(`sonó por ${r.via}`, r.bloqueado ? 'bloqueado' : 'desbloqueado', `timbre ${r.timbre}`, `No molestar ${r.noMolestar}`);
+    partes.push(`audífonos ${r.audifonos}`, `como ${r.uso ?? '?'}`, `salida ${r.salida ?? 'no informada'}`);
+    partes.push(`volumen de alarma ${r.nivelAlarma}`, `multimedia ${r.nivelMultimedia}`);
   }
   if (r.foco !== undefined) partes.push(r.foco ? 'con foco de audio' : 'sin foco de audio');
+  if (r.respaldo === false) partes.push('sin respaldo (falta alarma exacta)');
   if (r.eventos?.length) partes.push(r.eventos.join(', '));
   return partes.join(' · ');
 };
@@ -43,14 +45,14 @@ export const lineaDescanso = (r) => {
 const bloques = (descansos, contestado) => [...new Set(descansos.map((r) => r.grupo))].flatMap((g) => {
   const filas = descansos.filter((r) => r.grupo === g);
   return [
-    `— Descanso ${g}: variante ${filas[0].variante}${filas.length > 1 ? ` (tanda de ${filas.length})` : ''}`,
+    `— Descanso ${g}${filas.length > 1 ? ` (tanda de ${filas.length})` : ''}`,
     ...filas.map(lineaDescanso),
     ...Object.entries(contestado[g] ?? {}).map(([p, v]) => `   ${p} ${v}`),
   ];
 });
 
 export const informe = (telefono, descansos, resultados, contestado = respuestas()) => [
-  'DIAGNÓSTICO APK 0A',
+  'DIAGNÓSTICO APK 0A (tercera)',
   ...Object.entries(telefono).map(([k, v]) => `${k}: ${v}`),
   '',
   'Descansos',
