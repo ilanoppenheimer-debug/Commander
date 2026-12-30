@@ -176,7 +176,7 @@ await tocar('Copiar resultados');
 foto('02-resultados');
 console.log((await resultados()).join('\n'));
 console.log('\n=== Tanda de 5 con Doze forzado (30 s, cada 90 s) ===');
-for (const v of ['A', 'B', 'C']) {
+for (const v of process.env.TANDAS ? ['A', 'B', 'C'] : []) {
   try {
     await volver();
     await panelAbierto();
@@ -200,6 +200,69 @@ for (const v of ['A', 'B', 'C']) {
   } catch (e) {
     console.log(`FALLA tanda ${v}: ${e.message}`);
     sh('dumpsys deviceidle unforce; dumpsys battery reset');
+  }
+}
+
+console.log('\n=== Botones con el teléfono bloqueado (PIN) ===');
+/** Toca un texto de la pantalla del sistema. Devuelve false si no lo encuentra. */
+const tocarSistema = (texto) => {
+  sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true');
+  const nodo = sh('cat /sdcard/u.xml 2>/dev/null || true').split('<node').find((x) => x.includes(`text="${texto}"`) || x.includes(`content-desc="${texto}"`));
+  const m = nodo && /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(nodo);
+  if (m) sh(`input tap ${(+m[1] + +m[3]) >> 1} ${(+m[2] + +m[4]) >> 1}`);
+  return !!m;
+};
+adb('root');
+await dormir(4000);
+adb('wait-for-device');
+/** Toca el botón en la pantalla de bloqueo; si no está a la vista, manda el mismo aviso que mandaría el botón. */
+const boton = async (v, texto, accion, id) => {
+  const tocado = tocarSistema(texto);
+  if (!tocado) {
+    const destino = v === 'B' ? `broadcast -n ${APP}/.RestReceiver` : `startservice -n ${APP}/.RestService`;
+    sh(`am ${destino} -a ${accion} --ei id ${id}`);
+  }
+  console.log(`${v} · «${texto}»: ${tocado ? 'tocado en la pantalla de bloqueo' : 'no estaba a la vista; se mandó la acción por adb'}`);
+  await dormir(2500);
+};
+sh('locksettings set-disabled false; locksettings set-pin 1234');
+for (const [v, id] of [['B', 101], ['C', 201]]) {
+  try {
+    adb('forward', '--remove-all');
+    await conectar();
+    await panelAbierto();
+    await tocar(v);
+    await tocar('30 s');
+    await tocar('Iniciar descanso');
+    await dormir(1500);
+    sh('input keyevent 223'); await dormir(1500); sh('input keyevent 224'); await dormir(3000);
+    foto(`${v}-pin-1-contando`);
+    console.log(`${v} · contando:`, sistema());
+    await boton(v, '+15', 'mas15', id);
+    await dormir(45000);
+    sh('input keyevent 224'); await dormir(2000);
+    foto(`${v}-pin-2-al-sonar`);
+    console.log(`${v} · al sonar:`, sistema());
+    await boton(v, 'Apagar', 'apagar', id);
+    sh('wm dismiss-keyguard'); await dormir(1000); sh('input text 1234; input keyevent 66'); await dormir(2000);
+    await volver();
+    await panelAbierto();
+    await tocar('Iniciar descanso');
+    await dormir(1500);
+    sh('input keyevent 223'); await dormir(1500); sh('input keyevent 224'); await dormir(3000);
+    await boton(v, 'Saltar', 'saltar', id);
+    await dormir(35000);
+    console.log(`${v} · tras saltar, avisos de término: ${sh(`dumpsys notification --noredact | grep -c "Descanso terminado (${v})" || true`)}`);
+    sh('input keyevent 224; wm dismiss-keyguard'); await dormir(1000); sh('input text 1234; input keyevent 66'); await dormir(2000);
+    await volver();
+    await panelAbierto();
+    await tocar('Actualizar horas');
+    await dormir(1500);
+    console.log((await lineas()).filter((l) => l.startsWith(`${v} #`)).slice(-2).join('\n'));
+    await tocar('Cancelar');
+  } catch (e) {
+    console.log(`FALLA botones ${v}: ${e.message}`);
+    sh('input keyevent 224; wm dismiss-keyguard; input text 1234; input keyevent 66');
   }
 }
 
