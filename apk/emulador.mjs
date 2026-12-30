@@ -12,9 +12,18 @@ mkdirSync('capturas', { recursive: true });
 const foto = (n) => writeFileSync(`capturas/${n}.png`, execFileSync('adb', ['exec-out', 'screencap', '-p'], { maxBuffer: 64e6 }));
 
 adb('install', '-r', process.argv[2]);
-adb('root');
-await dormir(4000);
-adb('wait-for-device');
+// «adb root» a veces corta la conexión recién arrancado el emulador: se reintenta.
+for (let i = 0; ; i++) {
+  try {
+    adb('root');
+    await dormir(4000);
+    adb('wait-for-device');
+    break;
+  } catch (e) {
+    if (i >= 5) throw e;
+    await dormir(5000);
+  }
+}
 sh(`pm grant ${APP} android.permission.POST_NOTIFICATIONS`);
 sh(`appops set ${APP} SCHEDULE_EXACT_ALARM allow`);
 sh('settings put secure lock_screen_show_notifications 1');
