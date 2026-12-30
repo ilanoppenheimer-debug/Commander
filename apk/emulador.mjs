@@ -64,13 +64,25 @@ const tocar = async (texto) => {
 const resultados = () => js(`(JSON.parse(localStorage.getItem('diag:resultados')) || []).map((r) => r.prueba + ': ' + r.detalle)`);
 const lineas = () => js(`[...document.querySelectorAll('p')].map((p) => p.textContent).filter((t) => /^[ABC] #/.test(t))`);
 
-/** Busca un texto en la pantalla del sistema (bloqueo, bandeja) y devuelve su centro. */
-const enPantalla = (texto) => {
-  sh('uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true');
-  const xml = sh('cat /sdcard/u.xml 2>/dev/null || true');
-  const nodo = xml.split('<node').find((x) => new RegExp(`(text|content-desc)="${texto.replace(/[+«»()]/g, '\\$&')}`, 'i').test(x));
-  const m = nodo && /bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/.exec(nodo);
-  return m ? [(+m[1] + +m[3]) >> 1, (+m[2] + +m[4]) >> 1] : null;
+/** Textos de la pantalla del sistema. Con un cronómetro andando, uiautomator a veces no logra volcarla: se reintenta. */
+const sistema = () => {
+  let xml = '';
+  for (let i = 0; i < 4 && !xml.includes('<node'); i++) {
+    sh('rm -f /sdcard/u.xml; uiautomator dump /sdcard/u.xml >/dev/null 2>&1 || true');
+    xml = sh('cat /sdcard/u.xml 2>/dev/null || true');
+  }
+  const textos = [...xml.matchAll(/(?:text|content-desc)="([^"]+)"/g)].map((m) => m[1]);
+  const bloqueado = sh('dumpsys window | grep -m1 -E "isKeyguardShowing|mDreamingLockscreen" || true').trim();
+  return `${bloqueado || 'bloqueo: ?'} · ${xml.includes('<node') ? textos.join(' | ').slice(0, 700) : 'no se pudo leer la pantalla'}`;
+};
+const alFrente = () => sh('dumpsys activity activities | grep -m1 -E "topResumedActivity=|mResumedActivity" || true').includes(APP);
+const volver = async () => {
+  sh(`am start -n ${APP}/.MainActivity`);
+  await dormir(2500);
+  if (await js('1').then(() => false, () => true)) await conectar();
+};
+const panelAbierto = async () => {
+  if (!(await js(`document.body.innerText.includes('Fin del descanso')`))) await tocar('Diagnóstico');
 };
 
 await conectar();
@@ -97,14 +109,14 @@ for (const v of ['A', 'B', 'C']) {
     sh('input keyevent 224'); // encender: queda en el bloqueo
     await dormir(3000);
     foto(`${v}-1-bloqueada-contando`);
-    console.log('Bloqueo · «Sigue»:', !!enPantalla('Sigue: Press'), '· Saltar:', !!enPantalla('Saltar'), '· +15:', !!enPantalla('\\+15'));
+    console.log('Bloqueada contando:', sistema());
     console.log(sh(`dumpsys notification --noredact | grep -E "android.title|android.text=|android.showChronometer|android.chronometerCountDown" | head -12 || true`));
     sh('input keyevent 223');
     await dormir(30000);
     sh('input keyevent 224');
     await dormir(3000);
     foto(`${v}-2-bloqueada-al-sonar`);
-    console.log('Al sonar · Apagar visible:', !!enPantalla('Apagar'));
+    console.log('Bloqueada al sonar:', sistema());
     sh('wm dismiss-keyguard');
     await dormir(1500);
     sh(`am start -n ${APP}/.MainActivity`);
@@ -122,25 +134,27 @@ for (const v of ['A', 'B', 'C']) {
 }
 
 console.log('\n=== Atrás ===');
+const capas = () => js(`[...document.querySelectorAll('p')].filter((p) => /^Capa \\d$/.test(p.textContent)).length`);
 for (const modo of ['Apagado', 'Encendido']) {
-  await tocar(modo);
-  await tocar('Abrir capas');
-  await tocar('Abrir otra capa');
-  const capas = () => js(`[...document.querySelectorAll('p')].filter((p) => /^Capa \\d$/.test(p.textContent)).length`);
-  const antes = await capas();
-  sh('input keyevent 4');
-  await dormir(1500);
-  const una = await capas();
-  sh('input keyevent 4');
-  await dormir(1500);
-  console.log(`${modo}: capas ${antes} → ${una} → ${await capas()} · app al frente: ${sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" || true').includes(APP)}`);
-  sh(`am start -n ${APP}/.MainActivity`);
-  await dormir(2000);
-  // Si «atrás» no hizo nada, se cierran a mano para la pasada siguiente.
-  await js(`(() => { for (let i = 0; i < 3; i++) [...document.querySelectorAll('button')].reverse().find((b) => b.textContent === 'Cerrar' && b.closest('[style*="z-index: 100"]'))?.click(); return true; })()`);
-  await dormir(500);
-  if (!(await js(`document.body.textContent.includes('Gesto «atrás»')`))) await tocar('Diagnóstico');
+  try {
+    await volver();
+    await panelAbierto();
+    await tocar(modo);
+    await tocar('Abrir capas');
+    await tocar('Abrir otra capa');
+    for (let k = 1; k <= 3; k++) {
+      sh('input keyevent 4');
+      await dormir(2000);
+      const frente = alFrente();
+      await volver();
+      console.log(`${modo} · atrás ${k}: la app siguió al frente: ${frente} · capas abiertas: ${await capas()} · panel abierto: ${await js(`document.body.innerText.includes('Fin del descanso')`)}`);
+    }
+  } catch (e) {
+    console.log(`FALLA atrás ${modo}: ${e.message}`);
+  }
 }
+await volver();
+await panelAbierto();
 
 console.log('\n=== Funciones ===');
 for (const b of ['Descargar (web)', 'Compartir (web)', 'Pantalla encendida', 'Vibrar', 'Copiar', 'Pegar', 'Pitido']) {
@@ -161,6 +175,34 @@ await dormir(1500);
 await tocar('Copiar resultados');
 foto('02-resultados');
 console.log((await resultados()).join('\n'));
+console.log('\n=== Tanda de 5 con Doze forzado (30 s, cada 90 s) ===');
+for (const v of ['A', 'B', 'C']) {
+  try {
+    await volver();
+    await panelAbierto();
+    await tocar(v);
+    await tocar('30 s');
+    await tocar('Iniciar tanda de 5');
+    await dormir(1500);
+    sh('dumpsys battery unplug; input keyevent 223');
+    await dormir(1000);
+    console.log(`${v} · ${sh('dumpsys deviceidle force-idle || true')}`);
+    await dormir(400000);
+    console.log(`${v} · estado al final: ${sh('dumpsys deviceidle get deep || true')}`);
+    sh('dumpsys deviceidle unforce; dumpsys battery reset; input keyevent 224; wm dismiss-keyguard');
+    await dormir(5000);
+    await volver();
+    await panelAbierto();
+    await tocar('Actualizar horas');
+    await dormir(1500);
+    console.log((await lineas()).filter((l) => l.startsWith(`${v} #`)).slice(-5).join('\n'));
+    await tocar('Cancelar');
+  } catch (e) {
+    console.log(`FALLA tanda ${v}: ${e.message}`);
+    sh('dumpsys deviceidle unforce; dumpsys battery reset');
+  }
+}
+
 console.log('\nErrores del sistema:', sh(`logcat -d -s AndroidRuntime:E | grep -c "${APP}" || true`));
 ws.close();
 process.exit(fallas ? 1 : 0);
