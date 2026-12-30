@@ -74,7 +74,7 @@ const tocar = async (texto) => {
   throw new Error(`no está el botón «${texto}»`);
 };
 const resultados = () => js(`(JSON.parse(localStorage.getItem('diag:resultados')) || []).map((r) => r.prueba + ': ' + r.detalle)`);
-const lineas = () => js(`[...document.querySelectorAll('p')].map((p) => p.textContent).filter((t) => /^#\d/.test(t))`);
+const lineas = () => js(`[...document.querySelectorAll('p')].map((p) => p.textContent).filter((t) => /^#\\d/.test(t))`);
 
 /** Reproductores andando, «alarma/multimedia»: 0/0 = silencio; 1/1 sería que suenan dos a la vez. */
 const sonando = () => {
@@ -114,6 +114,7 @@ const esperar = (que, real, esperado) => {
   console.log(`${ok ? 'ok   ' : 'FALLA'} ${que}: ${real}${ok ? '' : ` (se esperaba ${esperado})`}`);
 };
 const caso = async (nombre, fn) => {
+  if (process.env.SOLO && !nombre.includes(process.env.SOLO)) return;
   console.log(`\n=== ${nombre} ===`);
   try { await fn(); } catch (e) { fallas++; console.log(`FALLA ${nombre}: ${e.message}`); await desbloquear(); }
 };
@@ -214,9 +215,11 @@ for (const con of [false, true]) {
     matar();
     await dormir(3000);
     console.log('proceso tras matarlo:', sh(`pidof ${APP} || echo ninguno`));
+    sh('logcat -c');
     await hasta(fin + 7000);
     esperar('suena uno solo', sonando(), con ? '0/1' : '1/0');
     esperar('hay aviso de término', avisos(), 1);
+    console.log(sh('logcat -d | grep -iE "AudioHardening|Background started FGS|ActivityManager.*RestService" | cut -c20-420 || true'));
     accion('apagar', 201);
     await dormir(2500);
     esperar('tras «Apagar», calla', sonando(), '0/0');
