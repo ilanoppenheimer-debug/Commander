@@ -123,3 +123,12 @@ Resultados en el S24+ (38d104d): «atrás» con el evento nativo cierra una capa
 - Alcances de Drive: https://developers.google.com/workspace/drive/api/guides/api-specific-auth
 - Picker para apps móviles: https://developers.google.com/workspace/drive/picker/guides/overview-desktop
 - `drive.file` por usuario y archivo (foro): https://discuss.google.dev/t/google-drive-sheets-api-with-drive-file-scope-on-shared-folder-files/402266
+
+## Resultados en el S24+ (31-12-2026 y 01-01-2027, compilación fc03af4 firmada con la clave de prueba)
+
+- **(a) Entrar y renovar: sí.** Pasadas 3 h 33 min y al día siguiente (15 h 22 min), con la app cerrada entremedio: token nuevo y ninguna ventana de Google. La primera entrada tampoco mostró ventana.
+- **(b) Archivos de la web: sí.** Con `drive.file` y clientes web y Android del mismo proyecto, la app ve la carpeta y el respaldo subidos por la web y lo lee (6 sesiones, 2 rutinas). No hace falta el plan alternativo.
+- **Sin probar:** que la web vea lo que suba la app (la 0B es solo lectura).
+- **Aprendido:** si la cuenta pedida con `setAccount` no está en el teléfono, falla con «código 16 … Cannot find a matching credential». La app definitiva debe tratarlo como «cuenta no disponible» y dejar elegir cuenta.
+- **Detalle del informe:** tras una lectura con error, la siguiente dice «token nuevo: sí» aunque no haya con qué comparar.
+- **Pendiente de la 0A:** un entrenamiento real y «pantalla encendida».
