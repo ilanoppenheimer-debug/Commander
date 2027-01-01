@@ -131,4 +131,5 @@ Resultados en el S24+ (38d104d): «atrás» con el evento nativo cierra una capa
 - **Sin probar:** que la web vea lo que suba la app (la 0B es solo lectura).
 - **Aprendido:** si la cuenta pedida con `setAccount` no está en el teléfono, falla con «código 16 … Cannot find a matching credential». La app definitiva debe tratarlo como «cuenta no disponible» y dejar elegir cuenta.
 - **Detalle del informe:** tras una lectura con error, la siguiente dice «token nuevo: sí» aunque no haya con qué comparar.
-- **Pendiente de la 0A:** un entrenamiento real y «pantalla encendida».
+- **Pantalla encendida (0A): sí** (01-01-2027, respondida 69 s después de tocar el botón).
+- **Pendiente de la 0A:** un entrenamiento real.
